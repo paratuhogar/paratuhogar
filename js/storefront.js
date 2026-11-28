@@ -7089,6 +7089,7 @@ function changeAdminTab(tab) {
     const target = document.getElementById('cnt-' + tab);
     if (target) {
         target.classList.remove('hidden');
+        if (tab === 'mensajeria') renderAdminMensajeria();
         if (tab === 'subgestores') {
             window.PTHAssets.load('subgestorReview').then(() => {
                 if (!target.classList.contains('hidden')) return window.PTHSubgestorReview.open();
@@ -12043,7 +12044,8 @@ window.addEventListener('load', () => {
 function renderAdminMensajeria() {
     const container = document.getElementById('list-admin-mensajeria');
     const searchInput = document.getElementById('search-mensajeria');
-    if (!container) return;
+    // Public checkout needs these tariffs, not the hidden administrative table.
+    if (!container || container.closest('.hidden,[hidden]')) return;
 
     const searchKey = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const query = searchKey(searchInput?.value.trim());
