@@ -26,7 +26,7 @@ function page(profile = angel) {
         node.parentElement = header; nodes.set(match[1], node);
     }
     const calls = [];
-    const context = { console, Set, Promise, localStorage: storage, currentUserData: { ...profile },
+    const context = { console, Set, Promise, localStorage: storage, currentUserData: { ...profile }, catalogueReturnView: null,
         document: { documentElement: element(), body: element(), getElementById: id => nodes.get(id) ?? null, querySelectorAll: () => [], querySelector: () => header, createElement: () => element() },
         alert: message => calls.push(['alert', message]), scrollTo() {}, setTimeout() {},
         PTHSecureData: { restore: async () => ({ ...profile }) },

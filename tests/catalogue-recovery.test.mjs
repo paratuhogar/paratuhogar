@@ -23,6 +23,8 @@ function fixture(){
   renderProducts(){node('productos-container').textContent='Catálogo cargado';},updateGestorSalesPulse(){},renderGestorPricing(){},
   openLoginModal(){node('login-overlay').opened=true;},
   renderLowConnectivityPanel(){},cachePublicCatalogue(){},
+  // Browser navigation is exercised with the complete UI in catalogue-photo-navigation-browser.cjs.
+  restoreInitialCatalogueView(){},completeCatalogueRestore(){},
   fetch:async(url,options)=>{
    assert.ok(url.endsWith('/functions/v1/secure-data'));
    const body=JSON.parse(options.body);requests.push(body);
