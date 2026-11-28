@@ -12,7 +12,10 @@ const deferredTools = [
   'loadProtectedCustomerCount', 'loadGestorWarrantyCases',
   'loadAdminDataPass', 'loadMensajerosEnAdmin', 'loadTrafficAnalytics',
   'loadAdminReports', 'loadAdminCategorias',
-  'exportToExcel', 'exportInventoryExcel', 'exportLogisticaExcel'
+  'exportToExcel', 'exportInventoryExcel', 'exportLogisticaExcel',
+  // Optional read-only reviews and reports. Never submission,
+  // credentials, vouchers/WhatsApp send, prices or commission calculations.
+  'loadProductReviews', 'loadBeatrizPayoutRequests', 'renderRescueMissions'
 ];
 async function splitStorefront(source) {
   const { ast } = await minify(source, { ...options, format: { ast: true, code: false } });

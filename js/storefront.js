@@ -632,6 +632,11 @@ async function processRegister() {
 
     async function setupSession(name, adminMode) {
     const setupVersion = window.PTHWorkView.beginSetup();
+    const presentationOwner = window.currentUserData?.id;
+    const presentationToken = window.PTHSecureData?.token?.();
+    try { await window.PTHAssets?.load('workStyles'); }
+    catch (error) { console.warn('Los estilos de trabajo se pueden reintentar:', error.message); }
+    if (!window.PTHWorkView.isCurrentSetup(setupVersion) || presentationOwner !== window.currentUserData?.id || presentationToken !== window.PTHSecureData?.token?.()) return;
     const localDisplay = offlineStorefront.usingCopy();
     let welcomeNotice = Promise.resolve();
     adminMode = !localDisplay && window.PTHWorkView.isAdminView(window.currentUserData);
@@ -1520,6 +1525,14 @@ async function displaySavedStorefront(error) {
     return true;
 }
 
+// Public browsing needs every existing commercial/image field, but not all
+// rich HTML descriptions. Their existing scoped loader hydrates on detail/copy.
+function initialCatalogueColumns(anonymous) {
+    return anonymous
+        ? 'id,nombre,precio,comision,thumbnail,image1,image2,image3,categoria,mensajeria,disponible,garantia,pagos,vistas,created_at,updated_at,proveedor,precio_flexible,cup_extra,tamaño_envio,ficha_pdf,ficha_pdf_nombre,ficha_pdf_idioma,inventario_actualizado_en,slug,seo_title,seo_description'
+        : '*';
+}
+
 async function loadProducts() {
     const urlParams = new URLSearchParams(window.location.search);
     const slug = urlParams.get('s');
@@ -1575,7 +1588,7 @@ async function loadProducts() {
         const cacheTimeKey = 'pth_catalogo_cache_time' + window.PTHSecureData.cacheSuffix();
         const cacheLocalKey = 'pth_ultimo_cambio_productos' + window.PTHSecureData.cacheSuffix();
         const catalogSchemaKey = 'pth_catalogo_schema_version';
-        const catalogSchemaVersion = 'catalogue-gateway-compatible-v2';
+        const catalogSchemaVersion = 'catalogue-public-details-v3';
 
         // Fuerza una sola actualización cuando la estructura del catálogo incorpora
         // campos nuevos, sin aumentar las consultas en las visitas posteriores.
@@ -1619,10 +1632,9 @@ async function loadProducts() {
             // Descargar catálogo completo de Supabase sólo si es estrictamente necesario
             const { data, error } = await supabaseClient
                 .from('productos')
-                // Gateway v7 accepts ASCII identifiers only. Keep its supported
-                // wildcard so tamaño_envio and all required fields remain present.
-                // Server projectRow still removes fields unauthorized for this actor.
-                .select('*')
+                // Verified workers retain their complete role-filtered projection.
+                // Public descriptions use the existing id-scoped detail request.
+                .select(initialCatalogueColumns(anonymousCatalogueSource))
                 .order('nombre', { ascending: true })
                 .forSession(catalogueRequestToken);
 
@@ -2595,7 +2607,7 @@ function renderCatalogProducts(list) {
                             <p class="flex items-center gap-1"><span class="material-symbols-outlined text-xs text-blue-600">local_shipping</span><span class="truncate">${escapeDetailText(product.mensajeria || 'Entrega coordinada')}</span></p>
                         </div>
                         <div class="mt-auto grid grid-cols-[1fr_44px] gap-2 pt-1">
-                            <a href="${getPermanentProductUrl(product)}" onclick="openProductCard(event, decodeURIComponent(decodeURIComponent('${safeName}')))" class="flex min-h-11 items-center justify-center rounded-xl bg-primary px-2 text-xs font-extrabold text-white shadow-md transition hover:bg-[#12396f]">Ver detalles</a>
+                            <a href="${getPermanentProductUrl(product)}" aria-label="Ver detalles de ${nameLabel}" onclick="openProductCard(event, decodeURIComponent(decodeURIComponent('${safeName}')))" class="flex min-h-11 items-center justify-center rounded-xl bg-primary px-2 text-xs font-extrabold text-white shadow-md transition hover:bg-[#12396f]">Ver detalles</a>
                             <button onclick="addProductFromCard(decodeURIComponent('${safeName}'))" class="flex min-h-11 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-primary transition hover:bg-blue-100" title="Añadir ${nameLabel} al pedido" aria-label="Añadir ${nameLabel} al pedido">
                                 <span class="material-symbols-outlined text-xl">add_shopping_cart</span>
                             </button>

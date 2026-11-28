@@ -3,6 +3,8 @@
 Somos una tienda online especializada en la venta y entrega rápida (24-48h) de electrodomésticos en La Habana, Cuba.
 
 ## Nuestros Productos Principales
+- [Catálogo y departamentos](https://paratuhogar.org/)
+- [Índice de fichas públicas de productos](https://paratuhogar.org/sitemap.xml)
 - Refrigeradores y Neveras.
 - Splits Inverter y aires acondicionados.
 - Plantas eléctricas (Sankey, etc.).
@@ -18,4 +20,4 @@ Entregas en todos los municipios de La Habana. Ofrecemos garantía real en todos
 ## Contacto
 - WhatsApp / Teléfono: +5356071095
 - Ubicación: La Habana, Cuba
-- Web: https://paratuhogar.org
+- [Web oficial de ParaTuHogar](https://paratuhogar.org/)

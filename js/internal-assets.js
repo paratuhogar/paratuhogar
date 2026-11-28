@@ -18,7 +18,8 @@
   const header=document.querySelector('header');if(header)header.insertAdjacentElement('afterend',notice);else document.body.prepend(notice);
  }
  const definitions={
-  storefrontTools:[['script','js/storefront-tools.min.js?v=20261128-fast3','pth-storefront-tools-js',30000]],
+  workStyles:[['style','css/work-support.css?v=20261128-perf2','pth-work-support-css']],
+  storefrontTools:[['script','js/storefront-tools.min.js?v=20261128-perf2','pth-storefront-tools-js',30000]],
   privateWidgets:[['script','js/points-cash.js?v=20261128-fast3','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261128-fast3','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261128-fast3','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261128-fast3','pth-ranking-js',30000]],
   pointsStyles:[['style','css/points-wallet.css?v=20261122-workui1','pth-points-wallet-css'],['style','css/points-cash.css?v=20261122-cash1','pth-points-cash-css']],
   personalQRStyles:[['style','css/personal-qr.css?v=20261122-couponsqr1','pth-personal-qr-css']],
@@ -81,7 +82,7 @@
  function scheduleSession(){
   const owner=session();if(!owner.token){clearRetry();return;}
   if(retryOwner&&!same(retryOwner))clearRetry();
-  const run=()=>{if(same(owner)){load('session').catch(error=>console.warn(error.message));load('privateWidgets').then(()=>clearRetry(owner)).catch(()=>offerRetry(owner));}};
+  const run=()=>{if(same(owner)){load('session').catch(error=>console.warn(error.message));Promise.all([load('workStyles'),load('privateWidgets')]).then(()=>clearRetry(owner)).catch(()=>offerRetry(owner));}};
   if(root.requestIdleCallback)root.requestIdleCallback(run,{timeout:2500});else setTimeout(run,250);
  }
  root.addEventListener('pth:session-changed',scheduleSession);
