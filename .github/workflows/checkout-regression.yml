@@ -47,3 +47,4 @@ jobs:
           node tests/tariff-editor-browser.cjs
           node tests/tariff-render-lazy-browser.cjs
           node tests/catalogue-photo-navigation-browser.cjs
+          node tests/startup-layout-browser.cjs

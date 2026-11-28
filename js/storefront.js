@@ -352,7 +352,7 @@ async function checkShortLinks() {
 
     // ... aquí sigue tu código original (await checkShortLinks(); etc...)
     // 1. Procesar identificación (Link corto y Referral) primero
-    if (await checkShortLinks()) return;
+    if (await checkShortLinks()) { window.PTHStartupView?.finish(); return; }
     if (navigator.onLine !== false) await initSmartReferral();
 
     try {
@@ -368,6 +368,7 @@ async function checkShortLinks() {
             catalogLoadError = { error, reload: true };
             showCatalogLoadError(error, true);
             renderLowConnectivityPanel();
+            window.PTHStartupView?.finish();
             return;
         }
     }
@@ -379,7 +380,12 @@ async function checkShortLinks() {
         // La sesión puede continuar aunque una herramienta secundaria no cargue.
         const s = JSON.parse(savedSession);
         window.currentUserData = s.data || {};
-        setupSession(s.name, s.isAdmin);
+        // Preserve parallel startup; the pending view follows rendering, not authorization.
+        Promise.resolve(setupSession(s.name, s.isAdmin)).then(
+            () => window.PTHStartupView?.finish(),
+            // Optional report failures must not hide the verified work area.
+            () => window.PTHStartupView?.finish()
+        );
         loadInternalAssets();
     } else {
         const overlay = document.getElementById('login-overlay');
@@ -388,6 +394,7 @@ async function checkShortLinks() {
         window.isAdmin = false;
         window.currentUserData = null;
         loadProducts();
+        window.PTHStartupView?.finish();
     }
     if (needsSessionLogin) openLoginModal('Tu sesión venció. Vuelve a entrar para continuar. Tus pedidos pendientes se conservan en este teléfono.');
 
@@ -1358,31 +1365,7 @@ function renderMyOrdersList(lista) {
 
 
     // 2. CARGA DE PRODUCTOS
-function prepareClientExperience() {
-    // En una sesión interna estas secciones se ocultan; esta organización es
-    // exclusivamente para quien visita la tienda como cliente.
-    if (localStorage.getItem('pth_session')) return;
-    const catalog = document.getElementById('sec-catalogo');
-    const hero = catalog?.querySelector('.client-only-section');
-    const trust = catalog?.querySelector('.client-trust-section');
-    const productGrid = document.getElementById('productos-container');
-    if (!catalog || !hero || !productGrid) return;
-
-    // Promesa de confianza breve y luego productos: la intención de compra
-    // aparece antes que testimonios, formularios y explicaciones extensas.
-    if (trust) hero.insertAdjacentElement('afterend', trust);
-
-    const finalCta = catalog.querySelector('.client-final-cta');
-    catalog.querySelectorAll('.client-secondary-section:not(.client-final-cta)').forEach(section => {
-        productGrid.insertAdjacentElement('afterend', section);
-    });
-    if (finalCta) catalog.appendChild(finalCta);
-}
-
-document.addEventListener('DOMContentLoaded', prepareClientExperience);
-// Respaldo para navegadores móviles que restauran la página desde caché y
-// pueden haber completado DOMContentLoaded antes de ejecutar este bloque.
-window.addEventListener('load', prepareClientExperience);
+// Public sections are in their final HTML order before the first paint.
 
     // 2. CARGA DE PRODUCTOS Y CATEGORÍAS AUTOMÁTICAS
 // --- FUNCIÓN MAESTRA DE CARGA Y FUSIÓN DE PRECIOS ---

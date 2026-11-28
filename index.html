@@ -8,6 +8,43 @@
          para que los teléfonos reutilicen archivos durante cortes de datos. -->
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 
+    <script>
+    // Presentation hint only. Account verification and permissions remain unchanged.
+    (function () {
+        const root = document.documentElement;
+        let timer;
+        const finish = () => { clearTimeout(timer); root.removeAttribute('data-pth-work-loading'); };
+        const fail = () => {
+            if (!root.hasAttribute('data-pth-work-loading')) return;
+            const message = document.getElementById('pth-startup-message');
+            if (message) message.textContent = 'La carga está tardando. Puedes reintentar sin borrar tus pedidos guardados.';
+            const retry = document.getElementById('pth-startup-retry');
+            if (retry) retry.hidden = false;
+        };
+        window.PTHStartupView = Object.freeze({finish, fail});
+        const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return null; } };
+        try {
+            const saved = read('pth_session')?.data;
+            const offline = read('pth_offline_context_v1')?.profile;
+            if (saved?.id || offline?.id) {
+                root.setAttribute('data-pth-work-loading', '');
+                timer = setTimeout(fail, 15000);
+            }
+        } catch (_) { /* Unavailable/corrupt storage never hides the public store. */ }
+    })();
+    </script>
+    <style>
+        #pth-startup-pending { display:none; padding:32px 24px; min-height:calc(100svh - 144px); }
+        #pth-startup-pending h2 { margin:0 0 10px; font-size:22px; font-weight:800; color:#1a4789; }
+        #pth-startup-pending p { color:#475569; font-size:14px; line-height:1.6; max-width:480px; }
+        #pth-startup-pending .pth-startup-placeholder { height:220px; margin-top:28px; border:1px solid #dce5ef; border-radius:20px; background:#f0f4f9; }
+        #pth-startup-retry { margin-top:16px; padding:12px 18px; border-radius:12px; background:#1a4789; color:white; font-weight:700; }
+        html[data-pth-work-loading] #pth-startup-pending { display:block; }
+        html[data-pth-work-loading] main>:not(#pth-startup-pending),
+        html[data-pth-work-loading] #sec-admin-master,
+        html[data-pth-work-loading] footer { display:none !important; }
+    </style>
+
     <!-- === 1. INICIO OPTIMIZACIÓN SEO PREMIUM === -->
     <title>ParaTuHogar | Electrodomésticos, Splits y Plantas Eléctricas para Cuba</title>
     <meta name="description" content="Tienda online de electrodomésticos para Cuba. Compra refrigeradores, splits inverter, plantas eléctricas, baterías de litio y motos con entrega rápida en La Habana. Pagos en USD, Zelle y CUP.">
@@ -527,6 +564,13 @@
 
     <main class="max-w-[1200px] mx-auto pb-20">
 
+        <section id="pth-startup-pending" role="status" aria-live="polite">
+            <h2>Preparando tu espacio de trabajo</h2>
+            <p id="pth-startup-message">Estamos comprobando tu cuenta y cargando tus herramientas.</p>
+            <button id="pth-startup-retry" type="button" hidden onclick="location.reload()">Reintentar carga</button>
+            <div class="pth-startup-placeholder" aria-hidden="true"></div>
+        </section>
+
         <!-- 1. NAVEGACIÓN ADMIN (Fuera de los contenedores para que nunca desaparezca) -->
         <nav id="admin-nav" class="hidden" aria-label="Herramientas de trabajo">
             <button type="button" onclick="showSection('catalogo')" id="tab-cat" aria-pressed="true">
@@ -617,80 +661,6 @@
 </section>
 
 
-<!-- === TESTIMONIOS Y FORMULARIO DE CONSULTA === -->
-<section class="client-only-section client-secondary-section py-16 px-4 md:px-10 bg-white">
-    <div class="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12">
-
-        <!-- Izquierda: Testimonios -->
-        <div class="lg:col-span-6 space-y-6">
-            <div>
-                <span class="text-xs font-black uppercase text-[#1a4789] tracking-wider">Lo que dicen nuestros clientes</span>
-                <h2 class="text-3xl font-black text-slate-900 mt-1">Opiniones que nos respaldan</h2>
-            </div>
-
-            <div id="verified-social-proof-list" class="space-y-4">
-                <div class="rounded-3xl border border-slate-200 bg-slate-50 p-8 text-center">
-                    <span class="material-symbols-outlined text-3xl text-slate-300">rate_review</span>
-                    <p class="mt-2 text-xs font-black text-slate-600">Cargando opiniones autorizadas…</p>
-                </div>
-            </div>
-
-            <button onclick="contactarGestorAtribuido('Hola, vi las opiniones en la tienda y quisiera asesoría sobre un equipo.')" class="inline-flex items-center gap-2 text-xs font-black text-[#1a4789] hover:underline bg-transparent border-0 p-0 cursor-pointer">
-                <span>Chatear con mi asesor de ventas</span> →
-            </button>
-        </div>
-
-        <!-- Derecha: Formulario de Solicitud Directa (Inteligente) -->
-        <div class="lg:col-span-6">
-            <div class="bg-slate-50 p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
-                <div>
-                    <h3 class="text-2xl font-black text-slate-900">¿Buscas un equipo específico?</h3>
-                    <p class="text-xs text-slate-500 mt-1">Cuéntanos qué necesitas y te enviamos fotos y precios disponibles de inmediato.</p>
-                </div>
-
-                <form onsubmit="procesarSolicitudFormulario(event)" class="space-y-4">
-                    <div>
-                        <label class="text-[10px] font-black uppercase text-slate-500">Tu Nombre</label>
-                        <input type="text" id="sol-nombre" placeholder="Ej: Juan Pérez" class="w-full mt-1 bg-white border border-slate-200 rounded-xl p-3 text-xs font-bold focus:ring-[#1a4789]" required>
-                    </div>
-                    <div>
-                        <label class="text-[10px] font-black uppercase text-slate-500">Teléfono / WhatsApp</label>
-                        <input type="tel" id="sol-tel" placeholder="5xxxxxxx" class="w-full mt-1 bg-white border border-slate-200 rounded-xl p-3 text-xs font-bold focus:ring-[#1a4789]" required>
-                    </div>
-                    <div>
-                        <label class="text-[10px] font-black uppercase text-slate-500">Equipo que te interesa</label>
-                        <input type="text" id="sol-equipo" placeholder="Ej: Refrigerador, Split 1T, Batería..." class="w-full mt-1 bg-white border border-slate-200 rounded-xl p-3 text-xs font-bold focus:ring-[#1a4789]" required>
-                    </div>
-
-                    <button type="submit" class="w-full py-4 bg-[#1a4789] hover:bg-[#153866] text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center gap-2">
-                        <span>Consultar Disponibilidad</span>
-                        <span class="material-symbols-outlined text-sm">send</span>
-                    </button>
-                </form>
-
-                <p class="text-[10px] text-slate-400 text-center font-medium">🔒 Tu información está protegida. No compartimos tus datos.</p>
-            </div>
-        </div>
-
-    </div>
-</section>
-
-
-
-<!-- === 4. BANNER FINAL CTA (ESTILO MOCKUP) === -->
-<section class="client-only-section client-secondary-section client-final-cta max-w-[1200px] mx-auto my-10 px-4">
-    <div class="bg-[#1a4789] rounded-3xl p-8 md:p-12 text-white flex flex-col md:flex-row justify-between items-center gap-6 shadow-xl">
-        <div class="space-y-2 text-center md:text-left">
-            <h3 class="text-2xl md:text-3xl font-black">¿Listo para equipar tu hogar en Cuba?</h3>
-            <p class="text-xs text-blue-100">Déjanos ayudarte a encontrar el equipo ideal para tu familia con entrega inmediata.</p>
-        </div>
-        <button type="button" onclick="contactarGestorAtribuido('Hola, estoy listo para equipar mi hogar y quisiera recibir asesoría para elegir los equipos.')" class="px-8 py-4 bg-white text-[#1a4789] rounded-xl font-black text-xs uppercase tracking-wider hover:bg-blue-50 transition-all shadow-md shrink-0">
-            Escribir por WhatsApp ahora →
-        </button>
-    </div>
-</section>
-
-<!-- === BENEFICIOS DE CONFIANZA (DE LA IMAGEN 1) === -->
 <section class="client-only-section client-trust-section py-6 md:py-8 bg-white border-b border-slate-100 px-4 md:px-10">
     <div class="max-w-[1200px] mx-auto">
         <p class="text-center text-xs font-black uppercase text-slate-400 tracking-widest mb-6">¿Por qué elegir paratuhogar.org?</p>
@@ -730,51 +700,15 @@
         </div>
     </div>
 </section>
+<!-- === TESTIMONIOS Y FORMULARIO DE CONSULTA === -->
+
+
+
+<!-- === 4. BANNER FINAL CTA (ESTILO MOCKUP) === -->
+
+<!-- === BENEFICIOS DE CONFIANZA (DE LA IMAGEN 1) === -->
 
 <!-- === PROCESO SIMPLE EN 4 PASOS (DE LA IMAGEN 1) === -->
-<section class="client-only-section client-secondary-section py-16 px-4 md:px-10 bg-slate-50 border-y border-slate-200/60">
-    <div class="max-w-[1200px] mx-auto space-y-10">
-
-        <div class="text-center max-w-2xl mx-auto space-y-2">
-            <span class="text-xs font-black uppercase text-[#1a4789] tracking-wider">Proceso simple y transparente</span>
-            <h2 class="text-3xl font-black text-slate-900">Así trabajamos para ti</h2>
-            <p class="text-xs text-slate-500 font-medium">Comprar equipos para tu familia nunca fue tan fácil y seguro.</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-
-            <!-- Paso 1 -->
-            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative space-y-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1a4789] flex items-center justify-center font-black text-base">1</div>
-                <h3 class="text-sm font-black text-slate-900">Eliges tu equipo</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">Explora nuestro catálogo con fotos reales y precios claros en USD, Zelle o CUP.</p>
-            </div>
-
-            <!-- Paso 2 -->
-            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative space-y-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1a4789] flex items-center justify-center font-black text-base">2</div>
-                <h3 class="text-sm font-black text-slate-900">Ordenas por WhatsApp</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">Tu asesor confirma tus datos, dirección de entrega y coordina el envío sin adelantos.</p>
-            </div>
-
-            <!-- Paso 3 -->
-            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative space-y-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1a4789] flex items-center justify-center font-black text-base">3</div>
-                <h3 class="text-sm font-black text-slate-900">Enviamos a tu casa</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">Mensajería rápida en 24-48h en todos los municipios de La Habana.</p>
-            </div>
-
-            <!-- Paso 4 -->
-            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative space-y-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-black text-base">4</div>
-                <h3 class="text-sm font-black text-slate-900">Revisas y Pagas</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">Compruebas el equipo sellado, recibes tu propiedad/garantía y pagas en la puerta.</p>
-            </div>
-
-        </div>
-
-    </div>
-</section>
 
             <!-- Category Tabs & Marketing Bar -->
             <div id="catalog-toolbar-shell" class="relative z-40 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur shadow-sm border-b border-gray-200 dark:border-gray-800">
@@ -949,6 +883,118 @@
             <section id="productos-container" aria-labelledby="catalog-products-title" class="px-6 py-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-8">
                 <div class="col-span-full py-20 text-center"><span class="loader"></span></div>
             </section>
+<section class="client-only-section client-secondary-section py-16 px-4 md:px-10 bg-white">
+    <div class="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12">
+
+        <!-- Izquierda: Testimonios -->
+        <div class="lg:col-span-6 space-y-6">
+            <div>
+                <span class="text-xs font-black uppercase text-[#1a4789] tracking-wider">Lo que dicen nuestros clientes</span>
+                <h2 class="text-3xl font-black text-slate-900 mt-1">Opiniones que nos respaldan</h2>
+            </div>
+
+            <div id="verified-social-proof-list" class="space-y-4">
+                <div class="rounded-3xl border border-slate-200 bg-slate-50 p-8 text-center">
+                    <span class="material-symbols-outlined text-3xl text-slate-300">rate_review</span>
+                    <p class="mt-2 text-xs font-black text-slate-600">Cargando opiniones autorizadas…</p>
+                </div>
+            </div>
+
+            <button onclick="contactarGestorAtribuido('Hola, vi las opiniones en la tienda y quisiera asesoría sobre un equipo.')" class="inline-flex items-center gap-2 text-xs font-black text-[#1a4789] hover:underline bg-transparent border-0 p-0 cursor-pointer">
+                <span>Chatear con mi asesor de ventas</span> →
+            </button>
+        </div>
+
+        <!-- Derecha: Formulario de Solicitud Directa (Inteligente) -->
+        <div class="lg:col-span-6">
+            <div class="bg-slate-50 p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
+                <div>
+                    <h3 class="text-2xl font-black text-slate-900">¿Buscas un equipo específico?</h3>
+                    <p class="text-xs text-slate-500 mt-1">Cuéntanos qué necesitas y te enviamos fotos y precios disponibles de inmediato.</p>
+                </div>
+
+                <form onsubmit="procesarSolicitudFormulario(event)" class="space-y-4">
+                    <div>
+                        <label class="text-[10px] font-black uppercase text-slate-500">Tu Nombre</label>
+                        <input type="text" id="sol-nombre" placeholder="Ej: Juan Pérez" class="w-full mt-1 bg-white border border-slate-200 rounded-xl p-3 text-xs font-bold focus:ring-[#1a4789]" required>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black uppercase text-slate-500">Teléfono / WhatsApp</label>
+                        <input type="tel" id="sol-tel" placeholder="5xxxxxxx" class="w-full mt-1 bg-white border border-slate-200 rounded-xl p-3 text-xs font-bold focus:ring-[#1a4789]" required>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black uppercase text-slate-500">Equipo que te interesa</label>
+                        <input type="text" id="sol-equipo" placeholder="Ej: Refrigerador, Split 1T, Batería..." class="w-full mt-1 bg-white border border-slate-200 rounded-xl p-3 text-xs font-bold focus:ring-[#1a4789]" required>
+                    </div>
+
+                    <button type="submit" class="w-full py-4 bg-[#1a4789] hover:bg-[#153866] text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center gap-2">
+                        <span>Consultar Disponibilidad</span>
+                        <span class="material-symbols-outlined text-sm">send</span>
+                    </button>
+                </form>
+
+                <p class="text-[10px] text-slate-400 text-center font-medium">🔒 Tu información está protegida. No compartimos tus datos.</p>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<section class="client-only-section client-secondary-section py-16 px-4 md:px-10 bg-slate-50 border-y border-slate-200/60">
+    <div class="max-w-[1200px] mx-auto space-y-10">
+
+        <div class="text-center max-w-2xl mx-auto space-y-2">
+            <span class="text-xs font-black uppercase text-[#1a4789] tracking-wider">Proceso simple y transparente</span>
+            <h2 class="text-3xl font-black text-slate-900">Así trabajamos para ti</h2>
+            <p class="text-xs text-slate-500 font-medium">Comprar equipos para tu familia nunca fue tan fácil y seguro.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+            <!-- Paso 1 -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative space-y-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1a4789] flex items-center justify-center font-black text-base">1</div>
+                <h3 class="text-sm font-black text-slate-900">Eliges tu equipo</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">Explora nuestro catálogo con fotos reales y precios claros en USD, Zelle o CUP.</p>
+            </div>
+
+            <!-- Paso 2 -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative space-y-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1a4789] flex items-center justify-center font-black text-base">2</div>
+                <h3 class="text-sm font-black text-slate-900">Ordenas por WhatsApp</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">Tu asesor confirma tus datos, dirección de entrega y coordina el envío sin adelantos.</p>
+            </div>
+
+            <!-- Paso 3 -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative space-y-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1a4789] flex items-center justify-center font-black text-base">3</div>
+                <h3 class="text-sm font-black text-slate-900">Enviamos a tu casa</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">Mensajería rápida en 24-48h en todos los municipios de La Habana.</p>
+            </div>
+
+            <!-- Paso 4 -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative space-y-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-black text-base">4</div>
+                <h3 class="text-sm font-black text-slate-900">Revisas y Pagas</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">Compruebas el equipo sellado, recibes tu propiedad/garantía y pagas en la puerta.</p>
+            </div>
+
+        </div>
+
+    </div>
+</section>
+
+<section class="client-only-section client-secondary-section client-final-cta max-w-[1200px] mx-auto my-10 px-4">
+    <div class="bg-[#1a4789] rounded-3xl p-8 md:p-12 text-white flex flex-col md:flex-row justify-between items-center gap-6 shadow-xl">
+        <div class="space-y-2 text-center md:text-left">
+            <h3 class="text-2xl md:text-3xl font-black">¿Listo para equipar tu hogar en Cuba?</h3>
+            <p class="text-xs text-blue-100">Déjanos ayudarte a encontrar el equipo ideal para tu familia con entrega inmediata.</p>
+        </div>
+        <button type="button" onclick="contactarGestorAtribuido('Hola, estoy listo para equipar mi hogar y quisiera recibir asesoría para elegir los equipos.')" class="px-8 py-4 bg-white text-[#1a4789] rounded-xl font-black text-xs uppercase tracking-wider hover:bg-blue-50 transition-all shadow-md shrink-0">
+            Escribir por WhatsApp ahora →
+        </button>
+    </div>
+</section>
         </div> <!-- FIN sec-catalogo -->
 
         <!-- 3. SECCIÓN DASHBOARD (Independiente) -->
@@ -3308,8 +3354,8 @@
     <script src="js/gestor-questionnaire.js?v=20261008-questionnaire2" defer></script>
     <script src="js/gestor-registration-steps.js?v=20261016-captacion1" defer></script>
     <script src="js/checkout-confirmation.js?v=20261122-couponsqr1" defer></script>
-    <script src="js/storefront.min.js?v=20261128-photo1" defer></script>
-    <script src="js/pending-checkout-storefront.js?v=20261128-photo1" defer></script>
+    <script src="js/storefront.min.js?v=20261128-layout1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261128-layout1" defer></script>
 
 
 
