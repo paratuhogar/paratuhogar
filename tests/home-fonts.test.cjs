@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 test('home fonts use local versioned CSS rather than render-blocking external font CSS', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').split('</head>')[0];
   assert.ok(!/<link[^>]+href="https:\/\/fonts\.googleapis\.com/.test(html));
-  assert.ok(/<link[^>]+css\/home-fonts\.css\?v=20261128-critical1/.test(html));
+  assert.ok(/<link[^>]+css\/home-fonts\.css\?v=20261128-fast3/.test(html));
   const css = fs.readFileSync(path.join(root, 'css/home-fonts.css'), 'utf8');
   for (const family of ['Manrope', 'Rajdhani', 'Material Symbols Outlined']) assert.ok(css.includes("font-family: '" + family + "'"));
   assert.ok(!/url\(https?:/.test(css));

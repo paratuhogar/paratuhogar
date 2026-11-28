@@ -27,9 +27,9 @@ test('hero is local, responsive, high priority and reserves its original display
 test('optional private styles do not block the public head; icon fallback cannot stretch layout', () => {
   const head = html.split('</head>')[0];
   assert.doesNotMatch(head, /<link[^>]+(?:points-wallet|points-cash|personal-qr)\.css/);
-  assert.match(head, /<link[^>]+coupons\.css/);
+  assert.doesNotMatch(head, /<link[^>]+coupons\.css/);
   assert.match(head, /rel="preload" href="\/assets\/fonts\/[^\"]+\.woff2" as="font"/);
-  assert.match(head, /font-awesome[^>]+media="print"[^>]+onload=/);
+  assert.doesNotMatch(head, /font-awesome|fontawesome/);
   assert.match(head, /\.material-symbols-outlined\s*\{[^}]*width:\s*1em[^}]*overflow:\s*hidden/);
 });
 

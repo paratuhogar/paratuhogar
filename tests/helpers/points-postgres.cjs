@@ -3,6 +3,7 @@ const { tmpdir } = require('node:os');
 const path = require('node:path');
 const net = require('node:net');
 const { Pool } = require('pg');
+const { createNativeCluster } = require('./native-cluster.cjs');
 
 async function freePort() {
   const server = net.createServer();
@@ -13,21 +14,26 @@ async function freePort() {
 }
 
 exports.startPointsPostgres = async function startPointsPostgres({ referralOnly = true, cashPayouts = false } = {}) {
-  const { default: EmbeddedPostgres } = await import('embedded-postgres');
   const directory = await mkdtemp(path.join(tmpdir(), 'pth-points-postgres-'));
   const port = await freePort();
-  const cluster = new EmbeddedPostgres({
-    databaseDir: path.join(directory, 'cluster'), port, user: 'postgres',
-    password: 'disposable-test-only', persistent: false, autoRehydrateSymlinks: true,
-    postgresFlags: ['-h', '127.0.0.1', '-c', 'max_connections=30'],
-    onLog() {}, onError() {},
-  });
-  let pool;
+  let pool,cluster,stopPromise;
+  const disconnects = new Set();
   try {
+    cluster = await createNativeCluster({
+      databaseDir: path.join(directory, 'cluster'), port, user: 'postgres',
+      password: 'disposable-test-only',
+      postgresFlags: ['-h', '127.0.0.1', '-c', 'max_connections=30'],
+    });
     await cluster.initialise();
     await cluster.start();
     pool = new Pool({ host: '127.0.0.1', port, user: 'postgres',
       password: 'disposable-test-only', database: 'postgres', max: 18 });
+    // pg-pool.end() can resolve after removing an idle client but BEFORE its
+    // socket closes. PostgreSQL must remain alive until every client emits end.
+    pool.on('connect',client=>{
+      const closed=new Promise(resolve=>client.once('end',()=>{disconnects.delete(closed);resolve();}));
+      disconnects.add(closed);
+    });
     const root = path.resolve(__dirname, '../..');
     for (const file of ['tests/fixtures/points-wallet.sql',
       'supabase/proposals/atomic-order-numbering.sql', 'supabase/proposals/subgestor-review.sql',
@@ -49,11 +55,12 @@ exports.startPointsPostgres = async function startPointsPostgres({ referralOnly 
           client.release();
         }
       },
-      async stop() { await pool.end(); await cluster.stop(); await rm(directory, { recursive: true, force: true }); },
+      stop() { return stopPromise ||= (async()=>{try{await pool.end();await Promise.all([...disconnects]);}finally{try{await cluster.stop();}finally{await rm(directory,{recursive:true,force:true});}}})(); },
     };
   } catch (error) {
-    if (pool) await pool.end();
-    await cluster.stop().catch(() => {});
+    if (pool) await pool.end().catch(() => {});
+    await Promise.all([...disconnects]);
+    await cluster?.stop().catch(() => {});
     await rm(directory, { recursive: true, force: true });
     throw error;
   }

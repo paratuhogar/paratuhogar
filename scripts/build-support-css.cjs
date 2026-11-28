@@ -13,7 +13,8 @@ const sources = [
   'offline-storefront',
   'admin-panel',
   'feedback-announcement',
-  'public-home'
+  'public-home',
+  'coupons'
 ];
 const output = sources.map(name => {
   const css = fs.readFileSync(path.join(root, 'css', name + '.css'), 'utf8');

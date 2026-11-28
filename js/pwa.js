@@ -77,6 +77,8 @@
   });
   window.addEventListener('DOMContentLoaded', () => {
     updateConnectionStatus();
-    registerPwa();
   }, { once: true });
+  // Precache downloads must not compete with the first page's images/fonts.
+  if (document.readyState === 'complete') registerPwa();
+  else window.addEventListener('load', registerPwa, { once: true });
 })();

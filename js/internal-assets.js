@@ -18,7 +18,8 @@
   const header=document.querySelector('header');if(header)header.insertAdjacentElement('afterend',notice);else document.body.prepend(notice);
  }
  const definitions={
-  privateWidgets:[['script','js/points-cash.js?v=20261128-critical1','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261128-critical1','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261128-critical1','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261128-critical1','pth-ranking-js',30000]],
+  storefrontTools:[['script','js/storefront-tools.min.js?v=20261128-fast3','pth-storefront-tools-js',30000]],
+  privateWidgets:[['script','js/points-cash.js?v=20261128-fast3','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261128-fast3','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261128-fast3','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261128-fast3','pth-ranking-js',30000]],
   pointsStyles:[['style','css/points-wallet.css?v=20261122-workui1','pth-points-wallet-css'],['style','css/points-cash.css?v=20261122-cash1','pth-points-cash-css']],
   personalQRStyles:[['style','css/personal-qr.css?v=20261122-couponsqr1','pth-personal-qr-css']],
   subgestorReview:[['style','css/subgestor-review.css?v=20261027-subreview1','pth-subgestor-review-css'],['script','js/subgestor-review.js?v=20261027-subreview1','pth-subgestor-review-js']],
@@ -67,6 +68,16 @@
   if(name==='pdf'||name==='studio'||name==='story'){for(const item of resources)await resource(item);}else await Promise.all(resources.map(resource));
  }
  async function ensure(name){try{await load(name);return true;}catch(error){root.alert(error.message+' Comprueba la conexión y vuelve a intentarlo.');return false;}}
+ async function invoke(group,name,receiver,args){
+  if(group!=='storefrontTools')throw Error('Herramienta desconocida.');
+  const owner=session();
+  if(!await ensure(group))return;
+  const now=session();
+  if(owner.token!==now.token||owner.id!==now.id)return;
+  const tools=root.PTHStorefrontTools;
+  if(!tools||!Object.hasOwn(tools,name)||typeof tools[name]!=='function')throw Error('Herramienta no disponible.');
+  return Reflect.apply(tools[name],receiver,args);
+ }
  function scheduleSession(){
   const owner=session();if(!owner.token){clearRetry();return;}
   if(retryOwner&&!same(retryOwner))clearRetry();
@@ -74,5 +85,5 @@
   if(root.requestIdleCallback)root.requestIdleCallback(run,{timeout:2500});else setTimeout(run,250);
  }
  root.addEventListener('pth:session-changed',scheduleSession);
- root.PTHAssets={load,ensure,scheduleSession};
+ root.PTHAssets={load,ensure,invoke,scheduleSession};
 })(window);

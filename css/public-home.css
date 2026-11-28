@@ -1,4 +1,14 @@
 /* Public readability only: do not alter private dashboards or financial values. */
+/* Font Awesome Free 6.0.0 brand SVGs retain their embedded CC BY attribution. */
+.fab.fa-whatsapp,.fab.fa-facebook {
+  display:inline-block;height:1em;width:1em;vertical-align:-.125em;
+  background-color:currentColor;font-style:normal;
+  -webkit-mask-size:contain;mask-size:contain;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-position:center;mask-position:center;
+}
+.fab.fa-whatsapp {width:.875em;-webkit-mask-image:url('/icons/brand-whatsapp.svg');mask-image:url('/icons/brand-whatsapp.svg');}
+.fab.fa-facebook {-webkit-mask-image:url('/icons/brand-facebook.svg');mask-image:url('/icons/brand-facebook.svg');}
 .client-only-section .text-slate-400,
 #verified-social-proof-list .text-slate-400,
 .pth-verified-review .text-slate-400,
