@@ -1,6 +1,7 @@
 /* Private aggregated ranking. No orders, customer fields, money or persistent cache. */
 (function (root) {
  'use strict';
+ if(root.PTHRanking)return;
  let generation = 0, inFlight = null, loaded = null;
  const host = () => root.document.getElementById('gestor-ranking');
  const el = (tag, text, classes = '') => { const node = root.document.createElement(tag); if (text != null) node.textContent = String(text); node.className = classes; return node; };

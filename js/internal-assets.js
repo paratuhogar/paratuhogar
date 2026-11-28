@@ -2,7 +2,23 @@
 (function(root){
  'use strict';
  const pending=new Map();
+ let retryNotice=null,retryOwner=null;
+ const session=()=>({token:root.PTHSecureData?.token(),id:root.PTHSecureData?.accountId?.()||root.currentUserData?.id});
+ const same=owner=>{const next=session();return owner.token&&owner.id&&owner.token===next.token&&owner.id===next.id;};
+ function clearRetry(owner){if(!owner||retryOwner?.token===owner.token&&retryOwner?.id===owner.id){retryNotice?.remove();retryNotice=retryOwner=null;}}
+ function offerRetry(owner){
+  if(!same(owner))return;
+  clearRetry();retryOwner=owner;
+  const notice=document.createElement('aside');notice.setAttribute('role','status');
+  notice.style.cssText='margin:12px;padding:12px;border:1px solid #bfdbfe;border-radius:12px;background:#eff6ff;color:#1e3a5f;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font:600 13px/1.5 sans-serif';
+  const text=document.createElement('span');text.textContent='Algunas herramientas no se pudieron cargar. Puedes reintentarlo sin salir.';
+  const retry=document.createElement('button');retry.type='button';retry.textContent='Reintentar herramientas';retry.style.cssText='min-height:44px;padding:8px 14px;border:0;border-radius:10px;background:#1a4789;color:white;font:700 13px sans-serif';
+  retry.onclick=()=>{if(same(owner)){clearRetry(owner);scheduleSession();}};
+  notice.append(text,retry);retryNotice=notice;
+  const header=document.querySelector('header');if(header)header.insertAdjacentElement('afterend',notice);else document.body.prepend(notice);
+ }
  const definitions={
+  privateWidgets:[['script','js/points-cash.js?v=20261128-critical1','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261128-critical1','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261128-critical1','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261128-critical1','pth-ranking-js',30000]],
   pointsStyles:[['style','css/points-wallet.css?v=20261122-workui1','pth-points-wallet-css'],['style','css/points-cash.css?v=20261122-cash1','pth-points-cash-css']],
   personalQRStyles:[['style','css/personal-qr.css?v=20261122-couponsqr1','pth-personal-qr-css']],
   subgestorReview:[['style','css/subgestor-review.css?v=20261027-subreview1','pth-subgestor-review-css'],['script','js/subgestor-review.js?v=20261027-subreview1','pth-subgestor-review-js']],
@@ -37,10 +53,26 @@
  }
  async function load(name){
   const resources=definitions[name];if(!resources)throw Error('Herramienta desconocida.');
+  if(name==='privateWidgets'){
+   const owner=session(),failures=[];
+   // Cash precedes its wallet view; QR/ranking remain independent on a bad link.
+   await Promise.all([[resources[0],resources[1]],[resources[2]],[resources[3]]].map(async chain=>{
+    for(const item of chain){if(!same(owner))return;try{await resource(item);}catch(error){failures.push(error);return;}}
+   }));
+   if(same(owner)&&root.currentUserData?.id===owner.id)void root.PTHRanking?.load();
+   if(failures.length&&same(owner))throw failures[0];
+   return;
+  }
   // PDF plugin requires its core; all other downloads are independent.
   if(name==='pdf'||name==='studio'||name==='story'){for(const item of resources)await resource(item);}else await Promise.all(resources.map(resource));
  }
  async function ensure(name){try{await load(name);return true;}catch(error){root.alert(error.message+' Comprueba la conexión y vuelve a intentarlo.');return false;}}
- function scheduleSession(){const token=root.PTHSecureData?.token();const run=()=>{if(token&&token===root.PTHSecureData?.token())load('session').catch(error=>console.warn(error.message));};if(root.requestIdleCallback)root.requestIdleCallback(run,{timeout:2500});else setTimeout(run,250);}
+ function scheduleSession(){
+  const owner=session();if(!owner.token){clearRetry();return;}
+  if(retryOwner&&!same(retryOwner))clearRetry();
+  const run=()=>{if(same(owner)){load('session').catch(error=>console.warn(error.message));load('privateWidgets').then(()=>clearRetry(owner)).catch(()=>offerRetry(owner));}};
+  if(root.requestIdleCallback)root.requestIdleCallback(run,{timeout:2500});else setTimeout(run,250);
+ }
+ root.addEventListener('pth:session-changed',scheduleSession);
  root.PTHAssets={load,ensure,scheduleSession};
 })(window);

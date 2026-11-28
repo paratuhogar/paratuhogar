@@ -1,6 +1,7 @@
 /* Cash incentive views. The authenticated gateway, never this UI, authorizes money records. */
 (function (root) {
   'use strict';
+  if (root.PTHPointsCash) return;
   const doc = root.document;
   const labels = {requested:'Solicitado',approved:'Aprobado · sin pagar',in_payment:'En pago',paid:'Pagado · registro',rejected:'Rechazado',cancelled:'Cancelado',refunded:'Devuelto'};
   const eventLabels = {request:'Solicitud creada',approve:'Aprobación',reject:'Rechazo',cancel:'Cancelación',start_payment:'Asignación de pago',record_payment:'Pago registrado',release_payment:'Liberación sin pago',refund:'Devolución registrada',backing_reversed:'Reserva cancelada por ajuste de puntos'};

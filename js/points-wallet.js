@@ -1,6 +1,7 @@
 /* Private points views. Local identity controls presentation only; the gateway authorizes every request. */
 (function (root) {
   'use strict';
+  if (root.PTHPointsWallet) return;
   const doc = root.document;
   const adminRoles = new Set(['admin', 'administrador', 'superadmin']);
   const uncertainCodes = new Set(['NETWORK_ERROR', 'REQUEST_TIMEOUT', 'SERVICE_UNAVAILABLE', 'INVALID_RESPONSE']);

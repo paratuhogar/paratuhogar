@@ -378,13 +378,12 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* fallback */
 @font-face {
   font-family: 'Material Symbols Outlined';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url(/assets/fonts/pth-04fd201535e4aa30.woff2) format('woff2');
+  src: url(/assets/fonts/pth-9212d0bd4f6e9bf3.woff2) format('woff2');
 }
 
 .material-symbols-outlined {
@@ -402,3 +401,6 @@
   -webkit-font-feature-settings: 'liga';
   -webkit-font-smoothing: antialiased;
 }
+
+@font-face{font-family:'PTH Material Symbols Full';font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/pth-04fd201535e4aa30.woff2) format('woff2')}
+.material-symbols-outlined.pth-icon-full{font-family:'PTH Material Symbols Full'!important}

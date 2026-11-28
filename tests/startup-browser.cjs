@@ -71,6 +71,7 @@ const sdk=`window.supabase={createClient(){return {from(table){let single=false;
  assert.equal(await page.locator('#splash-screen').count(),0);
  assert.equal(requests.some(u=>u.includes('/sales-tools')),false,'sales code is deferred until an explicit click');
  assert.equal(requests.some(u=>/cdn.tailwindcss|quilljs|chart\.js|sheetjs|jszip|jspdf/.test(u)),false,'no runtime CSS or heavy tools during startup');
+ if(role==='visitor')assert.equal(requests.some(u=>/\/js\/(?:points-wallet|points-cash|personal-qr|gestor-ranking)\.js/.test(u)),false,'anonymous real storefront skips private points, QR and ranking code');
  if(role!=='visitor')await page.evaluate(()=>showSection('catalogo'));
  await page.waitForFunction(()=>document.querySelectorAll('#productos-container article').length===24);
  await page.evaluate(()=>loadMoreCatalogProducts());assert.equal(await page.locator('#productos-container article').count(),30);

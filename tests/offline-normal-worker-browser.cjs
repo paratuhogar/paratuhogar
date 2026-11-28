@@ -50,12 +50,13 @@ async function openCart(page,name='Equipo A') {
   await page.waitForFunction(()=>document.activeElement===document.getElementById('crm-search'));
 }
 async function saveCopy(page) {
-  await page.locator('#pth-save-offline-copy').click();
+  await page.evaluate(()=>{toggleCartModal(false);showSection('dashboard');});
+  await page.locator('#pth-device-retry').click();
   await page.waitForFunction(()=>!document.getElementById('pth-save-offline-copy').disabled&&/Copia guardada|No se pudo guardar|Renueva tu sesión/.test(document.getElementById('pth-pending-message')?.textContent||''));
   assert.match(await page.locator('#pth-pending-message').innerText(),/Copia guardada/,'actual save-copy button must save private account-scoped data');
   const copies=await privateCopies(page);
   assert.ok(copies.every(copy=>copy.products.every(product=>!Object.hasOwn(product,'comision')&&!Object.hasOwn(product,'password'))));
-  await page.evaluate(()=>toggleCartModal(false));
+  await page.evaluate(()=>showSection('catalogo'));
 }
 async function rows(page,owner='actor-a') {return page.evaluate(owner=>PTHPendingCheckout.create(PTHPendingCheckout.indexedStore(indexedDB)).list(owner),owner);}
 async function fillOrder(page,name) {
@@ -123,7 +124,7 @@ async function upgradeAndCompatibility(browser,fixture) {
   await page.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.includes('20261006-ready1'));
   await page.waitForFunction(()=>typeof productosRaw!=='undefined'&&productosRaw.length===2);
   const names=await page.evaluate(()=>caches.keys());
-  assert.equal(names.includes('pth-public-static-2026-10-02-pending1'),false);assert.ok(names.includes('pth-public-static-2026-10-14-commercial1'));
+  assert.equal(names.includes('pth-public-static-2026-10-02-pending1'),false);assert.ok(names.includes('pth-public-static-2026-11-28-critical1'));
   assert.ok(names.includes('pth-public-images-v1'));assert.ok(names.includes('unrelated-public-synthetic'));
   await openCart(page);
   const size=await page.locator('#checkout-form').boundingBox();assert.ok(size&&size.width<=320);
@@ -172,7 +173,8 @@ async function accountPrivacy(browser,fixture) {
   const beforeQuotaCopy=(await privateCopies(page)).find(copy=>copy.owner==='actor-b');assert.ok(beforeQuotaCopy);
   await page.locator('#check-nombre').fill('SYNTHETIC_QUOTA_DRAFT');
   await page.evaluate(()=>{window.fixturePut=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...args){if(this.name==='copies')throw new DOMException('Synthetic quota','QuotaExceededError');return window.fixturePut.apply(this,args);};});
-  await page.locator('#pth-save-offline-copy').click();
+  await page.evaluate(()=>{toggleCartModal(false);showSection('dashboard');});
+  await page.locator('#pth-device-retry').click();
   await page.waitForFunction(()=>document.getElementById('pth-device-copy-result')?.textContent.startsWith('No se actualizó la copia de datos.'));
   assert.equal(await page.locator('#check-nombre').inputValue(),'SYNTHETIC_QUOTA_DRAFT');
   await page.evaluate(()=>{IDBObjectStore.prototype.put=window.fixturePut;delete window.fixturePut;});
