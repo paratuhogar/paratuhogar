@@ -244,6 +244,16 @@
         .pth-home-hero img { width: 100%; height: 100%; object-fit: cover; }
         @media (min-width: 640px) { .pth-home-hero { height: 300px; } }
         @media (min-width: 768px) { .pth-home-hero { height: 420px; } }
+        /* Avoid costly first-frame compositing on mobile; keep photo quality,
+           rounded framing, layout, desktop effects and keyboard focus intact. */
+        @media (max-width: 767px) {
+            .pth-public-header,
+            .pth-home-intro .pth-home-photo-frame,
+            .pth-home-intro .pth-home-advisor,
+            .pth-home-intro .pth-home-cta:not(:focus) { box-shadow: none; }
+            .pth-home-search,
+            .pth-home-intro .pth-home-advisor { backdrop-filter: none; -webkit-backdrop-filter: none; }
+        }
         .scrollbar-hide::-webkit-scrollbar { display: none; }
         .category-tab.active { border-bottom: 3px solid #1a4789; color: #1a4789; }
         .loader { width: 40px; height: 40px; border: 4px solid #1a4789; border-bottom-color: transparent; border-radius: 50%; display: inline-block; animation: rotation 1s linear infinite; }
@@ -498,7 +508,7 @@
     <!-- === PANTALLA DE CARGA (SPLASH SCREEN) === -->
     <!-- Header / Navbar -->
     <!-- Header con Diseño Wave -->
-<header class="sticky top-0 z-50 w-full wave-bg px-4 md:px-10 lg:px-20 py-3 shadow-lg">
+<header class="pth-public-header sticky top-0 z-50 w-full wave-bg px-4 md:px-10 lg:px-20 py-3 shadow-lg">
     <!-- Agregamos flex-wrap para que permita saltos de línea en móvil -->
     <div class="flex flex-wrap md:flex-nowrap items-center justify-between gap-4 max-w-[1200px] mx-auto">
         <!-- Logo -->
@@ -512,7 +522,7 @@
             <!-- Barra de Búsqueda (Visible en móvil, orden último) -->
             <div class="w-full md:w-auto order-last md:order-none mt-2 md:mt-0">
                 <label class="flex flex-col w-full md:min-w-64 !h-10">
-                    <div class="flex w-full flex-1 items-stretch rounded-lg h-full overflow-hidden border border-white/20 bg-white/10 backdrop-blur-sm">
+                    <div class="pth-home-search flex w-full flex-1 items-stretch rounded-lg h-full overflow-hidden border border-white/20 bg-white/10 backdrop-blur-sm">
                         <div class="text-white/80 flex items-center justify-center pl-4">
                             <span class="material-symbols-outlined text-xl">search</span>
                         </div>
@@ -591,7 +601,7 @@
         <!-- 2. CONTENEDOR DEL CATÁLOGO (Solo envuelve cosas del catálogo) -->
         <div id="sec-catalogo">
             <!-- === HERO SECTION COMPLETO (TEXTO + BOTONES + FOTO RESTAURADA) === -->
-<section class="client-only-section bg-white py-8 md:py-16 px-4 md:px-10 border-b border-slate-100">
+<section class="pth-home-intro client-only-section bg-white py-8 md:py-16 px-4 md:px-10 border-b border-slate-100">
     <div class="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
 
         <!-- Columna Izquierda: Texto + Botones + Reseñas -->
@@ -611,7 +621,7 @@
 
             <!-- Doble Botón de Acción -->
             <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-3 md:gap-4 pt-2">
-                <a href="#category-list" class="justify-center px-6 py-3.5 bg-[#1a4789] hover:bg-[#153866] text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-blue-900/20 transition-all flex items-center gap-2">
+                <a href="#category-list" class="pth-home-cta justify-center px-6 py-3.5 bg-[#1a4789] hover:bg-[#153866] text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-blue-900/20 transition-all flex items-center gap-2">
                     <span class="material-symbols-outlined text-sm">grid_view</span>
                     <span>Ver Catálogo</span>
                 </a>
@@ -636,7 +646,7 @@
 
         <!-- Columna Derecha: Foto de la Empresa / Equipos (RESTAURADA) -->
         <div class="lg:col-span-6 relative mt-2 md:mt-6 lg:mt-0">
-            <div class="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white">
+            <div class="pth-home-photo-frame relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white">
                 <picture class="pth-home-hero">
                     <source type="image/avif" srcset="assets/home-hero-360.avif 360w, assets/home-hero-720.avif 720w, assets/home-hero-1000.avif 1000w" sizes="(min-width: 1024px) 48vw, calc(100vw - 40px)">
                     <source type="image/webp" srcset="assets/home-hero-360.webp 360w, assets/home-hero-720.webp 720w, assets/home-hero-1000.webp 1000w" sizes="(min-width: 1024px) 48vw, calc(100vw - 40px)">
@@ -645,7 +655,7 @@
             </div>
 
             <!-- Tarjeta Flotante sobre la Foto -->
-            <div class="absolute -bottom-6 left-6 bg-white/95 backdrop-blur-md p-3 px-5 rounded-2xl shadow-xl border border-slate-100 flex items-center gap-3">
+            <div class="pth-home-advisor absolute -bottom-6 left-6 bg-white/95 backdrop-blur-md p-3 px-5 rounded-2xl shadow-xl border border-slate-100 flex items-center gap-3">
                 <div class="relative flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-[#1a4789]">
                     <span class="material-symbols-outlined">support_agent</span>
                     <span class="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500"></span>
@@ -3355,7 +3365,7 @@
     <script src="js/gestor-registration-steps.js?v=20261016-captacion1" defer></script>
     <script src="js/checkout-confirmation.js?v=20261122-couponsqr1" defer></script>
     <script src="js/storefront.min.js?v=20261128-perf2" defer></script>
-    <script src="js/pending-checkout-storefront.js?v=20261128-perf2" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261128-lcp3" defer></script>
 
 
 

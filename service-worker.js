@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2026-11-28-perf2';
+const PTH_CACHE_VERSION = 'pth-public-static-2026-11-28-lcp3';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -25,7 +25,7 @@ const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
   '/js/checkout-confirmation.js?v=20261122-couponsqr1',
   '/js/storefront.min.js?v=20261128-perf2',
   '/js/storefront-extras.min.js?v=20261123-shortlinks1',
-  '/js/pending-checkout-storefront.js?v=20261128-perf2',
+  '/js/pending-checkout-storefront.js?v=20261128-lcp3',
   '/js/pwa.js?v=20261128-fast3',
   '/css/tailwind.min.css?v=20261128-fast3',
   '/css/storefront-support.css?v=20261128-perf2',
@@ -92,7 +92,7 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/vendor/qrcode-generator-2.0.4.js',
   '/js/subgestor-review.js?v=20261103-numbering1',
   '/css/subgestor-review.css?v=20261103-numbering1',
-  '/js/pending-checkout-storefront.js?v=20261128-perf2',
+  '/js/pending-checkout-storefront.js?v=20261128-lcp3',
   PTH_SHELL_URL,
   PTH_OFFLINE_URL,
   '/js/secure-data.js?v=20261122-cash1',
