@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "fc0b4b01139d748613873a0adfa82b56bd97c53b",
+  "commit": "67b0df6418aef9ac5e2cb6ec469935c44cc672c2",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -739,12 +739,12 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/b0491e984838a7df1fe7c0b5503c557f974500f6"
     },
     {
-      "path": "img_productos/RefrigeradorRoyal.png",
+      "path": "img_productos/Royal8.5pies.png",
       "mode": "100644",
       "type": "blob",
-      "sha": "f40aa46d52208cf9bdd03e37eab1c6e5e4ede4fd",
-      "size": 1566695,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/f40aa46d52208cf9bdd03e37eab1c6e5e4ede4fd"
+      "sha": "c8f069c6d5deaf6e4e204ca94198ba1b40f4704a",
+      "size": 1348666,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c8f069c6d5deaf6e4e204ca94198ba1b40f4704a"
     },
     {
       "path": "img_productos/Secadoraroyalavapor8kg.png",
