@@ -53,6 +53,7 @@ Inversormust3kw.jpeg
 LG70_UHDTV.png
 Lampararecargable.png
 Lavadoraautomatica9KgLG.jpg
+Lavadorachiq10kg.jpg
 Lavadorasemi5kgpremium.png
 Licuadorablanc&decker.png
 Lámparasolar300.jpg
@@ -73,7 +74,9 @@ MotoYoazaki707morada.png
 MotosChallenger.png
 Nevera16piesMilexus.png
 Nevera3.5royalinverter.jpg
+NeveraExhibidora31.5.png
 NeveraGodline23.4.png
+Neveraexhibidora31.5open.png
 Neveraroyal10piesblanca.png
 Neveravertical39pies.jpeg
 OUKITEL1800W.webp
@@ -90,6 +93,7 @@ Refri14piesrudenkovfrontal.png
 Refri18piesrudenkov.png
 Refri18piesrudenkovfrontal.png
 Refrigerador7.3piesHisense.jpeg
+Refrigeradormilexus11pies.png
 Royal8.5pies.png
 Secadoraroyalavapor8kg.png
 Sillaescritorioverdeconruedas.jpg
@@ -102,6 +106,7 @@ SmartTVHisense65.png
 SmartTVMilexus43.png
 Soportepaneles.jpg
 Soportepaneles1.jpg
+Split5Tinverter.png
 SplitLG1T.jpg
 Split_1trudenkov.jpeg
 Ventilador16midea.jpeg

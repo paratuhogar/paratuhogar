@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "67b0df6418aef9ac5e2cb6ec469935c44cc672c2",
+  "commit": "ed5ac71afa0e2fa528a294c513146d9d45358171",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -443,6 +443,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/9a1961b2117732d8f2a09d345dbd4c91818a14a9"
     },
     {
+      "path": "img_productos/Lavadorachiq10kg.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bb63e11b902d3064a712d70f418c8b8db0ed125c",
+      "size": 594268,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/bb63e11b902d3064a712d70f418c8b8db0ed125c"
+    },
+    {
       "path": "img_productos/Lavadorasemi5kgpremium.png",
       "mode": "100644",
       "type": "blob",
@@ -603,12 +611,28 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/7d090f808cb2594f62153ec1d88001db0ed27dde"
     },
     {
+      "path": "img_productos/NeveraExhibidora31.5.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ace3f4e0471a516860287f0ad168d054a71df66a",
+      "size": 1260304,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/ace3f4e0471a516860287f0ad168d054a71df66a"
+    },
+    {
       "path": "img_productos/NeveraGodline23.4.png",
       "mode": "100644",
       "type": "blob",
       "sha": "4fee9f401a912a7ae337399cf99a67ca81fa4e3d",
       "size": 1634075,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/4fee9f401a912a7ae337399cf99a67ca81fa4e3d"
+    },
+    {
+      "path": "img_productos/Neveraexhibidora31.5open.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cdee521113b6e93bbed7cc1bf3c7a70d5a3ca80e",
+      "size": 1898431,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/cdee521113b6e93bbed7cc1bf3c7a70d5a3ca80e"
     },
     {
       "path": "img_productos/Neveraroyal10piesblanca.png",
@@ -739,6 +763,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/b0491e984838a7df1fe7c0b5503c557f974500f6"
     },
     {
+      "path": "img_productos/Refrigeradormilexus11pies.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f1787b35ba530075d5beb3e61cefe6d52fd26e9d",
+      "size": 1335395,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/f1787b35ba530075d5beb3e61cefe6d52fd26e9d"
+    },
+    {
       "path": "img_productos/Royal8.5pies.png",
       "mode": "100644",
       "type": "blob",
@@ -833,6 +865,14 @@
       "sha": "73effd9a19e0c5b3e51d3791748cdcc6481cdcc9",
       "size": 1600401,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/73effd9a19e0c5b3e51d3791748cdcc6481cdcc9"
+    },
+    {
+      "path": "img_productos/Split5Tinverter.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b45e483b63797cb54ed30fc6c62ff9b2a2a8b005",
+      "size": 1742995,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/b45e483b63797cb54ed30fc6c62ff9b2a2a8b005"
     },
     {
       "path": "img_productos/SplitLG1T.jpg",
