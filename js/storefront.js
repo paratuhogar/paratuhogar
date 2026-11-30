@@ -548,7 +548,7 @@ async function processRegister() {
 
     try {
         // 1. VERIFICAR SI YA EXISTE EL TELÉFONO
-        const { data: existe, error: lookupError } = await supabaseClient.from('gestores').select('id, estado').eq('telefono', tel).maybeSingle();
+        const { data: existe, error: lookupError } = await supabaseClient.from('gestores').select('id, estado').eq('telefono', tel).limit(1).maybeSingle();
         if(lookupError)throw lookupError;
         if (existe && !questionnaire) {
             alert("⚠️ Este número ya está registrado. Ve a la pestaña de ENTRAR.");
@@ -603,7 +603,7 @@ async function processRegister() {
         }
 
     } catch (e) {
-        if(status)status.textContent=e.code==='PT409' ? e.message : "No se pudo confirmar la solicitud. Tus respuestas siguen aquí; vuelve a intentar. "+e.message;
+        if(status)status.textContent=['PT409','COMMERCIAL_PHONE_EXISTS','COMMERCIAL_PHONE_INVALID'].includes(e.code) ? e.message : "No se pudo confirmar la solicitud. Tus respuestas siguen aquí; vuelve a intentar. "+e.message;
     } finally {
         registrationBusy=false;
         btn.disabled = false;
@@ -3018,7 +3018,9 @@ function getCheckoutFailureMessage(error) {
         case 'COUPON_RATE_LIMIT':
             return error.message || 'No se pudo validar el cupón. Conservamos los datos; revisa el descuento antes de confirmar.';
         case 'SELLER_IDENTITY_AMBIGUOUS':
-            return 'El enlace de atención necesita revisión. Pide al contacto que te lo envió que lo revise antes de confirmar. Tus datos siguen en esta pantalla.';
+            return 'No pudimos identificar una única cuenta de atención para este pedido. Contacta con administración. No es un fallo de conexión; tus datos siguen en esta pantalla.';
+        case 'SELLER_IDENTITY_INVALID':
+            return 'No se pudo validar la cuenta que atiende este pedido. Contacta con administración para revisarla. Tus datos siguen en esta pantalla.';
         case 'SELLER_NOT_FOUND':
             return 'No encontramos la cuenta de atención de este enlace. Pide al contacto que te lo envió un enlace actualizado. Tus datos siguen en esta pantalla.';
         case 'SESSION_INVALID':

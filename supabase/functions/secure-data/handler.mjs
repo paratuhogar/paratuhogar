@@ -24,6 +24,16 @@ const fail=(message,status=403,publicCode)=>{throw Object.assign(Error(message),
 const cleanProfile=actor=>{const profile={...actor,password:'__session__'};delete profile.questionnaire;delete profile.application_token;return profile;};
 const pick=(row,columns)=>!columns||columns==='*'?row:Object.fromEntries(columns.split(',').map(s=>s.trim()).filter(k=>Object.hasOwn(row,k)).map(k=>[k,row[k]]));
 const normalized=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+// Same key as pth_customers.registration_phone; do not rewrite stored phones.
+const registrationPhoneKey=value=>{
+  const digits=String(value||'').replace(/\D/g,'');
+  if(/^\d{8}$/.test(digits))return digits;
+  if(/^53\d{8}$/.test(digits))return digits.slice(2);
+  if(/^0\d{8}$/.test(digits))return digits.slice(1);
+  if(/^053\d{8}$/.test(digits))return digits.slice(3);
+  if(/^0053\d{8}$/.test(digits))return digits.slice(4);
+  return digits.replace(/^00/,'')||null;
+};
 export function validateQuery(body,actor) {
   const {table,op='select',columns='*',filters=[],orders=[]}=body;
   if(!PROTECTED_TABLES.has(table)||!['select','insert','update','delete','upsert'].includes(op)) fail('Operación no permitida.');
@@ -197,6 +207,9 @@ async function canonicalSale(db,table,input,actor,checkoutPrices=false) {
   row.comision_total=seller?sale.totalCommission:0;
   if(parent) {row.subgestor_id=seller.id;row.subgestor_nombre=seller.nombre;row.parent_gestor_id=parent.id;row.parent_gestor_nombre=parent.nombre;row.comision_subgestor=sale.subCommission;row.estado='Pendiente Aprobacion';delete row.gestor;delete row.origen;}
   else {row.gestor=seller?.nombre||'Venta Directa';delete row.comision_parent;delete row.comision_subgestor;row.estado='Pendiente';row.pago_gestor='Pendiente';}
+  // RPC-only context, never a browser-supplied field or a financial column.
+  // The insertion wrapper consumes it before calling the unchanged row writer.
+  if(checkoutPrices&&seller?.id&&!parent)row._binding_seller_id=seller.id;
   // A commission owner can come from an organic returning customer's binding.
   // Only the separate entry-link reference may qualify it for points. The
   // quote signs this reference; neither raw origen nor reward flags authorize it.
@@ -273,12 +286,14 @@ async function dataQuery(db,body,actor,houseNumberRequiredFrom) {
   if(table==='inventario_eventos'&&!actor)return {data:body.single?null:[],error:null,count:body.count==='exact'?0:null};
   const values=op!=='select'&&op!=='delete'?await prepareWrite(db,body,actor):undefined;
   const application=table==='gestores'&&op==='insert'?(Array.isArray(values)&&values.length===1?values[0]:!Array.isArray(values)?values:null):null;
+  const applicationPhone=application?registrationPhoneKey(application.telefono):null;
+  if(application&&(!applicationPhone||applicationPhone.length<8||applicationPhone.length>15))fail('Escribe un número de teléfono válido para la cuenta.',400,'COMMERCIAL_PHONE_INVALID');
   if(application?.application_token){
-    const existing=await db.from('gestores').select('id,application_token').eq('telefono',application.telefono).limit(1);
+    const existing=await db.from('gestores').select('id,application_token').eq('telefono_canonico',applicationPhone).limit(2);
     if(existing.error)return {data:null,error:{message:'No se pudo verificar la solicitud. Intenta de nuevo.'},count:null};
     if(existing.data?.length){
-      if(existing.data[0].application_token===application.application_token)return {data:[],error:null,count:null};
-      return {data:null,error:{message:'Este teléfono ya está registrado. Contacta con administración si tu solicitud está pendiente.'},count:null};
+      if(existing.data.length===1&&existing.data[0].application_token===application.application_token)return {data:[],error:null,count:null};
+      return {data:null,error:{code:'COMMERCIAL_PHONE_EXISTS',message:'Este teléfono ya tiene una cuenta. Usa ENTRAR o contacta con administración.'},count:null};
     }
   }
   const scope=scopeFor(table,actor,op,Array.isArray(values)?values[0]:values);
@@ -291,10 +306,13 @@ async function dataQuery(db,body,actor,houseNumberRequiredFrom) {
   }
   query=applyQuery(query,body,scope);
   const {data,error,count}=await query;
-  if(error&&error.code==='23505'&&table==='gestores'&&op==='insert'&&(Array.isArray(values)?values.length===1:!!values)&&(Array.isArray(values)?values[0]:values)?.application_token){
-    const existing=await db.from('gestores').select('id').eq('application_token',(Array.isArray(values)?values[0]:values).application_token).eq('telefono',(Array.isArray(values)?values[0]:values).telefono).maybeSingle();
+  if(error&&['23505','PVP01'].includes(error.code)&&application?.application_token){
+    const existing=await db.from('gestores').select('id').eq('application_token',application.application_token).eq('telefono_canonico',applicationPhone).maybeSingle();
     if(!existing.error&&existing.data)return {data:[],error:null,count:null};
   }
+  if(error&&table==='gestores'&&(error.code==='PVP01'||error.code==='23505'&&String(error.message||'').includes('gestores_telefono_nuevo_unico')))
+    return {data:null,error:{code:'COMMERCIAL_PHONE_EXISTS',message:'Este teléfono ya tiene una cuenta. Usa ENTRAR o contacta con administración.'},count:null};
+  if(error&&table==='gestores'&&error.code==='PVP02')return {data:null,error:{code:'COMMERCIAL_PHONE_INVALID',message:'Escribe un número de teléfono válido para la cuenta.'},count:null};
   if(error) return {data:null,error:{message:error.message,code:error.code},count:null};
   let assigned=new Map();
   if(table==='productos'&&actorKind(actor)==='subgestor'&&data?.length) {

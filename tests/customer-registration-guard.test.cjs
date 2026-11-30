@@ -207,7 +207,7 @@ test('registration UI displays permanent server denial without suggesting a netw
   fields['reg-submit']={disabled:false,innerText:'Enviar'}; fields['reg-status']={textContent:''};
   const message='No se puede solicitar una cuenta comercial con este teléfono. Contacta con administración.';
   const context=vm.createContext({document:{getElementById:id=>fields[id]},localStorage:{getItem:()=>null},crypto:{randomUUID},PTHQuestionnaire:{read:()=>({})},
-    supabaseClient:{from:()=>({select(){return this;},eq(){return this;},maybeSingle:async()=>({data:null}),insert:async()=>({error:{code:'PT409',message}})})}});
+    supabaseClient:{from:()=>({select(){return this;},eq(){return this;},limit(){return this;},maybeSingle:async()=>({data:null}),insert:async()=>({error:{code:'PT409',message}})})}});
   vm.runInContext(source.slice(start,end),context); await vm.runInContext('processRegister()',context);
   assert.equal(fields['reg-status'].textContent,message); assert.equal(fields['reg-submit'].disabled,false); assert.equal(fields['reg-tel'].value,'test-only');
 });
@@ -226,7 +226,7 @@ test('Chrome displays the guarded error for principal and invitation forms witho
       await page.evaluate(invited=>{
         if(invited)localStorage.setItem('pth_invitado_por_id','synthetic-parent');
         window.PTHQuestionnaire={read:()=>({})};window.insertions=0;window.toggleLoginMode=()=>{throw Error('must not show success');};
-        window.supabaseClient={from:()=>({select(){return this;},eq(){return this;},maybeSingle:async()=>({data:null,error:null}),insert:async()=>{
+        window.supabaseClient={from:()=>({select(){return this;},eq(){return this;},limit(){return this;},maybeSingle:async()=>({data:null,error:null}),insert:async()=>{
           insertions++;return {data:null,error:{code:'PT409',message:'No se puede solicitar una cuenta comercial con este teléfono. Contacta con administración.'}};
         }})};
       },invitation);

@@ -9,6 +9,8 @@ exports.startCustomerBindingsPostgres = async function startCustomerBindingsPost
     await db.query(await readFile(path.join(root, 'tests/fixtures/customer-bindings.sql'), 'utf8'));
     if (migrate) await db.query(await readFile(path.join(root,
       'supabase/migrations/20261122222020_protect_customer_assignment.sql'), 'utf8'));
+    if (migrate) await db.query(await readFile(path.join(root,
+      'supabase/migrations/20261129235820_checkout_verified_seller_identity.sql'), 'utf8'));
     return db;
   } catch (error) { await db.stop(); throw error; }
 };

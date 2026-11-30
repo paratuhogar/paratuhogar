@@ -50,7 +50,7 @@ function fixture({profiles=[account('a'),account('b')],self=null,failure=null}={
 }
 
 test('ambiguous public seller is explained before insert and preserves form, cart, submit token and usable button',async()=>{
- const f=fixture();await f.submit();assert.match(f.alerts[0],/enlace de atención necesita revisión/);assert.doesNotMatch(f.alerts[0],/Private database detail|gestor|subgestor/);
+ const f=fixture();await f.submit();assert.match(f.alerts[0],/cuenta de atención/);assert.doesNotMatch(f.alerts[0],/Private database detail|gestor|subgestor/);
  assert.equal(f.orderAttempts,0);assert.equal(f.context.cart.length,1);assert.equal(f.node('check-nombre').value,'Synthetic Customer');assert.equal(f.node('check-tel').value,'5350000000');assert.equal(f.node('final-submit-btn').disabled,false);assert.equal(f.node('final-submit-btn').innerText,'Confirmar Pedido');
  const token=f.values.get('pth_checkout_submission_token');await f.submit();assert.equal(f.values.get('pth_checkout_submission_token'),token);assert.equal(f.orderAttempts,0);assert.equal(f.alerts.length,2);
 });

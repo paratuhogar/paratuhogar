@@ -9,7 +9,8 @@ exports.startCouponsPostgres = async function startCouponsPostgres() {
   try {
     for (const file of ['tests/fixtures/coupons.sql',
       'supabase/migrations/20261122222020_protect_customer_assignment.sql',
-      'supabase/migrations/20261122222039_direct_customer_coupons.sql']) {
+      'supabase/migrations/20261122222039_direct_customer_coupons.sql',
+      'supabase/migrations/20261129235820_checkout_verified_seller_identity.sql']) {
       await db.query(await readFile(path.resolve(__dirname, '../..', file), 'utf8'));
     }
     return db;

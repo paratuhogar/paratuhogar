@@ -146,7 +146,7 @@ test('legacy pending approval survives renamed inactive child without backfillin
 
 test('server rejects forged sellers and rolls order/numbering back if the binding audit fails', async () => {
   const forged = order('58123453',{seller:'unknown'});
-  await assert.rejects(insert(forged), /seller|vendedor|gestor/i);
+  await assert.rejects(insert(forged), error=>error.code==='PVS01');
   assert.equal((await db.query('select count(*) from pedidos where id=$1',[forged.rows[0].id])).rows[0].count,'0');
   const s = order('58123454');
   await db.query("alter table customer_binding_events add constraint fixture_reject_audit check(phone<>'58123454')");

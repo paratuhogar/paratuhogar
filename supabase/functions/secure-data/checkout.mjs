@@ -269,6 +269,8 @@ export function createCheckoutService({db,canonicalSale,signingSecret,now=Date.n
         : expressTariff
         ? db.rpc('pth_insert_express_checkout',{p_table:payload.table,p_rows:rows,p_tariff:expressTariff})
         : db.rpc('pth_insert_checkout',{p_table:payload.table,p_rows:rows}));
+      if(inserted.error?.code==='PVS01')fail('SELLER_IDENTITY_AMBIGUOUS','No se pudo identificar una única cuenta de atención. Contacta con administración; conservamos los datos del pedido.');
+      if(inserted.error?.code==='PVS02')fail('SELLER_IDENTITY_INVALID','No se pudo validar la cuenta de atención. Contacta con administración; conservamos los datos del pedido.');
       if(expressTariff&&inserted.error?.code==='PT409')fail('CONDITIONS_CHANGED','Cambió la tarifa exprés. Revisa la entrega y confirma nuevamente.');
       if(coupon&&inserted.error&&['PT400','PT403','PT409','PT429'].includes(inserted.error.code))couponFailure(inserted.error);
       if(inserted.error&&inserted.error.code!=='23505')fail('ORDER_OUTCOME_UNKNOWN','Se perdió la confirmación. Comprueba el recibo antes de reintentar.');

@@ -6,7 +6,7 @@ const valid={source:'recomendacion',referrer:'',referrerGestor:'no_se',experienc
 function fixture(){
  const fields=new Map(Object.entries({'reg-submit':{disabled:false,innerText:'Enviar'},'reg-status':{textContent:''},'reg-name':{value:'Solicitud Demo'},'reg-email':{value:'demo@example.test'},'reg-tel':{value:'demo-phone'},'reg-pass':{value:'fixture-only'},'reg-whatsapp':{href:''}}));
  let reads=0,inserts=0,mode=null,release;
- const context=vm.createContext({document:{getElementById:id=>fields.get(id)},localStorage:{getItem:()=>null},crypto:{randomUUID:()=> '00000000-0000-4000-8000-000000000001'},PTHQuestionnaire:{read:()=>valid},alert:message=>{fields.get('reg-status').textContent=message},toggleLoginMode:value=>{mode=value},supabaseClient:{from(){return{select(){return this},eq(){return this},maybeSingle:async()=>{reads++;return {data:inserts?{id:'saved',estado:'pendiente'}:null,error:null}},insert:async()=>{inserts++;if(inserts===1){await new Promise(resolve=>release=resolve);return {error:{message:'response lost'}}}return {error:null}}}}}});
+ const context=vm.createContext({document:{getElementById:id=>fields.get(id)},localStorage:{getItem:()=>null},crypto:{randomUUID:()=> '00000000-0000-4000-8000-000000000001'},PTHQuestionnaire:{read:()=>valid},alert:message=>{fields.get('reg-status').textContent=message},toggleLoginMode:value=>{mode=value},supabaseClient:{from(){return{select(){return this},eq(){return this},limit(){return this},maybeSingle:async()=>{reads++;return {data:inserts?{id:'saved',estado:'pendiente'}:null,error:null}},insert:async()=>{inserts++;if(inserts===1){await new Promise(resolve=>release=resolve);return {error:{message:'response lost'}}}return {error:null}}}}}});
  vm.runInContext(source.slice(start,end),context);
  return {fields,run:()=>vm.runInContext('processRegister()',context),release:()=>release(),count:()=>inserts,mode:()=>mode};
 }
@@ -25,18 +25,18 @@ test('store count input is wired and revealing/hiding names disables hidden fiel
 });
 function serverFixture(){
  const rows=[];let failed=false;
- const db={from(table){assert.equal(table,'gestores');let op='select',values,filters=[];const q={select(){return q},eq(k,v){filters.push(r=>r[k]===v);return q},limit(){return q},order(){return q},insert(v){op='insert';values=v;return q},maybeSingle(){q.single=true;return q},then(resolve,reject){return Promise.resolve().then(()=>{if(op==='insert'){rows.push(...values);if(!failed){failed=true;return {data:null,error:{message:'simulated lost response'}}}}const data=rows.filter(r=>filters.every(f=>f(r)));return {data:q.single?data[0]||null:data,error:null}}).then(resolve,reject)}};return q}};
+ const db={from(table){assert.equal(table,'gestores');let op='select',values,filters=[];const q={select(){return q},eq(k,v){filters.push(r=>r[k]===v);return q},limit(){return q},order(){return q},insert(v){op='insert';values=v;return q},maybeSingle(){q.single=true;return q},then(resolve,reject){return Promise.resolve().then(()=>{if(op==='insert'){rows.push(...values.map(value=>({...value,telefono_canonico:'50000001'})));if(!failed){failed=true;return {data:null,error:{message:'simulated lost response'}}}}const data=rows.filter(r=>filters.every(f=>f(r)));return {data:q.single?data[0]||null:data,error:null}}).then(resolve,reject)}};return q}};
  const handler=createHandler({db});const request=async values=>{const response=await handler(new Request('https://example.test',{method:'POST',body:JSON.stringify({action:'query',table:'gestores',op:'insert',values:[values]})}));return await response.json()};
  return {rows,request};
 }
 test('server stores validated answers atomically and retry with same token does not create another applicant',async()=>{
- const f=serverFixture();const application={nombre:'Demo',telefono:'fixture-phone',password:'fixture-only',questionnaire:valid,application_token:'00000000-0000-4000-8000-000000000001',rol:'admin',estado:'activo'};
+ const f=serverFixture();const application={nombre:'Demo',telefono:'50000001',password:'fixture-only',questionnaire:valid,application_token:'00000000-0000-4000-8000-000000000001',rol:'admin',estado:'activo'};
  const first=await f.request(application);assert.ok(first.error);assert.equal(f.rows.length,1);assert.equal(f.rows[0].rol,'gestor');assert.equal(f.rows[0].estado,'pendiente');assert.equal(f.rows[0].questionnaire.version,1);
  const retry=await f.request(application);assert.equal(retry.error,null);assert.equal(f.rows.length,1);
  const other=await f.request({...application,application_token:'00000000-0000-4000-8000-000000000002'});assert.ok(other.error);assert.equal(f.rows.length,1);
 });
 test('invalid visible answers stop registration before insertion',async()=>{
- const f=serverFixture();const result=await f.request({nombre:'Demo',telefono:'fixture-phone',password:'fixture-only',questionnaire:{...valid,storesCount:3},application_token:'00000000-0000-4000-8000-000000000001'});assert.ok(result.error);assert.equal(f.rows.length,0);
+ const f=serverFixture();const result=await f.request({nombre:'Demo',telefono:'50000001',password:'fixture-only',questionnaire:{...valid,storesCount:3},application_token:'00000000-0000-4000-8000-000000000001'});assert.ok(result.error);assert.equal(f.rows.length,0);
 });
 test('administrative renderer labels old requests and treats every answer as untrusted text',()=>{
  class Element{constructor(tag){this.tag=tag;this.children=[];this.textContent=''}append(...items){this.children.push(...items)}}

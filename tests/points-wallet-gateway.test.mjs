@@ -72,7 +72,7 @@ test('feature-on checkout atomically sends verified seller and product quantitie
  const call=s.calls.find(x=>x.name==='pth_insert_checkout_points');assert.ok(call);
  assert.deepEqual(call.args.p_captures.map(c=>({beneficiary_id:c.beneficiary_id,lines:c.lines})),[{beneficiary_id:own,lines:[{producto_id:'pA',cantidad:1}]},{beneficiary_id:own,lines:[{producto_id:'pB',cantidad:1}]}]);
  assert.deepEqual(call.args.p_captures.map(c=>c.pedido_id),call.args.p_rows.map(r=>r.id));
- assert.ok(call.args.p_rows.every(r=>!Object.keys(r).some(k=>k.startsWith('_'))));
+ assert.ok(call.args.p_rows.every(r=>r._binding_seller_id===own&&!Object.keys(r).some(k=>k.startsWith('_')&&k!=='_binding_seller_id')));
  assert.deepEqual(s.f.rows.pedidos.slice(1).map(x=>[x.total,x.comision_total]),[[106,10],[200,20]]);
 });
 test('a failed points insertion cannot fall back to an untracked order',async()=>{
