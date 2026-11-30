@@ -2119,9 +2119,9 @@
     "slug": "lavadora-automatica-10kg-chiq",
     "nombre": "Lavadora automática 10kg CHIQ",
     "categoria": "LAVADORAS",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/lavadora-automatica-10kg-chiq/",
-    "updated_at": "2026-11-26T14:59:18.791206+00:00"
+    "updated_at": "2026-11-29T21:01:25.58286+00:00"
   },
   {
     "id": "7024c540-57dd-4569-b767-eebf3aa63bb6",
@@ -3024,6 +3024,15 @@
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
   },
   {
+    "id": "e9ce599a-c0e2-458e-b432-b472c3fce33e",
+    "slug": "nevera-exhibidora-de-congelacion-31-5-pies-iceshare",
+    "nombre": "Nevera exhibidora de congelación 31.5 pies ICESHARE",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/nevera-exhibidora-de-congelacion-31-5-pies-iceshare/",
+    "updated_at": "2026-11-30T03:55:45.642048+00:00"
+  },
+  {
     "id": "bbdc4d38-570e-4005-80ad-885034da83ad",
     "slug": "nevera-exhibidora-doble-20-pies-milexus",
     "nombre": "Nevera Exhibidora doble 20 pies Milexus",
@@ -3517,6 +3526,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/refrigerador-11-pies-enerlife/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
+  },
+  {
+    "id": "9d353efa-eec8-4f27-8b0d-78024748d7ce",
+    "slug": "refrigerador-11-pies-milexus",
+    "nombre": "Refrigerador 11 pies Milexus",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/refrigerador-11-pies-milexus/",
+    "updated_at": "2026-11-30T03:46:00.256764+00:00"
   },
   {
     "id": "8cf28b6d-d69a-439f-859f-5bd7b570d079",
@@ -4273,6 +4291,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/split-inverter-2t-panasonic/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
+  },
+  {
+    "id": "520f80b2-b23b-4881-a300-e136f15bfa20",
+    "slug": "split-5t-royal-inverter",
+    "nombre": "Split Inverter 5T Royal",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/split-5t-royal-inverter/",
+    "updated_at": "2026-11-30T03:50:12.478808+00:00"
   },
   {
     "id": "6093f4df-c13e-49d4-8be1-010416a84725",
