@@ -20,6 +20,7 @@ Cajafuertedigital.jpg
 Chasisatxaisens.jpg
 CocinaInduccionRoyal.jpeg
 CocinaInfrarroja1500W_EKO.jpeg
+CocinaInfrarroja2100W_Challenger.jpeg
 Cocinaekotg8411.jpeg
 ColchoncameroEKO.jpg
 CougarSemitorreArchon2.jpg
@@ -34,7 +35,6 @@ EEP800-front1.jpeg
 EEP800-front2.jpeg
 EEP800-front3.jpeg
 EstacionMp06pro.jpeg
-Estaciondeenergia6kwcon14.3kwMust.jpg
 Estamteriamodular5baldaspequeña.jpg
 EstanteriaEsquineraNegra5BaldasAjustable.jpg
 EstanteriaEsquineragalvan5BaldasAjustable.jpg
@@ -72,6 +72,7 @@ Monitorlg23.8.png
 MotoYoasaki707rosa.png
 MotoYoazaki707morada.png
 MotosChallenger.png
+Mousepad.png
 Nevera16piesMilexus.png
 Nevera3.5royalinverter.jpg
 NeveraExhibidora31.5.png
@@ -94,6 +95,7 @@ Refri18piesrudenkov.png
 Refri18piesrudenkovfrontal.png
 Refrigerador7.3piesHisense.jpeg
 Refrigeradormilexus11pies.png
+Refrilemax7.5.jpeg
 Royal8.5pies.png
 Secadoraroyalavapor8kg.png
 Sillaescritorioverdeconruedas.jpg
@@ -132,6 +134,8 @@ marsiva_front.jpeg
 motovolta1.jpeg
 motovolta2.jpeg
 motovolta3.jpeg
+mousegaiming01.webp
+mousegaimingtron.jpg
 mppt1000W.png
 mppt1000Wdescripcion.png
 mppt_puntamc4.png

@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "ed5ac71afa0e2fa528a294c513146d9d45358171",
+  "commit": "b1ad2b4972b87f71af42b1b164bf94662077db91",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -179,6 +179,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c81398933bb6ceedd3fae88b98d478eb57e3871e"
     },
     {
+      "path": "img_productos/CocinaInfrarroja2100W_Challenger.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0799252fc811d050e90a41396a9856c024458cf7",
+      "size": 62747,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/0799252fc811d050e90a41396a9856c024458cf7"
+    },
+    {
       "path": "img_productos/Cocinaekotg8411.jpeg",
       "mode": "100644",
       "type": "blob",
@@ -289,14 +297,6 @@
       "sha": "364fa7fd795ff2be7561169dedc15362c3c72cc0",
       "size": 114943,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/364fa7fd795ff2be7561169dedc15362c3c72cc0"
-    },
-    {
-      "path": "img_productos/Estaciondeenergia6kwcon14.3kwMust.jpg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "1025aa690f85435dbd5e76f111cda2fa21060ec3",
-      "size": 21118,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/1025aa690f85435dbd5e76f111cda2fa21060ec3"
     },
     {
       "path": "img_productos/Estamteriamodular5baldaspequeña.jpg",
@@ -595,6 +595,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c2433b02482bf44760aef985a786bfc4ea2bc922"
     },
     {
+      "path": "img_productos/Mousepad.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "49371bf15dd455fb26533f58b4386e0a9295d78b",
+      "size": 2978235,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/49371bf15dd455fb26533f58b4386e0a9295d78b"
+    },
+    {
       "path": "img_productos/Nevera16piesMilexus.png",
       "mode": "100644",
       "type": "blob",
@@ -769,6 +777,14 @@
       "sha": "f1787b35ba530075d5beb3e61cefe6d52fd26e9d",
       "size": 1335395,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/f1787b35ba530075d5beb3e61cefe6d52fd26e9d"
+    },
+    {
+      "path": "img_productos/Refrilemax7.5.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d39940af0f7fdb26dbeccc19da72295d60a3b991",
+      "size": 991340,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/d39940af0f7fdb26dbeccc19da72295d60a3b991"
     },
     {
       "path": "img_productos/Royal8.5pies.png",
@@ -1073,6 +1089,22 @@
       "sha": "bb2b1df01a1fb9e45347dc33c6520eff86634ba7",
       "size": 75557,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/bb2b1df01a1fb9e45347dc33c6520eff86634ba7"
+    },
+    {
+      "path": "img_productos/mousegaiming01.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f504a583e608e58810bd7626a36e87c8afe48113",
+      "size": 100218,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/f504a583e608e58810bd7626a36e87c8afe48113"
+    },
+    {
+      "path": "img_productos/mousegaimingtron.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8035214d7fc1ef2aa65d2453ea87e8b6a222e407",
+      "size": 21482,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/8035214d7fc1ef2aa65d2453ea87e8b6a222e407"
     },
     {
       "path": "img_productos/mppt1000W.png",
