@@ -87,16 +87,16 @@
     "categoria": "ENERGIA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/backups-marsriva-1000va-600w/",
-    "updated_at": "2026-11-27T14:51:35.388828+00:00"
+    "updated_at": "2026-11-30T16:07:25.072891+00:00"
   },
   {
     "id": "b878a3c1-84f3-4ea1-8885-836a3b37df31",
     "slug": "backups-marsriva-1500va-900w",
     "nombre": "Backups - Marsriva 1500VA/900W",
     "categoria": "ENERGIA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/backups-marsriva-1500va-900w/",
-    "updated_at": "2026-10-23T00:03:30.911968+00:00"
+    "updated_at": "2026-11-30T16:10:04.355246+00:00"
   },
   {
     "id": "784396ff-146d-458b-a97c-aca64c0c0487",
@@ -231,7 +231,7 @@
     "categoria": "ENERGIA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/bateria-infinisolar-de-5k-52v-100amp/",
-    "updated_at": "2026-11-07T16:00:06.56057+00:00"
+    "updated_at": "2026-11-30T16:49:28.517898+00:00"
   },
   {
     "id": "172cbce1-e7a2-4af3-85ec-69807efba685",
@@ -259,6 +259,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/bateria-litio-topmaq-72v-35ah/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
+  },
+  {
+    "id": "1176433b-8687-40a9-b980-58bce5d49df2",
+    "slug": "bateria-marsriva-lifepo-de-16-07-kwh",
+    "nombre": "Batería Marsriva LiFePO₄ de 16,07 kWh",
+    "categoria": "ENERGIA",
+    "disponible": false,
+    "url": "https://paratuhogar.org/producto/bateria-marsriva-lifepo-de-16-07-kwh/",
+    "updated_at": "2026-11-30T17:46:08.510852+00:00"
   },
   {
     "id": "9f25fd87-38d3-43c5-9c3c-74a7d8ec705c",
@@ -814,9 +823,9 @@
     "slug": "cocina-infrarroja-2100w-challenger",
     "nombre": "Cocina infrarroja 2100W Challenger",
     "categoria": "COCINA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/cocina-infrarroja-2100w-challenger/",
-    "updated_at": "2026-07-30T11:07:42.997639+00:00"
+    "updated_at": "2026-11-30T16:05:31.959505+00:00"
   },
   {
     "id": "da485d5b-cb4c-4217-99c6-d1d8ace59cf6",
@@ -1404,15 +1413,6 @@
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
   },
   {
-    "id": "ba6365f0-057c-4967-939e-eb9c1b027556",
-    "slug": "exhibidora-vertical-godline-13-5-pies",
-    "nombre": "EXHIBIDORA VERTICAL  13.5 PIES GODLINE",
-    "categoria": "MUNDO FRIO",
-    "disponible": true,
-    "url": "https://paratuhogar.org/producto/exhibidora-vertical-godline-13-5-pies/",
-    "updated_at": "2026-10-30T02:02:21.559116+00:00"
-  },
-  {
     "id": "47ee7219-ad64-4d18-9fd0-5b0b41ce3112",
     "slug": "filtro-de-agua",
     "nombre": "Filtro de agua",
@@ -1768,9 +1768,9 @@
     "slug": "estacion-de-energia-6kw-con-14-3kwh-must",
     "nombre": "Inversor 6kw con 15kwh Must",
     "categoria": "ENERGIA",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/estacion-de-energia-6kw-con-14-3kwh-must/",
-    "updated_at": "2026-11-20T23:24:35.486206+00:00"
+    "updated_at": "2026-11-30T20:44:24.153128+00:00"
   },
   {
     "id": "dd1681e8-57ae-4f86-bd9d-6cc67ce0c435",
@@ -1798,6 +1798,24 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/inversor-epever-de-3-5kw-bateria-infinisolar-de-5kwh/",
     "updated_at": "2026-08-15T14:26:41.771561+00:00"
+  },
+  {
+    "id": "253edcf5-7762-47b4-8142-fef038b7830b",
+    "slug": "inversor-marsriva-3-kw",
+    "nombre": "Inversor Marsriva 3 kW",
+    "categoria": "ENERGIA",
+    "disponible": false,
+    "url": "https://paratuhogar.org/producto/inversor-marsriva-3-kw/",
+    "updated_at": "2026-11-30T17:28:50.193006+00:00"
+  },
+  {
+    "id": "69a037b8-b896-4782-b480-afb51b14e674",
+    "slug": "inversor-solar-marsriva-8-5-kw",
+    "nombre": "Inversor Marsriva 8.5 kW",
+    "categoria": "ENERGIA",
+    "disponible": false,
+    "url": "https://paratuhogar.org/producto/inversor-solar-marsriva-8-5-kw/",
+    "updated_at": "2026-11-30T17:36:45.902835+00:00"
   },
   {
     "id": "234b7c9c-3fd0-497d-8baa-1e67c954cd34",
@@ -2220,7 +2238,7 @@
     "categoria": "LAVADORAS",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/lavadora-semiautomatica-5kg-premium/",
-    "updated_at": "2026-11-26T20:58:42.272049+00:00"
+    "updated_at": "2026-11-30T16:21:09.307432+00:00"
   },
   {
     "id": "75ba0598-772c-4961-9122-a5dcaa54f0d2",
@@ -2650,9 +2668,9 @@
     "slug": "mouse-gaming-tron-maxell",
     "nombre": "Mouse Gaming Tron - Maxell",
     "categoria": "TECNOLOGÍA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/mouse-gaming-tron-maxell/",
-    "updated_at": "2026-07-30T11:07:42.997639+00:00"
+    "updated_at": "2026-11-30T20:54:53.576005+00:00"
   },
   {
     "id": "3654f188-8391-4bb5-ab5a-d7fe09394dba",
@@ -2677,9 +2695,9 @@
     "slug": "mousepad-maxell",
     "nombre": "Mousepad  Maxell",
     "categoria": "MISCELANEA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/mousepad-maxell/",
-    "updated_at": "2026-11-26T19:52:45.476004+00:00"
+    "updated_at": "2026-11-30T20:51:22.897315+00:00"
   },
   {
     "id": "e394a998-5678-4206-9ca3-9b85981921d5",
@@ -3040,6 +3058,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-exhibidora-doble-20-pies-milexus/",
     "updated_at": "2026-11-27T14:54:08.005798+00:00"
+  },
+  {
+    "id": "ba6365f0-057c-4967-939e-eb9c1b027556",
+    "slug": "exhibidora-vertical-godline-13-5-pies",
+    "nombre": "NEVERA EXHIBIDORA VERTICAL  13.5 PIES GODLINE",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/exhibidora-vertical-godline-13-5-pies/",
+    "updated_at": "2026-10-30T02:02:21.559116+00:00"
   },
   {
     "id": "d973e9b4-8a55-4913-8736-20ecac114a5c",
@@ -3514,9 +3541,9 @@
     "slug": "refrigerador-10-pies-lemax",
     "nombre": "Refrigerador 10 pies LEMAX",
     "categoria": "MUNDO FRIO",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/refrigerador-10-pies-lemax/",
-    "updated_at": "2026-10-21T16:02:21.739701+00:00"
+    "updated_at": "2026-11-30T16:14:59.744513+00:00"
   },
   {
     "id": "c9dfca1d-431b-4c64-b631-7d97d924eb9c",
@@ -4083,7 +4110,7 @@
     "categoria": "SMART TV",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/smart-tv-65-samsung-u8000h-2026/",
-    "updated_at": "2026-11-27T18:26:04.404141+00:00"
+    "updated_at": "2026-11-30T16:13:46.442146+00:00"
   },
   {
     "id": "74dee11a-5135-46ad-aee9-703b9c5da2f5",
