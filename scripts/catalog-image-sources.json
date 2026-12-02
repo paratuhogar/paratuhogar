@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "b1ad2b4972b87f71af42b1b164bf94662077db91",
+  "commit": "5b1d67b889737a98eeffe61bf4d26df4914f1ebf",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -611,6 +611,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/4d96cdfee57042ae993467e125e7de3654746481"
     },
     {
+      "path": "img_productos/Nevera3.5Sankey.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a9588b85e87c662731b4a8695edc02f446218684",
+      "size": 1519400,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/a9588b85e87c662731b4a8695edc02f446218684"
+    },
+    {
       "path": "img_productos/Nevera3.5royalinverter.jpg",
       "mode": "100644",
       "type": "blob",
@@ -771,6 +779,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/b0491e984838a7df1fe7c0b5503c557f974500f6"
     },
     {
+      "path": "img_productos/Refrigerador9.5SankeyInverter.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c66af75ea1de4121c7a69c8f1cfcd7b1118cc4db",
+      "size": 1367037,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c66af75ea1de4121c7a69c8f1cfcd7b1118cc4db"
+    },
+    {
       "path": "img_productos/Refrigeradormilexus11pies.png",
       "mode": "100644",
       "type": "blob",
@@ -793,6 +809,14 @@
       "sha": "c8f069c6d5deaf6e4e204ca94198ba1b40f4704a",
       "size": 1348666,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c8f069c6d5deaf6e4e204ca94198ba1b40f4704a"
+    },
+    {
+      "path": "img_productos/ScooterMontain3000W.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "37b94bba1e813fd50507619bb9bc2224d63454ff",
+      "size": 1516667,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/37b94bba1e813fd50507619bb9bc2224d63454ff"
     },
     {
       "path": "img_productos/Secadoraroyalavapor8kg.png",
@@ -1137,6 +1161,14 @@
       "sha": "52638be121120391c541466d4169bb8e08b515a6",
       "size": 1764335,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/52638be121120391c541466d4169bb8e08b515a6"
+    },
+    {
+      "path": "img_productos/nevera5.5Sankey.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0b245c04678c32d4fbcb04277c4492f824122587",
+      "size": 1682226,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/0b245c04678c32d4fbcb04277c4492f824122587"
     },
     {
       "path": "img_productos/panel-solar-630w-horay-premium-20261026.webp",

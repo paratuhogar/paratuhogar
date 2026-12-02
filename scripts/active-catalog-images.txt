@@ -74,6 +74,7 @@ MotoYoazaki707morada.png
 MotosChallenger.png
 Mousepad.png
 Nevera16piesMilexus.png
+Nevera3.5Sankey.png
 Nevera3.5royalinverter.jpg
 NeveraExhibidora31.5.png
 NeveraGodline23.4.png
@@ -94,9 +95,11 @@ Refri14piesrudenkovfrontal.png
 Refri18piesrudenkov.png
 Refri18piesrudenkovfrontal.png
 Refrigerador7.3piesHisense.jpeg
+Refrigerador9.5SankeyInverter.png
 Refrigeradormilexus11pies.png
 Refrilemax7.5.jpeg
 Royal8.5pies.png
+ScooterMontain3000W.png
 Secadoraroyalavapor8kg.png
 Sillaescritorioverdeconruedas.jpg
 Sillaplastcreposabrasos.jpg
@@ -140,6 +143,7 @@ mppt1000W.png
 mppt1000Wdescripcion.png
 mppt_puntamc4.png
 mppt_puntawago.png
+nevera5.5Sankey.png
 panel-solar-630w-horay-premium-20261026.webp
 ryzen3lateral.jpg
 ventilador-recargable-12-eko-premium-20261026.webp
