@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "5b1d67b889737a98eeffe61bf4d26df4914f1ebf",
+  "commit": "5ce7743deb6f9db47a235a3d5d6e4707538e327b",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -339,14 +339,6 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/a5641291161047be04ff0ac40fe2225a5811f114"
     },
     {
-      "path": "img_productos/Exhibidoravertical13.5godline.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "0fe18887fed20e9266a96d22c1a906bc24799a17",
-      "size": 1372333,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/0fe18887fed20e9266a96d22c1a906bc24799a17"
-    },
-    {
       "path": "img_productos/FreidoraAire4.2L_Sankey.jpeg",
       "mode": "100644",
       "type": "blob",
@@ -377,6 +369,14 @@
       "sha": "637bf3c042814d60dff542f9075afe17d0a728ae",
       "size": 1727690,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/637bf3c042814d60dff542f9075afe17d0a728ae"
+    },
+    {
+      "path": "img_productos/Generadoreléctrico3kwSankey.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6d958115a568409629d28592b9a5994af329c3a8",
+      "size": 49510,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/6d958115a568409629d28592b9a5994af329c3a8"
     },
     {
       "path": "img_productos/Impresora_EPSON_ECOTANK_ET-2860.jpeg",
@@ -635,14 +635,6 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/ace3f4e0471a516860287f0ad168d054a71df66a"
     },
     {
-      "path": "img_productos/NeveraGodline23.4.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "4fee9f401a912a7ae337399cf99a67ca81fa4e3d",
-      "size": 1634075,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/4fee9f401a912a7ae337399cf99a67ca81fa4e3d"
-    },
-    {
       "path": "img_productos/Neveraexhibidora31.5open.png",
       "mode": "100644",
       "type": "blob",
@@ -771,14 +763,6 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/2c0f5be5ef2a32dfbcec668654fc03d24bb0ca2f"
     },
     {
-      "path": "img_productos/Refrigerador7.3piesHisense.jpeg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "b0491e984838a7df1fe7c0b5503c557f974500f6",
-      "size": 24575,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/b0491e984838a7df1fe7c0b5503c557f974500f6"
-    },
-    {
       "path": "img_productos/Refrigerador9.5SankeyInverter.png",
       "mode": "100644",
       "type": "blob",
@@ -859,36 +843,12 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/440c9e7d97f259851bcf8405ad27f92dc4ce20fc"
     },
     {
-      "path": "img_productos/SmartTV65samsung2026.png",
+      "path": "img_productos/SmartTV43LG.png",
       "mode": "100644",
       "type": "blob",
-      "sha": "aaf28cb41a5ab79bf214c41c581733ee0fffc4b2",
-      "size": 2144279,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/aaf28cb41a5ab79bf214c41c581733ee0fffc4b2"
-    },
-    {
-      "path": "img_productos/SmartTVHisense55.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "dfb6e1d03386417c904e70c1a61625d67bb3e10b",
-      "size": 1872150,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/dfb6e1d03386417c904e70c1a61625d67bb3e10b"
-    },
-    {
-      "path": "img_productos/SmartTVHisense65.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "d15cfd06c74c93176060759259db9c83ce4d02c0",
-      "size": 2159183,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/d15cfd06c74c93176060759259db9c83ce4d02c0"
-    },
-    {
-      "path": "img_productos/SmartTVMilexus43.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "c3918128fce5c2747794cbe905e6f8e59f31017c",
-      "size": 2447344,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c3918128fce5c2747794cbe905e6f8e59f31017c"
+      "sha": "56497cde45637b5fd5f039cab721d2c3d14746a1",
+      "size": 2126079,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/56497cde45637b5fd5f039cab721d2c3d14746a1"
     },
     {
       "path": "img_productos/Soportepaneles.jpg",
@@ -1001,6 +961,14 @@
       "sha": "c2d15a66f455c4f485879748eb22533d37cfb6f6",
       "size": 107946,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c2d15a66f455c4f485879748eb22533d37cfb6f6"
+    },
+    {
+      "path": "img_productos/exhibidoraroyal8.5.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d9f42f4fb5b4084a53e2b72c7aadd3634b0d2ba4",
+      "size": 1898346,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/d9f42f4fb5b4084a53e2b72c7aadd3634b0d2ba4"
     },
     {
       "path": "img_productos/filtro-de-agua-premium-20261026.webp",

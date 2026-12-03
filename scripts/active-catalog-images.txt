@@ -40,11 +40,11 @@ EstanteriaEsquineraNegra5BaldasAjustable.jpg
 EstanteriaEsquineragalvan5BaldasAjustable.jpg
 EstanteríaMetálica_3baldasajustables7house-80408.jpeg
 Estantetalica4baldassteelsmart.jpg
-Exhibidoravertical13.5godline.png
 FreidoraAire4.2L_Sankey.jpeg
 Freidoraeko0005.jpeg
 Fuenteapprox550w.jpeg
 GeneradorEpgen7000.png
+Generadoreléctrico3kwSankey.jpeg
 Impresora_EPSON_ECOTANK_ET-2860.jpeg
 Impresora_Epson_EcoTank_ET_2870.jpeg
 InfinisolarLifepo4_5kw52v100amp.jpg
@@ -77,7 +77,6 @@ Nevera16piesMilexus.png
 Nevera3.5Sankey.png
 Nevera3.5royalinverter.jpg
 NeveraExhibidora31.5.png
-NeveraGodline23.4.png
 Neveraexhibidora31.5open.png
 Neveraroyal10piesblanca.png
 Neveravertical39pies.jpeg
@@ -94,7 +93,6 @@ Refri14piesrudekov.png
 Refri14piesrudenkovfrontal.png
 Refri18piesrudenkov.png
 Refri18piesrudenkovfrontal.png
-Refrigerador7.3piesHisense.jpeg
 Refrigerador9.5SankeyInverter.png
 Refrigeradormilexus11pies.png
 Refrilemax7.5.jpeg
@@ -105,10 +103,7 @@ Sillaescritorioverdeconruedas.jpg
 Sillaplastcreposabrasos.jpg
 Sillarojaescritorioconruedas.jpg
 SmartSamsung40.png
-SmartTV65samsung2026.png
-SmartTVHisense55.png
-SmartTVHisense65.png
-SmartTVMilexus43.png
+SmartTV43LG.png
 Soportepaneles.jpg
 Soportepaneles1.jpg
 Split5Tinverter.png
@@ -123,6 +118,7 @@ cafetera_electrica_6t_eko_1.jpeg
 chasis-atx-semitorre-apc-100u3-con-fuente-de-350w-premium-20261026.webp
 cocina_gas_1q_eko_2.jpeg
 estacion-marsriva-mp6-pro-premium-20261026.webp
+exhibidoraroyal8.5.png
 filtro-de-agua-premium-20261026.webp
 freidoraEKO0005.png
 fuentehummer500w.webp
