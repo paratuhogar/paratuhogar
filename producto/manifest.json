@@ -506,7 +506,7 @@
   {
     "id": "b8d698f9-5a69-41c8-b5f5-9256bb8d2041",
     "slug": "cable-solar-mc4-a-xt60i",
-    "nombre": "Cable solar MC4 a XT60i - 10m",
+    "nombre": "Cable solar adaptador de 10m MC4 a XT60i",
     "categoria": "ENERGIA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/cable-solar-mc4-a-xt60i/",
@@ -515,7 +515,7 @@
   {
     "id": "3f23ab56-bf35-4e78-959d-4195053a15af",
     "slug": "cable-solar-mc4-a-xt60i-15m",
-    "nombre": "Cable solar MC4 a XT60i - 15m",
+    "nombre": "Cable solar adaptador de 15m MC4 a XT60i",
     "categoria": "ENERGIA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/cable-solar-mc4-a-xt60i-15m/",
@@ -524,7 +524,7 @@
   {
     "id": "6d546fd1-ba83-4467-82e1-26d0e1e0d640",
     "slug": "cablesolarmc4-xt60i",
-    "nombre": "Cable solar MC4 a XT60i - 25m",
+    "nombre": "Cable solar adaptador de 25m MC4 a XT60i",
     "categoria": "ENERGIA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/cablesolarmc4-xt60i/",
@@ -1554,15 +1554,6 @@
     "categoria": "TECNOLOGÍA",
     "disponible": false,
     "url": "https://paratuhogar.org/producto/fuente-de-alimentacion-hummer-750w-80-plus-bronze-modular/",
-    "updated_at": "2026-07-30T11:07:42.997639+00:00"
-  },
-  {
-    "id": "90b29fa1-7b68-4c62-82ce-cdce6fa4ed7c",
-    "slug": "generador-electrico-3kw-sankey",
-    "nombre": "Generador eléctrico 3kw Sankey",
-    "categoria": "ENERGIA",
-    "disponible": false,
-    "url": "https://paratuhogar.org/producto/generador-electrico-3kw-sankey/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
   },
   {
@@ -2794,9 +2785,9 @@
     "slug": "nevera-23-4-pies-godline-doble-puerta",
     "nombre": "Nevera 23.4 pies Godline Doble puerta",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-23-4-pies-godline-doble-puerta/",
-    "updated_at": "2026-11-27T16:23:34.619844+00:00"
+    "updated_at": "2026-12-02T13:16:30.917867+00:00"
   },
   {
     "id": "4a61034a-dbba-45f8-b466-11f63e3dd00b",
@@ -3073,9 +3064,9 @@
     "slug": "exhibidora-vertical-godline-13-5-pies",
     "nombre": "NEVERA EXHIBIDORA VERTICAL  13.5 PIES GODLINE",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/exhibidora-vertical-godline-13-5-pies/",
-    "updated_at": "2026-10-30T02:02:21.559116+00:00"
+    "updated_at": "2026-12-02T13:18:16.686543+00:00"
   },
   {
     "id": "d973e9b4-8a55-4913-8736-20ecac114a5c",
@@ -3091,9 +3082,9 @@
     "slug": "nevera-exhibidora-vertical-8-5-pies-royal",
     "nombre": "Nevera Exhibidora Vertical 8.5 pies Royal",
     "categoria": "MUNDO FRIO",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-exhibidora-vertical-8-5-pies-royal/",
-    "updated_at": "2026-07-30T11:07:42.997639+00:00"
+    "updated_at": "2026-12-03T02:13:31.24611+00:00"
   },
   {
     "id": "4ff6d9d7-dbe8-403b-8dcc-f0dd339032ef",
@@ -3465,6 +3456,15 @@
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
   },
   {
+    "id": "90b29fa1-7b68-4c62-82ce-cdce6fa4ed7c",
+    "slug": "generador-electrico-3kw-sankey",
+    "nombre": "Planta eléctrica 3kw Sankey",
+    "categoria": "ENERGIA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/generador-electrico-3kw-sankey/",
+    "updated_at": "2026-12-02T18:13:58.58485+00:00"
+  },
+  {
     "id": "8b69dd16-c12e-4006-96c5-0a88ba2b8c28",
     "slug": "generador-de-gasolina-epgen7000",
     "nombre": "Planta Eléctrica 6.5kw Epgen7000",
@@ -3640,9 +3640,9 @@
     "slug": "refrigerador-7-3-pies-hisense",
     "nombre": "Refrigerador 7.3 pies Hisense",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/refrigerador-7-3-pies-hisense/",
-    "updated_at": "2026-11-20T21:37:19.631249+00:00"
+    "updated_at": "2026-12-02T13:18:10.075486+00:00"
   },
   {
     "id": "892e8dc2-e061-457c-b461-639d14da3f5d",
@@ -4014,15 +4014,6 @@
     "updated_at": "2026-11-27T14:55:25.71364+00:00"
   },
   {
-    "id": "4369f7b7-7633-42a2-b79f-f3b9c9dd18d8",
-    "slug": "smart-tv-43-lg-uhd-ai",
-    "nombre": "Smart TV 43 - LG UHD AI",
-    "categoria": "SMART TV",
-    "disponible": false,
-    "url": "https://paratuhogar.org/producto/smart-tv-43-lg-uhd-ai/",
-    "updated_at": "2026-11-10T14:01:57.867789+00:00"
-  },
-  {
     "id": "8b6e322d-4640-4a0c-9aa9-4da50413ba9a",
     "slug": "smart-tv-43-eko",
     "nombre": "Smart TV 43 EKO",
@@ -4030,6 +4021,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/smart-tv-43-eko/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
+  },
+  {
+    "id": "4369f7b7-7633-42a2-b79f-f3b9c9dd18d8",
+    "slug": "smart-tv-43-lg-uhd-ai",
+    "nombre": "Smart TV 43\" - LG UHD AI",
+    "categoria": "SMART TV",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/smart-tv-43-lg-uhd-ai/",
+    "updated_at": "2026-12-03T02:01:40.705035+00:00"
   },
   {
     "id": "5d11bdb9-5056-46d8-84ce-8e8bd868c366",
@@ -4045,9 +4045,9 @@
     "slug": "smart-tv-43-milexus",
     "nombre": "Smart TV 43\" Milexus",
     "categoria": "SMART TV",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/smart-tv-43-milexus/",
-    "updated_at": "2026-11-25T01:05:36.850929+00:00"
+    "updated_at": "2026-12-02T13:19:53.837248+00:00"
   },
   {
     "id": "cc472f28-e9cb-481f-8242-8a60b01bc2d0",
@@ -4099,9 +4099,9 @@
     "slug": "smart-tv-55-hisense-2026",
     "nombre": "Smart TV 55\" Hisense 2026",
     "categoria": "SMART TV",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/smart-tv-55-hisense-2026/",
-    "updated_at": "2026-11-24T20:30:10.330128+00:00"
+    "updated_at": "2026-12-02T13:18:57.600547+00:00"
   },
   {
     "id": "9afc6a7e-3cdb-4e4e-9c64-90c9deb35aaa",
@@ -4117,18 +4117,18 @@
     "slug": "smart-tv-65-hisense-a6-series",
     "nombre": "Smart TV 65\" Hisense A6 Series",
     "categoria": "SMART TV",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/smart-tv-65-hisense-a6-series/",
-    "updated_at": "2026-11-25T01:09:04.292854+00:00"
+    "updated_at": "2026-12-02T13:19:13.188588+00:00"
   },
   {
     "id": "742d5670-28ba-4da6-b2ab-9b9e11295f99",
     "slug": "smart-tv-65-samsung-u8000h-2026",
     "nombre": "Smart TV 65\" Samsung U8000H (2026)",
     "categoria": "SMART TV",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/smart-tv-65-samsung-u8000h-2026/",
-    "updated_at": "2026-11-30T16:13:46.442146+00:00"
+    "updated_at": "2026-12-02T13:14:35.055518+00:00"
   },
   {
     "id": "74dee11a-5135-46ad-aee9-703b9c5da2f5",
