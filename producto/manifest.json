@@ -841,9 +841,9 @@
     "slug": "cocina-infrarroja-2100w-challenger",
     "nombre": "Cocina infrarroja 2100W Challenger",
     "categoria": "COCINA",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/cocina-infrarroja-2100w-challenger/",
-    "updated_at": "2026-11-30T16:05:31.959505+00:00"
+    "updated_at": "2026-12-04T01:20:58.672073+00:00"
   },
   {
     "id": "da485d5b-cb4c-4217-99c6-d1d8ace59cf6",
@@ -1210,9 +1210,9 @@
     "slug": "estacion-portatil-ecoflow-delta-3-clasica",
     "nombre": "Estación portátil - Ecoflow Delta 3 Clásica",
     "categoria": "ENERGIA",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/estacion-portatil-ecoflow-delta-3-clasica/",
-    "updated_at": "2026-11-25T15:00:24.78483+00:00"
+    "updated_at": "2026-12-03T13:09:48.320058+00:00"
   },
   {
     "id": "4756718f-2263-4b41-8990-81708f50d980",
@@ -1500,7 +1500,7 @@
     "categoria": "COCINA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/freidora-de-aire-eko0005-5-7l/",
-    "updated_at": "2026-10-10T14:35:22.271571+00:00"
+    "updated_at": "2026-12-04T02:21:10.801641+00:00"
   },
   {
     "id": "421d4aba-ef16-4caa-8476-31609129f69e",
@@ -2205,6 +2205,15 @@
     "updated_at": "2026-11-21T19:11:20.204236+00:00"
   },
   {
+    "id": "1d70d6b1-6450-4185-8ee4-cbde51fec9d8",
+    "slug": "lavadora-automatica-milexus-8kg",
+    "nombre": "Lavadora automática Milexus 8kg",
+    "categoria": "LAVADORAS",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/lavadora-automatica-milexus-8kg/",
+    "updated_at": "2026-12-03T19:35:26.332071+00:00"
+  },
+  {
     "id": "1ecfb4f0-7059-4624-9fed-1e23cffeae50",
     "slug": "lavadora-automatica-secadora-a-vapor-15-kg-hisense",
     "nombre": "Lavadora automática secadora a vapor  15 KG - HISENSE",
@@ -2293,6 +2302,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/lavadora-semiautomatica-8kg-rudenkov/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
+  },
+  {
+    "id": "a2a9d09c-e886-4a6b-851f-eaee02be754a",
+    "slug": "lavadora-semiautomatica-milexus-9kg",
+    "nombre": "Lavadora semiautomática Milexus 9kg",
+    "categoria": "LAVADORAS",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/lavadora-semiautomatica-milexus-9kg/",
+    "updated_at": "2026-12-03T19:19:17.473357+00:00"
   },
   {
     "id": "e4f0d2a8-8f80-4730-9514-59b5524ce31a",
@@ -2632,9 +2650,9 @@
     "slug": "moto-electrica-volta-2026-bateria-de-litio",
     "nombre": "Moto Eléctrica 72V Leiliang 2026 (NUEVA sin batería)",
     "categoria": "TRANSPORTE ",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/moto-electrica-volta-2026-bateria-de-litio/",
-    "updated_at": "2026-10-22T01:01:24.835274+00:00"
+    "updated_at": "2026-12-03T14:39:34.273139+00:00"
   },
   {
     "id": "2889f03a-09e9-4732-a51b-53c301ed1c49",
@@ -2733,7 +2751,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-10-pies-royal/",
-    "updated_at": "2026-11-28T22:16:50.341113+00:00"
+    "updated_at": "2026-12-03T13:25:05.401891+00:00"
   },
   {
     "id": "52c0e7a5-de6e-4655-8208-1d9374cdb601",
@@ -2769,7 +2787,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-16-pies-milexus-doble-puerta/",
-    "updated_at": "2026-11-26T21:36:31.195308+00:00"
+    "updated_at": "2026-12-03T13:22:02.912966+00:00"
   },
   {
     "id": "57564af5-3ff7-40d0-9e42-ce0219a73a75",
@@ -3048,7 +3066,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-exhibidora-de-congelacion-31-5-pies-iceshare/",
-    "updated_at": "2026-11-30T03:55:45.642048+00:00"
+    "updated_at": "2026-12-03T13:13:25.296052+00:00"
   },
   {
     "id": "bbdc4d38-570e-4005-80ad-885034da83ad",
@@ -3085,6 +3103,15 @@
     "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-exhibidora-vertical-8-5-pies-royal/",
     "updated_at": "2026-12-03T02:13:31.24611+00:00"
+  },
+  {
+    "id": "d2cf7970-f72f-45de-a071-e644539b71e4",
+    "slug": "nevera-exhibidora-vertical-royal-doble-puerta-20-pies",
+    "nombre": "Nevera exhibidora vertical Royal doble puerta 20 pies",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/nevera-exhibidora-vertical-royal-doble-puerta-20-pies/",
+    "updated_at": "2026-12-03T19:40:41.400418+00:00"
   },
   {
     "id": "4ff6d9d7-dbe8-403b-8dcc-f0dd339032ef",
@@ -3552,7 +3579,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/refrigerador-10-pies-lemax/",
-    "updated_at": "2026-11-30T16:14:59.744513+00:00"
+    "updated_at": "2026-12-03T13:25:37.315637+00:00"
   },
   {
     "id": "c9dfca1d-431b-4c64-b631-7d97d924eb9c",
@@ -4569,7 +4596,7 @@
     "categoria": "VENTILADORES",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/ventilador-recargable-12-eko/",
-    "updated_at": "2026-10-27T17:46:15.544662+00:00"
+    "updated_at": "2026-12-04T02:20:49.630414+00:00"
   },
   {
     "id": "83715a1f-084b-4009-9fa6-86f86f1332f6",
@@ -4630,9 +4657,9 @@
     "slug": "ventilador-recargable-x11-bateria-20-000-mah",
     "nombre": "Ventilador Recargable X11 – Batería 20,000 mAh",
     "categoria": "VENTILADORES",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/ventilador-recargable-x11-bateria-20-000-mah/",
-    "updated_at": "2026-10-21T00:26:11.570564+00:00"
+    "updated_at": "2026-12-03T13:26:23.169653+00:00"
   },
   {
     "id": "a0d80dd5-a984-4793-bd24-e84746294e9a",
