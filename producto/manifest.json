@@ -231,16 +231,25 @@
     "categoria": "ENERGIA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/bateria-infinisolar-de-5k-52v-100amp/",
-    "updated_at": "2026-11-30T16:49:28.517898+00:00"
+    "updated_at": "2026-12-04T15:15:55.982601+00:00"
   },
   {
     "id": "172cbce1-e7a2-4af3-85ec-69807efba685",
     "slug": "bateria-lifepo4-marsriva-grade-a-2-61kwh-25-6v-102ah",
-    "nombre": "Bateria LiFePO4 - Marsriva (Grade A) 2.61kWh (25.6V / 102Ah)",
+    "nombre": "Bateria LiFePO4 - Marsriva (Grade A) 2.56kWh (25.6V / 100Ah)",
     "categoria": "ENERGIA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/bateria-lifepo4-marsriva-grade-a-2-61kwh-25-6v-102ah/",
-    "updated_at": "2026-07-30T11:07:42.997639+00:00"
+    "updated_at": "2026-12-04T15:13:49.01645+00:00"
+  },
+  {
+    "id": "9edc9561-8aa7-47eb-896f-a166bfab521f",
+    "slug": "bateria-5-12kwh-marsriva-lifepo4",
+    "nombre": "Batería LiFePO4 MARSRIVA 5.12 kWh – 25.6 V / 200 Ah",
+    "categoria": "ENERGIA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/bateria-5-12kwh-marsriva-lifepo4/",
+    "updated_at": "2026-12-04T19:58:55.213614+00:00"
   },
   {
     "id": "d39a44b1-ed6c-4293-91d1-c5dd14ec82c7",
@@ -265,18 +274,18 @@
     "slug": "bateria-marsriva-lifepo-de-16-07-kwh",
     "nombre": "Batería Marsriva LiFePO₄ de 16,07 kWh",
     "categoria": "ENERGIA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/bateria-marsriva-lifepo-de-16-07-kwh/",
-    "updated_at": "2026-11-30T17:46:08.510852+00:00"
+    "updated_at": "2026-12-04T15:15:04.867285+00:00"
   },
   {
     "id": "9f25fd87-38d3-43c5-9c3c-74a7d8ec705c",
     "slug": "bateria-must-10kw",
     "nombre": "Bateria Must 10Kw",
     "categoria": "ENERGIA",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/bateria-must-10kw/",
-    "updated_at": "2026-10-27T14:37:23.386351+00:00"
+    "updated_at": "2026-12-04T14:51:26.614799+00:00"
   },
   {
     "id": "027605c8-21f0-41a3-a620-21a74a7018ae",
@@ -315,6 +324,15 @@
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
   },
   {
+    "id": "71e146dd-8f08-44fe-89ae-0af9487167cf",
+    "slug": "bicicleta-de-montana-x-eko",
+    "nombre": "Bicicleta de montaña 26\" EKO",
+    "categoria": "TRANSPORTE",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/bicicleta-de-montana-x-eko/",
+    "updated_at": "2026-12-04T18:54:51.899308+00:00"
+  },
+  {
     "id": "2f440198-0725-4f52-b4bd-b580c8fca6c8",
     "slug": "bicicleta-de-montana-27-5-huffy",
     "nombre": "Bicicleta de montaña 27.5 Huffy",
@@ -322,15 +340,6 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/bicicleta-de-montana-27-5-huffy/",
     "updated_at": "2026-10-02T18:57:40.282124+00:00"
-  },
-  {
-    "id": "71e146dd-8f08-44fe-89ae-0af9487167cf",
-    "slug": "bicicleta-de-montana-x-eko",
-    "nombre": "Bicicleta de montaña x\" EKO",
-    "categoria": "TRANSPORTE",
-    "disponible": false,
-    "url": "https://paratuhogar.org/producto/bicicleta-de-montana-x-eko/",
-    "updated_at": "2026-11-18T19:52:37.830871+00:00"
   },
   {
     "id": "46747761-edaa-4f8d-a136-23350ce704cd",
@@ -841,9 +850,9 @@
     "slug": "cocina-infrarroja-2100w-challenger",
     "nombre": "Cocina infrarroja 2100W Challenger",
     "categoria": "COCINA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/cocina-infrarroja-2100w-challenger/",
-    "updated_at": "2026-12-04T01:20:58.672073+00:00"
+    "updated_at": "2026-12-04T20:49:08.83281+00:00"
   },
   {
     "id": "da485d5b-cb4c-4217-99c6-d1d8ace59cf6",
@@ -1674,6 +1683,15 @@
     "updated_at": "2026-08-07T15:59:54.477879+00:00"
   },
   {
+    "id": "253edcf5-7762-47b4-8142-fef038b7830b",
+    "slug": "inversor-marsriva-3-kw",
+    "nombre": "Inversor 3 kW Marsriva (48V)",
+    "categoria": "ENERGIA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/inversor-marsriva-3-kw/",
+    "updated_at": "2026-12-04T19:50:56.921737+00:00"
+  },
+  {
     "id": "a6203c84-67a8-4987-9cf8-0859872fd39e",
     "slug": "inversor-3-5-kw-epever-bateria-5kwh-must",
     "nombre": "Inversor 3.5 kw EPEVER + Batería 5kwh Must",
@@ -1708,6 +1726,15 @@
     "disponible": true,
     "url": "https://paratuhogar.org/producto/inversor-3kw-infinisolar/",
     "updated_at": "2026-09-16T16:40:15.1246+00:00"
+  },
+  {
+    "id": "5f4d0538-5a4d-4cc5-9cc4-4679df3ef39e",
+    "slug": "inversor-solar-marsriva-3-kw-24v-mr-spf3k-lp1-tl20us",
+    "nombre": "Inversor 3KW Marsriva ( 24V )",
+    "categoria": "ENERGIA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/inversor-solar-marsriva-3-kw-24v-mr-spf3k-lp1-tl20us/",
+    "updated_at": "2026-12-04T19:53:07.214643+00:00"
   },
   {
     "id": "9a074578-48ab-4011-8749-0062883eaf37",
@@ -1800,6 +1827,15 @@
     "updated_at": "2026-08-27T19:39:15.741057+00:00"
   },
   {
+    "id": "69a037b8-b896-4782-b480-afb51b14e674",
+    "slug": "inversor-solar-marsriva-8-5-kw",
+    "nombre": "Inversor 8.5 kW Marsriva (48V)",
+    "categoria": "ENERGIA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/inversor-solar-marsriva-8-5-kw/",
+    "updated_at": "2026-12-04T19:54:41.706605+00:00"
+  },
+  {
     "id": "ac65d4c8-2eca-4fe4-94fe-cc45fdbabfa9",
     "slug": "inversor-epever-de-3-5kw-bateria-infinisolar-de-5kwh",
     "nombre": "Inversor Epever de 3.5KW + batería InfiniSolar de 5KWH",
@@ -1807,24 +1843,6 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/inversor-epever-de-3-5kw-bateria-infinisolar-de-5kwh/",
     "updated_at": "2026-08-15T14:26:41.771561+00:00"
-  },
-  {
-    "id": "253edcf5-7762-47b4-8142-fef038b7830b",
-    "slug": "inversor-marsriva-3-kw",
-    "nombre": "Inversor Marsriva 3 kW",
-    "categoria": "ENERGIA",
-    "disponible": false,
-    "url": "https://paratuhogar.org/producto/inversor-marsriva-3-kw/",
-    "updated_at": "2026-11-30T17:28:50.193006+00:00"
-  },
-  {
-    "id": "69a037b8-b896-4782-b480-afb51b14e674",
-    "slug": "inversor-solar-marsriva-8-5-kw",
-    "nombre": "Inversor Marsriva 8.5 kW",
-    "categoria": "ENERGIA",
-    "disponible": false,
-    "url": "https://paratuhogar.org/producto/inversor-solar-marsriva-8-5-kw/",
-    "updated_at": "2026-11-30T17:36:45.902835+00:00"
   },
   {
     "id": "234b7c9c-3fd0-497d-8baa-1e67c954cd34",
@@ -3064,9 +3082,9 @@
     "slug": "nevera-exhibidora-de-congelacion-31-5-pies-iceshare",
     "nombre": "Nevera exhibidora de congelación 31.5 pies ICESHARE",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-exhibidora-de-congelacion-31-5-pies-iceshare/",
-    "updated_at": "2026-12-03T13:13:25.296052+00:00"
+    "updated_at": "2026-12-04T14:15:56.83123+00:00"
   },
   {
     "id": "bbdc4d38-570e-4005-80ad-885034da83ad",
@@ -3118,9 +3136,9 @@
     "slug": "nevera-exibidora-royal-39pies",
     "nombre": "Nevera Exibidora Royal 39pies",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-exibidora-royal-39pies/",
-    "updated_at": "2026-11-14T21:57:35.256753+00:00"
+    "updated_at": "2026-12-04T14:15:23.873274+00:00"
   },
   {
     "id": "4425232e-fd56-4ad5-9537-03feea4ba7d4",
@@ -3489,7 +3507,7 @@
     "categoria": "ENERGIA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/generador-electrico-3kw-sankey/",
-    "updated_at": "2026-12-02T18:13:58.58485+00:00"
+    "updated_at": "2026-12-04T16:20:07.024927+00:00"
   },
   {
     "id": "8b69dd16-c12e-4006-96c5-0a88ba2b8c28",
@@ -3732,7 +3750,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/refrigerador-con-dispensador-9-5-pies-sankey-inverter/",
-    "updated_at": "2026-12-01T23:31:51.270365+00:00"
+    "updated_at": "2026-12-04T16:20:43.490109+00:00"
   },
   {
     "id": "66d01b30-be09-4577-908a-870dc1e62b1e",
@@ -4369,9 +4387,9 @@
     "slug": "split-5t-royal-inverter",
     "nombre": "Split Inverter 5T Royal",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/split-5t-royal-inverter/",
-    "updated_at": "2026-11-30T03:50:12.478808+00:00"
+    "updated_at": "2026-12-04T15:52:36.461442+00:00"
   },
   {
     "id": "6093f4df-c13e-49d4-8be1-010416a84725",
