@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "5ce7743deb6f9db47a235a3d5d6e4707538e327b",
+  "commit": "136292f2647d69da96f529f7507f6b76419c99d4",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -163,28 +163,20 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/fb9b34dbb97e7fe8b376f68cd89b50dbeb39b41c"
     },
     {
+      "path": "img_productos/Cocina-infrarroja-eko2220.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e8d7f564457fb181d58a4c72613604758ac4b2f3",
+      "size": 20756,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/e8d7f564457fb181d58a4c72613604758ac4b2f3"
+    },
+    {
       "path": "img_productos/CocinaInduccionRoyal.jpeg",
       "mode": "100644",
       "type": "blob",
       "sha": "ddf0f73321d5d83eaa042ee3ef8422d5e201c03e",
       "size": 77114,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/ddf0f73321d5d83eaa042ee3ef8422d5e201c03e"
-    },
-    {
-      "path": "img_productos/CocinaInfrarroja1500W_EKO.jpeg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "c81398933bb6ceedd3fae88b98d478eb57e3871e",
-      "size": 30362,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c81398933bb6ceedd3fae88b98d478eb57e3871e"
-    },
-    {
-      "path": "img_productos/CocinaInfrarroja2100W_Challenger.jpeg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "0799252fc811d050e90a41396a9856c024458cf7",
-      "size": 62747,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/0799252fc811d050e90a41396a9856c024458cf7"
     },
     {
       "path": "img_productos/Cocinaekotg8411.jpeg",
@@ -209,22 +201,6 @@
       "sha": "1c5a9729aa9dbd1ca911a3332114d11e972e7a11",
       "size": 62625,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/1c5a9729aa9dbd1ca911a3332114d11e972e7a11"
-    },
-    {
-      "path": "img_productos/Delta3clasica.jpg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "20f9af9ef405d3e54adebfc039f58834e5f6791f",
-      "size": 68613,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/20f9af9ef405d3e54adebfc039f58834e5f6791f"
-    },
-    {
-      "path": "img_productos/Delta3clasicaback.jpg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "bb85280eac9c9f417cfe618e2aae8b5e38ac4191",
-      "size": 92114,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/bb85280eac9c9f417cfe618e2aae8b5e38ac4191"
     },
     {
       "path": "img_productos/EEP3200-front.jpg",
@@ -907,14 +883,6 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/92a2b46b21065a934ffcc529edb6f20a35f22366"
     },
     {
-      "path": "img_productos/VentiladorRecargableFan.jpg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "fe3d88fe789e4db06d354326b2f88e1cab3a4e21",
-      "size": 366493,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/fe3d88fe789e4db06d354326b2f88e1cab3a4e21"
-    },
-    {
       "path": "img_productos/Ventiladorrecargable20kmah.png",
       "mode": "100644",
       "type": "blob",
@@ -961,6 +929,14 @@
       "sha": "c2d15a66f455c4f485879748eb22533d37cfb6f6",
       "size": 107946,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c2d15a66f455c4f485879748eb22533d37cfb6f6"
+    },
+    {
+      "path": "img_productos/exhibidora-royal-doble-puerta.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "81cb65f0b619492cb36034c7aad36fd216842f63",
+      "size": 68574,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/81cb65f0b619492cb36034c7aad36fd216842f63"
     },
     {
       "path": "img_productos/exhibidoraroyal8.5.png",
@@ -1035,12 +1011,28 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/e4f84f7385e7a361204cd32a12c871c2a3b0b556"
     },
     {
+      "path": "img_productos/lavadora-automatica-milexus-8kg.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9be13ac7c9afe0e236f98e15d756a767fbbd5229",
+      "size": 51482,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/9be13ac7c9afe0e236f98e15d756a767fbbd5229"
+    },
+    {
       "path": "img_productos/lavadora-lg-9kg-sin-fondo-20261125.webp",
       "mode": "100644",
       "type": "blob",
       "sha": "980ac3fbf21652944d504283155de79bb3fbdfc5",
       "size": 202536,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/980ac3fbf21652944d504283155de79bb3fbdfc5"
+    },
+    {
+      "path": "img_productos/lavadorasemiautomatica9kgMilexus.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "99c772ed4f3af186d6b6961ff8c08d7e15de3d1f",
+      "size": 74930,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/99c772ed4f3af186d6b6961ff8c08d7e15de3d1f"
     },
     {
       "path": "img_productos/marsiva_back.jpeg",
@@ -1057,30 +1049,6 @@
       "sha": "7ed85dd7f5a53e9a91a4c51c1f9add29533603ab",
       "size": 62864,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/7ed85dd7f5a53e9a91a4c51c1f9add29533603ab"
-    },
-    {
-      "path": "img_productos/motovolta1.jpeg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "58be2d70d960ddb0d618857ed1cbe950caaf132b",
-      "size": 70964,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/58be2d70d960ddb0d618857ed1cbe950caaf132b"
-    },
-    {
-      "path": "img_productos/motovolta2.jpeg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "9348ee2500ed30df7a907fed22386ac4ee67d756",
-      "size": 76755,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/9348ee2500ed30df7a907fed22386ac4ee67d756"
-    },
-    {
-      "path": "img_productos/motovolta3.jpeg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "bb2b1df01a1fb9e45347dc33c6520eff86634ba7",
-      "size": 75557,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/bb2b1df01a1fb9e45347dc33c6520eff86634ba7"
     },
     {
       "path": "img_productos/mousegaiming01.webp",
