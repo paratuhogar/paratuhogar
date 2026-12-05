@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "136292f2647d69da96f529f7507f6b76419c99d4",
+  "commit": "04c9c2e1666b67deef555fa517d9c7161858074b",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -75,12 +75,12 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/e09b28cbd58485fe15c77a51f45798d5377bf871"
     },
     {
-      "path": "img_productos/Bateria5kwhMUST.jpeg",
+      "path": "img_productos/BateriaMarsriva5.12kwh25.6v200ah.webp",
       "mode": "100644",
       "type": "blob",
-      "sha": "5eb55a384ffbb1f045be1d2da2041e04eff93170",
-      "size": 170547,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/5eb55a384ffbb1f045be1d2da2041e04eff93170"
+      "sha": "b42c13d59fa9bd2cd4115c35058a93e28b4f92d1",
+      "size": 20538,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/b42c13d59fa9bd2cd4115c35058a93e28b4f92d1"
     },
     {
       "path": "img_productos/Bateriab2560.jpeg",
@@ -89,6 +89,22 @@
       "sha": "ab77a3b4b62b4444f24ac201422e03f2f36e8b39",
       "size": 273302,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/ab77a3b4b62b4444f24ac201422e03f2f36e8b39"
+    },
+    {
+      "path": "img_productos/BateríaMarsriva16,07kWh.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0462120b36597f4f565f68321b625f39068aa535",
+      "size": 14396,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/0462120b36597f4f565f68321b625f39068aa535"
+    },
+    {
+      "path": "img_productos/BiciEKO.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bebd831caef876a1456037a2db8e5cd9ae2dd49b",
+      "size": 2048561,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/bebd831caef876a1456037a2db8e5cd9ae2dd49b"
     },
     {
       "path": "img_productos/BicimotosVedca.png",
@@ -131,14 +147,6 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/7a64c42bb4dac974f7bf1c1162c1d322bd4cbfbc"
     },
     {
-      "path": "img_productos/CablesolarMC4-XT60i.jpg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "985079ead0b8be2b443af445f19debdf31513bea",
-      "size": 85368,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/985079ead0b8be2b443af445f19debdf31513bea"
-    },
-    {
       "path": "img_productos/CafeteraeléctricaEKO.jpeg",
       "mode": "100644",
       "type": "blob",
@@ -177,6 +185,14 @@
       "sha": "ddf0f73321d5d83eaa042ee3ef8422d5e201c03e",
       "size": 77114,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/ddf0f73321d5d83eaa042ee3ef8422d5e201c03e"
+    },
+    {
+      "path": "img_productos/CocinaInfrarroja2100W_Challenger.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0799252fc811d050e90a41396a9856c024458cf7",
+      "size": 62747,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/0799252fc811d050e90a41396a9856c024458cf7"
     },
     {
       "path": "img_productos/Cocinaekotg8411.jpeg",
@@ -387,6 +403,30 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/7aa0b611f2edd85b0653a7db90b2f5c965c4823c"
     },
     {
+      "path": "img_productos/InversorMarsriva3kW.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6798519f0bbea8c1c9ff44d31972d2c2957c943c",
+      "size": 38698,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/6798519f0bbea8c1c9ff44d31972d2c2957c943c"
+    },
+    {
+      "path": "img_productos/InversorMarsriva3kw-US-24.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "592d9b1213afa815d97827536a11e2f8006cf092",
+      "size": 167079,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/592d9b1213afa815d97827536a11e2f8006cf092"
+    },
+    {
+      "path": "img_productos/InversorMarsriva8,5kW.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bd0f154cf7354226217d1d08565e7fb7a5dbc7fc",
+      "size": 183731,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/bd0f154cf7354226217d1d08565e7fb7a5dbc7fc"
+    },
+    {
       "path": "img_productos/Inversormust3kw.jpeg",
       "mode": "100644",
       "type": "blob",
@@ -449,6 +489,22 @@
       "sha": "e9cd802091ea34c4ca4ec4e2d8c8605628467396",
       "size": 339670,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/e9cd802091ea34c4ca4ec4e2d8c8605628467396"
+    },
+    {
+      "path": "img_productos/MarsrivaLiFePO4Battery.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a7cee68db2ed4d55408bb534ebc45d76445f2a6b",
+      "size": 77151,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/a7cee68db2ed4d55408bb534ebc45d76445f2a6b"
+    },
+    {
+      "path": "img_productos/MarsrivaLiFePO4BatteryLateral.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "81203aba0d1a746009224b954e6bd1051bab70c8",
+      "size": 63410,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/81203aba0d1a746009224b954e6bd1051bab70c8"
     },
     {
       "path": "img_productos/Mesaplastcarmelita.jpg",
@@ -603,36 +659,12 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/7d090f808cb2594f62153ec1d88001db0ed27dde"
     },
     {
-      "path": "img_productos/NeveraExhibidora31.5.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "ace3f4e0471a516860287f0ad168d054a71df66a",
-      "size": 1260304,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/ace3f4e0471a516860287f0ad168d054a71df66a"
-    },
-    {
-      "path": "img_productos/Neveraexhibidora31.5open.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "cdee521113b6e93bbed7cc1bf3c7a70d5a3ca80e",
-      "size": 1898431,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/cdee521113b6e93bbed7cc1bf3c7a70d5a3ca80e"
-    },
-    {
       "path": "img_productos/Neveraroyal10piesblanca.png",
       "mode": "100644",
       "type": "blob",
       "sha": "684c77e24c15ba58a44a7229b467cc4325a16666",
       "size": 1271305,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/684c77e24c15ba58a44a7229b467cc4325a16666"
-    },
-    {
-      "path": "img_productos/Neveravertical39pies.jpeg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "18f803a0e71b2d07a7327794cadbbaf0f672f693",
-      "size": 175768,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/18f803a0e71b2d07a7327794cadbbaf0f672f693"
     },
     {
       "path": "img_productos/OUKITEL1800W.webp",
@@ -841,14 +873,6 @@
       "sha": "73effd9a19e0c5b3e51d3791748cdcc6481cdcc9",
       "size": 1600401,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/73effd9a19e0c5b3e51d3791748cdcc6481cdcc9"
-    },
-    {
-      "path": "img_productos/Split5Tinverter.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "b45e483b63797cb54ed30fc6c62ff9b2a2a8b005",
-      "size": 1742995,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/b45e483b63797cb54ed30fc6c62ff9b2a2a8b005"
     },
     {
       "path": "img_productos/SplitLG1T.jpg",
