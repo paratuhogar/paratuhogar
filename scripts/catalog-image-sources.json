@@ -147,6 +147,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/7a64c42bb4dac974f7bf1c1162c1d322bd4cbfbc"
     },
     {
+      "path": "img_productos/CablesolarMC4-XT60i.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "985079ead0b8be2b443af445f19debdf31513bea",
+      "size": 85368,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/985079ead0b8be2b443af445f19debdf31513bea"
+    },
+    {
       "path": "img_productos/CafeteraeléctricaEKO.jpeg",
       "mode": "100644",
       "type": "blob",
