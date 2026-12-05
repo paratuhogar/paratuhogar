@@ -517,9 +517,9 @@
     "slug": "cable-solar-mc4-a-xt60i",
     "nombre": "Cable solar adaptador de 10m MC4 a XT60i",
     "categoria": "ENERGIA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/cable-solar-mc4-a-xt60i/",
-    "updated_at": "2026-12-04T22:26:54.928092+00:00"
+    "updated_at": "2026-12-05T16:21:51.01698+00:00"
   },
   {
     "id": "3f23ab56-bf35-4e78-959d-4195053a15af",
@@ -528,16 +528,16 @@
     "categoria": "ENERGIA",
     "disponible": false,
     "url": "https://paratuhogar.org/producto/cable-solar-mc4-a-xt60i-15m/",
-    "updated_at": "2026-12-04T22:26:56.854069+00:00"
+    "updated_at": "2026-12-05T18:34:03.616271+00:00"
   },
   {
     "id": "6d546fd1-ba83-4467-82e1-26d0e1e0d640",
     "slug": "cablesolarmc4-xt60i",
     "nombre": "Cable solar adaptador de 25m MC4 a XT60i",
     "categoria": "ENERGIA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/cablesolarmc4-xt60i/",
-    "updated_at": "2026-12-04T22:27:08.236049+00:00"
+    "updated_at": "2026-12-05T16:21:56.690932+00:00"
   },
   {
     "id": "1820b162-c5a1-405b-9dbf-7b544f0b3388",
