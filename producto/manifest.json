@@ -2200,9 +2200,9 @@
     "slug": "lavadora-automatica-9kg-lg",
     "nombre": "Lavadora automática 9Kg LG",
     "categoria": "LAVADORAS",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/lavadora-automatica-9kg-lg/",
-    "updated_at": "2026-11-20T17:48:10.20454+00:00"
+    "updated_at": "2026-12-06T18:13:01.813694+00:00"
   },
   {
     "id": "b7d336f8-1faa-411e-961e-952b7f5694a9",
@@ -2767,9 +2767,9 @@
     "slug": "nevera-10-pies-royal",
     "nombre": "Nevera 10 pies Royal",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-10-pies-royal/",
-    "updated_at": "2026-12-03T13:25:05.401891+00:00"
+    "updated_at": "2026-12-06T18:35:38.796571+00:00"
   },
   {
     "id": "52c0e7a5-de6e-4655-8208-1d9374cdb601",
@@ -2787,7 +2787,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-10-7-pies-sanmax/",
-    "updated_at": "2026-09-15T17:21:43.944557+00:00"
+    "updated_at": "2026-12-06T18:37:35.00176+00:00"
   },
   {
     "id": "83959666-c6e5-41c4-bd4e-8e146effe8be",
@@ -2803,9 +2803,9 @@
     "slug": "nevera-16-pies-milexus-doble-puerta",
     "nombre": "Nevera 16 pies Milexus doble puerta",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-16-pies-milexus-doble-puerta/",
-    "updated_at": "2026-12-03T13:22:02.912966+00:00"
+    "updated_at": "2026-12-06T18:36:57.982019+00:00"
   },
   {
     "id": "57564af5-3ff7-40d0-9e42-ce0219a73a75",
