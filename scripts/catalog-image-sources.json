@@ -35,14 +35,6 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/f0ad0212156a01d7cc3b782fed5f92de962c709b"
     },
     {
-      "path": "img_productos/1769364467298_1_IMG_20260124_WA0097_jpg.jpg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "c0d805b751ca21fb8e96de6ce3631e163f05650c",
-      "size": 18814,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c0d805b751ca21fb8e96de6ce3631e163f05650c"
-    },
-    {
       "path": "img_productos/AMD_ryzen3G2.webp",
       "mode": "100644",
       "type": "blob",
@@ -459,14 +451,6 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c8ec4f7a29c88f62647661b692008627b1f890a8"
     },
     {
-      "path": "img_productos/Lavadoraautomatica9KgLG.jpg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "9a1961b2117732d8f2a09d345dbd4c91818a14a9",
-      "size": 59773,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/9a1961b2117732d8f2a09d345dbd4c91818a14a9"
-    },
-    {
       "path": "img_productos/Lavadorachiq10kg.jpg",
       "mode": "100644",
       "type": "blob",
@@ -643,14 +627,6 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/49371bf15dd455fb26533f58b4386e0a9295d78b"
     },
     {
-      "path": "img_productos/Nevera16piesMilexus.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "4d96cdfee57042ae993467e125e7de3654746481",
-      "size": 1823339,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/4d96cdfee57042ae993467e125e7de3654746481"
-    },
-    {
       "path": "img_productos/Nevera3.5Sankey.png",
       "mode": "100644",
       "type": "blob",
@@ -665,14 +641,6 @@
       "sha": "7d090f808cb2594f62153ec1d88001db0ed27dde",
       "size": 168598,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/7d090f808cb2594f62153ec1d88001db0ed27dde"
-    },
-    {
-      "path": "img_productos/Neveraroyal10piesblanca.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "684c77e24c15ba58a44a7229b467cc4325a16666",
-      "size": 1271305,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/684c77e24c15ba58a44a7229b467cc4325a16666"
     },
     {
       "path": "img_productos/OUKITEL1800W.webp",
@@ -1049,14 +1017,6 @@
       "sha": "9be13ac7c9afe0e236f98e15d756a767fbbd5229",
       "size": 51482,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/9be13ac7c9afe0e236f98e15d756a767fbbd5229"
-    },
-    {
-      "path": "img_productos/lavadora-lg-9kg-sin-fondo-20261125.webp",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "980ac3fbf21652944d504283155de79bb3fbdfc5",
-      "size": 202536,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/980ac3fbf21652944d504283155de79bb3fbdfc5"
     },
     {
       "path": "img_productos/lavadorasemiautomatica9kgMilexus.webp",
