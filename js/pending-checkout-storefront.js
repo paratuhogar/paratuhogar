@@ -32,7 +32,7 @@
   let active = null, busy = false, panel = null, receiptsLink = null;
   let renderGeneration = 0, reviewing = null, preparing = false, saveIntent = null;
   let latestTariffs = [], copying = false, preparedToken = null;
-  const shellVersion = 'pth-public-static-2026-11-29-identity1';
+  const shellVersion = 'pth-public-static-2026-12-07-validation1';
   let readinessGeneration=0, copyGeneration=0, copyOutcome=null;
   function readiness(text) {
     const account=localAccount();
@@ -239,6 +239,7 @@
     document.getElementById('check-ci').pattern=saved.identityPattern;
     const houseField=document.getElementById('check-house-number-field');
     if(houseField)houseField.hidden=saved.houseHidden;
+    window.PTHCheckoutForm.refreshValidationFeedback?.(document);
   }
   function bindForm(row) {
     const shippingService = document.getElementById('check-shipping-service');
@@ -272,6 +273,7 @@
     if (Number.isFinite(approvedShipping)) newCheckoutShippingOverride = {fingerprint: window.PTHLowConnectivity.fingerprint(cart), municipio: row.form.municipio, localidad: row.form.localidad, pickup: row.form.pickup, cost: approvedShipping};
     document.getElementById('cart-count').textContent = String(cart.reduce((sum, product) => sum + product.qty, 0));
     renderCart(); recalcularTotalFinal();
+    window.PTHCheckoutForm.refreshValidationFeedback?.(document);
   }
   function leaveReview() {
     if (!reviewing || active) return;

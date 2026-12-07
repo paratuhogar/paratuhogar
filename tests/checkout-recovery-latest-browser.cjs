@@ -41,7 +41,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
  try{
   const sdk=`window.supabase={createClient(){return {from(table){let single=false;const q={then(ok,no){let data=table==='control_sistema'?{valor:'fixture-v1'}:table==='tarifas_mensajeria'?[{municipio:'Centro Habana',localidad:'Centro',precio_pequeno:6,precio_grande:10}]:[];return Promise.resolve({data:single?Array.isArray(data)?data[0]||null:data:data,error:null,count:0}).then(ok,no)}};for(const n of ['select','eq','neq','gt','gte','lt','lte','order','limit','range','in','is','not','or','insert','update','delete','upsert'])q[n]=()=>q;for(const n of ['single','maybeSingle'])q[n]=()=>{single=true;return q};return q;},rpc(name,p){return Promise.resolve({data:name==='reservar_consecutivo_pedido'?p.p_proveedor+String(++window.fixtureSequence):[],error:null})},channel(){const q={on:()=>q,subscribe:()=>q};return q;},removeChannel(){}}}};window.fixtureSequence=0;`;
   async function context(anonymous=false){
-    const c=await browser.newContext({viewport:{width:Number(process.env.PTH_PENDING_WIDTH)||390,height:844},colorScheme:process.env.PTH_PENDING_DARK?'dark':'light'}),errors=[];
+    const c=await browser.newContext({viewport:{width:Number(process.env.PTH_PENDING_WIDTH)||390,height:844},hasTouch:process.env.PTH_VALIDATION_FEEDBACK==='1',colorScheme:process.env.PTH_PENDING_DARK?'dark':'light'}),errors=[];
     c.on('page',p=>p.on('pageerror',e=>{errors.push(e.stack||e.message);console.error('PAGE',e.stack||e.message);}));
     await c.route('**/*',route=>{const url=new URL(route.request().url());if(url.pathname==='/js/vendor/supabase-2.57.4.js')return route.fulfill({contentType:'application/javascript',body:sdk});if(url.origin===origin)return route.continue();if(url.href.includes('@supabase/supabase-js'))return route.fulfill({contentType:'application/javascript',body:sdk});if(route.request().resourceType()==='stylesheet')return route.fulfill({contentType:'text/css',body:'.material-symbols-outlined{display:inline-block;width:1em;overflow:hidden}'});if(route.request().resourceType()==='image')return route.fulfill({contentType:'image/png',body:png});return route.fulfill({contentType:'application/json',body:'{"data":[],"error":null}'});});
     await c.addInitScript(profile=>{if(window.top!==window||!/^http:\/\/(127\.0\.0\.1|localhost)/.test(location.href))return;if(!localStorage.getItem('fixture-initialized')){localStorage.setItem('fixture-initialized','true');sessionStorage.setItem('pth_intro_vista','true');localStorage.setItem('pth_last_seen_level','0');localStorage.setItem('info_precios_v1','true');localStorage.setItem('sl_tutorial_completed_v1','true');localStorage.setItem('pth_data_saving_v1','on');if(profile){localStorage.setItem('pth_secure_token','a'.repeat(64));localStorage.setItem('pth_session',JSON.stringify({name:profile.nombre,isAdmin:false,data:profile}));}}},anonymous?null:f.rows.gestores[0]);
@@ -53,6 +53,105 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   async function fillCart(p){await p.evaluate(()=>{addProductFromCard('Equipo A');addProductFromCard('Equipo B');toggleCartModal(true);document.getElementById('check-recogida').checked=true;toggleRecogidaEnAlmacen();document.getElementById('check-nombre').value='Synthetic Customer';document.getElementById('check-tel').value='synthetic-phone';document.getElementById('check-ci').value='00123456789';document.getElementById('check-notas').value='<script>untrusted submitted text</script>';});}
 
 
+  if(process.env.PTH_VALIDATION_FEEDBACK==='1'){
+    for(const width of [390,486,1280]){
+      f=await fixture();const {c,errors}=await context(),p=await main(c);await p.setViewportSize({width,height:844});await fillCart(p);
+      if(width===486)await p.evaluate(()=>document.documentElement.classList.add('dark'));
+      const checkoutTrafficStart=trace.filter(request=>request.action==='checkout').length;
+      await p.evaluate(()=>{
+        document.getElementById('check-nombre').value='';document.getElementById('check-ci').value='';
+        window.validationSubmits=0;document.getElementById('checkout-form').addEventListener('submit',()=>validationSubmits++);
+        window.openedUrls=[];window.open=url=>openedUrls.push(url);generarComprobanteVenta=()=>{};
+      });
+      const before=await p.evaluate(()=>({lines:cart.map(({id,qty,precio_venta})=>({id,qty,precio_venta})),total:document.getElementById('total-convertido').textContent}));
+      await p.locator('#final-submit-btn').tap();
+      const summary=p.locator('#checkout-validation-summary');
+      assert.equal(await summary.count(),1,'an invalid native submission must explain what needs completing');
+      assert.equal(await summary.isVisible(),true);assert.equal(await summary.getAttribute('role'),'alert');assert.match(await summary.innerText(),/nombre/i);
+      assert.equal(await p.evaluate(()=>document.activeElement.id),'check-nombre','first invalid field receives focus, not the last');
+      assert.equal(await p.locator('#check-nombre').getAttribute('aria-invalid'),'true');
+      assert.equal(await p.evaluate(()=>validationSubmits),0);assert.equal(f.writes,0);
+      await p.locator('#check-nombre').fill('Synthetic Customer');
+      await p.locator('#final-submit-btn').tap();
+      assert.match(await summary.innerText(),/carnet.*11/i);assert.equal(await p.evaluate(()=>document.activeElement.id),'check-ci');
+      const describedBy=await p.locator('#check-ci').getAttribute('aria-describedby');
+      assert.ok(describedBy,'the field announces its inline error');
+      const inline=await p.evaluate(id=>document.getElementById(id.split(/\s+/).at(-1))?.textContent,describedBy);
+      assert.match(inline,/carnet.*11/i);
+      const contrast=await p.evaluate(id=>{
+        const node=document.getElementById(id.split(/\s+/).at(-1));
+        const rgb=value=>value.match(/[\d.]+/g).map(Number);
+        const luminance=([r,g,b])=>[r,g,b].map(v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[0.2126,0.7152,0.0722][i],0);
+        let parent=node,background;while(parent){const color=rgb(getComputedStyle(parent).backgroundColor);if(color.length===3||color[3]!==0){background=color;break;}parent=parent.parentElement;}
+        const a=luminance(rgb(getComputedStyle(node).color)),b=luminance(background||[255,255,255]);return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+      },describedBy);
+      assert.ok(contrast>=4.5,'inline errors remain legible in light and dark checkout: '+contrast);
+      await p.locator('#check-ci').fill('0012345678');await p.locator('#final-submit-btn').tap();
+      assert.equal(await p.locator('#check-ci').getAttribute('aria-invalid'),'true');assert.equal(f.writes,0);
+      await p.locator('#check-ci').fill('00123456789');
+      assert.equal(await summary.isVisible(),false);assert.equal(await p.locator('#check-ci').getAttribute('aria-invalid'),null);
+      assert.deepEqual(await p.evaluate(()=>({lines:cart.map(({id,qty,precio_venta})=>({id,qty,precio_venta})),total:document.getElementById('total-convertido').textContent})),before);
+      // Restoring an old queue row can make CI optional; feedback cannot change that rule.
+      await p.evaluate(()=>PTHCheckoutForm.setIdentityRequired(document,false));await p.locator('#check-ci').fill('');
+      assert.equal(await p.evaluate(()=>document.getElementById('checkout-form').reportValidity()),true);
+      assert.equal(await summary.isVisible(),false);
+      await p.evaluate(()=>{PTHCheckoutForm.setIdentityRequired(document,true);document.getElementById('checkout-form').requestSubmit();});
+      assert.match(await summary.innerText(),/carnet.*11/i);assert.equal(await p.evaluate(()=>validationSubmits),0);assert.equal(f.writes,0);
+      await p.locator('#check-ci').fill('00123456789');
+      await p.evaluate(()=>{const ci=document.getElementById('check-ci');ci.setAttribute('aria-describedby','existing-help');const help=document.createElement('p');help.id='existing-help';help.textContent='Existing help';ci.after(help);});
+      await p.locator('#check-ci').fill('');await p.locator('#final-submit-btn').tap();
+      assert.match(await p.locator('#check-ci').getAttribute('aria-describedby'),/existing-help/);
+      await p.locator('#check-ci').fill('00123456789');assert.equal(await p.locator('#check-ci').getAttribute('aria-describedby'),'existing-help');
+      // Changing delivery to pickup removes obsolete address errors, but not CI requirements.
+      await p.locator('#check-recogida').uncheck();
+      await p.evaluate(()=>{document.getElementById('check-municipio').value='';document.getElementById('check-houseNumber').value='';document.getElementById('check-dir').value='';});
+      await p.locator('#final-submit-btn').tap();
+      assert.match(await summary.innerText(),/municipio/i);assert.equal(await p.evaluate(()=>document.activeElement.id),'check-municipio');
+      assert.equal(await p.locator('#check-houseNumber').getAttribute('aria-invalid'),'true');
+      if(width===486){
+        await p.evaluate(()=>{cart[0].categoria='B2B';renderCart();});
+        assert.equal(await p.evaluate(()=>document.getElementById('checkout-form').checkValidity()),true);
+        assert.equal(await summary.isVisible(),false,'programmatic retail-to-B2B rendering clears obsolete delivery errors');
+        await p.evaluate(()=>{cart[0].categoria=productosRaw.find(row=>row.id===cart[0].id).categoria;renderCart();});
+      }
+      await p.locator('#check-recogida').check();
+      assert.equal(await summary.isVisible(),false);assert.equal(await p.locator('#check-houseNumber').getAttribute('aria-invalid'),null);
+      assert.equal(await p.evaluate(()=>document.getElementById('check-ci').required),true);
+      assert.equal(trace.filter(request=>request.action==='checkout').length,checkoutTrafficStart,'invalid forms cannot quote or submit an order');
+      if(width===390){
+        await p.locator('#check-ci').fill('');await p.locator('#final-submit-btn').tap();
+        await p.evaluate(async()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{readText:async()=>'Synthetic Customer 00123456789 50000000'}});await magicPaste();});
+        assert.equal(await p.locator('#check-ci').inputValue(),'00123456789');
+        assert.equal(await p.locator('#check-ci').getAttribute('aria-invalid'),null,'the real clipboard helper clears obsolete feedback even with its non-bubbling input event');
+        assert.equal(await summary.isVisible(),false);
+        await p.locator('#check-ci').fill('');await p.locator('#final-submit-btn').tap();
+        const saved=await p.evaluate(async()=>{
+          const queue=PTHPendingCheckout.create(PTHPendingCheckout.indexedStore(indexedDB));
+          const row=await queue.save('actor-a',{lines:[{id:'pA',qty:1,price:100}],form:{nombre:'Legacy Row',tel:'50000000',ci:'',pickup:true,moneda:'USD (Efectivo)'}});
+          await queue.patch('actor-a',row.id,{state:'blocked'});toggleCartModal(false);await PTHPendingCheckoutUI.render();
+          document.getElementById('pth-pending-order-panel').open=true;return row;
+        });
+        const openReview=async()=>{await p.evaluate(()=>{toggleCartModal(false);document.getElementById('pth-pending-order-panel').open=true;});await p.locator('[data-pending-id="'+saved.id+'"]').getByRole('button',{name:'Revisar pendiente'}).click();};
+        await openReview();
+        assert.equal(await p.evaluate(()=>document.getElementById('check-ci').required),false);
+        assert.equal(await p.locator('#check-ci').getAttribute('aria-invalid'),null,'a valid legacy CI cannot inherit a new draft error');
+        assert.equal(await summary.isVisible(),false);
+        await p.locator('#pth-leave-pending-review').click();await p.evaluate(()=>toggleCartModal(true));
+        await p.locator('#check-ci').fill('00123456789');await openReview();
+        await p.locator('#check-nombre').fill('');await p.locator('#final-submit-btn').tap();
+        assert.match(await summary.innerText(),/nombre/i);await p.locator('#pth-leave-pending-review').click();
+        assert.equal(await p.locator('#check-nombre').inputValue(),'Synthetic Customer');
+        assert.equal(await p.locator('#check-nombre').getAttribute('aria-invalid'),null,'restoring the valid live cart clears a different pending-row error');
+        assert.equal(await summary.isVisible(),false);assert.equal(f.writes,0);await p.evaluate(()=>toggleCartModal(true));
+      }
+      await p.locator('#final-submit-btn').tap();await p.waitForFunction(()=>document.getElementById('pth-checkout-confirmations'));
+      assert.equal(f.writes,1);assert.equal(await p.evaluate(()=>validationSubmits),1);
+      assert.deepEqual(f.rows.pedidos.slice(1).map(row=>row.total),[100,200]);assert.deepEqual(f.rows.pedidos.slice(1).map(row=>row.comision_total),[10,20]);
+      assert.deepEqual(f.rows.pedidos[0],f.historical);assert.equal(await p.evaluate(()=>cart.length),0);
+      assert.deepEqual(errors,[]);await c.close();console.log('PASS visible native checkout validation, touch/focus, legacy CI, delivery and one unchanged synthetic order',width);
+    }
+    return;
+  }
   if(process.env.PTH_DIRECT_COUPONS==='1'){
     const {c,errors}=await context(true),p=await main(c,false,'',true);await fillCart(p);
     await p.evaluate(()=>{document.getElementById('check-tel').value='51234567';window.openedUrls=[];window.open=url=>openedUrls.push(url);generarComprobanteVenta=value=>window.pdfPayload=value;});

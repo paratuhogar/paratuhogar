@@ -11,6 +11,24 @@ const root=path.resolve(__dirname,'..');
   async function fill(p,name='Cliente nuevo'){await p.getByLabel('Cantidad de Aspiradora azul').fill('2');await p.locator('#check-nombre').fill(name);await p.locator('#check-ci').fill('12345678901');await p.locator('#check-tel').fill('50001122');await p.locator('#check-municipio').selectOption('Playa');await p.locator('#check-localidad').selectOption('Miramar');await p.locator('#check-dir').fill('Calle 23');await p.locator('#check-houseNumber').fill('4');}
   async function rows(p,owner='a'){return p.evaluate(owner=>PTHPendingCheckout.create(PTHPendingCheckout.indexedStore(indexedDB)).list(owner),owner);}
   try{
+    // The actual clipboard callback only fills values; it must clear old errors without saving or submitting.
+    {const {c,p,errors}=await open(390);await c.setOffline(true);await fill(p);await p.locator('#check-ci').fill('');
+      await p.locator('#final-submit-btn').click();assert.match(await p.locator('#checkout-validation-summary').innerText(),/carnet.*11/i);
+      await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{readText:async()=>'Synthetic Client CI: 00123456789 Tel: 50001122'}}));
+      await p.locator('#gestor-checkout-tools button').click();
+      assert.equal(await p.locator('#check-ci').inputValue(),'00123456789');assert.equal(await p.evaluate(()=>document.getElementById('checkout-form').checkValidity()),true);
+      assert.equal(await p.locator('#check-ci').getAttribute('aria-invalid'),null,'pasted valid CI cannot retain its old error');
+      assert.equal(await p.locator('#checkout-validation-summary').isVisible(),false);assert.equal((await rows(p)).length,0);
+      assert.equal(await p.getByLabel('Cantidad de Aspiradora azul').inputValue(),'2');assert.deepEqual(errors,[]);await c.close();}
+    // Product selection is outside the form; B2B forces pickup without a form change event.
+    {const {c,p,errors}=await open(390);await c.setOffline(true);
+      await p.locator('#check-nombre').fill('Synthetic B2B');await p.locator('#check-ci').fill('00123456789');await p.locator('#check-tel').fill('50001122');
+      await p.locator('#final-submit-btn').click();assert.match(await p.locator('#checkout-validation-summary').innerText(),/municipio/i);
+      await p.getByLabel('Cantidad de Lote mayorista').fill('1');
+      assert.equal(await p.evaluate(()=>document.getElementById('checkout-form').checkValidity()),true);
+      assert.equal(await p.locator('#check-recogida').isChecked(),true);
+      assert.equal(await p.locator('#checkout-validation-summary').isVisible(),false,'programmatic pickup clears obsolete delivery errors');
+      assert.equal(await p.locator('[aria-invalid="true"]').count(),0);assert.equal((await rows(p)).length,0);assert.deepEqual(errors,[]);await c.close();}
     for(const [width,dark]of [[320,true],[390,false],[820,false]]){
       const {c,p,errors}=await open(width,dark);await c.setOffline(true);await p.locator('#checkout-workspace').waitFor({state:'visible'});
       assert.equal(await p.locator('#check-nombre').count(),1);assert.equal(await p.locator('#check-moneda-pago option').count(),4);assert.equal(await p.locator('#crm-datalist option').count(),1);assert.equal(await p.locator('#crm-datalist img').count(),0);

@@ -1,7 +1,68 @@
 /* Shared checkout display rules. The server still validates every order. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.PTHCheckoutForm=api;})(typeof window==='undefined'?globalThis:window,function(){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root){root.PTHCheckoutForm=api;if(root.document){const start=()=>api.bindValidationFeedback(root.document);if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',start,{once:true});else start();}}})(typeof window==='undefined'?globalThis:window,function(){
   'use strict';
   const fieldIds={nombre:'check-nombre',ci:'check-ci',tel:'check-tel',municipio:'check-municipio',localidad:'check-localidad',dir:'check-dir',houseNumber:'check-houseNumber',notas:'check-notas',moneda:'check-moneda-pago',vuelto:'check-vuelto'};
+  const validationForms=new WeakMap();
+  function refreshValidationFeedback(doc){validationForms.get(doc.getElementById('checkout-form'))?.();}
+  // Native invalid events precede submit. Explain them without replacing the
+  // submit handler, changing constraints or starting any checkout operation.
+  function bindValidationFeedback(doc){
+    const form=doc.getElementById('checkout-form'),button=doc.getElementById('final-submit-btn');
+    if(!form||!button||validationForms.has(form))return;
+    validationForms.set(form,null);
+    const style=doc.createElement('style');
+    style.textContent='#checkout-form [aria-invalid="true"]{outline:2px solid #dc2626;outline-offset:2px}#checkout-validation-summary,.pth-checkout-field-error{color:#991b1b;font-size:14px;line-height:1.5;font-weight:700;background:#fff1f2}#checkout-validation-summary{padding:12px;margin-bottom:12px;border:1px solid #b91c1c;border-radius:12px}.pth-checkout-field-error{margin-top:6px;padding:6px 8px;border-radius:6px}';
+    doc.head.append(style);
+    const summary=doc.createElement('p');summary.id='checkout-validation-summary';summary.hidden=true;
+    summary.setAttribute('role','alert');button.before(summary);
+    const labels={'check-nombre':'el nombre del cliente','check-tel':'el teléfono del cliente','check-municipio':'el municipio','check-localidad':'la localidad o reparto','check-houseNumber':'el número de casa o vivienda','check-dir':'la dirección exacta','check-vuelto':'el importe del vuelto'};
+    const errors=new Map();let scheduled=false,generation=0;
+    function message(field){
+      if(field.validity.customError)return field.validationMessage;
+      if(field.id==='check-ci')return 'Completa el carnet de identidad con exactamente 11 dígitos.';
+      return (field.validity.valueMissing?'Completa ':'Revisa ')+(labels[field.id]||'el campo señalado')+'.';
+    }
+    function restore(field,state){
+      for(const [name,value] of [['aria-invalid',state.invalid],['aria-describedby',state.described]]){
+        if(value===null)field.removeAttribute(name);else field.setAttribute(name,value);
+      }
+      state.node.remove();errors.delete(field);
+    }
+    function clear(){generation++;scheduled=false;for(const [field,state] of errors)restore(field,state);summary.hidden=true;summary.textContent='';}
+    function render(){
+      const fields=Array.from(form.elements).filter(field=>field.willValidate&&!field.validity.valid);
+      for(const [field,state] of errors)if(!fields.includes(field))restore(field,state);
+      for(const field of fields){
+        let state=errors.get(field);
+        if(!state){
+          const node=doc.createElement('p');node.id='pth-checkout-field-error-'+errors.size+'-'+(field.id||'field');node.className='pth-checkout-field-error';
+          state={node,invalid:field.getAttribute('aria-invalid'),described:field.getAttribute('aria-describedby')};errors.set(field,state);
+          field.after(node);field.setAttribute('aria-describedby',[state.described,node.id].filter(Boolean).join(' '));
+        }
+        field.setAttribute('aria-invalid','true');state.node.textContent=message(field);
+      }
+      summary.hidden=!fields.length;summary.textContent=fields.length?message(fields[0])+' Revisa los datos señalados para continuar.':'';
+      return fields;
+    }
+    form.addEventListener('invalid',event=>{
+      event.preventDefault();
+      if(scheduled)return;
+      scheduled=true;const current=generation;
+      Promise.resolve().then(()=>{
+        if(current!==generation)return;
+        scheduled=false;if(!form.isConnected)return;
+        const first=render()[0];if(!first)return;
+        first.focus({preventScroll:true});first.scrollIntoView({block:'center',behavior:'auto'});
+      });
+    },true);
+    const refresh=()=>{generation++;scheduled=false;if(errors.size)render();};
+    validationForms.set(form,refresh);
+    form.addEventListener('input',refresh,true);form.addEventListener('change',refresh);
+    form.addEventListener('reset',clear);form.addEventListener('submit',clear);
+    // Product selection can force pickup outside this form's change events.
+    // Reconcile only existing feedback; leave a first invalid-submit microtask intact.
+    if(doc.defaultView.MutationObserver)new doc.defaultView.MutationObserver(()=>{if(errors.size)render();}).observe(form,{subtree:true,attributes:true,attributeFilter:['required','pattern','disabled','readonly']});
+  }
   const houseNumberPattern=/^(?:[0-9][0-9A-Za-z]*(?:[ /-][0-9A-Za-z]+)*|S\/N)$/i;
   function validateHouseNumber(value,required=true){
     const number=String(value??'').trim();
@@ -101,7 +162,7 @@
     const {number,address}=splitHouseNumber(client.direccion);
     return {nombre:String(client.cliente||''),ci:String(client.ci||''),tel:String(client.telefono||''),dir:address,houseNumber:number};
   }
-  function fillClient(doc,client){if(!client)return;for(const [field,value]of Object.entries(clientForm(client)))if(doc.getElementById(fieldIds[field]))doc.getElementById(fieldIds[field]).value=value;}
+  function fillClient(doc,client){if(!client)return;for(const [field,value]of Object.entries(clientForm(client)))if(doc.getElementById(fieldIds[field]))doc.getElementById(fieldIds[field]).value=value;refreshValidationFeedback(doc);}
   function option(doc,value,label){const node=doc.createElement('option');node.value=value;node.textContent=label;return node;}
   // Names are search terms, never identities. Only a current explicit choice can fill a form.
   function bindClients(doc,{clients=[],onChange=()=>{},confirmReplace=message=>doc.defaultView.confirm(message)}={}){
@@ -164,5 +225,5 @@
     let nombre='',dir='';if(split>=0){nombre=cleaned.substring(0,split);dir=cleaned.substring(split);}else if(cleaned.includes(',')){const parts=cleaned.split(',').sort((a,b)=>a.length-b.length);nombre=parts[0];dir=parts.slice(1).join(', ');}else nombre=cleaned;
     const trim=part=>part.replace(/^[\s,.-]+|[\s,.-]+$/g,'').trim();return {nombre:trim(nombre).replace(/\w\S*/g,w=>w.charAt(0).toUpperCase()+w.substring(1).toLowerCase()),ci,tel,dir:trim(dir)};
   }
-  return {fieldIds,tariffMap,shipping,expressOffer,expressTariffFields,estimate,isWholesale,readForm,fillClient,bindClients,bind,parseClipboard,validateIdentity,setIdentityRequired,validateHouseNumber,checkoutAddress,splitHouseNumber,setHouseNumberRequired};
+  return {fieldIds,tariffMap,shipping,expressOffer,expressTariffFields,estimate,isWholesale,readForm,fillClient,bindClients,bind,bindValidationFeedback,refreshValidationFeedback,parseClipboard,validateIdentity,setIdentityRequired,validateHouseNumber,checkoutAddress,splitHouseNumber,setHouseNumberRequired};
 });

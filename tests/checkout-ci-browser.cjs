@@ -5,6 +5,12 @@ const root=path.resolve(__dirname,'..');
 (async()=>{
  const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://fixture');
+  if(['/feedback-online','/feedback-offline'].includes(url.pathname)){
+   const html=fs.readFileSync(path.join(root,url.pathname==='/feedback-online'?'index.html':'offline-order.html'),'utf8');
+   const form=html.match(/<form id="checkout-form" class=[\s\S]*?<\/form>/)[0];
+   res.setHeader('Content-Type','text/html; charset=utf-8');
+   res.end('<meta name="viewport" content="width=device-width,initial-scale=1">'+form+'<script>window.captureGhostLead=()=>{};window.verificarDuenioAlEscribir=()=>{};</script><script src="/js/checkout-form-shared.js"></script>');return;
+  }
   if(['/online','/offline'].includes(url.pathname)){
    const html=fs.readFileSync(path.join(root,url.pathname==='/online'?'index.html':'offline-order.html'),'utf8');
    const input=html.match(/<input[^>]*id="check-ci"[^>]*>/)[0];
@@ -33,6 +39,35 @@ const root=path.resolve(__dirname,'..');
    });
    assert.ok(result.checks.every(Boolean),JSON.stringify(result));assert.equal(result.code,'CI_REQUIRED');assert.equal(result.oldCI,'');assert.equal(result.oldIntent,true);await page.close();
   }
-  console.log('PASS native online/offline CI validation, initial zeros, legacy queue exemption and restored new-form constraints; no production requests');
+  for(const route of ['/feedback-online','/feedback-offline']){
+   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await page.goto(origin+route);
+   await page.evaluate(()=>{
+    const form=document.getElementById('checkout-form');window.submissions=0;form.onsubmit=e=>{e.preventDefault();submissions++;};
+    document.getElementById('check-nombre').value='Synthetic Customer';document.getElementById('check-tel').value='50000000';
+    document.getElementById('check-recogida').checked=true;PTHCheckoutForm.bind(document);
+    PTHCheckoutForm.bindValidationFeedback(document);PTHCheckoutForm.bindValidationFeedback(document);
+   });
+   await page.locator('#final-submit-btn').tap();
+   assert.equal(await page.locator('#checkout-validation-summary').count(),1,'binding is idempotent');
+   assert.match(await page.locator('#checkout-validation-summary').innerText(),/carnet.*11/i);
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'check-ci');assert.equal(await page.evaluate(()=>submissions),0);
+   const box=await page.locator('#check-ci').boundingBox();assert.ok(box.y>=0&&box.y+box.height<=844,'invalid field is scrolled into the phone viewport');
+   await page.locator('#check-ci').fill('00123456789');await page.locator('#final-submit-btn').tap();
+   assert.equal(await page.evaluate(()=>submissions),1);assert.equal(await page.locator('#checkout-validation-summary').isVisible(),false);
+   await page.locator('#check-ci').fill('');await page.locator('#final-submit-btn').tap();
+   await page.evaluate(()=>document.getElementById('checkout-form').reset());
+   assert.equal(await page.locator('[aria-invalid="true"]').count(),0);assert.equal(await page.locator('.pth-checkout-field-error').count(),0);
+   assert.equal(await page.locator('#checkout-validation-summary').isVisible(),false);
+   await page.evaluate(()=>{const form=document.getElementById('checkout-form');form.reportValidity();form.reset();});
+   assert.equal(await page.locator('#checkout-validation-summary').isVisible(),false,'reset cancels invalid feedback queued in the same task');
+   assert.equal(await page.locator('[aria-invalid="true"]').count(),0);
+   await page.evaluate(()=>{document.getElementById('check-ci').required=true;document.getElementById('checkout-form').requestSubmit();});
+   assert.match(await page.locator('#checkout-validation-summary').innerText(),/nombre/i,'a queued constraint change cannot swallow the first invalid notice');
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'check-nombre');assert.equal(await page.evaluate(()=>submissions),1);
+   await page.evaluate(()=>document.getElementById('checkout-form').reset());assert.equal(await page.locator('[aria-invalid="true"]').count(),0);
+   assert.deepEqual(errors,[]);await page.close();
+  }
+  console.log('PASS native online/offline CI validation, visible feedback, focus, reset, initial zeros, legacy queue exemption and restored new-form constraints; no production requests');
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});
