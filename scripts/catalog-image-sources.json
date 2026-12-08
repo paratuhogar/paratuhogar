@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "04c9c2e1666b67deef555fa517d9c7161858074b",
+  "commit": "b5743f9f13721daebcba53522af72f0c739ae89d",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -627,6 +627,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/49371bf15dd455fb26533f58b4386e0a9295d78b"
     },
     {
+      "path": "img_productos/Nevera16piesMilexus.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4d96cdfee57042ae993467e125e7de3654746481",
+      "size": 1823339,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/4d96cdfee57042ae993467e125e7de3654746481"
+    },
+    {
       "path": "img_productos/Nevera3.5Sankey.png",
       "mode": "100644",
       "type": "blob",
@@ -641,6 +649,38 @@
       "sha": "7d090f808cb2594f62153ec1d88001db0ed27dde",
       "size": 168598,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/7d090f808cb2594f62153ec1d88001db0ed27dde"
+    },
+    {
+      "path": "img_productos/Nevera5eko.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "98daebf4d786847845bc72b7c99ced11ac53c881",
+      "size": 320595,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/98daebf4d786847845bc72b7c99ced11ac53c881"
+    },
+    {
+      "path": "img_productos/Neverainverter7.8Frigidaire.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ec5201b7cc081e84127d3ea76e03d68f50291bef",
+      "size": 1381209,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/ec5201b7cc081e84127d3ea76e03d68f50291bef"
+    },
+    {
+      "path": "img_productos/Neverainverter7.8royal.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "84ced8d058d51c48104c9794807e2361036938e4",
+      "size": 1560710,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/84ced8d058d51c48104c9794807e2361036938e4"
+    },
+    {
+      "path": "img_productos/Neveraroyal10piesblanca.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "684c77e24c15ba58a44a7229b467cc4325a16666",
+      "size": 1271305,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/684c77e24c15ba58a44a7229b467cc4325a16666"
     },
     {
       "path": "img_productos/OUKITEL1800W.webp",
@@ -761,14 +801,6 @@
       "sha": "f1787b35ba530075d5beb3e61cefe6d52fd26e9d",
       "size": 1335395,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/f1787b35ba530075d5beb3e61cefe6d52fd26e9d"
-    },
-    {
-      "path": "img_productos/Refrilemax7.5.jpeg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "d39940af0f7fdb26dbeccc19da72295d60a3b991",
-      "size": 991340,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/d39940af0f7fdb26dbeccc19da72295d60a3b991"
     },
     {
       "path": "img_productos/Royal8.5pies.png",
@@ -897,14 +929,6 @@
       "sha": "ee8c64ee42891ea9fd84a085913821d9ff1622e3",
       "size": 23990,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/ee8c64ee42891ea9fd84a085913821d9ff1622e3"
-    },
-    {
-      "path": "img_productos/cafetera_electrica_6t_eko_1.jpeg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "6445492ca7f5c717836207439397049287134502",
-      "size": 86154,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/6445492ca7f5c717836207439397049287134502"
     },
     {
       "path": "img_productos/chasis-atx-semitorre-apc-100u3-con-fuente-de-350w-premium-20261026.webp",
