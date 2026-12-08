@@ -80,7 +80,7 @@ async function checkShortLinks() {
         const resolved = await window.PTHShortLinks.resolve(slug);
         const target = new URL(resolved.url);
         // Original UUID wins over labels and remembered parent/customer ownership.
-        if (!window.PTHAffiliate.incoming(target.search) && resolved.row.gestor && target.origin === 'https://paratuhogar.org') {
+        if (!target.searchParams.has('invitado_por') && !window.PTHAffiliate.incoming(target.search) && resolved.row.gestor && target.origin === 'https://paratuhogar.org') {
             target.searchParams.set('ref', resolved.row.gestor);
         }
         window.location.replace(target.href);
@@ -336,18 +336,6 @@ async function checkShortLinks() {
     // === INICIO LÓGICA SPLASH SCREEN ===
     // --- CAPTURAR INVITACIÓN DE SUBGESTOR ---
         const urlParamsInvite = new URLSearchParams(window.location.search);
-        const invitadoPor = urlParamsInvite.get('invitado_por');
-        if (invitadoPor && invitadoPor.trim() !== "") {
-            localStorage.setItem('pth_invitado_por_id', invitadoPor);
-            console.log("🔗 Registro de Subgestor iniciado. Invitado por Gestor ID:", invitadoPor);
-        }
-        if (urlParamsInvite.get('registro') === 'gestor') {
-            const loginOverlay = document.getElementById('login-overlay');
-            if (loginOverlay) loginOverlay.classList.remove('hidden');
-            setTimeout(() => {
-                if (typeof toggleLoginMode === 'function') toggleLoginMode('register');
-            }, 80);
-        }
 
 
     // ... aquí sigue tu código original (await checkShortLinks(); etc...)
@@ -389,7 +377,12 @@ async function checkShortLinks() {
         loadInternalAssets();
     } else {
         const overlay = document.getElementById('login-overlay');
-        if (overlay && !needsSessionLogin) overlay.classList.add('hidden');
+        if (overlay && !needsSessionLogin) {
+            if(urlParamsInvite.get('registro')==='gestor'){
+                overlay.classList.remove('hidden');
+                toggleLoginMode('register');
+            }else overlay.classList.add('hidden');
+        }
         window.gestorName = null;
         window.isAdmin = false;
         window.currentUserData = null;
@@ -493,7 +486,8 @@ window.addEventListener('pth:session-changed', event => {
     else if (mode === 'register') {
         if(fRegister) fRegister.classList.remove('hidden');
         const questionnaire=document.getElementById('gestor-questionnaire');
-        if(questionnaire)questionnaire.hidden=!!localStorage.getItem('pth_invitado_por_id');
+        if(questionnaire)questionnaire.hidden=!!window.PTHGestorInvitation?.current();
+        showRegistrationInvitation();
         window.PTHQuestionnaire?.sync(document);
         window.PTHRegistrationSteps?.init();
         if(btnTabRegister) btnTabRegister.className = estiloActivo;
@@ -523,15 +517,25 @@ async function processRecovery() {
 // ==============================================================
 // REGISTRO SEGURO (FILTRO ANTI-CLIENTES CURIOSOS)
 // ==============================================================
+async function showRegistrationInvitation(){
+    const note=document.getElementById('reg-invitation');
+    if(!note)return;
+    note.hidden=!window.PTHGestorInvitation?.current();
+    if(note.hidden)return;
+    note.textContent='Comprobando tu invitación…';
+    try{
+        const parent=await window.PTHGestorInvitation.verify(supabaseClient);
+        note.textContent=`Te invita ${parent.nombre}. Tu solicitud de subgestor quedará pendiente de su aprobación.`;
+    }catch(error){note.textContent=error.message;}
+}
 let registrationBusy=false;
 let registrationAttempt=null;
 async function processRegister() {
     if(registrationBusy)return;
     const btn = document.getElementById('reg-submit');
     const status=document.getElementById('reg-status');
-    const parentId=localStorage.getItem('pth_invitado_por_id')||null;
+    let parentId=null;
     let questionnaire;
-    try{if(!parentId)questionnaire=PTHQuestionnaire.read(document);}catch(error){if(status)status.textContent=error.message;return;}
     if(status)status.textContent='';
     const nombre = document.getElementById('reg-name').value.trim();
     const email = document.getElementById('reg-email').value.trim();
@@ -547,6 +551,10 @@ async function processRegister() {
     if(!registrationAttempt)registrationAttempt=crypto.randomUUID();
 
     try {
+        if(!window.PTHGestorInvitation)throw Error('No se pudo cargar la validación de la invitación. Actualiza la página antes de registrarte.');
+        const parent=await window.PTHGestorInvitation.verify(supabaseClient);
+        parentId=parent?.id||null;
+        if(!parentId)questionnaire=PTHQuestionnaire.read(document);
         // 1. VERIFICAR SI YA EXISTE EL TELÉFONO
         const { data: existe, error: lookupError } = await supabaseClient.from('gestores').select('id, estado').eq('telefono', tel).limit(1).maybeSingle();
         if(lookupError)throw lookupError;
@@ -2212,9 +2220,12 @@ function pushProductView(layer, product) {
     if (layer === 'detail') rememberCatalogueView();
     const previous = history.state?.pthProductView;
     productHistoryActive = true;
+    const detailURL=new URL(getPermanentProductUrl(product),location.href);
+    const invitation=window.PTHGestorInvitation?.current();
+    if(invitation)detailURL.searchParams.set('invitado_por',invitation);
     history.pushState({...history.state, pthCatalogView:catalogueReturnView,
         pthProductView:{layer, name:product.nombre, depth:(previous?.depth || 0) + 1, image:detailGalleryIndex}
-    }, '', layer === 'detail' ? getPermanentProductUrl(product) : location.href);
+    }, '', layer === 'detail' ? detailURL.href : location.href);
 }
 window.addEventListener('popstate', event => {
     const view = event.state?.pthProductView;
@@ -3876,7 +3887,18 @@ async function initAgentFloatingButton() {
 
     // 2. Si NO hay sesión (Cliente), MOSTRAR SIEMPRE.
     // Intentamos recuperar el gestor de la URL o Memoria
-    let referrer = await getActiveReferrer();
+    let referrer;
+    if(window.PTHGestorInvitation?.current()){
+        try{
+            referrer=await window.PTHGestorInvitation.verify(supabaseClient);
+            if(referrer.telefono)renderFloatingWA(referrer.nombre_publico||referrer.nombre,referrer.telefono);
+        }catch(_){
+            const advisor=document.getElementById('client-assigned-advisor-name');
+            if(advisor)advisor.textContent='Invitación pendiente de comprobar';
+        }
+        return;
+    }
+    referrer = await getActiveReferrer();
 
     // Si no hay referrer (cliente orgánico), asignamos al "Dueño" por defecto para no perder la venta
     if (!referrer) {

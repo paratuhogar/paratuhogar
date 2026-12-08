@@ -1,0 +1,131 @@
+// All network and database writes are isolated. Reads use the real protected gateway;
+// registration is captured at its transport boundary, never sent to production.
+const {test,before,after}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..');
+const parent='11111111-1111-4111-a111-111111111111';
+const other='22222222-2222-4222-a222-222222222222';
+let browser,fixture;
+before(async()=>{
+ ({fixture}=await import(pathToFileURL(path.join(root,'tests/fixtures/new-checkout.mjs')).href));
+ browser=await chromium.launch({headless:true,...(process.platform==='darwin'?{executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}:{})});
+});
+after(async()=>{await browser?.close();});
+async function scenario(t,{blockedStorage=false,profile={},queryFailure=false,search='?s=invite01',prior=null}={}){
+ const f=await fixture(),inserts=[],errors=[];
+ f.rows.gestores=[{id:parent,nombre:'José Alfredo Prueba',telefono:'5350000001',estado:'activo',activo:true,rol:'gestor',parent_id:null,...profile}];
+ const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ t.after(()=>context.close());
+ await context.routeWebSocket('**',s=>s.close());
+ await context.addInitScript(({blockedStorage,prior})=>{
+  sessionStorage.setItem('pth_intro_vista','true');sessionStorage.setItem('pth_entry_logged','true');
+  if(prior)localStorage.setItem('pth_invitado_por_id',prior);
+  if(blockedStorage){const original=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if((blockedStorage==='both'||this===localStorage)&&k==='pth_invitado_por_id')throw new DOMException('blocked','SecurityError');return original.call(this,k,v);};}
+  window.alert=()=>{};
+ },{blockedStorage,prior});
+ await context.route('**/*',async route=>{
+  const req=route.request(),url=new URL(req.url());
+  if(url.pathname==='/rest/v1/short_links')return route.fulfill({json:[{slug:'invite01',original_url:'https://paratuhogar.org/gestores.html?invitado_por='+parent,gestor:'José Alfredo Prueba'}]});
+  if(url.pathname==='/functions/v1/secure-data'){
+   const body=req.postDataJSON();
+   if(body.action==='announcement')return route.fulfill({json:{data:{acknowledged:true},error:null}});
+   if(body.action==='query'&&body.table==='gestores'&&body.op==='insert'){
+    inserts.push(body.values);
+    return route.fulfill({json:{data:null,error:null}});
+   }
+   if(body.action==='query'&&(!body.op||body.op==='select')){
+    if(queryFailure&&body.table==='gestores')return route.fulfill({json:{data:null,error:{message:'synthetic unavailable'}}});
+    return route.fulfill({json:await f.request(body,null)});
+   }
+   return route.fulfill({json:{data:null,error:{message:'Unexpected test write blocked'}}});
+  }
+  if(url.pathname.startsWith('/rest/v1/'))return route.fulfill({json:[]});
+  if(url.origin==='https://paratuhogar.org'){
+   let rel=url.pathname==='/'?'index.html':decodeURIComponent(url.pathname.slice(1));
+   if(rel.endsWith('/'))rel+='index.html';
+   const file=path.resolve(root,rel);
+   if(file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.html')?'text/html':file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'application/octet-stream'});
+  }
+  return route.fulfill({body:'',contentType:req.resourceType()==='stylesheet'?'text/css':'application/json'});
+ });
+ const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('https://paratuhogar.org/index.html'+search);
+ return {page,f,inserts,errors};
+}
+async function catalog(s){
+ await s.page.waitForURL('**/gestores.html?**');
+ await s.page.getByRole('link',{name:'Explorar catálogo completo'}).click();
+ await s.page.waitForFunction(()=>typeof processRegister==='function');
+}
+async function register(s){
+ await s.page.evaluate(()=>{document.getElementById('login-overlay').classList.remove('hidden');toggleLoginMode('register');});
+ await s.page.locator('#reg-name').fill('Synthetic applicant');
+ await s.page.locator('#reg-tel').fill('50000831');
+ await s.page.locator('#reg-pass').fill('synthetic-only');
+ await s.page.evaluate(()=>processRegister());
+}
+test('browsing the catalog keeps the invitation and submits only to the principal',async t=>{
+ const s=await scenario(t);await catalog(s);
+ assert.equal(new URL(s.page.url()).searchParams.get('invitado_por'),parent);
+ await register(s);
+ assert.equal(s.inserts.length,1);
+ assert.equal(s.inserts[0][0].parent_id,parent);
+ assert.equal(s.inserts[0][0].estado,'pendiente_subgestor');
+ assert.equal(s.inserts[0][0].questionnaire,undefined);
+ assert.match(await s.page.locator('#form-register').innerText(),/Solicitud Enviada/i);
+ assert.equal(s.f.writes,0,'no database writes, even to the shared checkout fixture');
+ assert.equal(await s.page.evaluate(()=>PTHAffiliate.checkoutReference()),null,'recruitment is not a sales link');
+ assert.deepEqual(s.errors,[]);
+});
+test('reloading preserves invitation even when writing invitation storage is blocked',async t=>{
+ const s=await scenario(t,{blockedStorage:true});await catalog(s);await s.page.reload();
+ await s.page.waitForFunction(()=>typeof processRegister==='function');await register(s);
+ assert.equal(s.inserts.length,1);assert.equal(s.inserts[0][0].parent_id,parent);assert.deepEqual(s.errors,[]);
+});
+for(const options of [{queryFailure:true},{profile:{estado:'inactivo'}},{profile:{parent_id:other}},{search:'?invitado_por=invalid&registro=gestor'}])test('unverifiable invitation never becomes an independent registration '+JSON.stringify(options),async t=>{
+ const s=await scenario(t,options);if(options.search)await s.page.waitForFunction(()=>typeof processRegister==='function');else await catalog(s);
+ await register(s);assert.equal(s.inserts.length,0);assert.match(await s.page.locator('#reg-status').innerText(),/invitación|invitado|gestor principal/i);
+});
+test('a fresh explicit invitation supersedes the previous principal',async t=>{
+ const s=await scenario(t,{prior:other});await catalog(s);await register(s);
+ assert.equal(s.inserts.length,1);assert.equal(s.inserts[0][0].parent_id,parent);
+});
+test('landing product and catalog links carry the invitation without changing sales referral memory',async t=>{
+ const s=await scenario(t);await s.page.waitForURL('**/gestores.html?**');
+ const links=await s.page.locator('a[href]').evaluateAll(nodes=>nodes.filter(a=>new URL(a.href).origin===location.origin&&!a.getAttribute('href').startsWith('#')).map(a=>a.href));
+ assert.ok(links.some(u=>new URL(u).pathname.startsWith('/producto/')));
+ for(const url of links)assert.equal(new URL(url).searchParams.get('invitado_por'),parent,url);
+ assert.equal(await s.page.evaluate(()=>localStorage.getItem('pth_referrer_smart')),null);
+});
+test('the direct registration CTA remains open after catalog startup and identifies the principal',async t=>{
+ const s=await scenario(t);await s.page.waitForURL('**/gestores.html?**');
+ await s.page.locator('.register-link').first().click();
+ await s.page.waitForFunction(()=>typeof productosRaw!=='undefined'&&productosRaw.length===2);
+ assert.equal(await s.page.locator('#form-register').isVisible(),true);
+ assert.equal(await s.page.locator('#login-overlay').isVisible(),true);
+ await s.page.waitForFunction(()=>document.getElementById('reg-invitation').textContent.includes('José Alfredo'));
+ assert.match(await s.page.locator('#reg-invitation').innerText(),/José Alfredo/);
+});
+for(const blockedStorage of [true,'both'])test('product browsing and returning to the catalog retain the principal with blocked invitation storage: '+blockedStorage,async t=>{
+ const s=await scenario(t,{blockedStorage});await s.page.waitForURL('**/gestores.html?**');
+ await s.page.locator('a[href*="/producto/"]').first().click();
+ await s.page.getByRole('link',{name:'Ver catálogo',exact:true}).click();
+ await s.page.waitForFunction(()=>typeof processRegister==='function');
+ assert.equal(await s.page.evaluate(()=>PTHGestorInvitation.current()),parent);
+ await register(s);
+ assert.equal(s.inserts.length,1,await s.page.evaluate(()=>document.getElementById('reg-status')?.textContent));assert.equal(s.inserts[0][0].parent_id,parent);
+});
+test('another tab changing local invitation storage cannot reparent the open application',async t=>{
+ const s=await scenario(t);await catalog(s);
+ await s.page.evaluate(other=>localStorage.setItem('pth_invitado_por_id',other),other);
+ await register(s);assert.equal(s.inserts.length,1);assert.equal(s.inserts[0][0].parent_id,parent);
+});
+test('opening a catalog detail preserves invitation in its history URL, not in share URLs',async t=>{
+ const s=await scenario(t,{blockedStorage:'both'});await catalog(s);
+ await s.page.waitForFunction(()=>typeof productosRaw!=='undefined'&&productosRaw.length===2);
+ await s.page.evaluate(()=>openDetail('Equipo A'));
+ assert.equal(new URL(s.page.url()).searchParams.get('invitado_por'),parent);
+ assert.equal(await s.page.evaluate(()=>new URL(getPermanentProductUrl(productosRaw[0]),location.origin).searchParams.has('invitado_por')),false,'sharing is not recruiting');
+});

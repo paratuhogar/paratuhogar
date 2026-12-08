@@ -3,7 +3,7 @@
  'use strict';
  let initialized=false,refresh;
  function init(){
-  if(localStorage.getItem('pth_invitado_por_id')||new URLSearchParams(location.search).get('invitado_por'))return;
+  if(root.PTHGestorInvitation?.current()||new URLSearchParams(location.search).has('invitado_por'))return;
   if(initialized){refresh();return;}
   const form=document.getElementById('form-register'),q=document.getElementById('gestor-questionnaire');
   if(!form||!q)return;

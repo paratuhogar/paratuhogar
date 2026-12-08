@@ -48,6 +48,7 @@ jobs:
           node tests/tariff-render-lazy-browser.cjs
           node tests/catalogue-photo-navigation-browser.cjs
           node tests/startup-layout-browser.cjs
+          node --test tests/recruitment-invitation-browser.cjs
           node --test tests/hero-lcp-browser.cjs
           node --test tests/pagespeed-followthrough-browser.cjs
           node --test tests/performance-diagnostics.test.mjs tests/catalogue-projection-contract.test.mjs

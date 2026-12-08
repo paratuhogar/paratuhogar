@@ -225,13 +225,15 @@
     <footer class="footer"><div class="wrap footer-in"><a class="brand" href="index.html"><img class="brand-logo" src="log.jpeg" alt="Logo ParaTuHogar"> paratuhogar</a><span>Programa de gestores comerciales · La Habana, Cuba</span><a href="index.html">Volver al catálogo</a></div></footer>
     <div class="mobile-cta"><a class="btn btn-green register-link" href="index.html?registro=gestor"><span class="material-symbols-outlined">rocket_launch</span> Comenzar gratis</a></div>
 
+    <script src="js/gestor-invitation.js?v=20261208-invitation1"></script>
     <script>
-        const inviteId = new URLSearchParams(window.location.search).get('invitado_por');
+        const inviteId = PTHGestorInvitation.current();
         document.querySelectorAll('.register-link').forEach(link => {
             const params = new URLSearchParams({ registro: 'gestor' });
             if (inviteId) params.set('invitado_por', inviteId);
             link.href = `index.html?${params.toString()}`;
         });
+        PTHGestorInvitation.carry(document);
         document.querySelectorAll('.faq-q').forEach(button => {
             button.addEventListener('click', () => {
                 const item = button.closest('.faq-item');

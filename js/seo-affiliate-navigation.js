@@ -4,6 +4,7 @@
  const A = root.PTHAffiliate, d = root.document;
  if (!A || !d) return;
  const params = new URLSearchParams(root.location.search);
+ let invitation = params.has('invitado_por') ? (params.get('invitado_por') || 'invalid') : null;
  const referralKeys = ['ref', 'gestor', 'contact', 'tel', 'r', 's', '_pth_ref'];
  const short = params.get('s');
  const initialMemory = JSON.stringify(A.read());
@@ -14,6 +15,12 @@
   if (!href || href.startsWith('#')) return href;
   const url = new URL(href, root.location.href);
   if (url.origin !== root.location.origin || !/^\/(?:$|index\.html$|producto\/|categoria\/)/.test(url.pathname)) return href;
+  // Recruitment is not a sale referral. Carry its URL context even when neither
+  // browser store accepts writes, without assigning points or sales ownership.
+  if (invitation) {
+   if (!url.searchParams.has('invitado_por')) url.searchParams.set('invitado_por', invitation);
+   return url.toString();
+  }
   // An explicitly attributed destination is a new link, never overwrite it.
   if (referralKeys.some(key => url.searchParams.has(key))) return href;
   if (slug) url.searchParams.set('s', slug);
@@ -63,6 +70,11 @@
    let incoming, originalParams;
    try {
     originalParams = new URL(record.original_url, root.location.origin).searchParams;
+    if (originalParams.has('invitado_por')) {
+     invitation = originalParams.get('invitado_por') || 'invalid';
+     pendingShort = null;
+     return;
+    }
     incoming = A.incoming('?' + originalParams);
    } catch (_) {}
    if (!incoming && typeof record.gestor === 'string') {

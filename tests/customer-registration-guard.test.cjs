@@ -208,6 +208,8 @@ test('registration UI displays permanent server denial without suggesting a netw
   const message='No se puede solicitar una cuenta comercial con este teléfono. Contacta con administración.';
   const context=vm.createContext({document:{getElementById:id=>fields[id]},localStorage:{getItem:()=>null},crypto:{randomUUID},PTHQuestionnaire:{read:()=>({})},
     supabaseClient:{from:()=>({select(){return this;},eq(){return this;},limit(){return this;},maybeSingle:async()=>({data:null}),insert:async()=>({error:{code:'PT409',message}})})}});
+  context.window=context;context.location={search:''};context.URLSearchParams=URLSearchParams;
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/gestor-invitation.js'),'utf8'),context);
   vm.runInContext(source.slice(start,end),context); await vm.runInContext('processRegister()',context);
   assert.equal(fields['reg-status'].textContent,message); assert.equal(fields['reg-submit'].disabled,false); assert.equal(fields['reg-tel'].value,'test-only');
 });
@@ -224,12 +226,13 @@ test('Chrome displays the guarded error for principal and invitation forms witho
         <input id="reg-pass" type="password" value="test-only"><button id="reg-submit" onclick="processRegister()">Enviar</button><p id="reg-status" role="status"></p>`}));
       await page.goto('https://registration.test/');
       await page.evaluate(invited=>{
-        if(invited)localStorage.setItem('pth_invitado_por_id','synthetic-parent');
+        if(invited)localStorage.setItem('pth_invitado_por_id','11111111-1111-4111-a111-111111111111');
         window.PTHQuestionnaire={read:()=>({})};window.insertions=0;window.toggleLoginMode=()=>{throw Error('must not show success');};
-        window.supabaseClient={from:()=>({select(){return this;},eq(){return this;},limit(){return this;},maybeSingle:async()=>({data:null,error:null}),insert:async()=>{
+        window.supabaseClient={from:()=>({select(){return this;},eq(column){this.invite=column==='id';return this;},limit(){return this;},maybeSingle:async function(){return {data:this.invite?{id:'11111111-1111-4111-a111-111111111111',nombre:'Synthetic principal',estado:'activo',parent_id:null}:null,error:null};},insert:async()=>{
           insertions++;return {data:null,error:{code:'PT409',message:'No se puede solicitar una cuenta comercial con este teléfono. Contacta con administración.'}};
         }})};
       },invitation);
+      await page.addScriptTag({path:path.join(__dirname,'../js/gestor-invitation.js')});
       await page.addScriptTag({content:source.slice(start,end)});
       await page.getByRole('button',{name:'Enviar',exact:true}).click();
       assert.equal(await page.locator('[role=status]').innerText(),'No se puede solicitar una cuenta comercial con este teléfono. Contacta con administración.');
