@@ -544,9 +544,9 @@
     "slug": "cafetera-electrica-6t-eko",
     "nombre": "Cafetera eléctrica 6T EKO",
     "categoria": "COCINA",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/cafetera-electrica-6t-eko/",
-    "updated_at": "2026-09-05T15:56:54.816707+00:00"
+    "updated_at": "2026-12-07T16:18:08.929515+00:00"
   },
   {
     "id": "ca09e3a8-a8e3-4a91-a06f-7a6fdad2a05e",
@@ -2767,9 +2767,9 @@
     "slug": "nevera-10-pies-royal",
     "nombre": "Nevera 10 pies Royal",
     "categoria": "MUNDO FRIO",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-10-pies-royal/",
-    "updated_at": "2026-12-06T18:35:38.796571+00:00"
+    "updated_at": "2026-12-07T23:01:44.914184+00:00"
   },
   {
     "id": "52c0e7a5-de6e-4655-8208-1d9374cdb601",
@@ -2803,9 +2803,9 @@
     "slug": "nevera-16-pies-milexus-doble-puerta",
     "nombre": "Nevera 16 pies Milexus doble puerta",
     "categoria": "MUNDO FRIO",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-16-pies-milexus-doble-puerta/",
-    "updated_at": "2026-12-06T18:36:57.982019+00:00"
+    "updated_at": "2026-12-07T23:01:57.312393+00:00"
   },
   {
     "id": "57564af5-3ff7-40d0-9e42-ce0219a73a75",
@@ -2902,9 +2902,9 @@
     "slug": "nevera-5-pies-eko",
     "nombre": "Nevera 5 pies EKO",
     "categoria": "MUNDO FRIO",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-5-pies-eko/",
-    "updated_at": "2026-10-04T17:32:29.056768+00:00"
+    "updated_at": "2026-12-08T00:44:01.883269+00:00"
   },
   {
     "id": "39054296-9de5-410e-90cc-dfb095b4bc00",
@@ -3150,6 +3150,15 @@
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
   },
   {
+    "id": "08ef7dd0-a880-44ec-9948-696756a7a7d5",
+    "slug": "nevera-horizontal-7-8-pies-royal-inverter",
+    "nombre": "Nevera horizontal 7.8 pies Royal (Inverter)",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/nevera-horizontal-7-8-pies-royal-inverter/",
+    "updated_at": "2026-12-07T16:16:32.844248+00:00"
+  },
+  {
     "id": "9b2de4b4-0182-495c-b010-39c44ff67bb7",
     "slug": "nevera-horizontal-royal-3-5pies",
     "nombre": "Nevera Horizontal ROYAL - 3.5pies",
@@ -3390,7 +3399,7 @@
     "categoria": "ENERGIA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/panel-solar-630w-horay/",
-    "updated_at": "2026-10-14T02:13:15.068284+00:00"
+    "updated_at": "2026-12-08T00:09:35.374344+00:00"
   },
   {
     "id": "a02b8c2c-e96b-40b8-b082-0f6a706db7e5",
@@ -3595,9 +3604,9 @@
     "slug": "refrigerador-10-pies-lemax",
     "nombre": "Refrigerador 10 pies LEMAX",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/refrigerador-10-pies-lemax/",
-    "updated_at": "2026-12-03T13:25:37.315637+00:00"
+    "updated_at": "2026-12-07T17:47:28.525622+00:00"
   },
   {
     "id": "c9dfca1d-431b-4c64-b631-7d97d924eb9c",
