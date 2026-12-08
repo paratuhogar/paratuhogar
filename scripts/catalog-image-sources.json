@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "b5743f9f13721daebcba53522af72f0c739ae89d",
+  "commit": "54947a45431c31bf903063996732c365fe036881",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -793,6 +793,14 @@
       "sha": "c66af75ea1de4121c7a69c8f1cfcd7b1118cc4db",
       "size": 1367037,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c66af75ea1de4121c7a69c8f1cfcd7b1118cc4db"
+    },
+    {
+      "path": "img_productos/RefrigeradorHisenseInverter15.6.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1e35b3919971d58349585546becb92dfde8d4ecc",
+      "size": 1706896,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/1e35b3919971d58349585546becb92dfde8d4ecc"
     },
     {
       "path": "img_productos/Refrigeradormilexus11pies.png",
