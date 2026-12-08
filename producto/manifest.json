@@ -2769,7 +2769,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-10-pies-royal/",
-    "updated_at": "2026-12-07T23:01:44.914184+00:00"
+    "updated_at": "2026-12-08T13:06:32.755989+00:00"
   },
   {
     "id": "52c0e7a5-de6e-4655-8208-1d9374cdb601",
@@ -2805,7 +2805,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-16-pies-milexus-doble-puerta/",
-    "updated_at": "2026-12-07T23:01:57.312393+00:00"
+    "updated_at": "2026-12-08T13:06:51.597857+00:00"
   },
   {
     "id": "57564af5-3ff7-40d0-9e42-ce0219a73a75",
@@ -3033,6 +3033,15 @@
     "updated_at": "2026-11-11T18:02:33.561923+00:00"
   },
   {
+    "id": "c94f1c3f-16bd-4f25-84e4-5c2e46984dec",
+    "slug": "nevera-8-7-pies-frigidaire-inverter",
+    "nombre": "Nevera 8.7 pies Frigidaire (Inverter)",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/nevera-8-7-pies-frigidaire-inverter/",
+    "updated_at": "2026-12-08T02:20:48.592894+00:00"
+  },
+  {
     "id": "b60245c8-ae5f-41e2-b82a-341ac3ceea17",
     "slug": "nevera-8-8-pies-sanmax",
     "nombre": "Nevera 8.8 pies SANMAX",
@@ -3103,6 +3112,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/exhibidora-vertical-godline-13-5-pies/",
     "updated_at": "2026-12-02T13:18:16.686543+00:00"
+  },
+  {
+    "id": "86fb126f-784d-4ff2-9415-5182d79dbb13",
+    "slug": "nevera-exhibidora-vertical-13-5-pies-milexus",
+    "nombre": "Nevera exhibidora vertical 13.5 pies Milexus",
+    "categoria": "MUNDO FRIO",
+    "disponible": false,
+    "url": "https://paratuhogar.org/producto/nevera-exhibidora-vertical-13-5-pies-milexus/",
+    "updated_at": "2026-12-08T13:21:16.059044+00:00"
   },
   {
     "id": "d973e9b4-8a55-4913-8736-20ecac114a5c",
@@ -3805,6 +3823,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/refrigerador-enerlife-enr-208fw-7-pies/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
+  },
+  {
+    "id": "5bb72ed3-57f2-43b7-a2ed-3fc803f98602",
+    "slug": "refrigerador-hisense-15-6-pies-inverter",
+    "nombre": "Refrigerador Hisense 15.6 pies (Inverter)",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/refrigerador-hisense-15-6-pies-inverter/",
+    "updated_at": "2026-12-08T17:04:19.015711+00:00"
   },
   {
     "id": "ba8b3459-14bf-4e14-90f4-99f2dea5fe57",
