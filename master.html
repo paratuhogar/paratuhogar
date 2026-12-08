@@ -16,7 +16,7 @@
     <!-- SheetJS para Excel -->
     <script src="https://cdn.sheetjs.com/xlsx-0.19.3/package/dist/xlsx.full.min.js"></script>
     
-    <script src="js/secure-data.js?v=20261122-cash1"></script>
+    <script src="js/secure-data.js?v=20261208-payrollnet1"></script>
     <!-- PEGAR AQUÍ LA LIBRERÍA DE GRÁFICOS -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -1196,7 +1196,8 @@ function getVaultPayoutAdvance(item) {
 }
 
 function getVaultPayoutRemaining(item) {
-    return Math.max(0, (Number(item?.importe_usd) || 0) - getVaultPayoutAdvance(item));
+    if (['pagado','archivado'].includes(item?.estado) && item?.neto_pagado_usd != null) return Number(item.neto_pagado_usd);
+    return Math.max(0, Math.round(((Number(item?.importe_usd) || 0) - getVaultPayoutAdvance(item) - (Number(item?.descuento_nomina_usd) || 0)) * 100) / 100);
 }
 
 function formatVaultPaymentDate(value) {
@@ -1255,11 +1256,12 @@ async function loadVaultPayoutRequests() {
         const active = ['pendiente','procesando'].includes(String(item.estado || '').toLowerCase());
         const requestedAmount = Number(item.importe_usd) || 0;
         const advancedAmount = getVaultPayoutAdvance(item);
+        const discountAmount = Number(item.descuento_nomina_usd) || 0;
         const remainingAmount = getVaultPayoutRemaining(item);
         const actions = active
-            ? `<div class="flex justify-end gap-2"><button title="Registrar un dinero entregado antes del pago final" onclick="registerVaultPayoutAdvance('${item.id}',${remainingAmount})" class="rounded-lg bg-amber-500 px-3 py-2 text-[8px] font-black uppercase text-slate-950">Adelantar</button><button title="Confirmar la liquidación del saldo restante" onclick="manageVaultPayout('${item.id}','pagado')" class="rounded-lg bg-emerald-600 px-3 py-2 text-[8px] font-black uppercase text-white">Liquidar $${remainingAmount.toFixed(2)}</button></div>`
+            ? `<div class="flex justify-end gap-2"><button title="Registrar un dinero entregado antes del pago final" onclick="registerVaultPayoutAdvance('${item.id}',${remainingAmount})" class="rounded-lg bg-amber-500 px-3 py-2 text-[8px] font-black uppercase text-slate-950">Adelantar</button><button title="Confirmar la liquidación del saldo neto" onclick="manageVaultPayout('${item.id}','pagado',${remainingAmount})" class="rounded-lg bg-emerald-600 px-3 py-2 text-[8px] font-black uppercase text-white">Liquidar $${remainingAmount.toFixed(2)}</button></div>`
             : '—';
-        return `<tr class="border-t border-slate-800"><td class="p-4 font-black text-white">${vaultSafeText(item.gestor_nombre)}${role}</td><td class="p-4 text-slate-300">${vaultSafeText(item.gestor_telefono || '—')}</td><td class="p-4 text-base font-black text-emerald-400"><span class="block">Restante $${remainingAmount.toFixed(2)}</span><span class="mt-1 block text-[9px] font-bold text-slate-400">Solicitado $${requestedAmount.toFixed(2)} · Adelantado $${advancedAmount.toFixed(2)}</span></td><td class="p-4 font-bold text-slate-300">${method}</td><td class="p-4 text-[10px] text-slate-400">${requested}<span class="block font-black text-violet-400">Martes ${vaultSafeText(item.fecha_pago_prevista)}</span></td><td class="p-4"><span class="rounded-full bg-slate-800 px-2 py-1 text-[8px] font-black uppercase text-slate-300">${vaultSafeText(item.estado)}</span></td><td class="p-4 text-right">${actions}</td></tr>`;
+        return `<tr class="border-t border-slate-800"><td class="p-4 font-black text-white">${vaultSafeText(item.gestor_nombre)}${role}</td><td class="p-4 text-slate-300">${vaultSafeText(item.gestor_telefono || '—')}</td><td class="p-4 text-base font-black text-emerald-400"><span class="block">${active ? 'Neto a pagar' : item.neto_pagado_usd != null ? 'Neto pagado' : 'Restante registrado'} $${remainingAmount.toFixed(2)}</span><span class="mt-1 block text-[9px] font-bold text-slate-400">Solicitado $${requestedAmount.toFixed(2)} · Adelantado $${advancedAmount.toFixed(2)} · Descuento nómina −$${discountAmount.toFixed(2)}</span>${item.motivo_descuento_nomina ? `<span class="mt-2 block text-[10px] font-bold text-amber-300">${vaultSafeText(item.motivo_descuento_nomina)}</span>` : ''}</td><td class="p-4 font-bold text-slate-300">${method}</td><td class="p-4 text-[10px] text-slate-400">${requested}<span class="block font-black text-violet-400">Martes ${vaultSafeText(item.fecha_pago_prevista)}</span></td><td class="p-4"><span class="rounded-full bg-slate-800 px-2 py-1 text-[8px] font-black uppercase text-slate-300">${vaultSafeText(item.estado)}</span></td><td class="p-4 text-right">${actions}</td></tr>`;
     }).join('');
 }
 
@@ -1280,13 +1282,14 @@ async function registerVaultPayoutAdvance(id, remaining) {
     await Promise.all([loadVaultPayoutRequests(), loadNomina()]);
 }
 
-async function manageVaultPayout(id, action) {
+async function manageVaultPayout(id, action, expectedNet) {
+    if (action === 'pagado' && !confirm(`¿Confirmas la liquidación del neto de $${Number(expectedNet).toFixed(2)} USD? Los descuentos indicados ya están incluidos; no los restes otra vez.`)) return;
     const reference = action === 'pagado' ? (prompt('Referencia o nota del pago (opcional):') || '') : '';
     const user = session.data || {};
     const { error } = await supabaseClient.rpc('gestionar_solicitud_cobro_beatriz', {
-        p_admin_id:user.id || null,p_password:user.password,p_solicitud_id:id,p_accion:action,p_referencia:reference
+        p_admin_id:user.id || null,p_password:user.password,p_solicitud_id:id,p_accion:action,p_referencia:reference,p_neto_esperado:expectedNet ?? null
     });
-    if (error) return alert(error.message);
+    if (error) { alert(error.message); await loadVaultPayoutRequests(); return; }
     await Promise.all([loadVaultPayoutRequests(), loadNomina()]);
 }
 
@@ -1317,9 +1320,12 @@ async function loadNomina() {
         'listar_adelantos_solicitudes_nomina',
         { p_admin_id: user.id || null, p_password: user.password || null }
     );
+    const { data: solicitudesActivas, error: errS } = await supabaseClient.rpc('listar_solicitudes_cobro_beatriz', {
+        p_admin_id: user.id || null, p_password: user.password || null, p_incluir_archivadas: false
+    });
 
-    if(errP || errC || errA) {
-        const error = errP || errC || errA;
+    if(errP || errC || errA || errS) {
+        const error = errP || errC || errA || errS;
         console.error("Error datos nómina", error);
         const tbody = document.getElementById('list-nomina');
         const selectGestor = document.getElementById('wallet-gestor');
@@ -1358,8 +1364,15 @@ async function loadNomina() {
         const g = c.gestor;
         if(!nomina[g]) nomina[g] = { comision: 0, adelantos: 0, pedidosIds: [], ventasCount: 0, listaProductos: [], tieneAdelantoSolicitud: false, motivosAdelanto: [] };
         
-        if(c.tipo === 'Adelanto' || c.tipo === 'Multa') nomina[g].adelantos += Number(c.monto);
-        else if (c.tipo === 'Bono') nomina[g].comision += Number(c.monto); 
+        const restante = Math.max(0, Number(c.monto) - Number(c.aplicado_usd || 0));
+        if(c.tipo === 'Adelanto' || c.tipo === 'Multa') {
+            nomina[g].adelantos += restante;
+            if (restante > 0 && c.nota) nomina[g].motivosAdelanto.push(String(c.nota));
+        } else if (c.tipo === 'Bono') nomina[g].comision += restante;
+        if (restante > 0) nomina[g].tieneMovimientoCaja = true;
+    });
+    (solicitudesActivas || []).filter(s => ['pendiente','procesando'].includes(s.estado)).forEach(s => {
+        if (nomina[s.gestor_nombre]) nomina[s.gestor_nombre].tieneAdelantoSolicitud = true;
     });
 
     (adelantosSolicitudes || []).forEach(solicitud => {
@@ -1404,7 +1417,7 @@ async function loadNomina() {
                     ${item.producto} 
                     <span class="text-emerald-400 font-mono inline-block ml-1">($${item.comision})</span>
                 </div>
-                ${datos.tieneAdelantoSolicitud ? '<span class="text-[9px] font-bold text-amber-400">Gestionar desde solicitudes</span>' : `<button onclick="liquidarUnicoPedido('${item.id}', '${item.orden_dia}', '${item.comision}', '${gestor}')"
+                ${datos.tieneAdelantoSolicitud ? '<span class="text-[9px] font-bold text-amber-400">Gestionar desde solicitudes</span>' : datos.tieneMovimientoCaja ? '<span class="text-[9px] font-bold text-amber-400">Descuentos/bonos incluidos en Pagar todo</span>' : `<button onclick="liquidarUnicoPedido('${item.id}', '${item.orden_dia}', '${item.comision}', '${gestor}')"
                     class="bg-slate-700 hover:bg-emerald-500 text-white px-3 py-1.5 rounded text-[9px] font-bold uppercase transition-all shadow-sm active:scale-95 flex items-center gap-1">
                     <span class="material-symbols-outlined text-[10px]">payments</span> Pagar
                 </button>`}
@@ -1431,10 +1444,10 @@ async function loadNomina() {
             <td class="p-3 align-top text-center">
                 ${datos.tieneAdelantoSolicitud ?
                     `<button onclick="switchTab('solicitudes')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-lg font-bold text-xs shadow-lg uppercase transition-all w-full mb-1">VER SOLICITUD</button>`
-                    : totalPagar > 0 ?
-                    `<button onclick="liquidarGestor('${gestor}', '${idsString}', ${totalPagar})" 
+                    : datos.comision > 0 ?
+                    `<button onclick="liquidarGestor('${gestor}', '${idsString}', ${Math.max(0, totalPagar)})"
                         class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg font-bold text-xs shadow-lg uppercase transition-all w-full mb-1">
-                        PAGAR TODO
+                        ${totalPagar > 0 ? 'PAGAR TODO' : 'LIQUIDAR SIN EFECTIVO'}
                     </button>` : 
                     `<span class="text-xs text-slate-500 font-bold bg-slate-800 px-3 py-1 rounded-lg">Sin Saldo</span>`
                 }
@@ -1464,9 +1477,9 @@ async function loadNomina() {
                 <td class="p-2 text-xs text-emerald-500 font-mono text-right">$${Number(p.comision || 0).toFixed(2)}</td>
                 <td class="p-2 text-xs text-slate-300 text-right whitespace-nowrap">${formatVaultPaymentDate(p.pagado_en)}</td>
                 <td class="p-2 text-right">
-                    <button onclick="revertirPago('${p.pedido_id}', '${p.orden_dia}')" class="bg-red-950/50 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 px-3 py-1 rounded text-[10px] font-bold uppercase transition-all shadow-sm flex items-center gap-1 ml-auto">
+                    ${p.solicitud_id ? '<span class="text-[10px] text-slate-400">Liquidación cerrada en solicitudes</span>' : `<button onclick="revertirPago('${p.pedido_id}', '${p.orden_dia}')" class="bg-red-950/50 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 px-3 py-1 rounded text-[10px] font-bold uppercase transition-all shadow-sm flex items-center gap-1 ml-auto">
                         <span class="material-symbols-outlined text-[12px]">undo</span> Deshacer
-                    </button>
+                    </button>`}
                 </td>
             </tr>
         `).join('');
@@ -1505,7 +1518,7 @@ function renderPaidPayoutHistory() {
         const statusLabel = status === 'archivado' ? 'Archivada' : 'Pagada';
         return `<tr class="border-t border-slate-800 align-top">
             <td class="p-3 font-bold text-white">${vaultSafeText(item.gestor_nombre || '—')}<span class="block text-[8px] uppercase text-slate-500">${item.tipo_solicitante === 'subgestor' ? 'Subgestor' : 'Gestor principal'}</span></td>
-            <td class="p-3 text-right font-black text-emerald-400">$${Number(item.importe_usd || 0).toFixed(2)}</td>
+            <td class="p-3 text-right font-black text-emerald-400">$${Number(item.neto_pagado_usd ?? item.importe_usd ?? 0).toFixed(2)}<span class="mt-1 block text-[9px] text-slate-400">${item.neto_pagado_usd != null ? `Neto pagado · Solicitado $${Number(item.importe_usd).toFixed(2)} · Descuento nómina −$${Number(item.descuento_nomina_usd || 0).toFixed(2)}` : 'Importe histórico solicitado'}</span>${item.motivo_descuento_nomina ? `<span class="mt-1 block text-[10px] text-amber-300">${vaultSafeText(item.motivo_descuento_nomina)}</span>` : ''}</td>
             <td class="p-3 font-bold text-slate-300">${method}</td>
             <td class="p-3 text-[10px] text-slate-400">${formatVaultPaymentDate(item.creado_en)}</td>
             <td class="p-3 text-[10px] text-slate-300">${formatVaultPaymentDate(item.pagado_en)}${item.referencia_pago ? `<span class="block text-[9px] text-violet-300">${vaultSafeText(item.referencia_pago)}</span>` : ''}${item.motivo_adelanto ? `<span class="mt-1 block text-[9px] font-bold leading-snug text-amber-300">Motivo del adelanto: ${vaultSafeText(item.motivo_adelanto)}</span>` : ''}</td>
@@ -1557,82 +1570,27 @@ async function loadPaidPayoutHistory() {
                 alert("Movimiento registrado");
                 document.getElementById('wallet-monto').value = "";
                 document.getElementById('wallet-nota').value = "";
-                loadNomina(); // Recargar tabla
+                await Promise.all([loadNomina(), loadVaultPayoutRequests()]);
             }
         }
 
-        // LIQUIDAR (PAGAR SÁBADO)
-        async function liquidarGestor(gestor, idsString, monto) {
-            if(!confirm(`¿Confirmas que vas a PAGAR $${monto} a ${gestor}?\n\nEsto marcará los pedidos como 'Pagados' y archivará los adelantos.`)) return;
-
-            // 1. Marcar pedidos como PAGADOS
-            if(idsString) {
-                const { error: err1 } = await supabaseClient
-                    .from('pedidos')
-                    .update({ 
-                        pago_gestor: 'Pagado', 
-                        estado_financiero: 'Liquidado_Gestor' 
-                    })
-                    .in('id', idsString.split(','));
-                
-                if(err1) return alert("Error actualizando pedidos");
-            }
-
-            // 2. Limpiar caja (Adelantos)
-            // OPCIÓN SIMPLE: Borramos los adelantos de este gestor porque ya se descontaron
-            const { error: err2 } = await supabaseClient
-                .from('caja_gestores')
-                .delete()
-                .eq('gestor', gestor);
-
-            if(err2) alert("Error limpiando caja, pero los pedidos se marcaron pagados.");
-            
-            alert("✅ Pago registrado correctamente. Cuenta en $0.");
-            loadNomina();
+        // Ambos botones usan la misma liquidación atómica del servidor.
+        async function liquidarGestor(gestor, idsString, monto, incluirBonos = true) {
+            if (!confirm(`¿Confirmas PAGAR el neto de $${Number(monto).toFixed(2)} a ${gestor}?\nLos descuentos y bonos ya están incluidos; no los apliques otra vez.`)) return;
+            const user = session.data || {};
+            const { error } = await supabaseClient.rpc('liquidar_nomina_gestor', {
+                p_admin_id: user.id || null, p_password: user.password,
+                p_gestor_nombre: gestor, p_pedidos_ids: idsString ? idsString.split(',') : [],
+                p_neto_esperado: Number(monto), p_incluir_bonos: incluirBonos
+            });
+            if (error) alert(error.message);
+            else alert('✅ Pago neto registrado. Los descuentos utilizados quedaron en el historial.');
+            await Promise.all([loadNomina(), loadVaultPayoutRequests()]);
         }
 
-        // NUEVA FUNCIÓN: LIQUIDAR (PAGAR) UN SOLO PEDIDO DE LA LISTA
-        // NUEVA FUNCIÓN: LIQUIDAR (PAGAR) UN SOLO PEDIDO DE LA LISTA
-// NUEVA FUNCIÓN: LIQUIDAR (PAGAR) UN SOLO PEDIDO (BLINDADA CONTRA ERRORES)
 window.liquidarUnicoPedido = async function(idPedido, ordenDia, comision, gestor) {
-    
-    // 1. Seguro Anti-Errores: Verificar que el ID es válido y existe
-    if (!idPedido || idPedido === 'undefined' || idPedido === 'null') {
-        return alert("❌ Error crítico: El sistema no detectó el ID único del pedido. Recarga la página.");
-    }
-
-    if(!confirm(`¿Deseas pagar SOLO el pedido #${ordenDia} a ${gestor} por $${comision}?\n\nLos demás pedidos de este gestor seguirán pendientes.`)) return;
-
-    // 2. Bloquear el botón al instante para evitar dobles clics por lag de internet
-    const btn = event.currentTarget;
-    const originalText = btn.innerHTML;
-    btn.innerHTML = "Pagando...";
-    btn.disabled = true;
-    btn.classList.add("opacity-50", "cursor-not-allowed");
-
-    try {
-        // 3. Ejecución estricta: Le decimos a la base de datos que busque ÚNICAMENTE ese ID exacto
-        const { error } = await supabaseClient
-            .from('pedidos')
-            .update({ 
-                pago_gestor: 'Pagado', 
-                estado_financiero: 'Liquidado_Gestor' 
-            })
-            .eq('id', idPedido); // <-- El candado de seguridad absoluto
-
-        if(error) throw error;
-
-        alert(`✅ Pedido #${ordenDia} liquidado correctamente.`);
-        loadNomina(); // Recarga la tabla para desaparecer ese pedido
-
-    } catch (e) {
-        console.error(e);
-        alert("❌ Error actualizando el pedido: " + e.message);
-        // Si falla, restauramos el botón
-        btn.innerHTML = originalText;
-        btn.disabled = false;
-        btn.classList.remove("opacity-50", "cursor-not-allowed");
-    }
+    if (!idPedido || idPedido === 'undefined' || idPedido === 'null') return alert('Recarga la nómina antes de pagar.');
+    await liquidarGestor(gestor, idPedido, Number(comision), false);
 };
 
 // NUEVA FUNCIÓN: ECHAR PARA ATRÁS UN PAGO

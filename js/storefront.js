@@ -4362,16 +4362,14 @@ function getCommissionCenterData() {
         && order.estado !== 'Cancelado'
         && getOrderCommission(order) > 0);
     const sum = list => list.reduce((total, order) => total + getOrderCommission(order), 0);
-    const requestedPaidTotal = commissionPayoutRequests
-        .filter(request => ['pagado', 'archivado'].includes(String(request.estado || '').toLowerCase()))
-        .reduce((total, request) => total + (Number(request.importe_usd) || 0), 0);
+    // Las solicitudes liquidan estos mismos pedidos: no sumar de nuevo el recibo.
     return {
         delivered,
         pending,
         paid,
         pipeline,
         pendingTotal: commissionPayoutDetailsLoaded ? sum(pending) : 0,
-        paidTotal: sum(paid) + requestedPaidTotal,
+        paidTotal: sum(paid),
         pipelineTotal: sum(pipeline)
     };
 }
@@ -4649,6 +4647,11 @@ async function submitCommissionPayoutRequest() {
     } finally { button.disabled = false; button.innerHTML = original; }
 }
 
+function getPayoutRequestNet(item) {
+    if (['pagado','archivado'].includes(item?.estado) && item?.neto_pagado_usd != null) return Number(item.neto_pagado_usd);
+    return Math.max(0, Math.round(((Number(item?.importe_usd) || 0) - (Number(item?.adelantado_usd) || 0) - (Number(item?.descuento_nomina_usd) || 0)) * 100) / 100);
+}
+
 async function loadBeatrizPayoutRequests() {
     if (!isBeatrizPayoutAdmin()) return;
     const user = window.currentUserData || {};
@@ -4660,30 +4663,33 @@ async function loadBeatrizPayoutRequests() {
         return;
     }
     const rows = data || [];
-    const totals = rows.reduce((acc, item) => { const state=String(item.estado); acc.total += Number(item.importe_usd)||0; acc[state]=(acc[state]||0)+1; return acc; }, { total:0 });
+    const totals = rows.reduce((acc, item) => { const state=String(item.estado); if (['pendiente','procesando'].includes(state)) acc.total += getPayoutRequestNet(item); acc[state]=(acc[state]||0)+1; return acc; }, { total:0 });
     const summary = document.getElementById('payout-admin-summary');
     if (summary) summary.innerHTML = [
         ['Pendientes', totals.pendiente || 0, 'amber'], ['Procesando', totals.procesando || 0, 'blue'],
-        ['Pagadas', totals.pagado || 0, 'emerald'], ['Total visible', `$${totals.total.toFixed(2)}`, 'violet']
+        ['Pagadas', totals.pagado || 0, 'emerald'], ['Neto por pagar', `$${totals.total.toFixed(2)}`, 'violet']
     ].map(([label,value,color]) => `<article class="rounded-2xl border border-${color}-100 bg-${color}-50 p-4"><span class="text-[9px] font-black uppercase text-${color}-700">${label}</span><strong class="mt-2 block text-2xl font-black text-${color}-950">${value}</strong></article>`).join('');
     if (!list) return;
     if (!rows.length) { list.innerHTML='<tr><td colspan="7" class="p-10 text-center font-bold text-slate-400">No hay solicitudes activas.</td></tr>'; return; }
     list.innerHTML = rows.map(item => {
         const method = item.metodo_pago === 'transferencia_cup' ? 'Transferencia CUP' : 'Efectivo USD';
         const requested = new Date(item.creado_en).toLocaleString('es-CU', { timeZone:'America/Havana', dateStyle:'short', timeStyle:'short' });
+        const net = getPayoutRequestNet(item);
+        const amounts = `<span class="block">${['pendiente','procesando'].includes(item.estado) ? 'Neto a pagar' : item.neto_pagado_usd != null ? 'Neto pagado' : 'Importe registrado'} $${net.toFixed(2)}</span><span class="mt-1 block text-[10px] font-bold text-slate-500">Solicitado $${Number(item.importe_usd).toFixed(2)} · Adelantado $${Number(item.adelantado_usd || 0).toFixed(2)} · Descuento nómina −$${Number(item.descuento_nomina_usd || 0).toFixed(2)}</span>${item.motivo_descuento_nomina ? `<span class="mt-2 block text-[10px] text-amber-800">${gestorSafeText(item.motivo_descuento_nomina)}</span>` : ''}`;
         const role = item.tipo_solicitante === 'subgestor' ? `<span class="block text-[8px] font-black uppercase text-violet-600">Subgestor de ${gestorSafeText(item.parent_nombre || 'gestor')}</span>` : '<span class="block text-[8px] font-black uppercase text-slate-400">Gestor principal</span>';
         const actions = item.estado === 'pendiente'
-            ? `<button onclick="managePayoutRequest('${item.id}','procesando')" class="rounded-lg bg-blue-50 px-2 py-2 text-[8px] font-black uppercase text-blue-700">Procesar</button> <button onclick="managePayoutRequest('${item.id}','pagado')" class="rounded-lg bg-emerald-600 px-2 py-2 text-[8px] font-black uppercase text-white">Pagado</button>`
-            : item.estado === 'procesando' ? `<button onclick="managePayoutRequest('${item.id}','pagado')" class="rounded-lg bg-emerald-600 px-2 py-2 text-[8px] font-black uppercase text-white">Marcar pagado</button>` : '—';
-        return `<tr class="border-t border-slate-100"><td class="p-4 font-black text-slate-800">${gestorSafeText(item.gestor_nombre)}${role}</td><td class="p-4">${gestorSafeText(item.gestor_telefono || '—')}</td><td class="p-4 text-base font-black text-emerald-700">$${Number(item.importe_usd).toFixed(2)}</td><td class="p-4 font-bold">${method}</td><td class="p-4 text-[10px]">${requested}<span class="block font-black text-violet-700">Martes ${gestorSafeText(item.fecha_pago_prevista)}</span></td><td class="p-4"><span class="rounded-full bg-slate-100 px-2 py-1 text-[8px] font-black uppercase">${gestorSafeText(item.estado)}</span></td><td class="p-4 text-right">${actions}</td></tr>`;
+            ? `<button onclick="managePayoutRequest('${item.id}','procesando')" class="rounded-lg bg-blue-50 px-2 py-2 text-[8px] font-black uppercase text-blue-700">Procesar</button> <button onclick="managePayoutRequest('${item.id}','pagado',${net})" class="rounded-lg bg-emerald-600 px-2 py-2 text-[8px] font-black uppercase text-white">Pagado</button>`
+            : item.estado === 'procesando' ? `<button onclick="managePayoutRequest('${item.id}','pagado',${net})" class="rounded-lg bg-emerald-600 px-2 py-2 text-[8px] font-black uppercase text-white">Marcar pagado</button>` : '—';
+        return `<tr class="border-t border-slate-100"><td class="p-4 font-black text-slate-800">${gestorSafeText(item.gestor_nombre)}${role}</td><td class="p-4">${gestorSafeText(item.gestor_telefono || '—')}</td><td class="p-4 text-base font-black text-emerald-700">${amounts}</td><td class="p-4 font-bold">${method}</td><td class="p-4 text-[10px]">${requested}<span class="block font-black text-violet-700">Martes ${gestorSafeText(item.fecha_pago_prevista)}</span></td><td class="p-4"><span class="rounded-full bg-slate-100 px-2 py-1 text-[8px] font-black uppercase">${gestorSafeText(item.estado)}</span></td><td class="p-4 text-right">${actions}</td></tr>`;
     }).join('');
 }
 
-async function managePayoutRequest(id, action) {
+async function managePayoutRequest(id, action, expectedNet) {
+    if (action === 'pagado' && !confirm(`¿Confirmas la liquidación del neto de $${Number(expectedNet).toFixed(2)} USD? Los descuentos ya están incluidos; no los restes otra vez.`)) return;
     const reference = action === 'pagado' ? (prompt('Referencia o nota del pago (opcional):') || '') : '';
     const user = window.currentUserData || {};
-    const { error } = await supabaseClient.rpc('gestionar_solicitud_cobro_beatriz', { p_admin_id:user.id, p_password:user.password, p_solicitud_id:id, p_accion:action, p_referencia:reference });
-    if (error) return alert(error.message);
+    const { error } = await supabaseClient.rpc('gestionar_solicitud_cobro_beatriz', { p_admin_id:user.id, p_password:user.password, p_solicitud_id:id, p_accion:action, p_referencia:reference, p_neto_esperado:expectedNet ?? null });
+    if (error) { alert(error.message); await loadBeatrizPayoutRequests(); return; }
     await loadBeatrizPayoutRequests();
 }
 

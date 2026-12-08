@@ -46,6 +46,10 @@ jobs:
         run: node tests/commission-assignment-embedded.cjs
       - name: Verificar concurrencia real en PostgreSQL temporal
         run: node tests/commission-assignment-database.cjs
+      - name: Verificar netos de nómina, descuentos únicos y pagos simultáneos
+        run: |
+          node --test tests/payroll-request-net-db.cjs
+          node tests/payroll-request-net-browser.cjs
       - name: Verificar identidad del vendedor y teléfono único sin datos reales
         run: node --test tests/checkout-seller-identity-db.cjs tests/commercial-phone-uniqueness-db.cjs
       - name: Verificar botón en navegador aislado
