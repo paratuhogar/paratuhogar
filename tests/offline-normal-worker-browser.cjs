@@ -4,6 +4,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {startFixture}=require('./fixtures/offline-normal-http.cjs');
+const expectedShell=fs.readFileSync(path.resolve(__dirname,'../js/pending-checkout-storefront.js'),'utf8').match(/const shellVersion = '([^']+)'/)[1];
 
 async function makeContext(browser,fixture,width=390,account='a') {
   const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'allow'});
@@ -124,7 +125,7 @@ async function upgradeAndCompatibility(browser,fixture) {
   await page.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.includes('20261006-ready1'));
   await page.waitForFunction(()=>typeof productosRaw!=='undefined'&&productosRaw.length===2);
   const names=await page.evaluate(()=>caches.keys());
-  assert.equal(names.includes('pth-public-static-2026-10-02-pending1'),false);assert.ok(names.includes('pth-public-static-2026-12-07-validation1'));
+  assert.equal(names.includes('pth-public-static-2026-10-02-pending1'),false);assert.ok(names.includes(expectedShell),'worker cache agrees with the shipped checkout reader');
   assert.ok(names.includes('pth-public-images-v1'));assert.ok(names.includes('unrelated-public-synthetic'));
   await openCart(page);
   const size=await page.locator('#checkout-form').boundingBox();assert.ok(size&&size.width<=320);
