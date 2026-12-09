@@ -459,14 +459,6 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/bb63e11b902d3064a712d70f418c8b8db0ed125c"
     },
     {
-      "path": "img_productos/Lavadorasemi5kgpremium.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "f32ab51ab6b650f80cdccbb1742c8c913c7fa2f2",
-      "size": 1399659,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/f32ab51ab6b650f80cdccbb1742c8c913c7fa2f2"
-    },
-    {
       "path": "img_productos/Licuadorablanc&decker.png",
       "mode": "100644",
       "type": "blob",
