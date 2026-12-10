@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "54947a45431c31bf903063996732c365fe036881",
+  "commit": "f611b31d8e2c2d83920121a57f8a3bab2da4eb7e",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -217,6 +217,22 @@
       "sha": "1c5a9729aa9dbd1ca911a3332114d11e972e7a11",
       "size": 62625,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/1c5a9729aa9dbd1ca911a3332114d11e972e7a11"
+    },
+    {
+      "path": "img_productos/Delta3clasica.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "20f9af9ef405d3e54adebfc039f58834e5f6791f",
+      "size": 68613,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/20f9af9ef405d3e54adebfc039f58834e5f6791f"
+    },
+    {
+      "path": "img_productos/Delta3clasicaback.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bb85280eac9c9f417cfe618e2aae8b5e38ac4191",
+      "size": 92114,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/bb85280eac9c9f417cfe618e2aae8b5e38ac4191"
     },
     {
       "path": "img_productos/EEP3200-front.jpg",
@@ -507,12 +523,12 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/364f703d91c5a98d5720e661e2e09463988be253"
     },
     {
-      "path": "img_productos/Milexus1t.jpg",
+      "path": "img_productos/MicroondasMilexus20LBlack.png",
       "mode": "100644",
       "type": "blob",
-      "sha": "4743f09583ed24c9dc475606d16af5417178ae3b",
-      "size": 41681,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/4743f09583ed24c9dc475606d16af5417178ae3b"
+      "sha": "5505e7f9b4981fd4f3f7187cfc4f13b0004b1ccd",
+      "size": 1966968,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/5505e7f9b4981fd4f3f7187cfc4f13b0004b1ccd"
     },
     {
       "path": "img_productos/MinibarRudenkov.png",
@@ -561,14 +577,6 @@
       "sha": "badc34fa3bd6eef8e0406f1ff09f3583e4992baf",
       "size": 1283403,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/badc34fa3bd6eef8e0406f1ff09f3583e4992baf"
-    },
-    {
-      "path": "img_productos/MonitorMSI24.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "9647bdece2fcbab1df2713f8d7e77d5316743e51",
-      "size": 1533859,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/9647bdece2fcbab1df2713f8d7e77d5316743e51"
     },
     {
       "path": "img_productos/MonitorViewSonic24.png",
@@ -625,14 +633,6 @@
       "sha": "4d96cdfee57042ae993467e125e7de3654746481",
       "size": 1823339,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/4d96cdfee57042ae993467e125e7de3654746481"
-    },
-    {
-      "path": "img_productos/Nevera3.5Sankey.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "a9588b85e87c662731b4a8695edc02f446218684",
-      "size": 1519400,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/a9588b85e87c662731b4a8695edc02f446218684"
     },
     {
       "path": "img_productos/Nevera3.5royalinverter.jpg",
@@ -883,12 +883,12 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/73effd9a19e0c5b3e51d3791748cdcc6481cdcc9"
     },
     {
-      "path": "img_productos/SplitLG1T.jpg",
+      "path": "img_productos/SplitMilexus1T.png",
       "mode": "100644",
       "type": "blob",
-      "sha": "af614f93b696954f714f3c7dfb0ee24a6264ad80",
-      "size": 181946,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/af614f93b696954f714f3c7dfb0ee24a6264ad80"
+      "sha": "2da4d7affe46e181095c96848fdaf40541f067db",
+      "size": 1693528,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/2da4d7affe46e181095c96848fdaf40541f067db"
     },
     {
       "path": "img_productos/Split_1trudenkov.jpeg",

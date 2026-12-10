@@ -25,6 +25,8 @@ CocinaInfrarroja2100W_Challenger.jpeg
 Cocinaekotg8411.jpeg
 ColchoncameroEKO.jpg
 CougarSemitorreArchon2.jpg
+Delta3clasica.jpg
+Delta3clasicaback.jpg
 EEP3200-front.jpg
 EEP3200-front1.jpeg
 EEP3200-front2.jpg
@@ -61,14 +63,13 @@ MarsrivaLiFePO4Battery.jpeg
 MarsrivaLiFePO4BatteryLateral.jpeg
 Mesaplastcarmelita.jpg
 Mesaplegablerectratan.jpg
-Milexus1t.jpg
+MicroondasMilexus20LBlack.png
 MinibarRudenkov.png
 Miniproyector.jpg
 MiniupsMarsrivaKP4.png
 Miniupsmarsriva.jpeg
 Miniupsmarsriva1.jpeg
 MonitorIGGUAL23.8.png
-MonitorMSI24.png
 MonitorViewSonic24.png
 Monitorlg23.8.png
 MotoYoasaki707rosa.png
@@ -76,7 +77,6 @@ MotoYoazaki707morada.png
 MotosChallenger.png
 Mousepad.png
 Nevera16piesMilexus.png
-Nevera3.5Sankey.png
 Nevera3.5royalinverter.jpg
 Nevera5eko.jpeg
 Neverainverter7.8Frigidaire.png
@@ -108,7 +108,7 @@ SmartSamsung40.png
 SmartTV43LG.png
 Soportepaneles.jpg
 Soportepaneles1.jpg
-SplitLG1T.jpg
+SplitMilexus1T.png
 Split_1trudenkov.jpeg
 Ventilador16midea.jpeg
 VentiladorEKO12litio.jpg
