@@ -1813,9 +1813,9 @@
     "slug": "inversor-6kw-con-bateria-15kwh-saco-todo-en-1",
     "nombre": "Inversor 6kw con batería 15kwh SACO (Todo en 1)",
     "categoria": "ENERGIA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/inversor-6kw-con-bateria-15kwh-saco-todo-en-1/",
-    "updated_at": "2026-12-10T00:19:21.242495+00:00"
+    "updated_at": "2026-12-10T05:20:40.801353+00:00"
   },
   {
     "id": "f53effe6-4422-4f54-a4f5-5a49170f280d",
@@ -2272,9 +2272,9 @@
     "slug": "lavadora-semiautomatica-5kg-premium",
     "nombre": "Lavadora semiautomática 5kg Premium",
     "categoria": "LAVADORAS",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/lavadora-semiautomatica-5kg-premium/",
-    "updated_at": "2026-12-08T22:04:13.813982+00:00"
+    "updated_at": "2026-12-10T21:15:14.239016+00:00"
   },
   {
     "id": "75ba0598-772c-4961-9122-a5dcaa54f0d2",
@@ -3039,7 +3039,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-8-7-pies-frigidaire-inverter/",
-    "updated_at": "2026-12-08T02:20:48.592894+00:00"
+    "updated_at": "2026-12-10T13:36:22.890776+00:00"
   },
   {
     "id": "b60245c8-ae5f-41e2-b82a-341ac3ceea17",
@@ -3174,7 +3174,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-horizontal-7-8-pies-royal-inverter/",
-    "updated_at": "2026-12-07T16:16:32.844248+00:00"
+    "updated_at": "2026-12-10T13:34:31.515473+00:00"
   },
   {
     "id": "9b2de4b4-0182-495c-b010-39c44ff67bb7",
@@ -3831,7 +3831,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/refrigerador-hisense-15-6-pies-inverter/",
-    "updated_at": "2026-12-08T17:04:19.015711+00:00"
+    "updated_at": "2026-12-10T13:37:11.970396+00:00"
   },
   {
     "id": "ba8b3459-14bf-4e14-90f4-99f2dea5fe57",
@@ -4090,9 +4090,9 @@
     "slug": "smart-tv-40-samsung",
     "nombre": "Smart TV 40 Samsung",
     "categoria": "SMART TV",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/smart-tv-40-samsung/",
-    "updated_at": "2026-11-27T14:55:25.71364+00:00"
+    "updated_at": "2026-12-10T13:31:53.844763+00:00"
   },
   {
     "id": "8b6e322d-4640-4a0c-9aa9-4da50413ba9a",
@@ -4227,7 +4227,7 @@
     "categoria": "SMART TV",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/smart-tv-lg-70-4k-ultra-hd/",
-    "updated_at": "2026-12-06T21:41:48.303526+00:00"
+    "updated_at": "2026-12-10T13:35:37.518635+00:00"
   },
   {
     "id": "c33076e9-a4b7-41f3-9428-0e182d502adb",
@@ -4666,9 +4666,9 @@
     "slug": "ventilador-recargable-16-eko",
     "nombre": "Ventilador recargable 16\" EKO",
     "categoria": "VENTILADORES",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/ventilador-recargable-16-eko/",
-    "updated_at": "2026-11-16T18:13:58.94399+00:00"
+    "updated_at": "2026-12-10T03:57:18.241917+00:00"
   },
   {
     "id": "d1511a74-52cb-41f6-a49b-652d329bfbeb",
