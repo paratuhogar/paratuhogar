@@ -50,6 +50,7 @@ Impresora_EPSON_ECOTANK_ET-2860.jpeg
 Impresora_Epson_EcoTank_ET_2870.jpeg
 InfinisolarLifepo4_5kw52v100amp.jpg
 Inversor3kwinfinisolar.jpeg
+Inversor6kw15kwh.jpeg
 InversorMarsriva3kW.jpg
 InversorMarsriva3kw-US-24.jpg
 InversorMarsriva8,5kW.jpg
@@ -57,6 +58,7 @@ Inversormust3kw.jpeg
 LG70_UHDTV.png
 Lampararecargable.png
 Lavadorachiq10kg.jpg
+Lavadorasemi5kgpremium.png
 Licuadorablanc&decker.png
 Lámparasolar300.jpg
 MarsrivaLiFePO4Battery.jpeg
@@ -98,13 +100,13 @@ Refri18piesrudenkovfrontal.png
 Refrigerador9.5SankeyInverter.png
 RefrigeradorHisenseInverter15.6.png
 Refrigeradormilexus11pies.png
+Refrigeradorroyal7.3.png
 Royal8.5pies.png
 ScooterMontain3000W.png
 Secadoraroyalavapor8kg.png
 Sillaescritorioverdeconruedas.jpg
 Sillaplastcreposabrasos.jpg
 Sillarojaescritorioconruedas.jpg
-SmartSamsung40.png
 SmartTV43LG.png
 Soportepaneles.jpg
 Soportepaneles1.jpg
@@ -112,6 +114,7 @@ SplitMilexus1T.png
 Split_1trudenkov.jpeg
 Ventilador16midea.jpeg
 VentiladorEKO12litio.jpg
+Ventiladoreko16blanco.png
 Ventiladorrecargable20kmah.png
 bivimototompaq2026.jpg
 chasis-atx-semitorre-apc-100u3-con-fuente-de-350w-premium-20261026.webp
@@ -143,3 +146,6 @@ ryzen3lateral.jpg
 ventilador-recargable-12-eko-premium-20261026.webp
 ventilador_recargable_12eko_2.jpeg
 ventilador_recargable_12eko_3.jpeg
+ventilador_recargable_16eko_2.jpeg
+ventilador_recargable_16eko_3.jpeg
+ventilador_recargable_16eko_4.jpeg

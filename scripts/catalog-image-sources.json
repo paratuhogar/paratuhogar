@@ -419,6 +419,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/7aa0b611f2edd85b0653a7db90b2f5c965c4823c"
     },
     {
+      "path": "img_productos/Inversor6kw15kwh.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "330b2580a92d57b2220242b95de0a7f2957ad985",
+      "size": 131817,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/330b2580a92d57b2220242b95de0a7f2957ad985"
+    },
+    {
       "path": "img_productos/InversorMarsriva3kW.jpg",
       "mode": "100644",
       "type": "blob",
@@ -473,6 +481,14 @@
       "sha": "bb63e11b902d3064a712d70f418c8b8db0ed125c",
       "size": 594268,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/bb63e11b902d3064a712d70f418c8b8db0ed125c"
+    },
+    {
+      "path": "img_productos/Lavadorasemi5kgpremium.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f32ab51ab6b650f80cdccbb1742c8c913c7fa2f2",
+      "size": 1399659,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/f32ab51ab6b650f80cdccbb1742c8c913c7fa2f2"
     },
     {
       "path": "img_productos/Licuadorablanc&decker.png",
@@ -803,6 +819,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/f1787b35ba530075d5beb3e61cefe6d52fd26e9d"
     },
     {
+      "path": "img_productos/Refrigeradorroyal7.3.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3104b72dd38e395bd3354360a3d5bc16eff92942",
+      "size": 1363342,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/3104b72dd38e395bd3354360a3d5bc16eff92942"
+    },
+    {
       "path": "img_productos/Royal8.5pies.png",
       "mode": "100644",
       "type": "blob",
@@ -849,14 +873,6 @@
       "sha": "16f2cb42853ca79dfe10bfac646ee5c9f161f78d",
       "size": 184945,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/16f2cb42853ca79dfe10bfac646ee5c9f161f78d"
-    },
-    {
-      "path": "img_productos/SmartSamsung40.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "440c9e7d97f259851bcf8405ad27f92dc4ce20fc",
-      "size": 908626,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/440c9e7d97f259851bcf8405ad27f92dc4ce20fc"
     },
     {
       "path": "img_productos/SmartTV43LG.png",
@@ -913,6 +929,14 @@
       "sha": "92a2b46b21065a934ffcc529edb6f20a35f22366",
       "size": 66941,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/92a2b46b21065a934ffcc529edb6f20a35f22366"
+    },
+    {
+      "path": "img_productos/Ventiladoreko16blanco.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a47ba8656466b6ed3c8f21f57c2fa30ee6c97106",
+      "size": 1573545,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/a47ba8656466b6ed3c8f21f57c2fa30ee6c97106"
     },
     {
       "path": "img_productos/Ventiladorrecargable20kmah.png",
@@ -1161,6 +1185,30 @@
       "sha": "93ffb42c81fededf9c107a4c773d028b43cd89d5",
       "size": 128408,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/93ffb42c81fededf9c107a4c773d028b43cd89d5"
+    },
+    {
+      "path": "img_productos/ventilador_recargable_16eko_2.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "905425351b6b32060a6f530b74ae21becfda9e95",
+      "size": 64210,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/905425351b6b32060a6f530b74ae21becfda9e95"
+    },
+    {
+      "path": "img_productos/ventilador_recargable_16eko_3.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5f023b949997d32b645ad596a4c38398493c9a35",
+      "size": 51014,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/5f023b949997d32b645ad596a4c38398493c9a35"
+    },
+    {
+      "path": "img_productos/ventilador_recargable_16eko_4.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1571401a1be83beff7da4ef5867c3c252b015e9f",
+      "size": 107518,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/1571401a1be83beff7da4ef5867c3c252b015e9f"
     }
   ]
 }
