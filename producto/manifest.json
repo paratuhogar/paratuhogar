@@ -1219,9 +1219,9 @@
     "slug": "estacion-portatil-ecoflow-delta-3-clasica",
     "nombre": "Estación portátil - Ecoflow Delta 3 Clásica",
     "categoria": "ENERGIA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/estacion-portatil-ecoflow-delta-3-clasica/",
-    "updated_at": "2026-12-03T13:09:48.320058+00:00"
+    "updated_at": "2026-12-10T00:24:02.247676+00:00"
   },
   {
     "id": "4756718f-2263-4b41-8990-81708f50d980",
@@ -1446,7 +1446,7 @@
     "categoria": "MISCELANEA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/filtro-de-agua/",
-    "updated_at": "2026-09-06T20:50:09.149913+00:00"
+    "updated_at": "2026-12-09T18:16:02.939265+00:00"
   },
   {
     "id": "9c92dbd8-c735-4ebd-86f7-3d595f8d75a9",
@@ -1815,7 +1815,7 @@
     "categoria": "ENERGIA",
     "disponible": false,
     "url": "https://paratuhogar.org/producto/inversor-6kw-con-bateria-15kwh-saco-todo-en-1/",
-    "updated_at": "2026-10-30T01:36:55.039213+00:00"
+    "updated_at": "2026-12-10T00:19:21.242495+00:00"
   },
   {
     "id": "f53effe6-4422-4f54-a4f5-5a49170f280d",
@@ -2515,9 +2515,9 @@
     "slug": "microondas-20l-milexus",
     "nombre": "Microondas 20L Milexus",
     "categoria": "COCINA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/microondas-20l-milexus/",
-    "updated_at": "2026-07-30T11:07:42.997639+00:00"
+    "updated_at": "2026-12-10T01:31:25.828661+00:00"
   },
   {
     "id": "0187dacd-d620-40fa-8d5f-9bb295482f50",
@@ -2614,9 +2614,9 @@
     "slug": "monitor-24-msi-pro-mp241-e14v",
     "nombre": "Monitor 24\" MSI PRO MP241 E14V",
     "categoria": "TECNOLOGÍA",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/monitor-24-msi-pro-mp241-e14v/",
-    "updated_at": "2026-11-13T17:40:23.036781+00:00"
+    "updated_at": "2026-12-09T18:43:19.54324+00:00"
   },
   {
     "id": "d21db876-c96b-46d7-a03c-f376a443a0b3",
@@ -2875,9 +2875,9 @@
     "slug": "nevera-3-5-pies-sankey",
     "nombre": "Nevera 3.5 pies Sankey",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-3-5-pies-sankey/",
-    "updated_at": "2026-12-01T17:02:53.20443+00:00"
+    "updated_at": "2026-12-09T22:44:55.434385+00:00"
   },
   {
     "id": "1d7683df-9d98-4a5d-b6b5-7e0e845b464f",
@@ -3417,7 +3417,7 @@
     "categoria": "ENERGIA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/panel-solar-630w-horay/",
-    "updated_at": "2026-12-08T00:09:35.374344+00:00"
+    "updated_at": "2026-12-10T00:17:57.757364+00:00"
   },
   {
     "id": "a02b8c2c-e96b-40b8-b082-0f6a706db7e5",
@@ -4315,9 +4315,9 @@
     "slug": "split-1t-lg",
     "nombre": "Split 1T  LG inverter",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/split-1t-lg/",
-    "updated_at": "2026-11-20T18:12:43.947934+00:00"
+    "updated_at": "2026-12-09T18:21:03.812116+00:00"
   },
   {
     "id": "7306dce3-836a-494a-bf58-a4c6a8aa41c7",
@@ -4335,7 +4335,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/split-1t-milexus/",
-    "updated_at": "2026-11-13T02:51:49.374989+00:00"
+    "updated_at": "2026-12-10T00:30:15.556863+00:00"
   },
   {
     "id": "1f71a083-a501-45e5-b9ca-0bfa8e11e56b",
