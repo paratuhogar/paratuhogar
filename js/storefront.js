@@ -2126,7 +2126,8 @@ function createStableProductSlug(productOrName) {
             .replace(/[\u0300-\u036f]/g, '')
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '');
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 90);
     }
     const name = String(product?.nombre || productOrName || 'producto');
     return name
