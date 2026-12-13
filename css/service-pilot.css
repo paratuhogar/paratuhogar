@@ -546,8 +546,9 @@ button:hover .product-photo:before,button:focus-visible .product-photo:before{tr
 
 /* Solicitudes y publicación */
 .locked-services .hero h1{font-size:4.3cqw;line-height:1.1;margin-bottom:1.3cqw}
-.upcoming{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
-.upcoming .detail-title{padding:18px;border-radius:18px;background:var(--paper);margin:0}
+.mast .simulating{color:#83450b}
+.ticket-action button:disabled{background:#e9eef4;color:#47596f;opacity:1;box-shadow:none}
+.categories button small{margin:0;font-size:12px;color:#83450b}
 .options:has(> :only-child){grid-template-columns:1fr}
 .options:has(> :nth-child(2):last-child){grid-template-columns:1fr 1fr}
 .fee,.balance{background:#e8f7f3;color:#12594c;padding:16px 18px;border-radius:14px}
@@ -566,8 +567,6 @@ button:hover .product-photo:before,button:focus-visible .product-photo:before{tr
 .launch-actions{padding-top:6px}
 .launch .note{margin-top:0}
 @media(max-width:780px){
-  .upcoming{grid-template-columns:1fr;gap:10px}
-  .upcoming .detail-title{padding:10px 12px}
   .launch-row{grid-template-columns:1fr 1fr;font-size:14px;gap:10px}
   .launch-row b{grid-column:1/-1}
   .settings-switch{gap:clamp(6px,3vw,16px);justify-content:space-between}

@@ -1,4 +1,4 @@
-import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,estimateFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261213-6';
+import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,estimateFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261213-7';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n==null?'Por valorar':(n/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' USD';
@@ -56,17 +56,16 @@ function ask(root,title,copy,action){
 export function mount(root,{config,request,local,mode,navigation,icon}){
   const settings=mode==='settings',seller=mode==='seller',manage=mode==='manage';
   const code=local?demoCode:id=>'SRV-'+id;
-  const offered=seller?Object.fromEntries(Object.entries(services).map(([key,s])=>{
-    const tasks=Object.fromEntries(Object.entries(s.tasks).filter(([task])=>config.published[key+'.'+task]));
-    return [key,{...s,tasks}];
-  }).filter(([,s])=>Object.keys(s.tasks).length)):services;
-  const open=local||(seller&&Object.keys(offered).length>0);
-  const links=seller?Object.entries(offered).flatMap(([key,s])=>Object.entries(s.tasks).map(([task,title])=>
-    shortcuts.find(([group,id])=>key===group&&id===task)||[key,task,title])):shortcuts;
+  const live=()=>Object.keys(config.published||{}).length>0;
+  const canOrder=(service,task)=>local||(seller&&!!config.published[service+'.'+task]);
+  const preview=()=>!local&&(!seller||!live());
+  const taskTitle=(service,task)=>services[service].tasks[task]+
+    (seller&&live()&&!canOrder(service,task)?' · Simulación':'');
+  const tasksFor=key=>Object.fromEntries(Object.keys(services[key].tasks).map(task=>[task,taskTitle(key,task)]));
+  const startJob=()=>seller&&live()?Object.keys(config.published)[0].split('.'):['climate','install'];
   const tab=(page,glyph,label)=>`<button data-page="${page}">${icon(glyph)}${label}</button>`;
   navigation.innerHTML='<nav aria-label="Servicios">'+
-    (local||seller?tab('home','grid','Servicios'):'')+
-    (open?tab('new','add','Nuevo pedido'):'')+
+    (settings?'':tab('home','grid','Servicios')+tab('new','add',preview()?'Simular pedido':'Nuevo pedido'))+
     (settings?'':tab('list','list',seller?'Mis pedidos':manage?'Solicitudes':'Pedidos'))+
     (settings||local?tab('rates','settings','Ajustes'):'')+'</nav>';
   root.innerHTML=`<div id="notice" role="status"></div><div id="view"></div>
@@ -154,7 +153,7 @@ export function mount(root,{config,request,local,mode,navigation,icon}){
         <div class="job-name"><span>${services[job.service].title}</span><b>${services[job.service].tasks[job.task]}</b></div>
         ${lines}
         <div class="amount"><span>Estimado base</span><strong>${money(estimate.total)}</strong></div>
-        ${seller&&!original?`<div class="fee"><b>Tu comisión</b><strong>${feeText(config.published[job.service+'.'+job.task])}</strong><small>Se acredita al confirmar que el servicio se realizó y se cobró.</small></div>`:''}
+        ${seller&&!original&&canOrder(job.service,job.task)?`<div class="fee"><b>Tu comisión</b><strong>${feeText(config.published[job.service+'.'+job.task])}</strong><small>Se acredita al confirmar que el servicio se realizó y se cobró.</small></div>`:''}
         <div class="pending">${icon('info')}<div><b>${original?'Pendiente al registrar':'Por confirmar'}</b><ul>${estimate.pending.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div></div>
       </div>`;
   }
@@ -173,9 +172,9 @@ export function mount(root,{config,request,local,mode,navigation,icon}){
     dialog.setAttribute('aria-labelledby','directory-title');
     dialog.innerHTML=`<div class="directory-top"><h2 id="directory-title">Todos los servicios</h2>
       <button aria-label="Cerrar" autofocus>${icon('close')}</button></div>
-      <div class="directory">${Object.entries(offered).map(([key,group])=>`
+      <div class="directory">${Object.entries(services).map(([key,group])=>`
         <section><h3>${picture(key)}${group.title}</h3>
-        ${Object.entries(group.tasks).map(([job,label])=>`<button data-job="${job}" data-group="${key}"><span>${label}</span>${icon('next')}</button>`).join('')}</section>`).join('')}</div>`;
+        ${Object.entries(tasksFor(key)).map(([job,label])=>`<button data-job="${job}" data-group="${key}"><span>${label}</span>${icon('next')}</button>`).join('')}</section>`).join('')}</div>`;
     view.append(dialog);
     dialog.onclose=()=>dialog.remove();
     dialog.onclick=e=>{
@@ -188,39 +187,23 @@ export function mount(root,{config,request,local,mode,navigation,icon}){
   }
   function catalog(){
     select('home');
-    if(!open){
-      view.innerHTML=`<div id="catalog" class="locked-services">
-        <section class="hero" aria-labelledby="service-title">
-          <img src="assets/services/home.webp" alt="" width="2172" height="724" fetchpriority="high">
-          <div class="hero-copy">
-            <span class="locality">${icon('clock')} Próximamente</span>
-            <h1 id="service-title">Servicios<br> <span>en construcción</span></h1>
-            <p>Estamos preparando las comisiones. Cuando estén listas, podrás solicitar servicios desde aquí.</p>
-            <button id="history" class="primary">Ver mis pedidos ${icon('arrow')}</button>
-          </div>
-        </section>
-        <section class="explore"><h2>Servicios previstos</h2><div class="upcoming">
-          ${Object.entries(services).map(([key,s])=>`<div class="detail-title"><span class="thumb ${key}">${picture(key)}</span><h3>${s.title}</h3></div>`).join('')}
-        </div></section></div>`;
-      $('#history').onclick=()=>transact(list);
-      return;
-    }
-    view.innerHTML=`<div id="catalog">
+    const closed=!local&&!live();
+    view.innerHTML=`<div id="catalog" class="${closed?'locked-services':''}">
       <section class="hero" aria-labelledby="service-title">
         <img src="assets/services/home.webp" alt="" width="2172" height="724" fetchpriority="high">
         <div class="hero-copy">
-          <span class="locality">${icon('pin')} Servicio a domicilio</span>
-          <h1 id="service-title">Servicios para<br><span>tu hogar.<svg aria-hidden="true" viewBox="0 0 310 20" preserveAspectRatio="none"><path d="M3 16C82 1 215 -4 308 7Q311 8 308 10C212 6 110 9 4 20Q0 20 3 16Z"/></svg></span></h1>
-          <p>${local?'Climatización, sistemas solares y entregas de mercancía.':'Elige un trabajo y revisa tu comisión antes de solicitarlo.'}</p>
-          <button id="start-order" class="primary">${draft?.dirty?'Continuar pedido':'Crear pedido'} ${icon('arrow')}</button>
+          <span class="locality">${preview()?icon('clock')+' Simulador':icon('pin')+' Servicio a domicilio'}</span>
+          ${closed?'<h1 id="service-title">Servicios<br> <span>en construcción</span></h1>':`<h1 id="service-title">Servicios para<br><span>tu hogar.<svg aria-hidden="true" viewBox="0 0 310 20" preserveAspectRatio="none"><path d="M3 16C82 1 215 -4 308 7Q311 8 308 10C212 6 110 9 4 20Q0 20 3 16Z"/></svg></span></h1>`}
+          <p>${preview()?'Prueba los formularios y calcula precios. Las simulaciones no se envían.':local?'Climatización, sistemas solares y entregas de mercancía.':'Elige un trabajo y revisa tu comisión antes de solicitarlo.'}</p>
+          <button id="start-order" class="primary">${preview()?(draft?.dirty?'Seguir simulando':'Simular servicio'):(draft?.dirty?'Continuar pedido':'Crear pedido')} ${icon('arrow')}</button>
         </div>
-        ${offered.climate?.tasks.install?`<button id="spot" aria-label="Solicitar montaje de split" title="Montaje de split">${icon('add')}</button>`:''}
+        <button id="spot" aria-label="${canOrder('climate','install')?'Solicitar':'Simular'} montaje de split" title="Montaje de split">${icon('add')}</button>
       </section>
       <section class="explore" aria-labelledby="explore-title">
         <div class="section-top"><h2 id="explore-title">Explora por servicio</h2>
           <button id="directory" aria-haspopup="dialog">Ver todos ${icon('arrow')}</button></div>
-        <div class="categories">${links.map(([group,job,title])=>`
-          <button data-group="${group}" data-job="${job}">${picture(group,job)}<span>${title}</span></button>`).join('')}</div>
+        <div class="categories">${shortcuts.map(([group,job,title])=>`
+          <button data-group="${group}" data-job="${job}">${picture(group,job)}<span>${title}</span>${seller&&live()&&!canOrder(group,job)?'<small>Simulación</small>':''}</button>`).join('')}</div>
       </section>
     </div>`;
     $('#start-order').onclick=()=>newOrder();
@@ -230,22 +213,22 @@ export function mount(root,{config,request,local,mode,navigation,icon}){
       button.onclick=()=>choose(button.dataset.group,button.dataset.job);
     }
   }
-  function newOrder(initialService=Object.keys(offered)[0],initialTask=Object.keys(offered[initialService].tasks)[0]){
+  function newOrder(initialService=startJob()[0],initialTask=startJob()[1]){
     select('new');
     draft??={service:initialService,task:initialTask,client:{},jobs:{},key:crypto.randomUUID()};
     const {service,task}=draft;
     const contact=customerFields(service),job=draft.jobs[service]||{};
-    view.innerHTML=mast('Nuevo pedido de servicio',local?'Usa datos ficticios. Esta prueba no genera ventas ni comisiones.':'El equipo confirmará el presupuesto y la fecha del trabajo.',
+    view.innerHTML=mast('Nuevo pedido de servicio','',
       `<button id="reset" title="Limpiar formulario" class="subtle">${icon('reset')}Limpiar formulario</button>`)+
       `<form id="create" autocomplete="off" class="split">
       <div class="stack">
-        <div class="options" role="group" aria-label="Tipo de servicio">${Object.entries(offered).map(([key,s])=>`
+        <div class="options" role="group" aria-label="Tipo de servicio">${Object.entries(services).map(([key,s])=>`
           <button type="button" class="${key}" data-service="${key}" aria-pressed="${key===service}">
           <span class="mark">${icon('check')}</span>${picture(key)}${s.title}</button>`).join('')}
         </div>
         <section class="panel">${heading('settings','Detalles del trabajo')}
           <div class="fields">
-            ${fieldHTML({name:'task',label:'Trabajo solicitado',kind:'select',options:offered[service].tasks,wide:true},task)}
+            ${fieldHTML({name:'task',label:'Trabajo solicitado',kind:'select',options:tasksFor(service),wide:true},task)}
             ${hints[service]?`<div class="wide hint">${hints[service]}</div>`:''}
             <div class="fields wide" id="job-fields"></div>
           </div>
@@ -255,8 +238,8 @@ export function mount(root,{config,request,local,mode,navigation,icon}){
       <aside><div class="ticket">
         <div id="quote" tabindex="-1" aria-live="polite" aria-atomic="true"></div>
         <div id="preview-contact"></div>
-        <div class="ticket-action"><button class="primary" type="submit">${local?'Crear pedido de prueba':'Solicitar servicio'} ${icon('arrow')}</button>
-        <p class="note">${icon('lock')} No se enviarán mensajes al cliente.</p></div>
+        <div class="ticket-action"><button class="primary" type="submit" disabled></button>
+        <p class="note">${icon('lock')} <span></span></p></div>
       </div></aside>
     </form><a href="#quote" id="mobile-total"><span>Ver estimado ${icon('next')}</span><b></b></a>`;
     const form=$('#create'),shortcut=$('#mobile-total');
@@ -292,6 +275,19 @@ export function mount(root,{config,request,local,mode,navigation,icon}){
       }
     }
     function updateJob(){
+      const enabled=canOrder(service,draft.task);
+      const submit=form.querySelector('[type=submit]');
+      submit.disabled=!enabled;
+      submit.innerHTML=enabled?(local?'Crear pedido de prueba':'Solicitar servicio')+' '+icon('arrow'):icon('lock')+' Envío no disponible';
+      const hint=$('.mast p');
+      hint.classList.toggle('simulating',!enabled);
+      $('.mast h1').textContent=enabled?'Nuevo pedido de servicio':'Simular servicio';
+      hint.textContent=local?'Usa datos ficticios. Esta prueba no genera ventas ni comisiones.':
+        enabled?'El equipo confirmará el presupuesto y la fecha del trabajo.':
+        'Usa datos de ejemplo. Esta simulación no guarda pedidos ni genera comisiones.';
+      form.querySelector('.ticket-action .note span').textContent=enabled?'No se enviarán mensajes al cliente.':
+        manage?'Solo las cuentas de gestor pueden enviar solicitudes.':'Este trabajo se habilitará cuando se publique su comisión.';
+
       $('#job-fields').innerHTML=fields(jobFields(service,draft.task),job);
       refreshQuote();
     }
@@ -321,13 +317,15 @@ export function mount(root,{config,request,local,mode,navigation,icon}){
     for(const button of form.querySelectorAll('[data-service]'))button.onclick=()=>{
       const key=button.dataset.service;
       if(key===service)return;
-      choose(key,draft.jobs[key]?.task||Object.keys(offered[key].tasks)[0]);
+      choose(key,draft.jobs[key]?.task||Object.keys(services[key].tasks)[0]);
       $('[data-service="'+key+'"]').focus({preventScroll:true});
     };
     form.onsubmit=e=>{
       e.preventDefault();
       const selected=draft.task;
+      if(!canOrder(service,selected))return;
       void transact(async()=>{
+        if(seller&&!await ask(root,'¿Enviar la solicitud?',esc(services[service].tasks[selected])+' para '+esc(form.elements.name.value)+'. Se registrará un pedido real.','Enviar solicitud'))return;
         const saved=await request({...(local?{operation:'create'}:{operation:'submit',launchRevision:config.launchRevision}),key:draft.key,revision:config.revision,
           client:read(contact),job:{service,task:selected,...read(jobFields(service,selected))}});
         draft=null;filters={q:'',service:'',state:''};limit=50;
@@ -363,7 +361,7 @@ export function mount(root,{config,request,local,mode,navigation,icon}){
         <span class="client"><b>${esc(r.client.name)}</b><small>${esc(r.client.municipality)}${manage?' · '+esc(r.author):''}</small></span>
         ${statusTag(r.state)}<span class="order-price">${seller&&r.earned?`<small class="earned">${money(r.earned)} · ${payoutLabel[r.payout]||'Disponible'}</small>`:''}${money(r.price??r.estimate.total)}<small>${r.price?'Presupuesto':r.estimate.total?'Estimado':'Revisión manual'}</small></span>${icon('next')}</button>`).join(''):
         `<div class="empty">${icon('list')}<h2>${rows.length?'Sin coincidencias':'Aún no hay pedidos'}</h2><p>${rows.length?'Prueba con otro nombre o cambia los filtros.':'Las solicitudes aparecerán aquí.'}</p>
-         ${rows.length||!open?'':'<button class="primary" id="first">Crear el primer pedido</button>'}</div>`;
+         ${rows.length||preview()?'':'<button class="primary" id="first">Crear el primer pedido</button>'}</div>`;
       if($('#first'))$('#first').onclick=()=>newOrder();
       for(const button of container.querySelectorAll('[data-id]'))button.onclick=()=>detail(rows.find(r=>r.id===Number(button.dataset.id)));
     }
@@ -651,7 +649,30 @@ export function mount(root,{config,request,local,mode,navigation,icon}){
   const pages={home:catalog,new:newOrder,list,rates};
   for(const button of nav.children)button.onclick=()=>transact(pages[button.dataset.page]);
   if(settings||(local&&location.hash==='#configuracion'))rates();
-  else if(manage)void transact(list);
+  else if(manage&&live())void transact(list);
   else catalog();
-  return ()=>summaryObserver?.disconnect();
+  let timer,checking=false;
+  const release=()=>{clearInterval(timer);summaryObserver?.disconnect();};
+  if(seller||manage){
+    release.refreshPortal=async()=>{
+      if(busy||checking||document.hidden||!root.isConnected||root.querySelector('dialog'))return;
+      checking=true;
+      try{
+        const latest=await request({operation:'portal'});
+        if(!root.isConnected||busy||root.querySelector('dialog')||
+          (latest.launchRevision===config.launchRevision&&latest.revision===config.revision))return;
+        Object.assign(config,latest);
+        nav.querySelector('[data-page=new]').innerHTML=icon('add')+(preview()?'Simular pedido':'Nuevo pedido');
+        if($('#catalog'))catalog();
+        else if($('#create')){
+          draft.key=crypto.randomUUID();
+          newOrder();
+          message('La disponibilidad o los precios han cambiado. Revisa los datos antes de continuar.');
+        }
+      }catch{/* A stale submission is also checked under lock by the server. */}
+      finally{checking=false;}
+    };
+    timer=setInterval(release.refreshPortal,60000);
+  }
+  return release;
 }

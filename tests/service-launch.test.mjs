@@ -37,7 +37,11 @@ test('unpublished services deny orders and hide commission drafts at both bounda
   await assert.rejects(request(seller,'submit',sample()),conflict);
   await assert.rejects(pg.service("select public.pth_services($1,'submit',$2)",[seller.id,sample()]),{code:'PT423'});
   await assert.rejects(pg.service("select public.pth_services($1,'publish',$2)",[staff.id,launch]),{code:'42501'});
-  assert.deepEqual((await request(seller,'portal')).rates,{});
+  const preview=await request(seller,'portal');
+  assert.equal(preview.rates.install1,2000);
+  assert.deepEqual(preview.published,{});
+  assert.ok(!('commissions' in preview));
+  assert.equal((await request(staff,'queue')).orders.length,0);
 });
 test('snapshot survives edits and pause, settlement is private and exactly once',async()=>{
   const changes=await request(staff,'commissions',{revision:1,commissions:{'climate.install':rule}});

@@ -1,6 +1,6 @@
 # Servicios para gestores
 
-Los gestores principales activos entran por el botón rojo **Servicios en construcción**, junto a **Catálogo**. Antes del lanzamiento pueden consultar los servicios previstos y sus pedidos anteriores. Cuando se publique al menos un trabajo, el acceso se llamará **Solicitar servicios**. Los subgestores no participan en este flujo.
+Los gestores principales activos entran por el botón rojo **Servicios en construcción**, junto a **Catálogo**. Antes del lanzamiento pueden explorar los once trabajos, abrir **Simular pedido**, probar el formulario con datos de ejemplo y calcular el estimado con las tarifas guardadas. La simulación se queda en la pestaña. El envío está bloqueado tanto en pantalla como en el servidor. Los pedidos anteriores se mantienen en **Mis pedidos**. Cuando se publique al menos un trabajo, el acceso se llamará **Solicitar servicios**. Los subgestores no participan en este flujo.
 
 ## Configuración y lanzamiento
 
@@ -8,12 +8,12 @@ En administración, **[Configurar servicios](https://paratuhogar.org/servicios.h
 
 1. En **Tarifas**, comprueba los precios en USD. Los campos opcionales vacíos quedan para valoración manual. En mensajería se suman la base y los conceptos disponibles de peso y distancia. Guardar aplica los nuevos precios a las siguientes solicitudes.
 2. En **Comisiones**, elige un importe fijo en USD por pedido o un porcentaje del importe final cobrado por el servicio. Deja los demás trabajos «Sin definir». Guarda las reglas para preparar el lanzamiento. Este paso no abre los pedidos.
-3. En **Lanzamiento**, compara las reglas guardadas con las vigentes. Un superadministrador puede pulsar **Lanzar servicios** y confirmar. Solo quedan habilitados los trabajos con comisión publicada. Para cambiar o quitar comisiones, guarda las reglas y vuelve a **Lanzamiento → Publicar cambios**. Para cerrar todas las nuevas solicitudes usa **Pausar servicios**. Los pedidos ya enviados conservan su estimado y su comisión.
+3. En **Lanzamiento**, compara las reglas guardadas con las vigentes. Un superadministrador puede pulsar **Lanzar servicios** y confirmar. Solo se abre el envío de trabajos con comisión publicada. Los demás siguen disponibles para simular. Un formulario abierto comprueba los cambios al volver a la pestaña y cada minuto mientras está visible. El gestor debe confirmar el envío de cada pedido real. Para cambiar o quitar comisiones, guarda las reglas y vuelve a **Lanzamiento → Publicar cambios**. Para cerrar todas las nuevas solicitudes usa **Pausar servicios**. Los pedidos ya enviados conservan su estimado y su comisión.
 
 ## Operación y cobro
 
 1. El gestor pulsa **Solicitar servicios**, elige un trabajo, revisa el estimado y la regla de comisión, completa los datos del cliente y solicita el servicio. Puede consultar el código SRV y el estado en **Mis pedidos**.
-2. Una cuenta de administración entra en **Vender como gestor → Gestionar servicios**. Durante una pausa el mismo botón dice **Servicios en construcción** y sigue abriendo las solicitudes. Registra el presupuesto acordado y marca el trabajo como programado. Para corregir el presupuesto vuelve a **En valoración** antes de programar de nuevo.
+2. Una cuenta de administración entra en **Vender como gestor → Gestionar servicios**. Antes del lanzamiento o durante una pausa, pulsa **Servicios en construcción** para ver el simulador y **Solicitudes** para consultar los pedidos. Las cuentas de administración pueden simular, pero solo los gestores pueden enviar pedidos. Registra el presupuesto acordado y marca el trabajo como programado. Para corregir el presupuesto vuelve a **En valoración** antes de programar de nuevo.
 3. Cuando el servicio se haya realizado y el cliente haya pagado, confirma **Realizado y cobrado** por el importe presupuestado. La acreditación es definitiva. Cancelar antes de terminar no genera comisión.
 4. El gestor abre **Mis pedidos**, selecciona un trabajo con comisión disponible, elige efectivo en USD o transferencia en CUP y pulsa **Solicitar cobro**. Se admite una solicitud por trabajo de miércoles a lunes, hora de La Habana. Si se rechaza, puede volver a pedirla. El saldo de servicios se muestra separado del de productos.
 5. La solicitud entra en **Solicitudes de cobro** con referencia SRV y se liquida mediante el procedimiento habitual, incluidos los ajustes de nómina. La pausa de nuevas solicitudes de servicio no interrumpe estos cobros.
@@ -53,6 +53,6 @@ El servidor local solo sirve la pantalla de servicios. Los borradores se conserv
 
 ## Despliegue técnico
 
-Aplica las migraciones de nómina y después `20261213212150_service_orders_pilot.sql` y `20261213220811_service_launch.sql`. Despliega `secure-data` manteniendo la autenticación de la tienda y actualiza juntos los archivos de interfaz y caché. Comprueba que las funciones `pth_service_pilot` y `pth_services` solo se ejecutan desde el servidor. Los roles `anon` y `authenticated` carecen de acceso directo. Al instalar, las reglas publicadas están vacías.
+Aplica las migraciones de nómina y después `20261213212150_service_orders_pilot.sql`, `20261213220811_service_launch.sql` y `20261213234636_service_preview_rates.sql`. Despliega `secure-data` manteniendo la autenticación de la tienda y actualiza juntos los archivos de interfaz y caché. Comprueba que las funciones `pth_service_pilot` y `pth_services` solo se ejecutan desde el servidor. Los roles `anon` y `authenticated` carecen de acceso directo. Al instalar, las reglas publicadas están vacías.
 
 Los pedidos antiguos de prueba permanecen en `pth_service_pilot.orders`. Las solicitudes reales usan `pth_service_pilot.requests`. El despliegue técnico no publica comisiones. El lanzamiento comercial se hace desde el panel.

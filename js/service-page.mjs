@@ -1,4 +1,4 @@
-import {canTest,canRequest} from '../supabase/functions/secure-data/service-model.mjs?v=20261213-6';
+import {canTest,canRequest} from '../supabase/functions/secure-data/service-model.mjs?v=20261213-7';
 
 const auth=window.PTHSecureData,host=document.querySelector('#app'),account=document.querySelector('#account');
 const navigation=document.getElementById('navigation');
@@ -103,10 +103,10 @@ async function open(profile){
   host.innerHTML='<p role="status">Cargando servicios…</p>';
   try{
     const config=mode==='demo'||mode==='settings'?await request({operation:'config'}):
-      mode==='seller'?await request({operation:'portal'}):{};
+      await request({operation:'portal'});
     if(mode==='settings')Object.assign(config,await request({operation:'publication'}));
     if(!active())return;
-    const {mount}=await import('./service-ui.mjs?v=20261213-6');
+    const {mount}=await import('./service-ui.mjs?v=20261213-7');
     if(!active())return;
     account.innerHTML=`<span class="avatar"></span><span class="identity"></span>${local?
       '<button aria-label="Cerrar sesión" title="Cerrar sesión">'+icon('exit')+'</button>':
@@ -152,10 +152,7 @@ document.addEventListener('visibilitychange',async()=>{
   try{
     const profile=await auth.refresh();
     if(scope===epoch&&roleFor(profile)!==currentMode)signedOut(denied);
-    else if(scope===epoch&&currentMode==='seller'&&host.querySelector('.locked-services')){
-      const {data}=await auth.servicePilot({operation:'portal'});
-      if(scope===epoch&&Object.keys(data?.published||{}).length)location.reload();
-    }
+    else if(scope===epoch)await unmount?.refreshPortal?.();
   }catch(error){if(scope===epoch)unavailable(error.message);}
   finally{if(!document.hidden)host.hidden=navigation.hidden=account.hidden=false;}
 });

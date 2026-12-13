@@ -298,7 +298,8 @@ test('web services stay locked until published, then support requests, completio
   await p.getByText(/Configuración guardada/).first().waitFor();
   await switchTo(seller,'#configuracion');
   await p.getByRole('heading',{name:'Servicios en construcción'}).waitFor();
-  assert.equal(await button(p,'Nuevo pedido').count(),0);
+  await button(p,'Simular pedido').waitFor();
+  assert.equal(await p.locator('.categories button').count(),8);
   assert.equal(await button(p,'Ajustes').count(),0);
   await shot(p,'en-construccion');
   for(const width of [320,390,768]){
@@ -306,6 +307,45 @@ test('web services stay locked until published, then support requests, completio
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'locked screen '+width);
     if(width===390)await shot(p,'en-construccion-movil',false);
   }
+  await button(p,'Ver todos').click();
+  assert.equal(await p.locator('.directory button').count(),11);
+  await p.locator('.directory [data-group=climate][data-job=install]').click();
+  await customer(p);
+  await field(p,'quantity').fill('2');
+  assert.match(await p.locator('#quote').innerText(),/40,00 USD/);
+  assert.doesNotMatch(await p.locator('#quote').innerText(),/5 %/);
+  assert.ok(await p.locator('#create [type=submit]').isDisabled());
+  await p.locator('#create').evaluate(form=>form.requestSubmit());
+  assert.ok(!actions.includes('submit')&&!actions.includes('create'));
+  await shot(p,'simulador');
+  // Keep a form open across a release and a pause. Its draft must not submit itself.
+  const rpc=serviceRPC(pg);
+  const adminOp=async(p_operation,p_body={})=>{
+    const {data,error}=await rpc('pth_services',{p_actor_id:actor.id,p_operation,p_body});
+    assert.equal(error,null);
+    return data;
+  };
+  const saved=(await rpc('pth_service_pilot',{p_actor_id:actor.id,p_operation:'config',p_body:{}})).data;
+  const active=await adminOp('publish',{revision:(await adminOp('publication')).launchRevision,
+    commissionRevision:saved.commissionRevision,rateRevision:saved.revision});
+  await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await button(p,'Solicitar servicio').waitFor();
+  assert.equal(await field(p,'quantity').inputValue(),'2');
+  await adminOp('pause',{revision:active.launchRevision});
+  await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await button(p,'Envío no disponible').waitFor();
+  assert.ok(!actions.includes('submit'));
+  await p.locator('[data-service=solar]').click();
+  await field(p,'panels').fill('4');
+  assert.match(await p.locator('#quote').innerText(),/140,00 USD/);
+  await p.locator('[data-service=delivery]').click();
+  assert.ok(await field(p,'goods').isVisible());
+  assert.ok(await p.locator('#create [type=submit]').isDisabled());
+  await button(p,'Mis pedidos').click();
+  await p.getByText('Aún no hay pedidos').waitFor();
+  await switchTo(actor,'#gestion');
+  await button(p,'Simular pedido').click();
+  assert.ok(await p.locator('#create [type=submit]').isDisabled());
   await switchTo(actor,'#configuracion');
   await button(p,'Lanzamiento').click();
   await p.setViewportSize({width:320,height:844});
@@ -318,12 +358,18 @@ test('web services stay locked until published, then support requests, completio
   await p.setViewportSize({width:390,height:844});
   await switchTo(seller);
   await button(p,'Nuevo pedido').click();
-  assert.equal(await p.locator('#f-task option').count(),1);
-  assert.equal(await p.locator('[data-service]').count(),1);
+  assert.equal(await p.locator('#f-task option').count(),6);
+  assert.equal(await p.locator('[data-service]').count(),3);
+  await field(p,'task').selectOption('remove');
+  assert.ok(await p.locator('#create [type=submit]').isDisabled());
+  await field(p,'task').selectOption('install');
+  assert.ok(await p.locator('#create [type=submit]').isEnabled());
   await customer(p);
   await field(p,'name').fill('Pedido de integración');
   await button(p,'Solicitar servicio').click();
-  await p.getByText('Pedido de integración',{exact:true}).waitFor();
+  await button(p,'Enviar solicitud').click();
+  await p.locator('#notice').getByText(/enviado para valoración/).waitFor();
+  await p.locator('dd').filter({hasText:'Pedido de integración'}).waitFor();
   assert.equal(await p.locator('#transition').count(),0);
   await switchTo(actor,'#configuracion');
   await button(p,'Lanzamiento').click();
@@ -331,6 +377,7 @@ test('web services stay locked until published, then support requests, completio
   await p.locator('dialog [value=yes]').click();
   await button(p,'Lanzar servicios').waitFor();
   await switchTo(actor,'#gestion');
+  await button(p,'Solicitudes').click();
   await p.locator('.order').first().click();
   for(const state of ['quoted','scheduled','done']){
     await field(p,'state').selectOption(state);
@@ -340,7 +387,8 @@ test('web services stay locked until published, then support requests, completio
     await p.locator('.state.'+state).waitFor();
   }
   await switchTo(seller);
-  assert.equal(await button(p,'Nuevo pedido').count(),0);
+  await button(p,'Simular pedido').click();
+  assert.ok(await p.locator('#create [type=submit]').isDisabled());
   await button(p,'Mis pedidos').click();
   await p.locator('.order').first().waitFor();
   assert.match(await p.locator('#available').innerText(),/4,00 USD/);
