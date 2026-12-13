@@ -1,6 +1,6 @@
 # Servicios para gestores
 
-Los gestores principales activos entran por **Mi dashboard → Servicios en construcción**. Antes del lanzamiento pueden consultar los servicios previstos y sus pedidos anteriores. Cuando se publique al menos un trabajo, el acceso se llamará **Solicitar servicios**. Los subgestores no participan en este flujo.
+Los gestores principales activos entran por el botón rojo **Servicios en construcción**, junto a **Catálogo**. Antes del lanzamiento pueden consultar los servicios previstos y sus pedidos anteriores. Cuando se publique al menos un trabajo, el acceso se llamará **Solicitar servicios**. Los subgestores no participan en este flujo.
 
 ## Configuración y lanzamiento
 
@@ -13,7 +13,7 @@ En administración, **[Configurar servicios](https://paratuhogar.org/servicios.h
 ## Operación y cobro
 
 1. El gestor pulsa **Solicitar servicios**, elige un trabajo, revisa el estimado y la regla de comisión, completa los datos del cliente y solicita el servicio. Puede consultar el código SRV y el estado en **Mis pedidos**.
-2. Una cuenta de administración entra en **Modo gestor → Gestionar solicitudes de servicio**. Registra el presupuesto acordado y marca el trabajo como programado. Para corregir el presupuesto vuelve a **En valoración** antes de programar de nuevo.
+2. Una cuenta de administración entra en **Vender como gestor → Gestionar servicios**. Durante una pausa el mismo botón dice **Servicios en construcción** y sigue abriendo las solicitudes. Registra el presupuesto acordado y marca el trabajo como programado. Para corregir el presupuesto vuelve a **En valoración** antes de programar de nuevo.
 3. Cuando el servicio se haya realizado y el cliente haya pagado, confirma **Realizado y cobrado** por el importe presupuestado. La acreditación es definitiva. Cancelar antes de terminar no genera comisión.
 4. El gestor abre **Mis pedidos**, selecciona un trabajo con comisión disponible, elige efectivo en USD o transferencia en CUP y pulsa **Solicitar cobro**. Se admite una solicitud por trabajo de miércoles a lunes, hora de La Habana. Si se rechaza, puede volver a pedirla. El saldo de servicios se muestra separado del de productos.
 5. La solicitud entra en **Solicitudes de cobro** con referencia SRV y se liquida mediante el procedimiento habitual, incluidos los ajustes de nómina. La pausa de nuevas solicitudes de servicio no interrumpe estos cobros.

@@ -112,13 +112,13 @@
     <script src="js/image-variants.js?v=20261128-perf2" defer></script>
     <script src="js/product-images.js?v=20261128-fast3" defer></script>
     <script src="js/product-description-loader.js?v=20261001-images2" defer></script>
-    <script src="js/admin-work-view.js?v=20261213-service2" defer></script>
+    <script src="js/admin-work-view.js?v=20261213-service3" defer></script>
     <script src="js/admin-push-links.js?v=20261002-reminders1" defer></script>
 
     <!-- Las librerías pesadas de gestor/administración se cargan únicamente
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
-    <script src="js/internal-assets.js?v=20261208-payrollnet1" defer></script>
+    <script src="js/internal-assets.js?v=20261213-service3" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -588,6 +588,10 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
                 <span>Catálogo</span>
             </button>
+            <a href="servicios.html" id="gestor-services-link" style="display:none">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.8 6.4a1 1 0 0 0 0 1.4l1.4 1.4a1 1 0 0 0 1.4 0l3.7-3.7a6 6 0 0 1-7.6 7.8l-7.2 7.2a2.1 2.1 0 0 1-3-3l7.2-7.2a6 6 0 0 1 7.8-7.6z"/></svg>
+                <span><span id="gestor-services-title">Servicios</span> <span id="gestor-services-status">en construcción</span></span>
+            </a>
             <button type="button" onclick="showSection('dashboard')" id="tab-dash" aria-pressed="false">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16h16M8 15v-4m5 4V7m5 8v-6"/></svg>
                 <span>Mi dashboard</span>
@@ -1055,16 +1059,6 @@
                 </section>
 
                 <div id="gestor-public-name"></div>
-                <a id="gestor-services-link" href="servicios.html" style="display:none" class="flex items-center gap-4 rounded-3xl border border-blue-200 bg-white p-5 shadow-sm transition hover:shadow-lg">
-                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7M5 9v11h14V9M9 20v-6h6v6"/></svg>
-                    </span>
-                    <span class="flex-1">
-                        <strong id="gestor-services-title" class="block text-base font-black text-slate-900">Servicios en construcción</strong>
-                        <span id="gestor-services-caption" class="mt-1 block text-xs font-medium text-slate-600">Próximamente podrás solicitar trabajos para tus clientes y ganar comisiones.</span>
-                    </span>
-                    <svg class="shrink-0 text-blue-700" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-                </a>
                 <section id="gestor-customer-protection" class="overflow-hidden rounded-3xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-blue-50 shadow-sm">
                     <div class="grid gap-5 p-5 md:grid-cols-[auto_1fr_auto] md:items-center md:p-6">
                         <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/20">
@@ -3378,7 +3372,7 @@
     <script src="js/gestor-registration-steps.js?v=20261208-invitation1" defer></script>
     <script src="js/checkout-confirmation.js?v=20261122-couponsqr1" defer></script>
     <script src="js/storefront.min.js?v=20261211-seo1" defer></script>
-    <script src="js/pending-checkout-storefront.js?v=20261213-service2" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261213-service3" defer></script>
 
 
 

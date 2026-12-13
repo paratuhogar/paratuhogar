@@ -233,24 +233,28 @@ test('only settings appear in admin view, and active principal accounts get thei
     const profile={...angel,rol,parent_id,estado:'activo'};
     const {context,nodes}=page(profile);
     const link=nodes.get('gestor-services-link'),settings=nodes.get('service-settings-link');
+    const nav=nodes.get('admin-nav'),status=nodes.get('gestor-services-status');
     context.PTHWorkView.syncButtons(profile,true);
     assert.equal(settings.style.display,staff?'':'none');
     assert.equal(link.style.display,'none');
     context.PTHWorkView.syncButtons(profile,false);
     const seller=rol==='gestor'&&!parent_id;
     assert.equal(link.style.display,staff||seller?'':'none');
+    assert.equal(nav.classList.contains('has-services'),staff||seller);
     assert.equal(settings.style.display,'none');
-    if(staff)assert.equal(link.href,'servicios.html#gestion');
-    if(seller){
-      assert.equal(link.href,'servicios.html');
+    if(staff||seller){
+      assert.equal(link.href,staff?'servicios.html#gestion':'servicios.html');
       const label=nodes.get('gestor-services-title');
-      assert.equal(label.textContent,'Servicios en construcción');
+      assert.equal(label.textContent,'Servicios');
+      assert.equal(status.hidden,false);
       context.PTHSecureData.servicePilot=async()=>({data:{published:{'solar.install':{}}}});
       context.PTHWorkView.syncButtons(profile,false);
       await new Promise(resolve=>setImmediate(resolve));
-      assert.equal(label.textContent,'Solicitar servicios');
+      assert.equal(label.textContent,staff?'Gestionar servicios':'Solicitar servicios');
+      assert.equal(status.hidden,true);
     }
     context.PTHWorkView.syncButtons({...profile,activo:false},false);
     assert.equal(link.style.display,'none');
+    assert.equal(nav.classList.contains('has-services'),false);
   }
 });

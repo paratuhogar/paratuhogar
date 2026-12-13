@@ -1,4 +1,4 @@
-/* Scoped to the existing, session-controlled three-action navigation. */
+/* Work navigation follows the actions available to the signed-in account. */
 #admin-nav {
     width: calc(100% - 32px);
     max-width: 1168px;
@@ -38,8 +38,20 @@
 #admin-nav > :is(button, a):focus-visible { outline: 3px solid #a64b08; outline-offset: 2px; }
 #admin-nav svg { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 #admin-nav span { min-width: 0; overflow-wrap: anywhere; }
+#admin-nav.has-services > a { grid-column: auto; }
+#admin-nav #gestor-services-link.in-construction { color: #fff; background: #bf2636; border-color: #bf2636; }
+#admin-nav #gestor-services-link.in-construction:hover { background: #a61d2c; border-color: #a61d2c; }
+@media (max-width: 979px) {
+    #admin-nav.has-services > :is(button, a) { gap: 6px; padding: 7px 5px; }
+    #admin-nav.has-services #work-feedback-link span { max-width: 7em; text-wrap: balance; }
+    #gestor-services-status:not([hidden]) { display: block; font-size: .9em; }
+}
+@media (max-width: 359px) {
+    #admin-nav.has-services svg { display: none; }
+}
 @media (min-width: 640px) {
     #admin-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #admin-nav.has-services { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     #admin-nav > a { grid-column: auto; }
 }
 html.dark #admin-nav { border-color: #344a66; background: #0f1e35; }

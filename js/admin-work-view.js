@@ -28,31 +28,27 @@
         const link = root.document.getElementById('gestor-services-link');
         const visible = !adminView && (staff || (active && role === 'gestor'));
         refreshPortal = null;
+        root.document.getElementById('admin-nav')?.classList.toggle('has-services', Boolean(link && visible));
         if (link) link.style.display = visible ? '' : 'none';
         if (link && visible) {
             const title = root.document.getElementById('gestor-services-title');
-            const caption = root.document.getElementById('gestor-services-caption');
+            const status = root.document.getElementById('gestor-services-status');
             link.href = staff ? 'servicios.html#gestion' : 'servicios.html';
-            if (staff) {
-                title.textContent = 'Gestionar solicitudes de servicio';
-                caption.textContent = 'Consulta los pedidos, registra presupuestos y confirma los trabajos cobrados.';
-            } else {
-                function render(open) {
-                    title.textContent = open ? 'Solicitar servicios' : 'Servicios en construcción';
-                    caption.textContent = open ? 'Crea pedidos para tus clientes y consulta tus comisiones.' :
-                        'Próximamente podrás solicitar trabajos para tus clientes y ganar comisiones.';
-                }
-                render(false);
-                let version = 0;
-                refreshPortal = async function refresh() {
-                    const current = ++version;
-                    if (!root.PTHSecureData?.servicePilot || root.currentUserData?.id !== profile.id) return;
-                    const result = await root.PTHSecureData.servicePilot({operation:'portal'}).catch(() => null);
-                    if (refreshPortal === refresh && current === version && root.currentUserData?.id === profile.id)
-                        render(Object.keys(result?.data?.published || {}).length > 0);
-                };
-                void refreshPortal();
+            function render(open) {
+                title.textContent = open ? (staff ? 'Gestionar servicios' : 'Solicitar servicios') : 'Servicios';
+                status.hidden = open;
+                link.classList.toggle('in-construction', !open);
             }
+            render(false);
+            let version = 0;
+            refreshPortal = async function refresh() {
+                const current = ++version;
+                if (!root.PTHSecureData?.servicePilot || root.currentUserData?.id !== profile.id) return;
+                const result = await root.PTHSecureData.servicePilot({operation:'portal'}).catch(() => null);
+                if (refreshPortal === refresh && current === version && root.currentUserData?.id === profile.id && result?.data?.published)
+                    render(Object.keys(result.data.published).length > 0);
+            };
+            void refreshPortal();
         }
         root.document.getElementById('btn-admin-to-sales')?.classList.toggle('hidden', !allowed || !adminView);
         root.document.getElementById('btn-sales-to-admin')?.classList.toggle('hidden', !allowed || adminView);
