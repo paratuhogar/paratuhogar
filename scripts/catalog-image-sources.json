@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "f611b31d8e2c2d83920121a57f8a3bab2da4eb7e",
+  "commit": "d7c7c96abd48ebce5b03cd92c12d021e082385e8",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -131,6 +131,22 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/8d20b0949fa6516cfa2ed076454974da05866535"
     },
     {
+      "path": "img_productos/BombaSumergibleSaco1HP.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cf9422f1767a0eb50b7cb04f1ad3bc5d9879254a",
+      "size": 1838856,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/cf9422f1767a0eb50b7cb04f1ad3bc5d9879254a"
+    },
+    {
+      "path": "img_productos/BombasumergibleSaco2HP.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d824e97c08d84b69341daf0d86064a4a609ecb5c",
+      "size": 1419044,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/d824e97c08d84b69341daf0d86064a4a609ecb5c"
+    },
+    {
       "path": "img_productos/BombillosolarEKO-20w.jpeg",
       "mode": "100644",
       "type": "blob",
@@ -161,6 +177,30 @@
       "sha": "f75bf4b23af9270fa582276182c067e85293114f",
       "size": 91018,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/f75bf4b23af9270fa582276182c067e85293114f"
+    },
+    {
+      "path": "img_productos/Calentadorruden.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d39a79f50347b04c9051bd1ce064664f9ed76730",
+      "size": 1494003,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/d39a79f50347b04c9051bd1ce064664f9ed76730"
+    },
+    {
+      "path": "img_productos/Calentadorruden1.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "54dc90e6421e8583796251886b63fe715bfbb754",
+      "size": 11383,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/54dc90e6421e8583796251886b63fe715bfbb754"
+    },
+    {
+      "path": "img_productos/Calentadorruden100l.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "775b404c55637bf181d2ebed205d9cb742fdae3f",
+      "size": 854486,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/775b404c55637bf181d2ebed205d9cb742fdae3f"
     },
     {
       "path": "img_productos/Chasisatxaisens.jpg",
@@ -217,22 +257,6 @@
       "sha": "1c5a9729aa9dbd1ca911a3332114d11e972e7a11",
       "size": 62625,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/1c5a9729aa9dbd1ca911a3332114d11e972e7a11"
-    },
-    {
-      "path": "img_productos/Delta3clasica.jpg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "20f9af9ef405d3e54adebfc039f58834e5f6791f",
-      "size": 68613,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/20f9af9ef405d3e54adebfc039f58834e5f6791f"
-    },
-    {
-      "path": "img_productos/Delta3clasicaback.jpg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "bb85280eac9c9f417cfe618e2aae8b5e38ac4191",
-      "size": 92114,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/bb85280eac9c9f417cfe618e2aae8b5e38ac4191"
     },
     {
       "path": "img_productos/EEP3200-front.jpg",
@@ -475,20 +499,20 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c8ec4f7a29c88f62647661b692008627b1f890a8"
     },
     {
-      "path": "img_productos/Lavadorachiq10kg.jpg",
+      "path": "img_productos/LavadoraAuto9kgInverter.jpg",
       "mode": "100644",
       "type": "blob",
-      "sha": "bb63e11b902d3064a712d70f418c8b8db0ed125c",
-      "size": 594268,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/bb63e11b902d3064a712d70f418c8b8db0ed125c"
+      "sha": "54bc5f75f4691772567a3e1a2932757fb8826d4c",
+      "size": 531387,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/54bc5f75f4691772567a3e1a2932757fb8826d4c"
     },
     {
-      "path": "img_productos/Lavadorasemi5kgpremium.png",
+      "path": "img_productos/LavadoraAutomatica8kgEKO.png",
       "mode": "100644",
       "type": "blob",
-      "sha": "f32ab51ab6b650f80cdccbb1742c8c913c7fa2f2",
-      "size": 1399659,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/f32ab51ab6b650f80cdccbb1742c8c913c7fa2f2"
+      "sha": "88b90b4bc9d6e14ebb23198bad62b0c98150afbe",
+      "size": 1756016,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/88b90b4bc9d6e14ebb23198bad62b0c98150afbe"
     },
     {
       "path": "img_productos/Licuadorablanc&decker.png",
@@ -651,6 +675,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/4d96cdfee57042ae993467e125e7de3654746481"
     },
     {
+      "path": "img_productos/Nevera28piesRoyal.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1af32b4810668c776594b1081220f20b0666e1b7",
+      "size": 92810,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/1af32b4810668c776594b1081220f20b0666e1b7"
+    },
+    {
       "path": "img_productos/Nevera3.5royalinverter.jpg",
       "mode": "100644",
       "type": "blob",
@@ -683,14 +715,6 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/84ced8d058d51c48104c9794807e2361036938e4"
     },
     {
-      "path": "img_productos/Neveraroyal10piesblanca.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "684c77e24c15ba58a44a7229b467cc4325a16666",
-      "size": 1271305,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/684c77e24c15ba58a44a7229b467cc4325a16666"
-    },
-    {
       "path": "img_productos/OUKITEL1800W.webp",
       "mode": "100644",
       "type": "blob",
@@ -713,6 +737,14 @@
       "sha": "df9d5ed28cfa85b92d530730048170ef5dac4482",
       "size": 1480728,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/df9d5ed28cfa85b92d530730048170ef5dac4482"
+    },
+    {
+      "path": "img_productos/OllaReina6L_EKO.jpeg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eac7d58cc942de07698e94c3e3697030260ea4bd",
+      "size": 65709,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/eac7d58cc942de07698e94c3e3697030260ea4bd"
     },
     {
       "path": "img_productos/Panel620longi.jpg",
@@ -841,14 +873,6 @@
       "sha": "37b94bba1e813fd50507619bb9bc2224d63454ff",
       "size": 1516667,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/37b94bba1e813fd50507619bb9bc2224d63454ff"
-    },
-    {
-      "path": "img_productos/Secadoraroyalavapor8kg.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "d8ea27044e7e160a9850135ff483df804c04a068",
-      "size": 1569619,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/d8ea27044e7e160a9850135ff483df804c04a068"
     },
     {
       "path": "img_productos/Sillaescritorioverdeconruedas.jpg",
@@ -1137,6 +1161,46 @@
       "sha": "52638be121120391c541466d4169bb8e08b515a6",
       "size": 1764335,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/52638be121120391c541466d4169bb8e08b515a6"
+    },
+    {
+      "path": "img_productos/nevera-28-pies-royal-premium-20261109.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e4be3e364cd8c6d1d37ad9fb2f47478029653fd8",
+      "size": 123330,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/e4be3e364cd8c6d1d37ad9fb2f47478029653fd8"
+    },
+    {
+      "path": "img_productos/nevera-disa-ds702l-26-5-abierta.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e00d506f6ce43bacd7b61f0d073cd99f12fc1f2e",
+      "size": 642707,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/e00d506f6ce43bacd7b61f0d073cd99f12fc1f2e"
+    },
+    {
+      "path": "img_productos/nevera-disa-ds702l-26-5-etiqueta.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e257bd1c7731d4c1ad9841e86e8cf623743232f5",
+      "size": 339637,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/e257bd1c7731d4c1ad9841e86e8cf623743232f5"
+    },
+    {
+      "path": "img_productos/nevera-disa-ds702l-26-5-interior.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "22a2531f9e1b874c42b0b5e7e4be8219f7184b00",
+      "size": 555337,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/22a2531f9e1b874c42b0b5e7e4be8219f7184b00"
+    },
+    {
+      "path": "img_productos/nevera-disa-ds702l-26-5-principal.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cf08cfff2a27e09888f0f684596bf874469d77f0",
+      "size": 175211,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/cf08cfff2a27e09888f0f684596bf874469d77f0"
     },
     {
       "path": "img_productos/nevera5.5Sankey.png",
