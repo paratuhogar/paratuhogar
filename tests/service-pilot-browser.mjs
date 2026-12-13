@@ -5,7 +5,9 @@ import {chromium,webkit} from 'playwright';
 import {fixture} from './fixtures/new-checkout.mjs';
 import {createHandler} from '../supabase/functions/secure-data/handler.mjs';
 import {startPointsPostgres} from './helpers/points-postgres.cjs';
-import {readFile,mkdir} from 'node:fs/promises';
+import {mkdir} from 'node:fs/promises';
+
+import {setupServices,serviceRPC} from './helpers/service-launch.mjs';
 
 let pg,server,url,browser;
 const snapshots=process.env.PTH_PILOT_SCREENSHOTS;
@@ -15,7 +17,7 @@ let role;
 before(async()=>{
   const {createPreview}=await import('../scripts/service-preview.mjs');
   pg=await startPointsPostgres();
-  await pg.query(await readFile(new URL('../supabase/migrations/20261213212150_service_orders_pilot.sql',import.meta.url),'utf8'));
+  await setupServices(pg);
   server=createPreview(pg,async bearer=>bearer==='Bearer '+token?{...admin,rol:role}:null);
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   url='http://127.0.0.1:'+server.address().port;
@@ -246,20 +248,18 @@ test('order filters narrow by category and persist when returning from a detail'
   assert.equal(await p.getByLabel('Buscar pedidos').inputValue(),'lucia');
 });
 
-test('web entry uses the panel session and secure-data, with access revoked on the next operation',async t=>{
+test('web services stay locked until published, then support requests, completion and withdrawal',async t=>{
   const origin='https://paratuhogar.org';
   const context=await browser.newContext({locale:'es-ES',serviceWorkers:'block'});
   t.after(()=>context.close());
+  t.after(()=>pg.query("update pth_service_pilot.settings set commissions='{}',published_rules='{}'"));
   const f=await fixture(),actor={...admin,id:randomUUID()};
   Object.assign(f.rows.gestores[0],actor);
   f.rows.pth_secure_sessions[0].gestor_id=actor.id;
   await pg.query('insert into gestores(id,nombre,rol) values($1,$2,$3)',[actor.id,actor.nombre,actor.rol]);
-  const db={...f.db,async rpc(name,{p_actor_id,p_operation,p_body}){
-    assert.equal(name,'pth_service_pilot');
-    assert.equal(p_actor_id,actor.id);
-    const r=await pg.service('select public.pth_service_pilot($1,$2,$3) result',[p_actor_id,p_operation,p_body]);
-    return {data:r.rows[0].result,error:null};
-  }};
+  const seller={...actor,id:randomUUID(),nombre:'Gestor de integración',rol:'gestor'};
+  await pg.query('insert into gestores(id,nombre,rol) values($1,$2,$3)',[seller.id,seller.nombre,seller.rol]);
+  const db={...f.db,rpc:serviceRPC(pg)};
   const handle=createHandler({db}),actions=[];
   // Every request stays local. Only the browser's origin and session storage differ from the preview.
   await context.route('**/*',async route=>{
@@ -279,24 +279,84 @@ test('web entry uses the panel session and secure-data, with access revoked on t
   p.setDefaultTimeout(5500);
   await p.goto(origin+'/servicios.html');
   await p.getByRole('link',{name:'Volver al panel'}).waitFor();
-  assert.deepEqual(actions,['session','config']);
+  const switchTo=async (user,hash='')=>{
+    Object.assign(f.rows.gestores[0],user);
+    f.rows.pth_secure_sessions[0].gestor_id=user.id;
+    await p.goto('about:blank');
+    await p.goto(origin+'/servicios.html'+hash);
+    await p.getByRole('link',{name:'Volver al panel'}).waitFor();
+  };
+  assert.ok(actions.includes('publication')&&actions.includes('config'));
+  assert.equal(await button(p,'Nuevo pedido').count(),0);
+  assert.equal(await button(p,'Pedidos').count(),0);
+  await button(p,'Lanzamiento').click();
+  assert.ok(await button(p,'Lanzar servicios').isDisabled());
+  await button(p,'Comisiones').click();
+  await field(p,'type-climate.install').selectOption('percent');
+  await field(p,'value-climate.install').fill('5');
+  await button(p,'Guardar comisiones').click();
+  await p.getByText(/Configuración guardada/).first().waitFor();
+  await switchTo(seller,'#configuracion');
+  await p.getByRole('heading',{name:'Servicios en construcción'}).waitFor();
+  assert.equal(await button(p,'Nuevo pedido').count(),0);
+  assert.equal(await button(p,'Ajustes').count(),0);
+  await shot(p,'en-construccion');
+  for(const width of [320,390,768]){
+    await p.setViewportSize({width,height:844});
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'locked screen '+width);
+    if(width===390)await shot(p,'en-construccion-movil',false);
+  }
+  await switchTo(actor,'#configuracion');
+  await button(p,'Lanzamiento').click();
+  await p.setViewportSize({width:320,height:844});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'launch fits on mobile');
+  await p.setViewportSize({width:1120,height:880});
+  await shot(p,'lanzamiento');
+  await button(p,'Lanzar servicios').click();
+  await p.locator('dialog [value=yes]').click();
+  await button(p,'Pausar servicios').waitFor();
+  await p.setViewportSize({width:390,height:844});
+  await switchTo(seller);
   await button(p,'Nuevo pedido').click();
+  assert.equal(await p.locator('#f-task option').count(),1);
+  assert.equal(await p.locator('[data-service]').count(),1);
   await customer(p);
   await field(p,'name').fill('Pedido de integración');
-  await button(p,'Crear pedido de prueba').click();
+  await button(p,'Solicitar servicio').click();
   await p.getByText('Pedido de integración',{exact:true}).waitFor();
-  await p.reload();
-  await button(p,'Pedidos').click();
-  await p.getByText('Pedido de integración',{exact:true}).waitFor();
-  assert.deepEqual(actions.slice(2),['create','session','config','list']);
-  f.rows.gestores[0].rol='gestor';
-  await button(p,'Actualizar').click();
-  await p.getByText(/reservad.*administraci/i).first().waitFor();
-  assert.equal(await p.getByText('Pedido de integración',{exact:true}).count(),0);
-  assert.equal(await button(p,'Ajustes').count(),0);
-  await p.reload();
-  await p.getByText(/reservad.*administraci/i).first().waitFor();
+  assert.equal(await p.locator('#transition').count(),0);
+  await switchTo(actor,'#configuracion');
+  await button(p,'Lanzamiento').click();
+  await button(p,'Pausar servicios').click();
+  await p.locator('dialog [value=yes]').click();
+  await button(p,'Lanzar servicios').waitFor();
+  await switchTo(actor,'#gestion');
+  await p.locator('.order').first().click();
+  for(const state of ['quoted','scheduled','done']){
+    await field(p,'state').selectOption(state);
+    if(state==='quoted')await field(p,'price').fill('80');
+    await button(p,'Guardar estado').click();
+    if(state==='done')await p.locator('dialog [value=yes]').click();
+    await p.locator('.state.'+state).waitFor();
+  }
+  await switchTo(seller);
   assert.equal(await button(p,'Nuevo pedido').count(),0);
+  await button(p,'Mis pedidos').click();
+  await p.locator('.order').first().waitFor();
+  assert.match(await p.locator('#available').innerText(),/4,00 USD/);
+  await p.locator('.order').first().click();
+  await button(p,'Solicitar cobro').waitFor();
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'withdrawal fits on mobile');
+  await shot(p,'solicitar-cobro');
+  await button(p,'Solicitar cobro').click();
+  await p.locator('dialog [value=yes]').click();
+  await p.getByText(/Cobro solicitado/).first().waitFor();
+  assert.match(await p.locator('#available').innerText(),/0,00 USD/);
+  f.rows.gestores[0].rol='logistica';
+  await button(p,'Actualizar').click();
+  await p.getByText(/no tiene acceso/i).first().waitFor();
+  assert.equal(await p.getByText('Pedido de integración',{exact:true}).count(),0);
+
 });
 
 test('the service catalog opens the selected task, including all technical visits, and keeps customer data in memory',async t=>{

@@ -16,13 +16,43 @@
         try { return root.localStorage.getItem(keyFor(profile)) !== 'gestor'; }
         catch (_) { return true; }
     }
+    let refreshPortal;
+    root.addEventListener?.('focus', () => refreshPortal?.());
     function syncButtons(profile, adminView) {
         const allowed = canSwitch(profile);
-        const pilotVisible = allowed && adminView && profile.estado === 'activo' &&
-            profile.activo !== false && String(profile.rol).toLowerCase() !== 'logistica';
-        for (const id of ['service-pilot-link', 'service-settings-link']) {
-            const link = root.document.getElementById(id);
-            if (link) link.style.display = pilotVisible ? '' : 'none';
+        const role = String(profile?.rol).toLowerCase();
+        const active = profile?.id && !profile.parent_id && profile.estado === 'activo' && profile.activo !== false;
+        const staff = active && allowed && role !== 'logistica';
+        const settings = root.document.getElementById('service-settings-link');
+        if (settings) settings.style.display = staff && adminView ? '' : 'none';
+        const link = root.document.getElementById('gestor-services-link');
+        const visible = !adminView && (staff || (active && role === 'gestor'));
+        refreshPortal = null;
+        if (link) link.style.display = visible ? '' : 'none';
+        if (link && visible) {
+            const title = root.document.getElementById('gestor-services-title');
+            const caption = root.document.getElementById('gestor-services-caption');
+            link.href = staff ? 'servicios.html#gestion' : 'servicios.html';
+            if (staff) {
+                title.textContent = 'Gestionar solicitudes de servicio';
+                caption.textContent = 'Consulta los pedidos, registra presupuestos y confirma los trabajos cobrados.';
+            } else {
+                function render(open) {
+                    title.textContent = open ? 'Solicitar servicios' : 'Servicios en construcción';
+                    caption.textContent = open ? 'Crea pedidos para tus clientes y consulta tus comisiones.' :
+                        'Próximamente podrás solicitar trabajos para tus clientes y ganar comisiones.';
+                }
+                render(false);
+                let version = 0;
+                refreshPortal = async function refresh() {
+                    const current = ++version;
+                    if (!root.PTHSecureData?.servicePilot || root.currentUserData?.id !== profile.id) return;
+                    const result = await root.PTHSecureData.servicePilot({operation:'portal'}).catch(() => null);
+                    if (refreshPortal === refresh && current === version && root.currentUserData?.id === profile.id)
+                        render(Object.keys(result?.data?.published || {}).length > 0);
+                };
+                void refreshPortal();
+            }
         }
         root.document.getElementById('btn-admin-to-sales')?.classList.toggle('hidden', !allowed || !adminView);
         root.document.getElementById('btn-sales-to-admin')?.classList.toggle('hidden', !allowed || adminView);
@@ -61,6 +91,7 @@
                 root.gestorName = previousState.name;
                 root.isAdmin = previousState.admin;
                 previousNodes.forEach(({node, hidden, display}) => { node.classList.toggle('hidden', hidden); node.style.display = display; });
+                syncButtons(previousState.profile,previousState.admin);
                 if (label) label.innerText = previousLabel;
             }
             root.alert(error.message || 'No se pudo cambiar de vista. Intenta de nuevo.');

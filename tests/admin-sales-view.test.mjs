@@ -227,17 +227,30 @@ test('administrator and beginner both request the safe aggregate without a level
     }
 });
 
-test('pilot link is restricted to principal administrators in their admin view', async()=>{
-  for(const [rol,parent_id,allowed] of [['admin',null,true],['administrador',null,true],['superadmin',null,true],['admin','parent',false],['logistica',null,false],['gestor',null,false]]){
+test('only settings appear in admin view, and active principal accounts get their own services entry', async()=>{
+  assert.ok(!html.includes('id="service-pilot-link"'));
+  for(const [rol,parent_id,staff] of [['admin',null,true],['administrador',null,true],['superadmin',null,true],['admin','parent',false],['logistica',null,false],['gestor','parent',false],['gestor',null,false]]){
     const profile={...angel,rol,parent_id,estado:'activo'};
     const {context,nodes}=page(profile);
-    const link=nodes.get('service-pilot-link'),settings=nodes.get('service-settings-link');
-    assert.ok(link&&settings);
+    const link=nodes.get('gestor-services-link'),settings=nodes.get('service-settings-link');
     context.PTHWorkView.syncButtons(profile,true);
-    assert.equal(link.style.display,allowed?'':'none');
-    assert.equal(settings.style.display,link.style.display);
-    context.PTHWorkView.syncButtons(profile,false);
+    assert.equal(settings.style.display,staff?'':'none');
     assert.equal(link.style.display,'none');
+    context.PTHWorkView.syncButtons(profile,false);
+    const seller=rol==='gestor'&&!parent_id;
+    assert.equal(link.style.display,staff||seller?'':'none');
     assert.equal(settings.style.display,'none');
+    if(staff)assert.equal(link.href,'servicios.html#gestion');
+    if(seller){
+      assert.equal(link.href,'servicios.html');
+      const label=nodes.get('gestor-services-title');
+      assert.equal(label.textContent,'Servicios en construcción');
+      context.PTHSecureData.servicePilot=async()=>({data:{published:{'solar.install':{}}}});
+      context.PTHWorkView.syncButtons(profile,false);
+      await new Promise(resolve=>setImmediate(resolve));
+      assert.equal(label.textContent,'Solicitar servicios');
+    }
+    context.PTHWorkView.syncButtons({...profile,activo:false},false);
+    assert.equal(link.style.display,'none');
   }
 });

@@ -1,16 +1,26 @@
-# Pedidos de servicio en prueba
+# Servicios para gestores
 
-La prueba permite registrar un pedido como lo haría un gestor. La cuenta de administración que inicia sesión figura como autora. Solo entran cuentas principales activas con rol `admin`, `administrador` o `superadmin`. Logística, mensajería, gestores y subgestores quedan fuera de esta versión.
+Los gestores principales activos entran por **Mi dashboard → Servicios en construcción**. Antes del lanzamiento pueden consultar los servicios previstos y sus pedidos anteriores. Cuando se publique al menos un trabajo, el acceso se llamará **Solicitar servicios**. Los subgestores no participan en este flujo.
 
-## Acceso desde el panel de administración
+## Configuración y lanzamiento
 
-**Servicios · Prueba** abre el catálogo. **Configurar servicios** abre directamente [Ajustes](https://paratuhogar.org/servicios.html#configuracion) con la sesión del panel. Ambos accesos están reservados a administradores. En la web usa datos ficticios, ya que los pedidos de la prueba compartida se guardan en la base del servidor y son visibles para todos los administradores.
+En administración, **[Configurar servicios](https://paratuhogar.org/servicios.html#configuracion)** reúne las tres pestañas siguientes.
 
-- En **Tarifas**, los campos con la indicación «Manual» se pueden dejar vacíos. Mensajería suma solo los conceptos configurados con los datos disponibles (base, peso y recorrido). En climatización la reparación opcional se estima por equipo. El levantamiento y la revisión solar pueden tener una tarifa por visita. Los pedidos anteriores conservan sus precios.
-- En **Comisiones**, cada trabajo empieza «Sin definir». Elige un importe fijo en USD o un porcentaje solo cuando se haya acordado. Puedes quitar una regla volviendo a «Sin definir» y guardando. Guardar reglas no calcula comisiones, genera pagos ni modifica los saldos de los gestores.
-- Cada pestaña se guarda por separado. Si otra persona ha cambiado la misma configuración, actualiza los datos y revisa los valores antes de repetir el cambio.
+1. En **Tarifas**, comprueba los precios en USD. Los campos opcionales vacíos quedan para valoración manual. En mensajería se suman la base y los conceptos disponibles de peso y distancia. Guardar aplica los nuevos precios a las siguientes solicitudes.
+2. En **Comisiones**, elige un importe fijo en USD por pedido o un porcentaje del importe final cobrado por el servicio. Deja los demás trabajos «Sin definir». Guarda las reglas para preparar el lanzamiento. Este paso no abre los pedidos.
+3. En **Lanzamiento**, compara las reglas guardadas con las vigentes. Un superadministrador puede pulsar **Lanzar servicios** y confirmar. Solo quedan habilitados los trabajos con comisión publicada. Para cambiar o quitar comisiones, guarda las reglas y vuelve a **Lanzamiento → Publicar cambios**. Para cerrar todas las nuevas solicitudes usa **Pausar servicios**. Los pedidos ya enviados conservan su estimado y su comisión.
 
-## Cómo abrirla en esta Mac
+## Operación y cobro
+
+1. El gestor pulsa **Solicitar servicios**, elige un trabajo, revisa el estimado y la regla de comisión, completa los datos del cliente y solicita el servicio. Puede consultar el código SRV y el estado en **Mis pedidos**.
+2. Una cuenta de administración entra en **Modo gestor → Gestionar solicitudes de servicio**. Registra el presupuesto acordado y marca el trabajo como programado. Para corregir el presupuesto vuelve a **En valoración** antes de programar de nuevo.
+3. Cuando el servicio se haya realizado y el cliente haya pagado, confirma **Realizado y cobrado** por el importe presupuestado. La acreditación es definitiva. Cancelar antes de terminar no genera comisión.
+4. El gestor abre **Mis pedidos**, selecciona un trabajo con comisión disponible, elige efectivo en USD o transferencia en CUP y pulsa **Solicitar cobro**. Se admite una solicitud por trabajo de miércoles a lunes, hora de La Habana. Si se rechaza, puede volver a pedirla. El saldo de servicios se muestra separado del de productos.
+5. La solicitud entra en **Solicitudes de cobro** con referencia SRV y se liquida mediante el procedimiento habitual, incluidos los ajustes de nómina. La pausa de nuevas solicitudes de servicio no interrumpe estos cobros.
+
+## Entorno de prueba local
+
+### Cómo abrir la prueba en esta Mac
 
 Desde la raíz de esta copia del proyecto, con las dependencias de desarrollo instaladas, ejecuta `node scripts/service-preview.mjs`. Usa Node 22 o posterior. Abre [Servicios en esta Mac](http://127.0.0.1:8080/servicios.html). Si ya está abierta, usa ese enlace directamente.
 
@@ -18,7 +28,7 @@ Entra con tu cuenta habitual de administrador. La contraseña se envía desde el
 
 Usa datos ficticios. Los administradores que entren en esta Mac comparten la misma base temporal. Los pedidos, las tarifas y los cambios de estado se conservan al recargar y se eliminan al detener el servidor local con Ctrl+C. Cierra la sesión al terminar. No hay envío de WhatsApp, cobros, comisiones ni cambios en inventario o transporte real.
 
-## Recorrido sugerido
+### Recorrido local sugerido
 
 Al entrar verás **Servicios**. Puedes elegir uno de los ocho accesos con foto o tocar **Ver todos** para consultar los once trabajos por categoría. El signo **+** del aire acondicionado abre el montaje de un split. Si ya rellenaste datos y vuelves a la portada, **Continuar pedido** recupera tu borrador.
 
@@ -37,15 +47,12 @@ Al entrar verás **Servicios**. Puedes elegir uno de los ocho accesos con foto o
 
 ## Pruebas antes de publicar
 
-Ejecuta `npm run test:services` con las dependencias del proyecto y Chromium de Playwright. Si tienes WebKit instalado, ejecuta también `PTH_PILOT_BROWSER=webkit node --test tests/service-pilot-browser.mjs`. Se usan cuentas ficticias y PostgreSQL aislado. El recorrido de la web comprueba la sesión compartida con el panel, la creación, la consulta al recargar y la revocación de permisos. Intercepta todas las solicitudes y ejecuta localmente el código de `secure-data`.
+Ejecuta `npm run test:services` con las dependencias del proyecto y Chromium de Playwright. Si tienes WebKit instalado, ejecuta también `PTH_PILOT_BROWSER=webkit node --test tests/service-pilot-browser.mjs`. Se usan cuentas ficticias y PostgreSQL aislado. El recorrido de la web comprueba sesión, permisos, publicación, pausa, solicitudes, acreditación y cobro. Intercepta todas las solicitudes y ejecuta localmente el código de `secure-data`.
 
 El servidor local solo sirve la pantalla de servicios. Los borradores se conservan al cambiar de sección dentro del módulo y se pierden al salir o recargar. Las tarifas guardadas se aplican a los pedidos nuevos. Al volver a un pedido anterior puedes ver el estimado original y el presupuesto acordado.
 
-## Publicación de la prueba privada
+## Despliegue técnico
 
-1. Aplica la migración `supabase/migrations/20261213212150_service_orders_pilot.sql` en la base elegida. Comprueba que `anon` y `authenticated` carecen de acceso a las tablas y de permiso de ejecución sobre `public.pth_service_pilot(uuid,text,jsonb)`. La función se invoca desde el servidor con `service_role`.
-2. Despliega `supabase/functions/secure-data` con los módulos de servicios y conserva la configuración de autenticación existente. Comprueba que un administrador puede consultar las tarifas y que una cuenta de gestor recibe una denegación.
-3. Publica la interfaz de la misma versión. Incluye `servicios.html`, los cambios del panel, el servicio de caché, los estilos, las fotos de `assets/services/` y los módulos de JavaScript. La página importa `supabase/functions/secure-data/service-model.mjs` como JavaScript. El servidor temporal de esta Mac queda fuera del despliegue.
-4. Abre **Servicios · Prueba** desde el panel de administración. Registra un pedido ficticio, recarga y verifica que se conserva. Comprueba el rechazo por enlace directo sin sesión y con una cuenta de gestor, logística o subgestor. Revisa también el cierre de sesión entre pestañas.
+Aplica las migraciones de nómina y después `20261213212150_service_orders_pilot.sql` y `20261213220811_service_launch.sql`. Despliega `secure-data` manteniendo la autenticación de la tienda y actualiza juntos los archivos de interfaz y caché. Comprueba que las funciones `pth_service_pilot` y `pth_services` solo se ejecutan desde el servidor. Los roles `anon` y `authenticated` carecen de acceso directo. Al instalar, las reglas publicadas están vacías.
 
-En la web, los pedidos de prueba permanecen en tablas independientes. Usa datos ficticios y acuerda cuándo eliminarlos. Para suspender la prueba, desactiva la operación `service_pilot` restaurando la versión anterior de la función y retira la interfaz. Ocultar el enlace por sí solo deja disponible la operación del servidor.
+Los pedidos antiguos de prueba permanecen en `pth_service_pilot.orders`. Las solicitudes reales usan `pth_service_pilot.requests`. El despliegue técnico no publica comisiones. El lanzamiento comercial se hace desde el panel.

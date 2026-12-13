@@ -1,9 +1,12 @@
-import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,estimateFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261213-2';
+import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,estimateFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261213-6';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n==null?'Por valorar':(n/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' USD';
 const cents=value=>Math.round(Number(value)*100);
-const code=id=>'SER-'+String(id).padStart(4,'0');
+const feeText=rule=>rule.type==='fixed'?money(rule.value)+' por pedido':
+  (rule.value/100).toLocaleString('es-ES')+' % del importe cobrado';
+const payoutLabel={pendiente:'Cobro solicitado',procesando:'Cobro en proceso',pagado:'Pagada',archivado:'Cobro archivado',rechazado:'Cobro rechazado'};
+const demoCode=id=>'SER-'+String(id).padStart(4,'0');
 // The eight cells correspond to the two rows of the product photo sheet.
 const shortcuts=[
   ['climate','install','Montaje de split'],
@@ -50,14 +53,24 @@ function ask(root,title,copy,action){
   });
 }
 
-export function mount(root,{config,request,local,navigation,icon}){
-  navigation.innerHTML=`<nav aria-label="Servicios">
-    <button data-page="home">${icon('grid')}Servicios</button>
-    <button data-page="new">${icon('add')}Nuevo pedido</button>
-    <button data-page="list">${icon('list')}Pedidos</button>
-    <button data-page="rates">${icon('settings')}Ajustes</button></nav>`;
+export function mount(root,{config,request,local,mode,navigation,icon}){
+  const settings=mode==='settings',seller=mode==='seller',manage=mode==='manage';
+  const code=local?demoCode:id=>'SRV-'+id;
+  const offered=seller?Object.fromEntries(Object.entries(services).map(([key,s])=>{
+    const tasks=Object.fromEntries(Object.entries(s.tasks).filter(([task])=>config.published[key+'.'+task]));
+    return [key,{...s,tasks}];
+  }).filter(([,s])=>Object.keys(s.tasks).length)):services;
+  const open=local||(seller&&Object.keys(offered).length>0);
+  const links=seller?Object.entries(offered).flatMap(([key,s])=>Object.entries(s.tasks).map(([task,title])=>
+    shortcuts.find(([group,id])=>key===group&&id===task)||[key,task,title])):shortcuts;
+  const tab=(page,glyph,label)=>`<button data-page="${page}">${icon(glyph)}${label}</button>`;
+  navigation.innerHTML='<nav aria-label="Servicios">'+
+    (local||seller?tab('home','grid','Servicios'):'')+
+    (open?tab('new','add','Nuevo pedido'):'')+
+    (settings?'':tab('list','list',seller?'Mis pedidos':manage?'Solicitudes':'Pedidos'))+
+    (settings||local?tab('rates','settings','Ajustes'):'')+'</nav>';
   root.innerHTML=`<div id="notice" role="status"></div><div id="view"></div>
-    <footer>${local?'Prueba local · Los datos se borran al detener el servidor.':'Entorno de prueba · Solo administración'}</footer>`;
+    <footer>${local?'Prueba local · Los datos se borran al detener el servidor.':'ParaTuHogar · Servicios'}</footer>`;
   const $=selector=>root.querySelector(selector);
   const view=$('#view'),notice=$('#notice'),nav=navigation.querySelector('nav');
   let summaryObserver,busy=false,draft=null,stamp=0,rateDraft=null,commissionDraft=null;
@@ -109,6 +122,11 @@ export function mount(root,{config,request,local,navigation,icon}){
         const refresh=document.createElement('button');
         refresh.textContent='Actualizar datos';
         refresh.onclick=()=>transact(async()=>{
+          if(!local){
+            if(manage||(seller&&!$('#create')))await list();
+            else location.reload();
+            return;
+          }
           const latest=await request({operation:'config'});
           if($('#commissions')){
             config.commissions=latest.commissions;config.commissionRevision=latest.commissionRevision;
@@ -136,6 +154,7 @@ export function mount(root,{config,request,local,navigation,icon}){
         <div class="job-name"><span>${services[job.service].title}</span><b>${services[job.service].tasks[job.task]}</b></div>
         ${lines}
         <div class="amount"><span>Estimado base</span><strong>${money(estimate.total)}</strong></div>
+        ${seller&&!original?`<div class="fee"><b>Tu comisión</b><strong>${feeText(config.published[job.service+'.'+job.task])}</strong><small>Se acredita al confirmar que el servicio se realizó y se cobró.</small></div>`:''}
         <div class="pending">${icon('info')}<div><b>${original?'Pendiente al registrar':'Por confirmar'}</b><ul>${estimate.pending.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div></div>
       </div>`;
   }
@@ -154,7 +173,7 @@ export function mount(root,{config,request,local,navigation,icon}){
     dialog.setAttribute('aria-labelledby','directory-title');
     dialog.innerHTML=`<div class="directory-top"><h2 id="directory-title">Todos los servicios</h2>
       <button aria-label="Cerrar" autofocus>${icon('close')}</button></div>
-      <div class="directory">${Object.entries(services).map(([key,group])=>`
+      <div class="directory">${Object.entries(offered).map(([key,group])=>`
         <section><h3>${picture(key)}${group.title}</h3>
         ${Object.entries(group.tasks).map(([job,label])=>`<button data-job="${job}" data-group="${key}"><span>${label}</span>${icon('next')}</button>`).join('')}</section>`).join('')}</div>`;
     view.append(dialog);
@@ -169,47 +188,64 @@ export function mount(root,{config,request,local,navigation,icon}){
   }
   function catalog(){
     select('home');
+    if(!open){
+      view.innerHTML=`<div id="catalog" class="locked-services">
+        <section class="hero" aria-labelledby="service-title">
+          <img src="assets/services/home.webp" alt="" width="2172" height="724" fetchpriority="high">
+          <div class="hero-copy">
+            <span class="locality">${icon('clock')} Próximamente</span>
+            <h1 id="service-title">Servicios<br> <span>en construcción</span></h1>
+            <p>Estamos preparando las comisiones. Cuando estén listas, podrás solicitar servicios desde aquí.</p>
+            <button id="history" class="primary">Ver mis pedidos ${icon('arrow')}</button>
+          </div>
+        </section>
+        <section class="explore"><h2>Servicios previstos</h2><div class="upcoming">
+          ${Object.entries(services).map(([key,s])=>`<div class="detail-title"><span class="thumb ${key}">${picture(key)}</span><h3>${s.title}</h3></div>`).join('')}
+        </div></section></div>`;
+      $('#history').onclick=()=>transact(list);
+      return;
+    }
     view.innerHTML=`<div id="catalog">
       <section class="hero" aria-labelledby="service-title">
         <img src="assets/services/home.webp" alt="" width="2172" height="724" fetchpriority="high">
         <div class="hero-copy">
           <span class="locality">${icon('pin')} Servicio a domicilio</span>
           <h1 id="service-title">Servicios para<br><span>tu hogar.<svg aria-hidden="true" viewBox="0 0 310 20" preserveAspectRatio="none"><path d="M3 16C82 1 215 -4 308 7Q311 8 308 10C212 6 110 9 4 20Q0 20 3 16Z"/></svg></span></h1>
-          <p>Climatización, sistemas solares y entregas de mercancía.</p>
+          <p>${local?'Climatización, sistemas solares y entregas de mercancía.':'Elige un trabajo y revisa tu comisión antes de solicitarlo.'}</p>
           <button id="start-order" class="primary">${draft?.dirty?'Continuar pedido':'Crear pedido'} ${icon('arrow')}</button>
         </div>
-        <button id="spot" aria-label="Solicitar montaje de split" title="Montaje de split">${icon('add')}</button>
+        ${offered.climate?.tasks.install?`<button id="spot" aria-label="Solicitar montaje de split" title="Montaje de split">${icon('add')}</button>`:''}
       </section>
       <section class="explore" aria-labelledby="explore-title">
         <div class="section-top"><h2 id="explore-title">Explora por servicio</h2>
           <button id="directory" aria-haspopup="dialog">Ver todos ${icon('arrow')}</button></div>
-        <div class="categories">${shortcuts.map(([group,job,title])=>`
+        <div class="categories">${links.map(([group,job,title])=>`
           <button data-group="${group}" data-job="${job}">${picture(group,job)}<span>${title}</span></button>`).join('')}</div>
       </section>
     </div>`;
     $('#start-order').onclick=()=>newOrder();
-    $('#spot').onclick=()=>choose('climate','install');
+    if($('#spot'))$('#spot').onclick=()=>choose('climate','install');
     $('#directory').onclick=allServices;
     for(const button of view.querySelectorAll('.categories button')){
       button.onclick=()=>choose(button.dataset.group,button.dataset.job);
     }
   }
-  function newOrder(initialService='climate',initialTask='install'){
+  function newOrder(initialService=Object.keys(offered)[0],initialTask=Object.keys(offered[initialService].tasks)[0]){
     select('new');
     draft??={service:initialService,task:initialTask,client:{},jobs:{},key:crypto.randomUUID()};
     const {service,task}=draft;
     const contact=customerFields(service),job=draft.jobs[service]||{};
-    view.innerHTML=mast('Nuevo pedido de servicio','Usa datos ficticios. Esta prueba no genera ventas ni comisiones.',
+    view.innerHTML=mast('Nuevo pedido de servicio',local?'Usa datos ficticios. Esta prueba no genera ventas ni comisiones.':'El equipo confirmará el presupuesto y la fecha del trabajo.',
       `<button id="reset" title="Limpiar formulario" class="subtle">${icon('reset')}Limpiar formulario</button>`)+
       `<form id="create" autocomplete="off" class="split">
       <div class="stack">
-        <div class="options" role="group" aria-label="Tipo de servicio">${Object.entries(services).map(([key,s])=>`
+        <div class="options" role="group" aria-label="Tipo de servicio">${Object.entries(offered).map(([key,s])=>`
           <button type="button" class="${key}" data-service="${key}" aria-pressed="${key===service}">
           <span class="mark">${icon('check')}</span>${picture(key)}${s.title}</button>`).join('')}
         </div>
         <section class="panel">${heading('settings','Detalles del trabajo')}
           <div class="fields">
-            ${fieldHTML({name:'task',label:'Trabajo solicitado',kind:'select',options:services[service].tasks,wide:true},task)}
+            ${fieldHTML({name:'task',label:'Trabajo solicitado',kind:'select',options:offered[service].tasks,wide:true},task)}
             ${hints[service]?`<div class="wide hint">${hints[service]}</div>`:''}
             <div class="fields wide" id="job-fields"></div>
           </div>
@@ -219,7 +255,7 @@ export function mount(root,{config,request,local,navigation,icon}){
       <aside><div class="ticket">
         <div id="quote" tabindex="-1" aria-live="polite" aria-atomic="true"></div>
         <div id="preview-contact"></div>
-        <div class="ticket-action"><button class="primary" type="submit">Crear pedido de prueba ${icon('arrow')}</button>
+        <div class="ticket-action"><button class="primary" type="submit">${local?'Crear pedido de prueba':'Solicitar servicio'} ${icon('arrow')}</button>
         <p class="note">${icon('lock')} No se enviarán mensajes al cliente.</p></div>
       </div></aside>
     </form><a href="#quote" id="mobile-total"><span>Ver estimado ${icon('next')}</span><b></b></a>`;
@@ -285,17 +321,17 @@ export function mount(root,{config,request,local,navigation,icon}){
     for(const button of form.querySelectorAll('[data-service]'))button.onclick=()=>{
       const key=button.dataset.service;
       if(key===service)return;
-      choose(key,draft.jobs[key]?.task||Object.keys(services[key].tasks)[0]);
+      choose(key,draft.jobs[key]?.task||Object.keys(offered[key].tasks)[0]);
       $('[data-service="'+key+'"]').focus({preventScroll:true});
     };
     form.onsubmit=e=>{
       e.preventDefault();
       const selected=draft.task;
       void transact(async()=>{
-        const saved=await request({operation:'create',key:draft.key,revision:config.revision,
+        const saved=await request({...(local?{operation:'create'}:{operation:'submit',launchRevision:config.launchRevision}),key:draft.key,revision:config.revision,
           client:read(contact),job:{service,task:selected,...read(jobFields(service,selected))}});
         draft=null;filters={q:'',service:'',state:''};limit=50;
-        detail(saved);message('Pedido '+code(saved.id)+' creado en la prueba.');
+        detail(saved);message('Pedido '+code(saved.id)+(local?' creado en la prueba.':' enviado para valoración.'));
       });
     };
   }
@@ -303,8 +339,9 @@ export function mount(root,{config,request,local,navigation,icon}){
     select('list');
     const version=stamp;
     const categories=Object.fromEntries(Object.entries(services).map(([k,v])=>[k,v.title]));
-    view.innerHTML=mast('Pedidos de servicio','Consulta el estimado y actualiza el estado de cada trabajo.',
+    view.innerHTML=mast(seller?'Mis pedidos de servicio':'Pedidos de servicio',seller?'Abre un pedido para ver su comisión y solicitar el cobro.':'Consulta el estimado y actualiza el estado de cada trabajo.',
       `<button id="refresh" title="Actualizar pedidos" class="secondary">${icon('reset')}Actualizar</button>`)+
+      (seller?'<div class="balance">Comisiones disponibles de servicios <strong id="available">…</strong></div>':'')+
       `<section class="panel order-panel">
       <div class="filters"><div class="search-box">${icon('search')}<input type="search" id="search" aria-label="Buscar pedidos" placeholder="Cliente, teléfono o código" value="${esc(filters.q)}"></div>
       <select id="category" aria-label="Filtrar por servicio"><option value="">Servicios</option>${optionList(categories,filters.service)}</select>
@@ -323,16 +360,17 @@ export function mount(root,{config,request,local,navigation,icon}){
         filtered.map(r=>`<button class="order-grid order" data-id="${r.id}">
         <span class="order-title"><span class="thumb ${r.job.service}">${picture(r.job.service,r.job.task)}</span>
           <span><b>${titleFor(r)}</b><small>${code(r.id)} · ${new Date(r.created_at).toLocaleDateString('es-ES')}</small></span></span>
-        <span class="client"><b>${esc(r.client.name)}</b><small>${esc(r.client.municipality)}</small></span>
-        ${statusTag(r.state)}<span class="order-price">${money(r.price??r.estimate.total)}<small>${r.price?'Presupuesto':r.estimate.total?'Estimado':'Revisión manual'}</small></span>${icon('next')}</button>`).join(''):
-        `<div class="empty">${icon('list')}<h2>${rows.length?'Sin coincidencias':'Aún no hay pedidos'}</h2><p>${rows.length?'Prueba con otro nombre o cambia los filtros.':'Los pedidos que registres aparecerán aquí.'}</p>
-         ${rows.length?'':'<button class="primary" id="first">Crear el primer pedido</button>'}</div>`;
+        <span class="client"><b>${esc(r.client.name)}</b><small>${esc(r.client.municipality)}${manage?' · '+esc(r.author):''}</small></span>
+        ${statusTag(r.state)}<span class="order-price">${seller&&r.earned?`<small class="earned">${money(r.earned)} · ${payoutLabel[r.payout]||'Disponible'}</small>`:''}${money(r.price??r.estimate.total)}<small>${r.price?'Presupuesto':r.estimate.total?'Estimado':'Revisión manual'}</small></span>${icon('next')}</button>`).join(''):
+        `<div class="empty">${icon('list')}<h2>${rows.length?'Sin coincidencias':'Aún no hay pedidos'}</h2><p>${rows.length?'Prueba con otro nombre o cambia los filtros.':'Las solicitudes aparecerán aquí.'}</p>
+         ${rows.length||!open?'':'<button class="primary" id="first">Crear el primer pedido</button>'}</div>`;
       if($('#first'))$('#first').onclick=()=>newOrder();
       for(const button of container.querySelectorAll('[data-id]'))button.onclick=()=>detail(rows.find(r=>r.id===Number(button.dataset.id)));
     }
     async function load(){
-      const data=await request({operation:'list',before:rows.at(-1)?.id});
+      const data=await request({operation:local?'list':'queue',before:rows.at(-1)?.id});
       if(stamp!==version)return;
+      if(seller)$('#available').textContent=money(data.available);
       rows.push(...data.orders);
       more.hidden=data.orders.length<50;
       filterRows();
@@ -346,6 +384,7 @@ export function mount(root,{config,request,local,navigation,icon}){
   function detail(row){
     select('list');
     const {job,client,state}=row,steps=nextStates[state];
+    const canWithdraw=seller&&row.earned&&(!row.payout||row.payout==='rechazado');
     const flow=['new','review','quoted','scheduled','done'];
     const labels=['Registro','Valoración','Presupuesto','Agenda','Servicio'];
     const current=flow.indexOf(state);
@@ -357,15 +396,37 @@ export function mount(root,{config,request,local,navigation,icon}){
       <dl>${description(jobFields(job.service,job.task),job)}</dl></section>
       <section class="panel">${heading('user','Datos del cliente')}<dl>${description(customerFields(job.service),client)}</dl></section>
       </div><aside class="stack">
-      ${steps.length?`<form class="panel" id="transition">${heading('clock','Seguimiento')}
+      ${!local?`<section class="panel fee-detail">
+        ${heading('receipt',seller?'Tu comisión':'Comisión del gestor')}
+        <p>${feeText(row.rule)}</p>
+        ${row.earned?`<strong>${money(row.earned)}</strong>
+          <p>${payoutLabel[row.payout]||'Disponible para cobro'}</p>`:
+          `<small>${state==='cancelled'?'El pedido cancelado no genera comisión.':'Se acredita al confirmar que el trabajo se realizó y se cobró.'}</small>`}
+        ${canWithdraw?`<form id="withdraw">
+          ${fieldHTML({name:'method',kind:'select',label:'Método de cobro',options:{efectivo_usd:'Efectivo en USD',transferencia_cup:'Transferencia en CUP'}})}
+          <button class="primary">Solicitar cobro ${icon('arrow')}</button>
+          <small>De miércoles a lunes. Los pagos se procesan el martes y se aplican los ajustes de nómina pendientes.</small>
+        </form>`:''}
+      </section>`:''}
+      ${!seller&&steps.length?`<form class="panel" id="transition">${heading('clock','Seguimiento')}
         <ol class="flow" aria-label="Etapa actual">${flow.map((key,i)=>`<li class="${i<=current?'reached':''}" ${i===current?'aria-current="step"':''}><span></span>${labels[i]}</li>`).join('')}</ol>
-        ${fieldHTML({name:'state',kind:'select',label:'Cambiar estado',options:Object.fromEntries(steps.map(s=>[s,states[s]]))})}
+        ${fieldHTML({name:'state',kind:'select',label:'Cambiar estado',options:Object.fromEntries(steps.map(s=>[s,manage&&s==='done'?'Realizado y cobrado':states[s]]))})}
         <div id="price"></div><button class="primary">${icon('check')}Guardar estado</button></form>`:''}
       <div class="ticket">
       ${row.price?`<div class="confirmed">Presupuesto registrado<strong>${money(row.price)}</strong></div>`:''}
       ${quoteHTML(row.estimate,job,true)}
     </div></aside></div>`;
     $('#back').onclick=()=>transact(list);
+    if(canWithdraw)$('#withdraw').onsubmit=async e=>{
+      e.preventDefault();
+      const method=e.currentTarget.elements.method;
+      if(!await ask(root,'¿Solicitar el cobro?',money(row.earned)+' de comisión por el pedido '+code(row.id)+'. '+esc(method.selectedOptions[0].textContent)+'.','Confirmar solicitud'))return;
+      void transact(async()=>{
+        await request({operation:'withdraw',id:row.id,revision:row.revision,method:method.value});
+        await list();
+        message('Cobro solicitado. Puedes consultar el estado en este pedido.');
+      });
+    };
     const form=$('#transition');
     if(!form)return;
     const status=form.elements.state;
@@ -373,9 +434,12 @@ export function mount(root,{config,request,local,navigation,icon}){
     status.onchange=renderPrice;renderPrice();
     form.onsubmit=async e=>{
       e.preventDefault();
+      if(manage&&status.value==='done'&&!await ask(root,'¿Se realizó y cobró el servicio?',
+        'Confirma que el cliente pagó '+money(row.price)+'. Se acreditará la comisión de '+esc(row.author)+' y se cerrará el pedido.','Confirmar trabajo y cobro'))return;
       if(status.value==='cancelled'&&!await ask(root,'¿Cancelar el pedido '+code(row.id)+'?','Quedará registrado como cancelado. No podrás volver a abrirlo.','Cancelar pedido'))return;
       void transact(async()=>{
-        const update={operation:'state',id:row.id,revision:row.revision,state:status.value};
+        const update={operation:local?'state':'progress',id:row.id,revision:row.revision,state:status.value};
+        if(manage&&status.value==='done')update.collected=row.price;
         if(status.value==='quoted')update.price=cents(form.elements.price.value);
         const saved=await request(update);
         detail(saved);message('Estado actualizado.');
@@ -384,16 +448,66 @@ export function mount(root,{config,request,local,navigation,icon}){
   }
   function settingsHeader(page){
     select('rates');
-    const commissions=page==='commissions';
-    view.innerHTML=mast('Configuración de servicios',commissions?
-      'Guarda las reglas para los gestores. La prueba no calcula comisiones ni modifica saldos.':
-      'Precios en USD. Deja vacías las tarifas opcionales para cotizar cada caso por separado.')+
+    const labels={rates:'Tarifas',commissions:'Comisiones'};
+    if(settings)labels.launch='Lanzamiento';
+    const copy={
+      rates:'Precios en USD. Deja vacías las tarifas opcionales para cotizar cada caso por separado.'+
+        (settings?' Al guardar, los precios se aplican a nuevos pedidos.':''),
+      commissions:local?'Guarda las reglas para los gestores. La prueba no calcula comisiones ni modifica saldos.':
+        'Define un importe fijo por pedido o un porcentaje del precio cobrado. Guarda las reglas y publícalas en Lanzamiento.',
+      launch:'Solo se podrán solicitar los trabajos con comisión publicada. Los pedidos anteriores conservan sus condiciones.'
+    };
+    view.innerHTML=mast('Configuración de servicios',copy[page])+
       `<div class="settings-switch" role="group" aria-label="Configuración">
-        <button aria-pressed="${!commissions}" id="show-rates">Tarifas</button>
-        <button aria-pressed="${commissions}" id="show-commissions">Comisiones</button>
+      ${Object.entries(labels).map(([key,title])=>`<button aria-pressed="${page===key}" id="show-${key}">${title}</button>`).join('')}
       </div>`;
     $('#show-rates').onclick=rates;
     $('#show-commissions').onclick=commissionSettings;
+    if(settings)$('#show-launch').onclick=launch;
+  }
+  function launch(){
+    settingsHeader('launch');
+    pendingSettings();
+    const saved=Object.keys(config.commissions),live=Object.keys(config.published);
+    const dirty=rateDraft||commissionDraft;
+    const changed=saved.length!==live.length||saved.some(key=>{
+      const a=config.commissions[key],b=config.published[key];
+      return a.type!==b?.type||a.value!==b?.value;
+    });
+    const publishLabel=live.length?'Publicar cambios':'Lanzar servicios';
+    const rows=[...new Set([...saved,...live])].map(key=>{
+      const [group,task]=key.split('.');
+      const show=rule=>rule?feeText(rule):'Sin habilitar';
+      return `<div class="launch-row"><b>${services[group].title} · ${services[group].tasks[task]}</b>
+        <div><small>Vigente</small>${show(config.published[key])}</div>
+        <div><small>Guardada</small>${show(config.commissions[key])}</div></div>`;
+    }).join('');
+    view.insertAdjacentHTML('beforeend',`<section class="panel launch">
+      ${heading(live.length?'check':'clock',live.length?'Servicios publicados':'Servicios en construcción')}
+      <p>${live.length?'Trabajos habilitados para los gestores · '+live.length:'Las nuevas solicitudes están cerradas.'}</p>
+      ${rows||'<p>Para empezar, define al menos una comisión y guarda los cambios.</p>'}
+      ${dirty?'<p role="alert">Guarda o deshaz los cambios pendientes antes de publicar.</p>':''}
+      <div class="launch-actions">
+        ${config.canLaunch?`<button class="primary" id="publish" ${!saved.length||!changed||dirty?'disabled':''}>${publishLabel}</button>
+          ${live.length?'<button class="secondary" id="pause">Pausar servicios</button>':''}`:
+          '<p>Solo un superadministrador puede publicar o pausar los servicios.</p>'}
+        <button class="subtle" id="edit-rules">Configurar comisiones ${icon('arrow')}</button>
+      </div>
+      <p class="note">${icon('info')} La comisión se acredita cuando el equipo confirma que el trabajo se realizó y se cobró. El gestor puede solicitar el pago desde Mis pedidos.</p>
+    </section>`);
+    $('#edit-rules').onclick=commissionSettings;
+    const change=async publish=>{
+      const body=publish?'Se habilitarán los trabajos con comisión guardada ('+saved.length+'). Los demás dejarán de aceptar solicitudes.':
+        'Se cerrarán las nuevas solicitudes. Los pedidos en curso y los cobros seguirán disponibles.';
+      if(!await ask(root,publish?'¿Publicar las comisiones guardadas?':'¿Pausar todos los servicios?',body,publish?'Confirmar publicación':'Confirmar pausa'))return;
+      void transact(async()=>{
+        Object.assign(config,await request({operation:publish?'publish':'pause',revision:config.launchRevision,
+          ...(publish?{commissionRevision:config.commissionRevision,rateRevision:config.revision}:{})}));
+        launch();message(publish?'Servicios publicados para los gestores.':'Servicios en pausa.');
+      });
+    };
+    if($('#publish'))$('#publish').onclick=()=>change(true);
+    if($('#pause'))$('#pause').onclick=()=>change(false);
   }
   function pendingSettings(){
     $('#show-rates').classList.toggle('changed',!!rateDraft);
@@ -466,7 +580,7 @@ export function mount(root,{config,request,local,navigation,icon}){
         const changes=await request({operation:'commissions',revision:config.commissionRevision,commissions});
         Object.assign(config,changes);
         commissionDraft=null;
-        commissionSettings();message('Configuración guardada. Los pedidos de prueba no generan pagos.');
+        commissionSettings();message(local?'Configuración guardada. Los pedidos de prueba no generan pagos.':'Configuración guardada. Revisa y publica los cambios en Lanzamiento.');
       });
     };
   }
@@ -536,6 +650,8 @@ export function mount(root,{config,request,local,navigation,icon}){
   }
   const pages={home:catalog,new:newOrder,list,rates};
   for(const button of nav.children)button.onclick=()=>transact(pages[button.dataset.page]);
-  if(location.hash==='#configuracion')rates();else catalog();
+  if(settings||(local&&location.hash==='#configuracion'))rates();
+  else if(manage)void transact(list);
+  else catalog();
   return ()=>summaryObserver?.disconnect();
 }

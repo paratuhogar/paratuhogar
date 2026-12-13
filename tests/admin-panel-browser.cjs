@@ -28,10 +28,9 @@ function contrast(color,bg){const lum=c=>{const a=c.match(/[\d.]+/g).slice(0,3).
   assert.equal(await pilot.isVisible(),false);
   assert.equal(await settings.isVisible(),false);
   await page.evaluate(()=>PTHWorkView.syncButtons({id:'test',estado:'activo',rol:'admin'},true));
-  assert.equal(await pilot.isVisible(),true);
+  assert.equal(await pilot.count(),0);
   assert.equal(await settings.isVisible(),true);
   assert.equal(await settings.getAttribute('href'),'servicios.html#configuracion');
-  assert.equal(await pilot.getAttribute('href'),'servicios.html');
   const controls=await page.locator('#admin-master-nav > *').evaluateAll(ns=>ns.map(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return {left:r.left,right:r.right,width:r.width,height:r.height,scroll:n.scrollWidth,client:n.clientWidth,color:s.color,bg:s.backgroundColor};}));
   for(const c of controls){assert.ok(c.height>=44&&c.width>=44&&c.left>=0&&c.right<=width);assert.ok(c.scroll<=c.client);assert.ok(contrast(c.color,c.bg)>=4.5);}
   await page.locator('#tab-logistica').focus(); await page.keyboard.press('Tab');

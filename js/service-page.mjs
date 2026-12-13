@@ -1,4 +1,4 @@
-import {canTest} from '../supabase/functions/secure-data/service-model.mjs?v=20261213-2';
+import {canTest,canRequest} from '../supabase/functions/secure-data/service-model.mjs?v=20261213-6';
 
 const auth=window.PTHSecureData,host=document.querySelector('#app'),account=document.querySelector('#account');
 const navigation=document.getElementById('navigation');
@@ -29,10 +29,15 @@ const paths={
 };
 const icon=key=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
 const local=location.hostname==='127.0.0.1';
-const denied='Prueba reservada a administración.';
+const denied=local?'Prueba reservada a administración.':'Esta cuenta no tiene acceso a los servicios.';
+const badge=document.querySelector('.badge');
+const roleFor=profile=>canTest(profile)?(local?'demo':location.hash==='#gestion'?'manage':'settings'):
+  !local&&canRequest(profile)?'seller':null;
+let currentMode;
 let epoch=0,currentToken=null,unmount;
 function clear(){
   unmount?.();unmount=null;
+  badge.textContent=local?'Prueba':'Servicios';
   epoch++;currentToken=null;account.replaceChildren();host.replaceChildren();navigation.replaceChildren();
   host.hidden=navigation.hidden=account.hidden=false;
 }
@@ -41,9 +46,9 @@ function signedOut(message=''){
   host.innerHTML=`<div class="entry">
     <img class="entry-image" src="assets/services/home.webp" alt="" width="2172" height="724">
     <section class="access">
-      <div class="eyebrow">${icon('lock')} Solo administración</div>
+      <div class="eyebrow">${icon('lock')} ${local?'Solo administración':'Zona de gestores'}</div>
       <h1>Servicios para <span>tu hogar.</span></h1>
-      <p>Entra con tu cuenta de ParaTuHogar para gestionar pedidos y tarifas.</p>
+      <p>Entra con tu cuenta de ParaTuHogar para acceder a los servicios.</p>
       <form autocomplete="on" method="post">
         <div><label for="login-name">Teléfono o usuario</label><div class="login-field">${icon('user')}<input id="login-name" name="username" required autocomplete="username" maxlength="200" placeholder="Tu número o nombre de usuario"></div></div>
         <div><label for="login-pass">Contraseña</label><div class="login-field">${icon('lock')}<input id="login-pass" name="password" required autocomplete="current-password" type="password" maxlength="512" placeholder="Tu contraseña">
@@ -51,7 +56,7 @@ function signedOut(message=''){
         <div class="error" role="alert"></div>
         <button class="primary" type="submit">Entrar ${icon('arrow')}</button>
       </form>
-      <p class="note">${icon('info')} ${local?'Prueba local. Usa datos ficticios. Los pedidos se borran al detener el servidor.':'Los pedidos de prueba no generan ventas ni comisiones.'}</p>
+      <p class="note">${icon('info')} ${local?'Prueba local. Usa datos ficticios. Los pedidos se borran al detener el servidor.':'Acceso para gestores y administradores con una cuenta activa.'}</p>
     </section></div>`;
   const form=host.querySelector('form'),error=form.querySelector('.error');
   const reveal=form.querySelector('#reveal'),password=form.elements.password,submit=form.querySelector('[type=submit]');
@@ -76,11 +81,13 @@ function signedOut(message=''){
 }
 async function open(profile){
   if(!profile)return signedOut();
-  if(!canTest(profile)){
+  const mode=roleFor(profile);
+  if(!mode){
     if(local)void auth.logout();
     return signedOut(denied);
   }
   const scope=++epoch,token=auth.token();
+  currentMode=mode;
   currentToken=token;
   const active=()=>scope===epoch&&token===auth.token()&&!!token;
   async function request(body){
@@ -93,11 +100,13 @@ async function open(profile){
     }
     return data;
   }
-  host.innerHTML='<p role="status">Cargando las tarifas de prueba…</p>';
+  host.innerHTML='<p role="status">Cargando servicios…</p>';
   try{
-    const config=await request({operation:'config'});
+    const config=mode==='demo'||mode==='settings'?await request({operation:'config'}):
+      mode==='seller'?await request({operation:'portal'}):{};
+    if(mode==='settings')Object.assign(config,await request({operation:'publication'}));
     if(!active())return;
-    const {mount}=await import('./service-ui.mjs?v=20261213-4');
+    const {mount}=await import('./service-ui.mjs?v=20261213-6');
     if(!active())return;
     account.innerHTML=`<span class="avatar"></span><span class="identity"></span>${local?
       '<button aria-label="Cerrar sesión" title="Cerrar sesión">'+icon('exit')+'</button>':
@@ -107,7 +116,8 @@ async function open(profile){
     if(local)account.querySelector('button').onclick=()=>{signedOut();void auth.logout();};
     const root=document.createElement('div');
     host.replaceChildren(root);
-    unmount=mount(root,{request,config,local,navigation,icon});
+    badge.textContent={demo:'Prueba',settings:'Ajustes',seller:'Gestor',manage:'Gestión'}[mode];
+    unmount=mount(root,{request,config,local,mode,navigation,icon});
   }catch(error){
     if(active())unavailable(error.message);
   }
@@ -141,7 +151,11 @@ document.addEventListener('visibilitychange',async()=>{
   const scope=epoch;
   try{
     const profile=await auth.refresh();
-    if(scope===epoch&&!canTest(profile))signedOut(denied);
+    if(scope===epoch&&roleFor(profile)!==currentMode)signedOut(denied);
+    else if(scope===epoch&&currentMode==='seller'&&host.querySelector('.locked-services')){
+      const {data}=await auth.servicePilot({operation:'portal'});
+      if(scope===epoch&&Object.keys(data?.published||{}).length)location.reload();
+    }
   }catch(error){if(scope===epoch)unavailable(error.message);}
   finally{if(!document.hidden)host.hidden=navigation.hidden=account.hidden=false;}
 });

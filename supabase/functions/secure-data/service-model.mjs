@@ -25,6 +25,10 @@ export const optionalRates={
   repair:'Reparación por equipo',survey:'Levantamiento previo',review:'Revisión posterior',
   delivery:'Base por entrega',kg:'Por kilogramo',km:'Por kilómetro'
 };
+export function canRequest(actor){
+  return Boolean(actor?.id && !actor.parent_id && actor.estado==='activo' && actor.activo!==false &&
+    String(actor.rol).toLowerCase()==='gestor');
+}
 export function canTest(actor){
   return Boolean(actor?.id && !actor.parent_id && actor.estado==='activo' && actor.activo!==false &&
     ['admin','administrador','superadmin'].includes(String(actor.rol).toLowerCase()));
