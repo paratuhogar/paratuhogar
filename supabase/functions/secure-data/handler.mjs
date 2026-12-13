@@ -1,4 +1,5 @@
 import './questionnaire-validation.js';
+import {servicePilot} from './service-pilot.mjs';
 import {announcement} from './announcement.mjs';
 import {feedback} from './feedback.mjs';
 import {pushSettings} from './push.mjs';
@@ -370,6 +371,7 @@ export function createHandler({db,pushEnv={},pushPilot,checkoutSecret,ciRequired
       let result;
       if(body.action==='session') {if(!actor) fail('Inicia sesión.',401);result={data:{profile:cleanProfile(actor),expiresAt:sessionExpiries.get(actor)},error:null};}
       else if(body.action==='logout') {if(bearer) await db.from('pth_secure_sessions').delete().eq('token_hash',await hash(bearer));result={data:null,error:null};}
+      else if(body.action==='service_pilot') result=await servicePilot(db,body,actor);
       else if(body.action==='announcement') result=await announcement(db,body,actor);
       else if(body.action==='public_name') result=await publicName(db,body,actor);
       else if(body.action==='ranking') result=await ranking(db,body,actor);

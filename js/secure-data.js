@@ -5,7 +5,9 @@
  const rpcs=new Set(['mis_solicitudes_cobro','mis_pedidos_solicitudes_cobro','solicitar_cobro_comision','solicitar_cobro_comision_pedidos','es_admin_boveda','listar_deuda_sistema','resumen_deuda_sistema','listar_pedidos_boveda','liquidar_deuda_sistema','liquidar_nomina_gestor','listar_solicitudes_cobro_beatriz','registrar_adelanto_solicitud_cobro','gestionar_solicitud_cobro_beatriz','archivar_solicitudes_pagadas_beatriz','listar_adelantos_solicitudes_nomina','listar_historial_pagos_gestores','listar_historial_solicitudes_cobro_beatriz','aplicar_inactividad_gestores','owner_statistics_orders','owner_statistics_orders_v2','owner_statistics_products','owner_statistics_traffic','owner_statistics_views']);
  const url='https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/secure-data';
  const key='sb_publishable_DAuFcu0JjUo15yLDAev3MQ_9x5GIVXt';
- const storage=root.localStorage;let restoration=null;let profile=null;let expiredCheckoutOwner=null;let verifiedToken=null;
+ // Only the loopback pilot uses a per-tab session and a disposable local store.
+ const localPilot=root.location?.hostname==='127.0.0.1'&&root.location.pathname==='/servicios.html';
+ const storage=localPilot?root.sessionStorage:root.localStorage;let restoration=null;let profile=null;let expiredCheckoutOwner=null;let verifiedToken=null;
  const offlineContextKey='pth_offline_context_v1';
  const messenger=/\/mensajeros\.html$/.test(root.location?.pathname||'');
  const tokenKey=messenger?'pth_secure_messenger_token':'pth_secure_token';
@@ -75,11 +77,12 @@
   // Explicit read-only allowlist: never replay login, checkout submission,
   // RPCs, approvals, payments or generic writes after an uncertain outcome.
   const retryable=body.action==='session'||body.action==='query'&&body.op==='select';
+  const endpoint=localPilot&&body.action==='service_pilot'?'/api/service-pilot':url;
   const payload=JSON.stringify(body);
   for(let attempt=0;attempt<2;attempt++){
    let response,result;
    try{
-    response=await root.fetch(url,{method:'POST',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:payload,keepalive:body.action==='logout',signal:AbortSignal.timeout(30000)});
+    response=await root.fetch(endpoint,{method:'POST',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:payload,keepalive:body.action==='logout',signal:AbortSignal.timeout(30000)});
    }catch(error){return{data:null,error:{message:error?.name==='TimeoutError'||error?.name==='AbortError'?'El servidor tardó demasiado en responder. Intenta de nuevo.':'No se pudo conectar con el servidor. Comprueba tu conexión e intenta de nuevo; no se usará una conexión sin protección.',code:error?.name==='TimeoutError'||error?.name==='AbortError'?'REQUEST_TIMEOUT':'NETWORK_ERROR'}};}
    try{result=await response.json();}catch(error){
     if(![502,503,504].includes(response.status)&&(error?.name==='TimeoutError'||error?.name==='AbortError'))return{data:null,error:{message:'El servidor tardó demasiado en responder. Intenta de nuevo.',code:'REQUEST_TIMEOUT'}};
@@ -197,7 +200,7 @@
  root.PTHSecureData.expiredCheckoutOwner=()=>expiredCheckoutOwner;
  // Separate operations keep their original token/owner throughout asynchronous
  // restoration. A stale administrative form is never sent as another account.
- for(const [method,action] of [['coupons','coupons'],['customerBinding','customer_binding']])root.PTHSecureData[method]=async body=>{
+ for(const [method,action] of [['servicePilot','service_pilot'],['coupons','coupons'],['customerBinding','customer_binding']])root.PTHSecureData[method]=async body=>{
   if(action==='coupons'&&body.operation==='settings')return send({action,operation:'settings'},null);
   const token=storage.getItem(tokenKey),owner=identity(profile);
   const changed=()=>!token||token!==storage.getItem(tokenKey)||owner!==identity(profile);

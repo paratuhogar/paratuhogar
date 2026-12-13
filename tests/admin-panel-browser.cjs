@@ -20,9 +20,23 @@ function contrast(color,bg){const lum=c=>{const a=c.match(/[\d.]+/g).slice(0,3).
   const page=await browser.newPage({viewport:{width,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.abort());
   await page.setContent(`<!doctype html><html lang="es" class="${dark?'dark':''}"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body class="${bodyClass}"><section style="padding:16px">${review}${nav}<div id="cnt-logistica" class="tab-cnt"></div><div id="cnt-inventario" class="tab-cnt hidden"></div>${pending}<div id="cnt-trafico" class="tab-cnt hidden"></div></section><script>${sdk}</script><script>${fs.readFileSync(path.join(root,'js/admin-panel-data.js'),'utf8')}</script><script>${tabCode}\n${pendingCode}</script><script>${fs.readFileSync(path.join(root,'admin-stats.js'),'utf8')}</script></body></html>`);
   assert.equal(await page.locator('#tab-trafico').count(),1);assert.equal(await page.locator('#admin-master-nav button button').count(),0);
+  await page.addScriptTag({content:fs.readFileSync(path.join(root,'js/admin-work-view.js'),'utf8')});
+  const pilot=page.locator('#service-pilot-link'),settings=page.locator('#service-settings-link');
+  assert.equal(await pilot.isVisible(),false);
+  assert.equal(await settings.isVisible(),false);
+  await page.evaluate(()=>PTHWorkView.syncButtons({id:'test',estado:'activo',rol:'logistica'},true));
+  assert.equal(await pilot.isVisible(),false);
+  assert.equal(await settings.isVisible(),false);
+  await page.evaluate(()=>PTHWorkView.syncButtons({id:'test',estado:'activo',rol:'admin'},true));
+  assert.equal(await pilot.isVisible(),true);
+  assert.equal(await settings.isVisible(),true);
+  assert.equal(await settings.getAttribute('href'),'servicios.html#configuracion');
+  assert.equal(await pilot.getAttribute('href'),'servicios.html');
   const controls=await page.locator('#admin-master-nav > *').evaluateAll(ns=>ns.map(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return {left:r.left,right:r.right,width:r.width,height:r.height,scroll:n.scrollWidth,client:n.clientWidth,color:s.color,bg:s.backgroundColor};}));
   for(const c of controls){assert.ok(c.height>=44&&c.width>=44&&c.left>=0&&c.right<=width);assert.ok(c.scroll<=c.client);assert.ok(contrast(c.color,c.bg)>=4.5);}
   await page.locator('#tab-logistica').focus(); await page.keyboard.press('Tab');
+  assert.equal(await page.locator('#tab-subgestores').evaluate(n=>n===document.activeElement && getComputedStyle(n).outlineWidth==='3px'),true);
+  await page.keyboard.press('Tab');
   assert.equal(await page.locator('#tab-mensajeria').evaluate(n=>n===document.activeElement && getComputedStyle(n).outlineWidth==='3px'),true);
   await page.click('#tab-inventario');assert.equal(await page.locator('#tab-inventario').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#tab-logistica').getAttribute('aria-pressed'),'false');
   await page.click('#tab-aprobaciones');await page.evaluate(()=>{const now=Date.now();window.fixturePendingTime=now;Date.now=()=>window.fixturePendingTime;pendingGestoresCache=[{id:'recent',estado:'pendiente',created_at:new Date(now-1000).toISOString(),nombre:'<img src=x onerror="window.executed=true">',telefono:'prueba'},{id:'boundary',estado:'pendiente',created_at:new Date(now-7*86400000).toISOString(),nombre:'Límite de siete días'},{id:'old',estado:'pendiente',created_at:new Date(now-70*86400000).toISOString(),nombre:'Anterior',telefono:'demo-phone',email:'demo@example.test'},{id:'missing',estado:'pendiente',created_at:null,nombre:'Sin fecha'},{id:'future',estado:'pendiente',created_at:new Date(now+86400000).toISOString(),nombre:'Fecha futura'},{id:'recent',estado:'pendiente',created_at:new Date(now-1000).toISOString(),nombre:'Duplicado'},{id:'approved',estado:'activo',nombre:'Carlos demo aprobado',created_at:new Date(now-80*86400000).toISOString()},{id:'rejected',estado:'bloqueado',nombre:'Demo rechazado'},{id:'child',estado:'pendiente',parent_id:'parent',nombre:'Demo subgestor'}];renderPendingGestores()});

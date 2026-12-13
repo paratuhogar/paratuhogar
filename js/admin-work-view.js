@@ -18,6 +18,12 @@
     }
     function syncButtons(profile, adminView) {
         const allowed = canSwitch(profile);
+        const pilotVisible = allowed && adminView && profile.estado === 'activo' &&
+            profile.activo !== false && String(profile.rol).toLowerCase() !== 'logistica';
+        for (const id of ['service-pilot-link', 'service-settings-link']) {
+            const link = root.document.getElementById(id);
+            if (link) link.style.display = pilotVisible ? '' : 'none';
+        }
         root.document.getElementById('btn-admin-to-sales')?.classList.toggle('hidden', !allowed || !adminView);
         root.document.getElementById('btn-sales-to-admin')?.classList.toggle('hidden', !allowed || adminView);
     }

@@ -226,3 +226,18 @@ test('administrator and beginner both request the safe aggregate without a level
         assert.equal(calls.filter(([kind]) => kind === 'ranking').length, expected);
     }
 });
+
+test('pilot link is restricted to principal administrators in their admin view', async()=>{
+  for(const [rol,parent_id,allowed] of [['admin',null,true],['administrador',null,true],['superadmin',null,true],['admin','parent',false],['logistica',null,false],['gestor',null,false]]){
+    const profile={...angel,rol,parent_id,estado:'activo'};
+    const {context,nodes}=page(profile);
+    const link=nodes.get('service-pilot-link'),settings=nodes.get('service-settings-link');
+    assert.ok(link&&settings);
+    context.PTHWorkView.syncButtons(profile,true);
+    assert.equal(link.style.display,allowed?'':'none');
+    assert.equal(settings.style.display,link.style.display);
+    context.PTHWorkView.syncButtons(profile,false);
+    assert.equal(link.style.display,'none');
+    assert.equal(settings.style.display,'none');
+  }
+});
