@@ -1237,9 +1237,9 @@
     "slug": "estacion-portatil-ecoflow-delta-3-clasica",
     "nombre": "Estación portátil - Ecoflow Delta 3 Clásica",
     "categoria": "ENERGIA",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/estacion-portatil-ecoflow-delta-3-clasica/",
-    "updated_at": "2026-12-10T00:24:02.247676+00:00"
+    "updated_at": "2026-12-12T23:41:20.733805+00:00"
   },
   {
     "id": "4756718f-2263-4b41-8990-81708f50d980",
@@ -2182,9 +2182,9 @@
     "slug": "lavadora-automatica-10kg-chiq",
     "nombre": "Lavadora automática 10kg CHIQ",
     "categoria": "LAVADORAS",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/lavadora-automatica-10kg-chiq/",
-    "updated_at": "2026-11-29T21:01:25.58286+00:00"
+    "updated_at": "2026-12-12T23:39:58.221916+00:00"
   },
   {
     "id": "7024c540-57dd-4569-b767-eebf3aa63bb6",
@@ -2200,9 +2200,9 @@
     "slug": "lavadora-automatica-9kg-samsung-inverter",
     "nombre": "Lavadora Automática 9KG  Samsung Inverter",
     "categoria": "LAVADORAS",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/lavadora-automatica-9kg-samsung-inverter/",
-    "updated_at": "2026-09-28T17:00:53.415927+00:00"
+    "updated_at": "2026-12-13T01:46:01.49741+00:00"
   },
   {
     "id": "6e4fb438-9eb6-4244-8e8f-fd5119827c41",
@@ -2247,7 +2247,7 @@
     "categoria": "LAVADORAS",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/lavadora-automatica-milexus-8kg/",
-    "updated_at": "2026-12-03T19:35:26.332071+00:00"
+    "updated_at": "2026-12-13T01:40:51.70059+00:00"
   },
   {
     "id": "1ecfb4f0-7059-4624-9fed-1e23cffeae50",
@@ -2290,9 +2290,9 @@
     "slug": "lavadora-semiautomatica-5kg-premium",
     "nombre": "Lavadora semiautomática 5kg Premium",
     "categoria": "LAVADORAS",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/lavadora-semiautomatica-5kg-premium/",
-    "updated_at": "2026-12-10T21:15:14.239016+00:00"
+    "updated_at": "2026-12-13T01:41:13.554162+00:00"
   },
   {
     "id": "75ba0598-772c-4961-9122-a5dcaa54f0d2",
@@ -2785,9 +2785,9 @@
     "slug": "nevera-10-pies-royal",
     "nombre": "Nevera 10 pies Royal",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-10-pies-royal/",
-    "updated_at": "2026-12-08T13:06:32.755989+00:00"
+    "updated_at": "2026-12-13T01:48:53.853003+00:00"
   },
   {
     "id": "52c0e7a5-de6e-4655-8208-1d9374cdb601",
@@ -2823,7 +2823,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-16-pies-milexus-doble-puerta/",
-    "updated_at": "2026-12-08T13:06:51.597857+00:00"
+    "updated_at": "2026-12-12T18:29:49.215398+00:00"
   },
   {
     "id": "57564af5-3ff7-40d0-9e42-ce0219a73a75",
@@ -3161,7 +3161,7 @@
   {
     "id": "d2cf7970-f72f-45de-a071-e644539b71e4",
     "slug": "nevera-exhibidora-vertical-royal-doble-puerta-20-pies",
-    "nombre": "Nevera exhibidora vertical Royal doble puerta 20 pies",
+    "nombre": "Nevera exhibidora vertical doble puerta 20 pies Royal",
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-exhibidora-vertical-royal-doble-puerta-20-pies/",
@@ -3750,7 +3750,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/refrigerador-7-3pies-royal/",
-    "updated_at": "2026-12-10T23:08:07.079694+00:00"
+    "updated_at": "2026-12-13T01:51:08.087341+00:00"
   },
   {
     "id": "c9bc122f-0db0-44a1-bf2a-2cdf94b8db70",
@@ -3946,9 +3946,18 @@
     "slug": "secadora-royal-a-vapor-8kgs",
     "nombre": "SECADORA 8KG A VAPOR ROYAL",
     "categoria": "LAVADORAS",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/secadora-royal-a-vapor-8kgs/",
-    "updated_at": "2026-11-01T02:07:37.127244+00:00"
+    "updated_at": "2026-12-13T01:38:32.506316+00:00"
+  },
+  {
+    "id": "e9aef4cc-a178-4357-bc05-1d7073f2dd87",
+    "slug": "secadora-de-ropa-8kg-eko",
+    "nombre": "Secadora de ropa 8kg EKO",
+    "categoria": "LAVADORAS",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/secadora-de-ropa-8kg-eko/",
+    "updated_at": "2026-12-13T00:31:17.920464+00:00"
   },
   {
     "id": "f25d9f76-46fc-4f99-ab07-a1c14e64547e",
