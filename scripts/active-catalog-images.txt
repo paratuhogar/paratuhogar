@@ -62,6 +62,7 @@ LG70_UHDTV.png
 Lampararecargable.png
 LavadoraAuto9kgInverter.jpg
 LavadoraAutomatica8kgEKO.png
+LavadotaSecadora11kgEKO.png
 Licuadorablanc&decker.png
 Lámparasolar300.jpg
 MarsrivaLiFePO4Battery.jpeg

@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "d7c7c96abd48ebce5b03cd92c12d021e082385e8",
+  "commit": "04106b2c81547bf1b37b91d799c79b19949163bc",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -513,6 +513,14 @@
       "sha": "88b90b4bc9d6e14ebb23198bad62b0c98150afbe",
       "size": 1756016,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/88b90b4bc9d6e14ebb23198bad62b0c98150afbe"
+    },
+    {
+      "path": "img_productos/LavadotaSecadora11kgEKO.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6acace567c694fca0038f1e9f1f42c5b67ec7997",
+      "size": 1845925,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/6acace567c694fca0038f1e9f1f42c5b67ec7997"
     },
     {
       "path": "img_productos/Licuadorablanc&decker.png",
