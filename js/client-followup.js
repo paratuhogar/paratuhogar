@@ -1,10 +1,7 @@
 (function () {
     'use strict';
 
-    const TABLE = 'seguimientos_clientes';
     const SYNC_INTERVAL = 15 * 60 * 1000;
-    const MAX_REMOTE_ROWS = 200;
-    const MAX_LOCAL_ROWS = 200;
     const CLOSED_STATES = new Set(['vendido', 'no_interesado', 'cerrado']);
     const STATE_LABELS = {
         nuevo: 'Nuevo',
@@ -12,7 +9,7 @@
         esperando_pago: 'Esperando pago',
         vendido: 'Vendido',
         no_interesado: 'No interesado',
-        cerrado: 'Cerrado'
+        cerrado: 'Cerrado',
     };
 
     let session = null;
@@ -20,28 +17,40 @@
     let storageKey = '';
     let items = [];
     let lastSync = 0;
-    let remoteAvailable = true;
+
     let activeFilter = 'hoy';
     let root = null;
 
     function normalize(value) {
-        return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-            .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+        return String(value || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '_')
+            .replace(/^_|_$/g, '');
     }
 
     function createId() {
         if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
-        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
-            const random = Math.random() * 16 | 0;
-            const value = char === 'x' ? random : (random & 0x3 | 0x8);
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+            const random = (Math.random() * 16) | 0;
+            const value = char === 'x' ? random : (random & 0x3) | 0x8;
             return value.toString(16);
         });
     }
 
     function escapeHtml(value) {
-        return String(value ?? '').replace(/[&<>"']/g, char => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
-        }[char]));
+        return String(value ?? '').replace(
+            /[&<>"']/g,
+            (char) =>
+                ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;',
+                })[char],
+        );
     }
 
     function readJSON(key, fallback) {
@@ -57,140 +66,114 @@
         const cache = readJSON(storageKey, {});
         items = Array.isArray(cache.items) ? cache.items : [];
         lastSync = Number(cache.lastSync) || 0;
-        remoteAvailable = cache.remoteAvailable !== false;
-        pruneLocal();
     }
-
+    let syncing,
+        dirty,
+        syncError = '',
+        summary = {},
+        searchProduct = '',
+        guided = false;
+    const phoneKey = (value) => {
+        const n = String(value || '').replace(/\D/g, '');
+        return n.length === 8 ? '53' + n : n;
+    };
+    const nowISO = () => new Date().toISOString();
+    const after = (days) => {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        d.setHours(10, 0, 0, 0);
+        return d.toISOString();
+    };
     function saveLocal() {
-        pruneLocal();
-        localStorage.setItem(storageKey, JSON.stringify({
-            items: items.slice(0, MAX_LOCAL_ROWS),
-            lastSync,
-            remoteAvailable
-        }));
+        try {
+            localStorage.setItem(storageKey, JSON.stringify({ items, lastSync }));
+        } catch {
+            syncError = 'Sin espacio local. Mantén abierta la web hasta sincronizar.';
+        }
     }
-
-    function pruneLocal() {
-        const ninetyDaysAgo = Date.now() - 90 * 24 * 60 * 60 * 1000;
-        items = items
-            .filter(item => !CLOSED_STATES.has(item.estado) || new Date(item.updated_at || 0).getTime() >= ninetyDaysAgo)
-            .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0))
-            .slice(0, MAX_LOCAL_ROWS);
+    async function rpc(args) {
+        const { data, error } = await supabaseClient.rpc('pth_opportunities', {
+            p_id: session.data.id,
+            p_token: window.PTHSecureData.token(),
+            ...args,
+        });
+        if (error) throw error;
+        return data;
     }
-
-    function mergeItems(incoming) {
-        const map = new Map(items.map(item => [item.id, item]));
-        incoming.forEach(item => map.set(item.id, { ...(map.get(item.id) || {}), ...item }));
-        items = [...map.values()];
-        pruneLocal();
+    // Serialize requests. Only clear the exact revision acknowledged by the server.
+    function sync(force = false) {
+        if (syncing) {
+            dirty = dirty || force;
+            return syncing;
+        }
+        if (!storageKey) return;
+        if (
+            !force &&
+            summary.contacts != null &&
+            lastSync &&
+            Date.now() - lastSync < SYNC_INTERVAL &&
+            !items.some((x) => x._pending)
+        )
+            return;
+        syncing = reconcile()
+            .catch((e) => {
+                syncError =
+                    e.code === 'PGRST202'
+                        ? 'Falta activar la actualización en Supabase'
+                        : e.message?.includes('conflict')
+                          ? 'Cambio en otro dispositivo. Revisa la copia antes de reintentar.'
+                          : 'Sin sincronizar · reintenta con Actualizar';
+            })
+            .finally(() => {
+                syncing = null;
+                saveLocal();
+                render();
+                if (dirty) {
+                    dirty = false;
+                    return sync(true);
+                }
+            });
+        return syncing;
     }
-
-    function remoteRow(item) {
-        return {
-            id: item.id,
-            gestor: item.gestor,
-            subgestor: item.subgestor || null,
-            cliente: item.cliente,
-            telefono: item.telefono,
-            producto: item.producto || null,
-            estado: item.estado,
-            proximo_contacto: item.proximo_contacto || null,
-            ultimo_contacto: item.ultimo_contacto || null,
-            nota_corta: item.nota_corta || null,
-            pedido_id: item.pedido_id || null,
-            created_at: item.created_at,
-            updated_at: item.updated_at
-        };
-    }
-
-    async function flushPending() {
-        const pending = items.filter(item => item._pending).slice(0, 20);
-        if (!pending.length || !remoteAvailable) return;
-        const { error } = await supabaseClient.from(TABLE)
-            .upsert(pending.map(remoteRow), { onConflict: 'id' });
-        if (!error) pending.forEach(item => delete item._pending);
-    }
-
-    function isMissingTable(error) {
-        const message = String(error?.message || error || '').toLowerCase();
-        return error?.code === '42P01' || error?.code === 'PGRST205'
-            || message.includes('seguimientos_clientes') && message.includes('not');
-    }
-
-    async function sync(force) {
-        if (!remoteAvailable && !force) return render();
-        if (!force && Date.now() - lastSync < SYNC_INTERVAL) return render();
-        if (typeof supabaseClient === 'undefined') {
-            remoteAvailable = false;
+    async function reconcile() {
+        syncError = '';
+        const pending = items.filter((x) => x._pending);
+        for (let i = 0; i < pending.length; i += 50) {
+            const batch = pending.slice(i, i + 50).map(({ _pending, ...x }) => x);
+            const result = await rpc({ p_rows: batch });
+            for (const ack of result.saved) {
+                const local = items.find((x) => x.id === ack.id);
+                local.rev = ack.rev;
+                if (local.updated_at === ack.updated_at) delete local._pending;
+            }
             saveLocal();
-            return render();
         }
-
-        setSyncLabel('Sincronizando…');
-        let query = supabaseClient.from(TABLE)
-            .select('id,gestor,subgestor,cliente,telefono,producto,estado,proximo_contacto,ultimo_contacto,nota_corta,pedido_id,created_at,updated_at')
-            .eq('gestor', owner)
-            .order('updated_at', { ascending: false })
-            .limit(MAX_REMOTE_ROWS);
-
-        if (items.length && lastSync) {
-            query = query.gt('updated_at', new Date(lastSync).toISOString());
-        }
-
-        const { data, error } = await query;
-        if (error) {
-            if (isMissingTable(error)) remoteAvailable = false;
-            setSyncLabel(remoteAvailable ? 'Sin conexión · datos locales' : 'Modo local · falta activar tabla');
-            saveLocal();
-            return render();
-        }
-
-        remoteAvailable = true;
-        mergeItems(data || []);
-        await flushPending();
+        const remote = new Map();
+        let cursor = null;
+        do {
+            const page = await rpc({ p_after: cursor });
+            if (!cursor) summary = page.summary || {};
+            for (const row of page.rows) remote.set(row.id, row);
+            cursor = page.rows.length === 200 ? page.rows.at(-1).id : null;
+        } while (cursor);
+        for (const row of items) if (row._pending) remote.set(row.id, row);
+        items = [...remote.values()];
         lastSync = Date.now();
         saveLocal();
-        render();
     }
-
-    async function persistNew(item) {
+    function persistNew(item) {
         items.unshift(item);
-        if (!remoteAvailable) item._pending = true;
+        return persistUpdate(item.id, {});
+    }
+    function persistUpdate(id, patch) {
+        const x = items.find((row) => row.id === id);
+        if (!x) return;
+        const updated_at = new Date(Math.max(Date.now(), (Date.parse(x.updated_at) || 0) + 1)).toISOString();
+        Object.assign(x, patch, { updated_at, _pending: true });
         saveLocal();
         render();
-        if (!remoteAvailable || typeof supabaseClient === 'undefined') return;
-
-        const { error } = await supabaseClient.from(TABLE).insert([item]);
-        if (error) {
-            if (isMissingTable(error)) remoteAvailable = false;
-            item._pending = true;
-            saveLocal();
-            render();
-        }
+        return sync(true);
     }
-
-    async function persistUpdate(id, patch) {
-        const item = items.find(row => row.id === id);
-        if (!item) return;
-        Object.assign(item, patch, { updated_at: new Date().toISOString() });
-        saveLocal();
-        render();
-        if (!remoteAvailable || typeof supabaseClient === 'undefined') return;
-
-        const remotePatch = { ...patch, updated_at: item.updated_at };
-        const { error } = await supabaseClient.from(TABLE).update(remotePatch)
-            .eq('id', id).eq('gestor', owner);
-        if (error) {
-            if (isMissingTable(error)) remoteAvailable = false;
-            item._pending = true;
-            saveLocal();
-            render();
-        } else {
-            delete item._pending;
-            saveLocal();
-        }
-    }
-
     function dayStart(date = new Date()) {
         const result = new Date(date);
         result.setHours(0, 0, 0, 0);
@@ -204,40 +187,66 @@
     }
 
     function dueTime(item) {
+        if (signal(item) && ['manual', 'consulta', 'precio'].includes(item.stage) && !item.ultimo_contacto)
+            return catalogState[clean(item.producto)].ts;
         return item.proximo_contacto ? new Date(item.proximo_contacto).getTime() : Infinity;
     }
 
     function isClosed(item) {
-        return CLOSED_STATES.has(item.estado);
+        return item.optout || CLOSED_STATES.has(item.estado);
     }
 
     function getStats() {
         const start = dayStart().getTime();
         const end = dayEnd().getTime();
         return {
-            overdue: items.filter(item => !isClosed(item) && dueTime(item) < start).length,
-            today: items.filter(item => !isClosed(item) && dueTime(item) >= start && dueTime(item) <= end).length,
-            interested: items.filter(item => item.estado === 'interesado' || item.estado === 'esperando_pago').length
+            overdue: items.filter((item) => !isClosed(item) && dueTime(item) < start).length,
+            today: items.filter((item) => !isClosed(item) && dueTime(item) >= start && dueTime(item) <= end)
+                .length,
+            interested: items.filter(
+                (item) =>
+                    !isClosed(item) &&
+                    !postSale(item) &&
+                    ['interesado', 'esperando_pago'].includes(item.estado),
+            ).length,
         };
     }
 
     function filteredItems() {
         const start = dayStart().getTime();
         const end = dayEnd().getTime();
-        const list = items.filter(item => {
+        const list = items.filter((item) => {
             const due = dueTime(item);
+            if (searchProduct)
+                return !isClosed(item) && !postSale(item) && clean(item.producto) === clean(searchProduct);
+            if (guided) return !isClosed(item) && due <= Date.now();
             if (activeFilter === 'hoy') return !isClosed(item) && due <= end;
             if (activeFilter === 'atrasados') return !isClosed(item) && due < start;
             if (activeFilter === 'proximos') return !isClosed(item) && due > end;
-            if (activeFilter === 'interesados') return item.estado === 'interesado' || item.estado === 'esperando_pago';
+            if (activeFilter === 'interesados')
+                return (
+                    !isClosed(item) &&
+                    !postSale(item) &&
+                    ['interesado', 'esperando_pago'].includes(item.estado)
+                );
             if (activeFilter === 'cerrados') return isClosed(item);
             return true;
         });
-        return list.sort((a, b) => dueTime(a) - dueTime(b));
+        return list.sort(
+            (a, b) =>
+                Number(dueTime(a) > Date.now()) - Number(dueTime(b) > Date.now()) ||
+                score(b) - score(a) ||
+                dueTime(a) - dueTime(b),
+        );
     }
 
     function initials(name) {
-        return String(name || '?').split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase();
+        return String(name || '?')
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part[0] || '')
+            .join('')
+            .toUpperCase();
     }
 
     function dueLabel(item) {
@@ -251,9 +260,12 @@
     }
 
     function statusOptions(selected) {
-        return Object.entries(STATE_LABELS).map(([value, label]) =>
-            `<option value="${value}" ${value === selected ? 'selected' : ''}>${label}</option>`
-        ).join('');
+        return Object.entries(STATE_LABELS)
+            .map(
+                ([value, label]) =>
+                    `<option value="${value}" ${value === selected ? 'selected' : ''}>${label}</option>`,
+            )
+            .join('');
     }
 
     function cardHTML(item) {
@@ -268,13 +280,11 @@
                     </div>
                     <span class="pth-followup-due">${escapeHtml(dueLabel(item))}</span>
                 </div>
-                ${item.nota_corta ? `<p class="pth-followup-note">${escapeHtml(item.nota_corta)}</p>` : ''}
+                ${context(item)}
+                ${item.nota_corta ? '<p class="pth-followup-note">' + escapeHtml(item.nota_corta) + '</p>' : ''}
                 <div class="pth-followup-card-actions">
-                    <button class="is-whatsapp" data-action="whatsapp">WhatsApp</button>
-                    <button data-action="snooze" data-days="1">Mañana</button>
-                    <button data-action="snooze" data-days="3">+3 días</button>
-                    <select data-action="status" aria-label="Estado">${statusOptions(item.estado)}</select>
-                    <button data-action="edit">Editar</button>
+                ${isClosed(item) ? '' : '<button class="is-whatsapp" data-action="whatsapp">WhatsApp</button><button data-action="snooze" data-days="1">Mañana</button><button data-action="snooze" data-days="3">+3 días</button>'}
+                ${item.optout ? '' : button('edit', 'Editar')}${button('more', 'Historial y ofertas')}
                 </div>
                 ${item._pending ? '<p class="pth-followup-mode">Pendiente de sincronizar · guardado en este dispositivo</p>' : ''}
             </article>`;
@@ -293,21 +303,35 @@
 
         const listNode = root.querySelector('.pth-followup-list');
         if (listNode) {
-            listNode.innerHTML = list.length
-                ? list.map(cardHTML).join('')
-                : `<div class="pth-followup-empty"><strong>Todo al día</strong>No hay clientes en esta sección.</div>`;
+            listNode.innerHTML =
+                workHeader(list) +
+                (list.length
+                    ? (guided ? list.slice(0, 1) : list).map(cardHTML).join('')
+                    : '<div class="pth-followup-empty">' +
+                      (syncError
+                          ? 'Revisa la sincronización'
+                          : guided
+                            ? 'No quedan contactos para ahora'
+                            : 'Sin oportunidades en esta sección') +
+                      '</div>');
         }
-
-        root.querySelectorAll('.pth-followup-tab').forEach(button => {
+        root.querySelectorAll('.pth-followup-tab').forEach((button) => {
             button.classList.toggle('is-active', button.dataset.filter === activeFilter);
         });
         updateLauncherBadge(stats.overdue + stats.today);
-        setSyncLabel(remoteAvailable
-            ? `Sincronizado ${lastSync ? relativeTime(lastSync) : 'pendiente'}`
-            : 'Modo local · activa la tabla para sincronizar');
-        window.dispatchEvent(new CustomEvent('pth:followups-updated', {
-            detail: { stats: { ...stats } }
-        }));
+        setSyncLabel(
+            syncError ||
+                (items.some((x) => x._pending)
+                    ? 'Cambios pendientes'
+                    : lastSync
+                      ? 'Sincronizado ' + relativeTime(lastSync)
+                      : 'Preparando…'),
+        );
+        window.dispatchEvent(
+            new CustomEvent('pth:followups-updated', {
+                detail: { stats: { ...stats } },
+            }),
+        );
     }
 
     function relativeTime(timestamp) {
@@ -332,23 +356,30 @@
     function existingOrders() {
         try {
             if (typeof myOrdersData !== 'undefined' && Array.isArray(myOrdersData)) {
-                return myOrdersData.slice(0, 50);
+                return myOrdersData;
             }
         } catch (_) {}
         return [];
     }
 
     function formHTML(item = null) {
-        const orders = existingOrders();
+        const orders = summary.unique_name ? existingOrders() : [];
         const next = item?.proximo_contacto
-            ? new Date(new Date(item.proximo_contacto).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-            : new Date(Date.now() + 24 * 60 * 60 * 1000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-        const orderOptions = orders.map(order =>
-            `<option value="${escapeHtml(order.id)}">${escapeHtml(order.cliente)} · ${escapeHtml(String(order.producto || '').slice(0, 42))}</option>`
-        ).join('');
+            ? new Date(new Date(item.proximo_contacto).getTime() - new Date().getTimezoneOffset() * 60000)
+                  .toISOString()
+                  .slice(0, 16)
+            : new Date(Date.now() + 24 * 60 * 60 * 1000 - new Date().getTimezoneOffset() * 60000)
+                  .toISOString()
+                  .slice(0, 16);
+        const orderOptions = orders
+            .map(
+                (order) =>
+                    `<option value="${escapeHtml(order.id)}">${escapeHtml(order.cliente)} · ${escapeHtml(String(order.producto || '').slice(0, 42))}</option>`,
+            )
+            .join('');
 
         return `
-            <form class="pth-followup-form" data-edit-id="${escapeHtml(item?.id || '')}">
+            <form class="pth-followup-form" data-pedido-id="${escapeHtml(item?.pedido_id || '')}" data-edit-id="${escapeHtml(item?.id || '')}">
                 <div class="pth-followup-topline">
                     <div>
                         <p class="pth-followup-kicker">Acción comercial</p>
@@ -356,15 +387,20 @@
                     </div>
                     <button type="button" class="pth-followup-icon-btn" data-action="close-form">✕</button>
                 </div>
-                ${orders.length && !item ? `
+                ${
+                    orders.length && !item
+                        ? `
                     <label class="pth-followup-field">
                         <span>Completar desde un pedido</span>
                         <select name="source_order"><option value="">Seleccionar cliente…</option>${orderOptions}</select>
-                    </label>` : ''}
+                    </label>`
+                        : ''
+                }
                 <div class="pth-followup-form-grid">
                     <label class="pth-followup-field"><span>Cliente</span><input name="cliente" required maxlength="100" value="${escapeHtml(item?.cliente || '')}"></label>
-                    <label class="pth-followup-field"><span>Teléfono</span><input name="telefono" required maxlength="30" inputmode="tel" value="${escapeHtml(item?.telefono || '')}"></label>
+                    <label class="pth-followup-field"><span>Teléfono</span><input name="telefono" ${item?.sale ? 'readonly' : ''} required maxlength="30" inputmode="tel" value="${escapeHtml(item?.telefono || '')}"></label>
                 </div>
+                ${!item ? '<label class="pth-followup-field"><span>Motivo del recordatorio</span><select name="reason"><option value="manual">Elegir fecha</option><option value="consulta">Consulta · 3 horas</option><option value="precio">Pidió precio · 24 horas</option><option value="pago">Pago · 24 horas</option></select></label>' : ''}
                 <label class="pth-followup-field"><span>Producto de interés</span><input name="producto" maxlength="160" value="${escapeHtml(item?.producto || '')}"></label>
                 <div class="pth-followup-form-grid">
                     <label class="pth-followup-field"><span>Próximo contacto</span><input type="datetime-local" name="proximo_contacto" required value="${next}"></label>
@@ -393,7 +429,7 @@
     }
 
     function fillFromOrder(select) {
-        const order = existingOrders().find(row => String(row.id) === String(select.value));
+        const order = existingOrders().find((row) => String(row.id) === String(select.value));
         if (!order) return;
         const form = select.closest('form');
         form.elements.cliente.value = order.cliente || '';
@@ -411,10 +447,32 @@
             estado: form.elements.estado.value,
             proximo_contacto: new Date(form.elements.proximo_contacto.value).toISOString(),
             nota_corta: form.elements.nota_corta.value.trim().slice(0, 300),
-            pedido_id: form.dataset.pedidoId || null
+            pedido_id: form.dataset.pedidoId || null,
         };
         if (!payload.cliente || !payload.telefono || !payload.proximo_contacto) return;
 
+        if (blocked(payload)) return alert('Este teléfono está excluido.');
+        if (!phoneKey(payload.telefono)) return alert('Escribe un teléfono válido.');
+        if (
+            !CLOSED_STATES.has(payload.estado) &&
+            items.some(
+                (x) => x.id !== editId && !isClosed(x) && phoneKey(x.telefono) === phoneKey(payload.telefono),
+            )
+        )
+            return alert('Ya tienes una oportunidad abierta para este teléfono.');
+        const prev = items.find((x) => x.id === editId);
+        payload.stage =
+            form.elements.reason?.value ||
+            (prev?.estado === payload.estado ? prev.stage : 'cita') ||
+            'manual';
+        if (!prev && payload.stage !== 'manual') {
+            payload.estado = payload.stage === 'pago' ? 'esperando_pago' : 'interesado';
+            payload.proximo_contacto = new Date(
+                Date.now() + (payload.stage === 'consulta' ? 3 : 24) * 3600000,
+            ).toISOString();
+        }
+        if (prev && prev.proximo_contacto?.slice(0, 16) !== payload.proximo_contacto.slice(0, 16))
+            payload.stage = 'cita';
         if (editId) {
             await persistUpdate(editId, payload);
         } else {
@@ -426,113 +484,472 @@
                 ...payload,
                 ultimo_contacto: null,
                 created_at: now,
-                updated_at: now
+                updated_at: now,
             });
         }
         closeForm();
     }
 
-    async function whatsapp(item) {
-        const phone = String(item.telefono || '').replace(/\D/g, '');
-        const greeting = `Hola ${String(item.cliente || '').split(' ')[0]}, soy ${owner} de ParaTuHogar. `
-            + `Quería saludarte y saber cómo te ha ido con ${item.producto || 'tu compra anterior'}. `
-            + 'También puedo mostrarte productos nuevos o complementarios y confirmar disponibilidad, precio y entrega.';
-        window.open(`https://wa.me/${phone}?text=${encodeURIComponent(greeting)}`, '_blank', 'noopener');
-        const contactedAt = new Date().toISOString();
-        await persistUpdate(item.id, { ultimo_contacto: contactedAt });
-        if (typeof window.renewCustomerProtection === 'function') {
-            await window.renewCustomerProtection(item.telefono, owner, 'seguimiento_whatsapp');
+    const logs = (x) => x.history || [];
+    const blocked = (x) => items.some((y) => y.optout && phoneKey(y.telefono) === phoneKey(x.telefono));
+    const postSale = (x) =>
+        x.stage === 'posventa' || (!x.stage && /^(Posventa:|Cliente protegido importado)/.test(x.nota_corta));
+    const clean = (s) =>
+        normalize(
+            String(s || '')
+                .replace(/^\d+x\s*/i, '')
+                .replace(/\[USD\]/gi, ''),
+        );
+    let products = new Map();
+    function refreshCatalog() {
+        if (typeof productosRaw === 'undefined' || !productosRaw.length) return;
+        products = new Map(productosRaw.map((p) => [clean(p.nombre), p]));
+        const prev = readJSON(storageKey + '_catalog', {});
+        const next = {};
+        for (const [key, p] of products) {
+            const old = prev[key];
+            const price = Number(p.precio),
+                available = isProductCurrentlyAvailable(p);
+            let alert = old?.alert,
+                ts = old?.ts;
+            if (available && old && (!old.available || (price > 0 && price < old.price))) {
+                alert = !old.available ? 'De nuevo disponible' : 'Bajó de precio';
+                ts = Date.now();
+            }
+            next[key] = { price, available, alert, ts };
         }
+        catalogState = next;
+        try {
+            localStorage.setItem(storageKey + '_catalog', JSON.stringify(next));
+        } catch {}
+    }
+    let catalogState = {};
+    const product = (x) => products.get(clean(x.producto));
+    const available = (p) => !!p && isProductCurrentlyAvailable(p);
+    function signal(x) {
+        const c = catalogState[clean(x.producto)];
+        return c?.available &&
+            c.ts > Math.max(Date.now() - 7 * 86400000, Date.parse(x.updated_at) || 0) &&
+            !postSale(x)
+            ? c.alert
+            : '';
+    }
+    function score(x) {
+        return (
+            (x.estado === 'esperando_pago' ? 50 : postSale(x) ? 0 : x.estado === 'interesado' ? 30 : 10) +
+            (signal(x) ? 25 : 0) +
+            (x.stage === 'cita' ? 20 : 0) -
+            (x.attempts || 0) * 10
+        );
+    }
+    const money = (v) => '$' + Number(v || 0).toFixed(2) + ' USD';
+    function context(x) {
+        const p = product(x);
+        const reason =
+            signal(x) ||
+            (x.optout
+                ? 'No contactar'
+                : isClosed(x)
+                  ? STATE_LABELS[x.estado]
+                  : x.stage === 'cita'
+                    ? 'Cita acordada'
+                    : postSale(x)
+                      ? 'Posventa'
+                      : x.stage === 'recompra'
+                        ? 'Recompra'
+                        : STATE_LABELS[x.estado]);
+        return (
+            '<p class="op-reason">' +
+            escapeHtml(reason) +
+            (available(p) && !postSale(x) && !isClosed(x)
+                ? ' · ' + money(p.precio) + ' · Comisión estimada ' + money(p.comision)
+                : p && !available(p)
+                  ? ' · Agotado'
+                  : '') +
+            '</p>'
+        );
+    }
+    function panel(x, html) {
+        const wrap = root.querySelector('.pth-followup-form-wrap');
+        wrap.innerHTML =
+            '<div class="pth-followup-form op-sheet" data-id="' +
+            escapeHtml(x.id) +
+            '"><h3>' +
+            escapeHtml(x.cliente) +
+            '</h3>' +
+            html +
+            '</div>';
+        wrap.classList.add('is-open');
+        wrap.scrollTop = 0;
+    }
+    function message(x, p) {
+        const first = String(x.cliente || '')
+            .trim()
+            .split(' ')[0];
+        const name = /\d|^cliente$/i.test(first) ? '' : ' ' + first;
+        const title = x.producto || 'el producto';
+        let body = '¿Sigues buscando ' + title + '? Puedo comprobar precio y entrega para tu zona.';
+        if (postSale(x))
+            body = x.delivery
+                ? '¿Cómo te fue con ' + (x.producto || 'tu compra') + '? ¿Todo funciona bien?'
+                : '¿Ya recibiste tu pedido de ' +
+                  (x.producto || 'ParaTuHogar') +
+                  '? ¿Necesitas ayuda con algo?';
+        if (x.stage === 'recompra')
+            body = 'Tenemos novedades para el hogar. ¿Te gustaría que te enviara algunas opciones?';
+        if (x.estado === 'esperando_pago') body = '¿Necesitas ayuda para completar el pago de ' + title + '?';
+        if (available(p)) {
+            const url = new URL(getPermanentProductUrl(p, true));
+            url.searchParams.set('ref', owner);
+            url.searchParams.set('contact', String(getAgentPhone() || '').replace(/\D/g, ''));
+            body =
+                (signal(x) && p === product(x) ? signal(x) + '. ' : '') +
+                p.nombre +
+                ' está disponible por ' +
+                money(p.precio) +
+                '. ¿Te confirmo la entrega?\n' +
+                url;
+        }
+        return 'Hola' + name + ', soy ' + owner + ' de ParaTuHogar. ' + body;
+    }
+    function whatsapp(x, p) {
+        if (blocked(x)) return alert('Este cliente pidió no recibir mensajes.');
+        const phone = phoneKey(x.telefono);
+        if (!/^[1-9]\d{8,14}$/.test(phone)) return alert('Revisa el teléfono y su código de país.');
+        if (!p && !postSale(x) && x.estado === 'interesado' && x.stage !== 'recompra') p = product(x);
+        window.open(
+            'https://wa.me/' + phone + '?text=' + encodeURIComponent(message(x, p)),
+            '_blank',
+            'noopener',
+        );
+        sessionStorage.setItem(storageKey + '_return', x.id);
+        outcome(x);
+    }
+    const choices = {
+        enviado: 'Enviado · esperar respuesta',
+        interesado: 'Le interesa',
+        pago: 'Pendiente de pago',
+        cita: 'Acordar fecha',
+        vendido: 'Vincular venta',
+        satisfecho: 'Cliente satisfecho',
+        silencio: 'No respondió',
+        no: 'No le interesa',
+        excluir: 'No volver a contactar',
+        cancelar: 'No envié el mensaje',
+    };
+    const button = (action, text, value = '') =>
+        '<button type="button" data-action="' +
+        action +
+        '" data-value="' +
+        escapeHtml(value) +
+        '">' +
+        escapeHtml(text) +
+        '</button>';
+    function outcome(x) {
+        panel(
+            x,
+            '<p>¿Qué pasó en WhatsApp?</p><div class="op-grid">' +
+                Object.entries(choices)
+                    .map(([k, v]) => button('outcome', v, k))
+                    .join('') +
+                '</div>',
+        );
+    }
+    function ordersFor(x) {
+        if (!summary.unique_name) return [];
+        return existingOrders().filter(
+            (o) => phoneKey(o.telefono) === phoneKey(x.telefono) && o.estado !== 'Cancelado',
+        );
+    }
+    function finish(x, key, value) {
+        if (key === 'cancelar') {
+            sessionStorage.removeItem(storageKey + '_return');
+            closeForm();
+            return;
+        }
+        if (blocked(x)) return;
+        if (key === 'cita' && !value)
+            return panel(
+                x,
+                '<p>Fecha acordada</p><input type="datetime-local" aria-label="Fecha acordada">' +
+                    button('date', 'Guardar cita') +
+                    button('back', 'Volver'),
+            );
+        if (key === 'vendido' && !value) {
+            const orders = ordersFor(x).filter((o) => !items.some((y) => y.sale === String(o.id)));
+            return panel(
+                x,
+                '<p>Selecciona el pedido. Solo cuentan entregas posteriores a un contacto registrado.</p>' +
+                    orders
+                        .map((o) =>
+                            button(
+                                'sale',
+                                o.producto +
+                                    ' · ' +
+                                    o.estado +
+                                    ' · ' +
+                                    (o.fecha || o.created_at || '').slice(0, 10),
+                                o.id,
+                            ),
+                        )
+                        .join('') +
+                    (orders.length ? '' : 'Sin pedidos disponibles.') +
+                    button('back', 'Volver'),
+            );
+        }
+        if (key === 'excluir' && !confirm('¿Excluir este teléfono de todos los próximos contactos?')) return;
+        const at = nowISO(),
+            attempts = key === 'silencio' ? (x.attempts || 0) + 1 : 0;
+        const estado =
+            {
+                vendido: 'vendido',
+                no: 'no_interesado',
+                excluir: 'cerrado',
+                pago: 'esperando_pago',
+                satisfecho: 'nuevo',
+            }[key] || (attempts >= 2 ? 'cerrado' : 'interesado');
+        const patch = {
+            estado,
+            stage: key === 'satisfecho' ? 'recompra' : key,
+            attempts,
+            ultimo_contacto: at,
+            history: [...logs(x), { at, key }],
+            optout: key === 'excluir',
+            proximo_contacto: key === 'cita' ? value : after(key === 'satisfecho' ? 30 : attempts ? 3 : 1),
+        };
+        if (key === 'vendido') patch.sale = value;
+        if (patch.optout)
+            for (const y of items)
+                if (phoneKey(y.telefono) === phoneKey(x.telefono)) {
+                    Object.assign(y, { optout: true, estado: 'cerrado', _pending: true, updated_at: at });
+                }
+        sessionStorage.removeItem(storageKey + '_return');
+        closeForm();
+        persistUpdate(x.id, patch);
+        if (typeof window.renewCustomerProtection === 'function' && !patch.optout)
+            window.renewCustomerProtection(x.telefono, owner, 'seguimiento_confirmado');
+        root.querySelector('.pth-followup-list').scrollTop = 0;
+    }
+    function more(x) {
+        const p = product(x);
+        const related = p
+            ? [...products.values()]
+                  .filter((y) => y !== p && y.categoria === p.categoria && available(y))
+                  .slice(0, 3)
+            : [];
+        panel(
+            x,
+            button('close-form', 'Volver') +
+                context(x) +
+                (available(p) && !blocked(x)
+                    ? button('offer', 'Compartir oferta', p.nombre) +
+                      button('cart', 'Preparar pedido') +
+                      button('studio', 'Crear en Studio')
+                    : '') +
+                (related.length && !blocked(x)
+                    ? '<p>Otras opciones de la categoría · enviar por WhatsApp</p>' +
+                      related
+                          .map((y) => button('offer', y.nombre + ' · ' + money(y.precio), y.nombre))
+                          .join('')
+                    : '') +
+                '<p>Historial de contactos</p>' +
+                logs(x)
+                    .slice()
+                    .reverse()
+                    .map(
+                        (l) =>
+                            '<div>' +
+                            escapeHtml(new Date(l.at).toLocaleDateString('es') + ' · ' + choices[l.key]) +
+                            '</div>',
+                    )
+                    .join('') +
+                '<p>Pedidos cargados</p>' +
+                ordersFor(x)
+                    .map((o) => '<div>' + escapeHtml(o.producto + ' · ' + o.estado) + '</div>')
+                    .join(''),
+        );
+    }
+    function extraAction(action, node, x) {
+        const v = node.dataset.value,
+            p = product(x);
+        if (action === 'more') more(x);
+        if (action === 'back') outcome(x);
+        if (action === 'outcome') finish(x, v);
+        if (action === 'sale') finish(x, 'vendido', v);
+        if (action === 'date') {
+            const d = new Date(node.parentElement.querySelector('input').value);
+            if (!(d > Date.now())) return alert('Elige una fecha futura.');
+            finish(x, 'cita', d.toISOString());
+        }
+        if (action === 'offer') whatsapp(x, products.get(clean(v)));
+        if (action === 'studio' && available(p)) window.location.assign('/studio.html?q='+encodeURIComponent(p.nombre));
+        if (action === 'cart' && available(p) && !blocked(x)) {
+            if (
+                cart.length ||
+                document.getElementById('check-ci').value ||
+                document.getElementById('check-nombre').value ||
+                document.getElementById('check-tel').value
+            )
+                return alert('Termina o vacía el pedido anterior antes de preparar otro.');
+            close();
+            selectedProduct = p;
+            addItemToCart();
+            document.getElementById('check-nombre').value = x.cliente;
+            document.getElementById('check-tel').value = x.telefono;
+            verificarDuenioAlEscribir(x.telefono);
+        }
+    }
+    function workHeader(list) {
+        const done = items.filter((x) => logs(x).some((l) => Date.parse(l.at) >= dayStart())).length;
+        const due = items.filter((x) => !isClosed(x) && dueTime(x) <= Date.now()).length;
+        const total = done + due;
+        const controls =
+            (syncError.includes('otro dispositivo') ? button('recover', 'Guardar copia y recargar') : '') +
+            button('guide', guided ? 'Ver lista' : 'Empezar a vender') +
+            button('results', 'Resultados') +
+            button('alerts', 'Avisos');
+        const estimate = list
+            .filter((x) => !isClosed(x) && !postSale(x) && available(product(x)))
+            .reduce((n, x) => n + (Number(product(x).comision) || 0), 0);
+        return (
+            '<div class="op-day">' +
+            (estimate
+                ? '<p class="op-reason">Comisión potencial de esta lista · ' + money(estimate) + '</p>'
+                : '') +
+            '<strong>' +
+            done +
+            ' atendidos hoy · ' +
+            due +
+            ' por atender ahora</strong><progress value="' +
+            done +
+            '" max="' +
+            (total || 1) +
+            '"></progress><div>' +
+            controls +
+            '</div></div>' +
+            (searchProduct ? '<p class="op-reason">' + escapeHtml(searchProduct) + '</p>' : '')
+        );
+    }
+    function showResults() {
+        panel(
+            { cliente: 'Últimos 30 días' },
+            '<p>Resultados sincronizados</p>' +
+                (summary.contacts != null
+                    ? '<strong>' +
+                      summary.contacts +
+                      ' clientes atendidos · ' +
+                      summary.responses +
+                      ' respuestas · ' +
+                      summary.sales +
+                      ' entregas vinculadas</strong><p>' +
+                      money(summary.commission) +
+                      ' en comisiones de pedidos vinculados</p><p>Reto de recompra · ' +
+                      summary.repeat +
+                      ' de 5 entregas con compra previa</p><progress max="5" value="' +
+                      summary.repeat +
+                      '"></progress><p>' +
+                      summary.points +
+                      ' puntos de reto sin valor de canje</p><p>20 por la primera entrega vinculada del período y 10 por cada recompra. Solo se cuentan pedidos creados hasta 14 días después de un contacto registrado.</p>'
+                    : 'Actualiza para consultar tus resultados.') +
+                button('close-form', 'Volver'),
+        );
+    }
+    function notifyDue() {
+        if (
+            !('Notification' in window) ||
+            Notification.permission !== 'granted' ||
+            !localStorage.getItem(storageKey + '_alerts')
+        )
+            return;
+        const due = items.filter((x) => !isClosed(x) && dueTime(x) <= Date.now()).length;
+        const today = new Date().toDateString();
+        if (!due || localStorage.getItem(storageKey + '_sent') === today) return;
+        try {
+            new Notification('ParaTuHogar', { body: 'Tienes ' + due + ' oportunidades para atender.' });
+            localStorage.setItem(storageKey + '_sent', today);
+        } catch {}
+    }
+    async function alerts() {
+        const key = storageKey + '_alerts';
+        if (localStorage.getItem(key)) {
+            localStorage.removeItem(key);
+            return alert('Avisos desactivados.');
+        }
+        if (!('Notification' in window) || (await Notification.requestPermission()) !== 'granted')
+            return alert('Este navegador no permite avisos.');
+        localStorage.setItem(key, '1');
+        alert('Recibirás un resumen diario mientras la web esté abierta en este dispositivo.');
+        notifyDue();
+    }
+    async function scheduleProtectedCustomer({ cliente, telefono, producto, pedido_id }) {
+        if (!phoneKey(telefono) || !storageKey) return;
+        await sync();
+        if (
+            syncError ||
+            items.some((x) => phoneKey(x.telefono) === phoneKey(telefono) && (!isClosed(x) || x.optout))
+        )
+            return;
+        const at = nowISO();
+        return persistNew({
+            id: createId(),
+            cliente,
+            telefono,
+            producto,
+            pedido_id,
+            gestor: owner,
+            estado: 'nuevo',
+            stage: 'posventa',
+            proximo_contacto: after(7),
+            nota_corta: 'Posventa: confirmar entrega antes de escribir.',
+            created_at: at,
+            updated_at: at,
+        });
+    }
+    async function importProtectedCustomers(customers = []) {
+        if (!customers.length || !storageKey) return;
+        await sync();
+        if (syncError || !lastSync || !summary.unique_name) return;
+        const known = new Set(items.map((x) => phoneKey(x.telefono)));
+        let imported = 0;
+        for (const c of customers) {
+            const key = phoneKey(c.telefono);
+            if (!key || known.has(key)) continue;
+            known.add(key);
+            const at = nowISO();
+            items.push({
+                id: createId(),
+                cliente: c.cliente || 'Cliente',
+                telefono: c.telefono,
+                producto: c.producto,
+                pedido_id: c.pedido_id,
+                gestor: owner,
+                estado: 'nuevo',
+                stage: 'posventa',
+                nota_corta: 'Posventa: comprobar satisfacción.',
+                proximo_contacto: after(1 + Math.floor(imported++ / 5)),
+                created_at: at,
+                updated_at: at,
+                _pending: true,
+            });
+        }
+        if (imported) {
+            saveLocal();
+            render();
+            await sync(true);
+        }
+        return { imported };
     }
 
     function snooze(item, days) {
-        const date = new Date();
-        date.setDate(date.getDate() + Number(days));
-        date.setHours(10, 0, 0, 0);
-        persistUpdate(item.id, { proximo_contacto: date.toISOString() });
+        persistUpdate(item.id, { proximo_contacto: after(Number(days)) });
     }
-
-    async function scheduleProtectedCustomer({ cliente, telefono, producto, pedido_id }) {
-        const normalizedPhone = String(telefono || '').replace(/\D/g, '');
-        if (!normalizedPhone || !owner) return;
-        const existing = items.find(item => String(item.telefono || '').replace(/\D/g, '') === normalizedPhone && !isClosed(item));
-        const nextContact = new Date();
-        nextContact.setDate(nextContact.getDate() + 60);
-        nextContact.setHours(10, 0, 0, 0);
-
-        if (existing) {
-            await persistUpdate(existing.id, {
-                cliente: cliente || existing.cliente,
-                producto: producto || existing.producto,
-                pedido_id: pedido_id || existing.pedido_id,
-                estado: 'interesado',
-                proximo_contacto: nextContact.toISOString(),
-                nota_corta: 'Posventa: saludar, comprobar experiencia y recomendar productos relacionados.'
-            });
-            return;
-        }
-
-        const now = new Date().toISOString();
-        await persistNew({
-            id: createId(), gestor: owner, subgestor: session.data?.parent_id ? owner : null,
-            cliente: cliente || 'Cliente', telefono, producto: producto || 'Compra anterior',
-            estado: 'interesado', proximo_contacto: nextContact.toISOString(), ultimo_contacto: null,
-            nota_corta: 'Posventa: saludar, comprobar experiencia y recomendar productos relacionados.',
-            pedido_id: pedido_id || null, created_at: now, updated_at: now
-        });
-    }
-
-    async function importProtectedCustomers(customers = []) {
-        if (!owner || !Array.isArray(customers) || !customers.length) return { imported: 0 };
-        await sync(true);
-
-        const knownPhones = new Set(items.map(item => String(item.telefono || '').replace(/\D/g, '')).filter(Boolean));
-        if (remoteAvailable && typeof supabaseClient !== 'undefined') {
-            const { data } = await supabaseClient.from(TABLE)
-                .select('telefono').eq('gestor', owner).limit(500);
-            (data || []).forEach(row => knownPhones.add(String(row.telefono || '').replace(/\D/g, '')));
-        }
-
-        const missing = customers.filter(customer => {
-            const phone = String(customer.telefono || '').replace(/\D/g, '');
-            return phone && !knownPhones.has(phone) && (knownPhones.add(phone), true);
-        });
-        if (!missing.length) return { imported: 0 };
-
-        const now = new Date();
-        const created = missing.map((customer, index) => {
-            // Distribuye la cartera en grupos de cinco por día para que sea atendible.
-            const next = new Date(now);
-            next.setDate(next.getDate() + 1 + Math.floor(index / 5));
-            next.setHours(10, 0, 0, 0);
-            const iso = now.toISOString();
-            return {
-                id: createId(), gestor: owner, subgestor: session.data?.parent_id ? owner : null,
-                cliente: customer.cliente || 'Cliente protegido', telefono: customer.telefono,
-                producto: customer.producto || 'Compra anterior', estado: 'interesado',
-                proximo_contacto: next.toISOString(), ultimo_contacto: null,
-                nota_corta: 'Cliente protegido importado. Saludar, comprobar su experiencia y recomendar algo relacionado.',
-                pedido_id: customer.pedido_id || null, created_at: iso, updated_at: iso
-            };
-        });
-
-        if (remoteAvailable && typeof supabaseClient !== 'undefined') {
-            const { error } = await supabaseClient.from(TABLE).insert(created.map(remoteRow));
-            if (error) created.forEach(item => { item._pending = true; });
-        } else {
-            created.forEach(item => { item._pending = true; });
-        }
-        mergeItems(created);
-        saveLocal();
-        render();
-        return { imported: created.length };
-    }
-
     function openCustomer(phone) {
-        const normalizedPhone = String(phone || '').replace(/\D/g, '');
-        const item = items.find(row => String(row.telefono || '').replace(/\D/g, '') === normalizedPhone);
+        if (!root) return;
+        const normalizedPhone = phoneKey(phone);
+        const item = items.find((row) => phoneKey(row.telefono) === normalizedPhone);
         root?.classList.add('is-open');
         document.body.style.overflow = 'hidden';
+        if (item?.optout) return more(item);
         if (item) openForm(item);
         else {
             openForm();
@@ -542,9 +959,12 @@
     }
 
     function exportBackup() {
-        const blob = new Blob([JSON.stringify({ owner, exportedAt: new Date().toISOString(), items }, null, 2)], {
-            type: 'application/json'
-        });
+        const blob = new Blob(
+            [JSON.stringify({ owner, exportedAt: new Date().toISOString(), items }, null, 2)],
+            {
+                type: 'application/json',
+            },
+        );
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
         link.download = `seguimientos_${normalize(owner)}.json`;
@@ -554,14 +974,6 @@
 
     function helpStorageKey() {
         return `${storageKey}_guide_seen`;
-    }
-
-    function isHelpSeen() {
-        try {
-            return localStorage.getItem(helpStorageKey()) === '1';
-        } catch (_) {
-            return false;
-        }
     }
 
     function setHelpVisible(visible, remember = false) {
@@ -574,7 +986,11 @@
             trigger.setAttribute('aria-expanded', String(visible));
         }
         if (remember && !visible) {
-            try { localStorage.setItem(helpStorageKey(), '1'); } catch (_) { /* La guía seguirá visible si no hay almacenamiento. */ }
+            try {
+                localStorage.setItem(helpStorageKey(), '1');
+            } catch (_) {
+                /* La guía seguirá visible si no hay almacenamiento. */
+            }
         }
     }
 
@@ -582,8 +998,31 @@
         const actionNode = event.target.closest('[data-action]');
         if (!actionNode) return;
         const action = actionNode.dataset.action;
+        if (
+            action === 'recover' &&
+            confirm(
+                'Se descargará una copia de los cambios pendientes y se recuperará la versión del servidor. ¿Continuar?',
+            )
+        ) {
+            exportBackup();
+            items = items.filter((x) => !x._pending);
+            return sync(true);
+        }
+        if (action === 'guide') {
+            guided = !guided;
+            searchProduct = '';
+            activeFilter = 'hoy';
+            render();
+            return;
+        }
+        if (action === 'results') return showResults();
+        if (action === 'alerts') return alerts();
         if (action === 'close') return close();
-        if (action === 'new') return openForm();
+        if (action === 'new') {
+            openForm();
+            if (searchProduct) root.querySelector('[name=producto]').value = searchProduct;
+            return;
+        }
         if (action === 'close-form') return closeForm();
         if (action === 'sync') return sync(true);
         if (action === 'export') return exportBackup();
@@ -595,13 +1034,14 @@
         if (action === 'dismiss-help') return setHelpVisible(false, true);
         if (action === 'whatsapp-form') {
             const editId = actionNode.closest('form')?.dataset.editId;
-            const formItem = items.find(row => row.id === editId);
+            const formItem = items.find((row) => row.id === editId);
             if (formItem) whatsapp(formItem);
             return;
         }
         const card = actionNode.closest('[data-id]');
-        const item = items.find(row => row.id === card?.dataset.id);
+        const item = items.find((row) => row.id === card?.dataset.id);
         if (!item) return;
+        extraAction(action, actionNode, item);
         if (action === 'whatsapp') whatsapp(item);
         if (action === 'snooze') snooze(item, actionNode.dataset.days);
         if (action === 'edit') openForm(item);
@@ -611,10 +1051,10 @@
         root = document.createElement('div');
         root.className = 'pth-followup-overlay';
         root.innerHTML = `
-            <section class="pth-followup-panel" role="dialog" aria-modal="true" aria-label="Seguimiento de clientes">
+            <section class="pth-followup-panel" role="dialog" aria-modal="true" aria-label="Mis oportunidades">
                 <header class="pth-followup-header">
                     <div class="pth-followup-topline">
-                        <div><p class="pth-followup-kicker">Tu agenda comercial</p><h2 class="pth-followup-title">Seguimiento de clientes</h2></div>
+                        <div><p class="pth-followup-kicker">ParaTuHogar · Ventas</p><h2 class="pth-followup-title">Mis oportunidades</h2></div>
                         <button class="pth-followup-icon-btn" data-action="close" aria-label="Cerrar">✕</button>
                     </div>
                     <div class="pth-followup-stats">
@@ -623,7 +1063,7 @@
                         <div class="pth-followup-stat is-interest"><small>Interesados</small><strong data-stat="interested">0</strong></div>
                     </div>
                 </header>
-                <section class="pth-followup-help ${isHelpSeen() ? 'is-hidden' : ''}" aria-label="Cómo usar Seguimientos">
+                <section class="pth-followup-help is-hidden" aria-label="Cómo usar Seguimientos">
                     <div class="pth-followup-help-head">
                         <div>
                             <p class="pth-followup-help-kicker">Tu herramienta de recompra</p>
@@ -650,7 +1090,7 @@
                     <div class="pth-followup-actions">
                         <button class="pth-followup-primary" data-action="new">+ Nuevo</button>
                         <button class="pth-followup-secondary" data-action="sync">Actualizar</button>
-                        <button class="pth-followup-secondary" data-action="toggle-help" aria-expanded="${String(!isHelpSeen())}">${isHelpSeen() ? 'Cómo funciona' : 'Ocultar guía'}</button>
+                        <button class="pth-followup-secondary" data-action="toggle-help" aria-expanded="false">Cómo funciona</button>
                         <button class="pth-followup-secondary" data-action="export">Copia</button>
                         <span class="pth-followup-sync">Preparando…</span>
                     </div>
@@ -668,23 +1108,37 @@
         document.body.appendChild(root);
 
         root.addEventListener('click', handleClick);
-        root.addEventListener('click', event => {
+        root.addEventListener('click', (event) => {
             const tab = event.target.closest('[data-filter]');
             if (tab) {
+                guided = false;
+                searchProduct = '';
                 activeFilter = tab.dataset.filter;
                 render();
             } else if (event.target === root) {
                 close();
             }
         });
-        root.addEventListener('change', event => {
+        root.addEventListener('change', (event) => {
             if (event.target.name === 'source_order') fillFromOrder(event.target);
-            if (event.target.dataset.action === 'status') {
-                const item = items.find(row => row.id === event.target.closest('[data-id]')?.dataset.id);
-                if (item) persistUpdate(item.id, { estado: event.target.value });
+            if (event.target.name === 'reason') {
+                const form = event.target.form;
+                const reason = event.target.value;
+                if (reason !== 'manual') {
+                    form.elements.estado.value = reason === 'pago' ? 'esperando_pago' : 'interesado';
+                    const when = new Date(Date.now() + (reason === 'consulta' ? 3 : 24) * 3600000);
+                    form.elements.proximo_contacto.value = new Date(+when - when.getTimezoneOffset() * 60000)
+                        .toISOString()
+                        .slice(0, 16);
+                }
             }
+            if (
+                ['estado', 'proximo_contacto'].includes(event.target.name) &&
+                event.target.form.elements.reason
+            )
+                event.target.form.elements.reason.value = 'manual';
         });
-        root.addEventListener('submit', event => {
+        root.addEventListener('submit', (event) => {
             event.preventDefault();
             submitForm(event.target);
         });
@@ -695,20 +1149,28 @@
         if (!reference || document.getElementById('btn-client-followup')) return;
         const button = document.createElement('button');
         button.id = 'btn-client-followup';
-        button.className = 'pth-followup-launcher h-10 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white border border-indigo-400 flex items-center justify-center gap-2 shadow-lg whitespace-nowrap';
-        button.title = 'Seguimiento de clientes';
-        button.innerHTML = `<span class="material-symbols-outlined text-xl">notification_important</span><span class="text-xs font-black">Seguimientos</span><span id="pth-followup-launcher-badge" class="pth-followup-badge">0</span>`;
+        button.className =
+            'pth-followup-launcher h-10 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white border border-indigo-400 flex items-center justify-center gap-2 shadow-lg whitespace-nowrap';
+        button.title = 'Mis oportunidades';
+        button.innerHTML = `<span class="material-symbols-outlined text-xl">notification_important</span><span class="text-xs font-black">Mis oportunidades</span><span id="pth-followup-launcher-badge" class="pth-followup-badge">0</span>`;
         button.addEventListener('click', open);
         reference.insertAdjacentElement('afterend', button);
     }
 
-    function open(filter) {
+    function open(filter, name = '') {
+        guided = false;
+        searchProduct = name;
+        refreshCatalog();
+        if (session?.data?.id && typeof supabaseClient !== 'undefined') rpc({ p_open: true }).catch(() => {});
         if (!root) return;
         if (['hoy', 'atrasados', 'proximos', 'interesados', 'cerrados'].includes(filter)) {
             activeFilter = filter;
             render();
         }
         root.classList.add('is-open');
+        render();
+        const pending = items.find((x) => x.id === sessionStorage.getItem(storageKey + '_return'));
+        if (pending) outcome(pending);
         document.body.style.overflow = 'hidden';
         sync(false);
     }
@@ -721,10 +1183,27 @@
 
     function init() {
         session = readJSON('pth_session', null);
-        if (!session?.name) return;
+        if (!session?.name || !session.data?.id || session.isAdmin) return;
         owner = String(session.name);
-        storageKey = `pth_followups_v1_${normalize(owner)}`;
+        storageKey = `pth_followups_v2_${session.data.id}`;
         loadLocal();
+        refreshCatalog();
+        window.addEventListener('online', () => sync(true));
+        setInterval(() => {
+            refreshCatalog();
+            render();
+            notifyDue();
+            sync();
+        }, 60000);
+        const detail=document.getElementById('detail-name');
+        if(detail && !document.getElementById('op-product')){
+            const button=document.createElement('button');
+            button.id='op-product';
+            button.className='mb-3 rounded-xl bg-blue-50 px-4 py-3 text-xs font-bold text-blue-800';
+            button.textContent='Buscar clientes interesados';
+            button.onclick=()=>open('interesados',selectedProduct.nombre);
+            detail.before(button);
+        }
         buildLauncher();
         buildUI();
         render();
@@ -734,10 +1213,11 @@
     window.PTHFollowups = {
         getStats: () => ({ ...getStats() }),
         open,
+        forProduct: (name) => open('interesados', name),
         sync: () => sync(true),
         scheduleProtectedCustomer,
         importProtectedCustomers,
-        openCustomer
+        openCustomer,
     };
 
     if (document.readyState === 'loading') {

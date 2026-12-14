@@ -118,7 +118,7 @@
     <!-- Las librerías pesadas de gestor/administración se cargan únicamente
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
-    <script src="js/internal-assets.js?v=20261213-service3" defer></script>
+    <script src="js/internal-assets.js?v=20261214-op1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -1080,7 +1080,7 @@
                         <div class="rounded-2xl border border-emerald-200 bg-white px-5 py-4 text-center shadow-sm">
                             <strong id="gestor-protected-customer-count" class="block text-3xl font-black text-emerald-700">—</strong>
                             <span class="text-[9px] font-black uppercase tracking-wider text-slate-500">Clientes tuyos</span>
-                            <button onclick="openProtectionFollowups()" class="mt-2 block w-full text-[8px] font-black uppercase text-blue-700">Abrir seguimientos</button>
+                            <button onclick="openProtectionFollowups()" class="mt-2 block w-full text-[8px] font-black uppercase text-blue-700">Mis oportunidades</button>
                         </div>
                     </div>
                     <details class="border-t border-emerald-100 bg-white/70">
@@ -1194,7 +1194,7 @@
                     <div id="gestor-today-orders-list" class="divide-y divide-slate-100"></div>
                     <div class="grid grid-cols-2 gap-2 border-t border-slate-100 bg-slate-50 p-3">
                         <button onclick="openGestorFollowups('hoy')" class="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-white text-[10px] font-black text-indigo-700">
-                            <span class="material-symbols-outlined text-lg">notification_important</span> Abrir seguimientos
+                            <span class="material-symbols-outlined text-lg">notification_important</span> Mis oportunidades
                         </button>
                         <button onclick="openGestorOrders()" class="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#1a4789] text-[10px] font-black text-white shadow-sm">
                             <span class="material-symbols-outlined text-lg">inventory_2</span> Gestionar pedidos

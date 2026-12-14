@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2026-12-14-service1';
+const PTH_CACHE_VERSION = 'pth-public-static-2026-12-14-op1';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -41,11 +41,11 @@ const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
   '/js/product-description-loader.js?v=20261001-images2',
   '/js/admin-work-view.js?v=20261214-service1',
   '/js/admin-push-links.js?v=20261002-reminders1',
-  '/js/internal-assets.js?v=20261213-service3',
+  '/js/internal-assets.js?v=20261214-op1',
   '/log.jpeg', '/icons/product-placeholder.svg'];
 // Public templates, local SDK and display code only. No private responses.
 const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, PTH_SHELL_URL, PTH_OFFLINE_URL, PTH_ORDER_SHELL_URL,
-  '/css/work-support.css?v=20261213-service3',
+  '/css/work-support.css?v=20261214-op1',
   '/js/storefront-tools.min.js?v=20261208-payrollnet1',
   '/icons/brand-whatsapp.svg', '/icons/brand-facebook.svg',
   '/js/gestor-ranking.js?v=20261128-fast3',
@@ -103,7 +103,7 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/css/low-connectivity.css?v=20261003-pending2',
   '/js/product-description-loader.js?v=20261001-images2',
   '/js/storefront-extras.min.js?v=20261123-shortlinks1',
-  '/js/internal-assets.js?v=20261213-service3',
+  '/js/internal-assets.js?v=20261214-op1',
   '/js/product-availability-form.js?v=20260924-1',
   '/js/product-description-editor.js?v=20260924-1',
   '/js/checkout-submit-guard.js?v=20261017-checkout1',
@@ -117,7 +117,7 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/admin-push-links.js?v=20261002-reminders1',
   '/manifest.webmanifest',
   '/css/tailwind.min.css?v=20261002-lowdata1',
-  '/css/client-followup.css?v=2',
+  '/css/client-followup.css?v=3',
   '/js/image-variants.js?v=20261128-perf2',
   '/js/pwa.js?v=20261128-fast3',
   '/log.jpeg',

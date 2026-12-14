@@ -683,3 +683,32 @@ html.dark .admin-pending-review .admin-note{color:#f0d29b;}
 html.dark .admin-pending-review .admin-control{background:#245caa;color:#fff;border-color:#447bc2;}
 html.dark #cnt-aprobaciones h4{color:#dbeafe;}
 html.dark #admin-master-nav>:focus-visible,html.dark .admin-control:focus-visible{outline-color:#fbbf24;}
+
+/* La agenda mantiene la próxima acción al alcance del pulgar. */
+.pth-followup-panel .op-day, .pth-followup-panel .op-sheet {
+    font: 600 14px/1.5 Manrope, system-ui, sans-serif;
+    overflow-wrap:anywhere;
+}
+.op-day { margin-bottom:18px; }
+.op-day > div { display:flex; gap:6px; flex-wrap:wrap; }
+.pth-followup-panel progress { display:block; width:100%; height:8px; margin:9px 0 14px; accent-color:#34d399; }
+.op-day button,.op-sheet button,.op-sheet input {
+    border:1px solid #42516a; color:#eff6ff; background:#16243a;
+    padding:9px 12px; border-radius:12px; min-height:44px;
+    font: 800 12px/1.35 Manrope,system-ui,sans-serif; max-width:100%;
+}
+.op-day button:first-child,.op-sheet button[data-action="date"] { flex:1; color:#082f27; background:#6ee7b7; }
+.op-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.op-sheet p,.op-reason { color:#93c5fd; margin:12px 0; font:bold 13px/1.5 Manrope,system-ui,sans-serif; }
+.op-sheet button[data-value="excluir"] { color:#fda4af; }
+.op-sheet > button { display:block; width:100%; margin:8px 0; }
+.pth-followup-panel .pth-followup-card-actions button { min-height:44px; font-size:12px; }
+.pth-followup-panel .pth-followup-card-actions .is-whatsapp { flex:1; background:#06734e; }
+.pth-followup-panel .pth-followup-name { font-size:17px; }
+.pth-followup-panel .pth-followup-product,.pth-followup-panel .pth-followup-note { font-size:13px; overflow-wrap:anywhere; }
+.pth-followup-panel .pth-followup-list { min-height:0; }
+.pth-followup-panel .pth-followup-help { max-height:32dvh; overflow:auto; }
+@media(max-height:600px) {
+ .pth-followup-panel .pth-followup-stats { display:none; }
+ .pth-followup-panel .pth-followup-header { padding:8px 14px; }
+}
