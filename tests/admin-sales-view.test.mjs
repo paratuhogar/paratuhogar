@@ -250,7 +250,7 @@ test('only settings appear in admin view, and active principal accounts get thei
       context.PTHSecureData.servicePilot=async()=>({data:{published:{'solar.install':{}}}});
       context.PTHWorkView.syncButtons(profile,false);
       await new Promise(resolve=>setImmediate(resolve));
-      assert.equal(label.textContent,staff?'Gestionar servicios':'Solicitar servicios');
+      assert.equal(label.textContent,'Solicitar servicios');
       assert.equal(status.hidden,true);
     }
     context.PTHWorkView.syncButtons({...profile,activo:false},false);

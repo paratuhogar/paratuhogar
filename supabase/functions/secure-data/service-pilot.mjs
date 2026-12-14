@@ -25,35 +25,54 @@ function validate(input,fields){
   }
   return output;
 }
+// A public customer sees only prices for work the store has actually launched.
+function customerCatalog({published,rates,launchRevision,revision}){
+  const keys=new Set();
+  for(const key of Object.keys(published)){
+    const [service,task]=key.split('.');
+    if(service==='climate'){
+      if(['diagnosis','repair'].includes(task))keys.add(task);
+      else for(const prefix of task==='both'?['install','remove']:[task])
+        for(const tons of ['1','1.5','2'])keys.add(prefix+tons);
+    }else if(service==='solar'){
+      if(task==='install')for(const k of ['panel','cable','small','band5to6','medium','band10to12','large','inverterExtra'])keys.add(k);
+      else keys.add(task==='maintenance'?'solarMaintenance':task);
+    }else if(service==='delivery')for(const k of ['delivery','kg','km'])keys.add(k);
+  }
+  return {published:Object.fromEntries(Object.keys(published).map(k=>[k,true])),launchRevision,revision,
+    rates:Object.fromEntries(Object.entries(rates).filter(([k])=>keys.has(k)))};
+}
+const submission=['key','revision','launchRevision','job','client'];
 const live={
   publication:[],publish:['revision','commissionRevision','rateRevision'],pause:['revision'],
-  portal:[],queue:['before'],submit:['key','revision','launchRevision','job','client'],
+  portal:[],queue:['before'],mine:['before'],submit:submission,public_catalog:[],direct:submission,
   progress:['id','revision','state','price','collected'],withdraw:['id','revision','method']
 };
 const operations={...live,config:[],list:['before'],rates:['revision','rates'],commissions:['revision','commissions'],create:['key','revision','job','client'],state:['id','revision','state','price']};
-export async function servicePilot(db,body,actor){
-  if(!actor?.id)fail('Inicia sesión.',401,'SESSION_INVALID');
-  const op=body.operation;
-  const allowed=['portal','queue'].includes(op)?canTest(actor)||canRequest(actor):
-    ['submit','withdraw'].includes(op)?canRequest(actor):
+export async function servicePilot(db,body,actor,originHash=null){
+  const op=body.operation,guest=op==='public_catalog'||op==='direct';
+  if(!guest&&!actor?.id)fail('Inicia sesión.',401,'SESSION_INVALID');
+  const allowed=guest?!actor:['portal','queue','mine','submit','withdraw'].includes(op)?canTest(actor)||canRequest(actor):
     ['publish','pause'].includes(op)?canTest(actor)&&String(actor.rol).toLowerCase()==='superadmin':canTest(actor);
   if(!allowed)fail('Esta cuenta no tiene acceso a esa operación.',403,'PILOT_DENIED');
   if(typeof op!=='string'||!Object.hasOwn(operations,op))fail('Operación no válida.');
   keys(body,['action','operation',...operations[op]]);
   async function run(operation,payload={}){
-    const {data,error}=await db.rpc(Object.hasOwn(live,operation)?'pth_services':'pth_service_pilot',{p_actor_id:actor.id,p_operation:operation,p_body:payload});
+    const {data,error}=await db.rpc(Object.hasOwn(live,operation)?'pth_services':'pth_service_pilot',{p_actor_id:actor?.id??null,p_operation:operation,p_body:payload});
     if(error?.code==='42501')fail('Acceso denegado.',403,'PILOT_DENIED');
     if(error?.code==='PT409')fail('Los datos cambiaron. Actualiza antes de continuar.',409,'PILOT_CONFLICT');
     if(error?.code==='PT422')fail('Define y guarda al menos una comisión antes de lanzar los servicios.',422);
     if(error?.code==='PT423')fail('Este servicio aún no está disponible.',409,'PILOT_CONFLICT');
     if(error?.code==='PT424')fail('Los martes se procesan los pagos. Solicita el cobro de miércoles a lunes.');
     if(error?.code==='PT425')fail('La comisión de este presupuesto se redondea a cero. Revisa el importe antes de programar el servicio.');
+    if(error?.code==='PT429')fail('Demasiadas solicitudes. Espera diez minutos antes de volver a intentarlo.',429,'SERVICE_LIMIT');
     if(error?.code==='PT400')fail('Revisa el estado y el importe del presupuesto.');
     if(error||!data)fail('No se pudo consultar el servicio. Intenta de nuevo.',503,'PILOT_UNAVAILABLE');
     return data;
   }
+  if(op==='public_catalog')return {data:customerCatalog(await run(op)),error:null};
   const payload={};
-  if((op==='list'||op==='queue')&&body.before!==undefined){
+  if(['list','queue','mine'].includes(op)&&body.before!==undefined){
     if(!revision(body.before))fail('Página no válida.');
     payload.before=body.before;
   }
@@ -88,7 +107,7 @@ export async function servicePilot(db,body,actor){
     }
     payload.commissions=body.commissions;
   }
-  if(op==='create'||op==='submit'){
+  if(['create','submit','direct'].includes(op)){
     if(typeof body.key!=='string'||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(body.key))fail('Falta la referencia del pedido.');
     const {service,task}=body.job||{};
     if(typeof service!=='string'||!Object.hasOwn(services,service)||typeof task!=='string'||!Object.hasOwn(services[service].tasks,task))fail('Servicio no válido.');
@@ -96,12 +115,14 @@ export async function servicePilot(db,body,actor){
     payload.key=body.key;
     payload.job={service,task,...validate(fields,jobFields(service,task))};
     payload.client=validate(body.client,customerFields(service));
-    const config=await run(op==='submit'?'portal':'config');
-    if(op==='submit'){
+    const config=await run(guest?'public_catalog':op==='create'?'config':'portal');
+    if(guest)payload.originHash=originHash;
+    if(op!=='create'){
       if(!revision(body.launchRevision))fail('Falta la versión del servicio.');
       payload.launchRevision=body.launchRevision;
       if(!config.published[service+'.'+task])fail('Este servicio aún no está disponible.',409,'PILOT_CONFLICT');
     }
+    if(config.revision!==body.revision)fail('Las tarifas cambiaron. Actualiza antes de continuar.',409,'PILOT_CONFLICT');
     payload.estimate=estimateFor(payload.job,config.rates);
     // SQL checks the revision while holding a lock, including when the rates
     // changed between the config read and the insert.

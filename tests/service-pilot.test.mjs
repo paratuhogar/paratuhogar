@@ -80,14 +80,21 @@ test('the server computes each climate tariff in cents, including quantity and c
     }
   }
 });
-test('ambiguous solar ranges, unknown measurements and discounts stay pending',async()=>{
+test('solar ranges stay visible and only additional inverters incur the supplement',async()=>{
   for(const [power,total] of [['3',30000],['5',15000],['6',15000],['8.5',35000],['10',35000],['11',15000],['12',15000],['13',40000],['',15000]]){
     const result=await ok('create',order({...solar,power}));
     assert.equal(result.estimate.total,total);
     assert.ok(result.estimate.pending.length);
-    assert.equal(result.estimate.lines.length,total===15000?2:3);
+    assert.equal(result.estimate.lines.length,3);
+    if(total===15000)assert.equal(result.estimate.lines.at(-1).amount,null);
   }
-  assert.equal((await ok('create',order({...solar,inverters:'2'}))).estimate.total,15000);
+  assert.equal((await ok('create',order({...solar,inverters:'2'}))).estimate.total,40000);
+  for(const [count,total] of [['1',29000],['2',34000],['3',39000]]){
+    const {estimate}=await ok('create',order({...solar,cable:'',power:'3',inverters:count}));
+    assert.equal(estimate.total,total);
+    assert.equal(estimate.lines[1].amount,15000);
+    if(count!=='1')assert.equal(estimate.lines[2].amount,5000*(Number(count)-1));
+  }
   assert.equal((await ok('create',order({...solar,cable:'0.29'}))).estimate.total,34015,'round half a cent up');
   assert.equal((await ok('create',order({service:'solar',task:'install'}))).estimate.total,null);
   assert.equal((await ok('create',order({service:'solar',task:'maintenance',recurring:'yes'}))).estimate.total,5000);
@@ -180,4 +187,14 @@ test('optional rates start empty and clearing them restores manual quotes',async
   }
   const restored=await ok('rates',{revision,rates:cfg.rates});
   assert.equal((await ok('create',order(freight,restored.revision))).estimate.total,null);
+});
+
+test('solar supplement and missing power bands can be set in administration',async()=>{
+  const {rates,revision}=await ok('config');
+  const changed=await ok('rates',{revision,rates:{...rates,inverterExtra:3700,band5to6:17500,band10to12:22000}});
+  for(const [power,base] of [['5',17500],['6',17500],['10.1',22000],['12',22000],['12.5',25000]]){
+    const result=await ok('create',order({service:'solar',task:'install',inverters:'3',power},changed.revision));
+    assert.equal(result.estimate.total,base+7400);
+    assert.equal(result.estimate.lines[0].amount,base);
+  }
 });

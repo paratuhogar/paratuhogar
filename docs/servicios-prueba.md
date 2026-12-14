@@ -1,4 +1,10 @@
-# Servicios para gestores
+# Servicios de ParaTuHogar
+
+## Accesos
+
+- **Cliente directo**. En la portada de la tienda, **[Solicitar servicios](https://paratuhogar.org/servicios.html#cliente)** muestra los trabajos publicados sin exigir una cuenta. El cliente confirma el envío, obtiene una referencia SRV y puede avisar a Eli por WhatsApp. En Logística aparece como **Cliente directo**. El mensaje y el comprobante omiten los datos internos. Estos pedidos no generan comisión ni dan acceso al historial.
+- **Administrador en modo de ventas**. En **Vender como gestor → [Solicitar servicios](https://paratuhogar.org/servicios.html#gestion) → Nuevo pedido**, usa tu sesión habitual. El pedido queda a tu nombre, con la comisión publicada. **Mis pedidos** muestra solo tus ventas y tu saldo. Para operar sobre todos los pedidos vuelve al panel de administración y abre **Logística → Servicios**.
+- **Gestor**. Abre **Solicitar servicios → Nuevo pedido** en la barra del catálogo.
 
 Los gestores principales activos entran por el botón rojo **Servicios en construcción**, junto a **Catálogo**. Antes del lanzamiento pueden explorar los once trabajos, abrir **Simular pedido**, probar el formulario con datos de ejemplo y calcular el estimado con las tarifas guardadas. La simulación se queda en la pestaña. El envío está bloqueado tanto en pantalla como en el servidor. Los pedidos anteriores se mantienen en **Mis pedidos**. Cuando se publique al menos un trabajo, el acceso se llamará **Solicitar servicios**. Los subgestores no participan en este flujo.
 
@@ -14,9 +20,9 @@ En administración, **[Configurar servicios](https://paratuhogar.org/servicios.h
 
 1. El gestor elige un trabajo, revisa el estimado y la comisión, completa los datos del cliente y pulsa **Solicitar servicio → Enviar solicitud**. La web registra la solicitud con un código SRV. Una vez confirmada, se abre el chat de Eli en el WhatsApp de la tienda con el código, los datos del cliente, los detalles técnicos, el importe y la comisión. Si es porcentual, el monto estimado depende del presupuesto y se indica cuando hay una base de cálculo.
 2. El gestor pulsa **Enviar** en WhatsApp. Si se cerró o bloqueó el chat, puede volver a **Mis pedidos**, abrir la solicitud y pulsar **Abrir WhatsApp de Eli**. El mensaje se prepara de nuevo con las condiciones del mismo pedido mientras siga abierto. La web conserva el pedido aunque no se envíe el mensaje.
-3. Las cuentas de administración abren **Logística → Servicios**. **Equipos** conserva la lista de productos y sus filtros. **Servicios** permite buscar por código, cliente, teléfono, municipio o gestor y filtrar por servicio y estado. **Actualizar** trae las solicitudes recientes. Se puede seguir trabajando durante una pausa. El rol restringido de logística conserva su acceso a equipos. La misma bandeja sigue disponible en **Vender como gestor → Gestionar servicios → Solicitudes**.
+3. Las cuentas de administración abren **Logística → Servicios**. **Equipos** conserva la lista de productos y sus filtros. **Servicios** permite buscar por código, cliente, teléfono, municipio o gestor y filtrar por servicio y estado. **Actualizar** trae las solicitudes recientes. Se puede seguir trabajando durante una pausa. El rol restringido de logística conserva su acceso a equipos. Los pedidos de clientes directos se presupuestan, programan y cierran con el mismo procedimiento. Se identifican en la columna **Origen y comisión**.
 4. Abre la solicitud para ver los datos del trabajo, registrar el presupuesto acordado y marcarlo como programado. Para corregir el presupuesto vuelve a **En valoración** antes de programar de nuevo.
-5. Cuando el servicio se haya realizado y el cliente haya pagado, confirma **Realizado y cobrado** por el importe presupuestado. La acreditación es definitiva. Cancelar antes de terminar no genera comisión.
+5. Cuando el servicio se haya realizado y el cliente haya pagado, confirma **Realizado y cobrado** por el importe presupuestado. En ventas de gestores, incluidos administradores que venden desde su propia sesión, se acredita la comisión sobre el importe cobrado o la cuantía fija publicada. Cancelar antes de terminar no genera comisión.
 6. El gestor abre **Mis pedidos**, selecciona un trabajo con comisión disponible, elige efectivo en USD o transferencia en CUP y pulsa **Solicitar cobro**. Se admite una solicitud por trabajo de miércoles a lunes, hora de La Habana. Si se rechaza, puede volver a pedirla. El saldo de servicios se muestra separado del de productos.
 7. La solicitud entra en **Solicitudes de cobro** con referencia SRV y se liquida mediante el procedimiento habitual, incluidos los ajustes de nómina. La pausa de nuevas solicitudes de servicio no interrumpe estos cobros.
 
@@ -37,13 +43,13 @@ Al entrar verás **Servicios**. Puedes elegir uno de los ocho accesos con foto o
 1. Abre **Nuevo pedido** y elige **Climatización**. Selecciona desmontaje y montaje de un split de 1,5 T. El precio base propuesto es de 45 USD.
 2. Completa los datos de un cliente ficticio y pulsa **Crear pedido de prueba**. Guarda el código SER y cambia el estado a **En valoración**. Para pasar a **Presupuestado**, escribe un importe final acordado. Desde allí puedes marcarlo como programado y después como realizado. Programar aquí solo cambia el estado.
 3. En **Ajustes → Tarifas**, cambia el precio de montaje de 1,5 T y guarda. Verifica el nuevo importe con otro pedido. En **Pedidos**, busca el código anterior y comprueba que mantiene su estimado original.
-4. En **Sistemas solares**, prueba 4 paneles, 20 m de cable y un inversor de 8,5 kW. Con las tarifas iniciales se muestran 350 USD antes de transporte, jornadas y complejidad. Al cambiar a 5 kW, quedan 150 USD calculados y el inversor por valorar.
+4. En **Sistemas solares**, comprueba el suplemento en **Tarifas → Instalación del inversor**. Con los valores iniciales, cuatro paneles a 35 USD y un inversor de 3 kW a 150 USD suman 290 USD. Al elegir dos inversores se añaden 50 USD y el total pasa a 340 USD, antes del cable y otros extras. También puedes probar 4 paneles, 20 m de cable y un inversor de 8,5 kW. Con las tarifas iniciales se muestran 350 USD antes de transporte, jornadas y complejidad. Al cambiar a 5 kW, quedan 150 USD calculados y el inversor por valorar.
 5. En **Mensajería**, indica la recogida, la mercancía y la entrega. El pedido queda por valorar. El coste de entrega de un producto de la tienda se calcula por separado.
 
 ## Decisiones abiertas
 
 - Falta confirmar el coste del levantamiento, revisión posterior, reparaciones, materiales, complejidad, desplazamiento y jornadas. El dictamen se estima por equipo.
-- Los tramos de inversor de 5 a 6 kW inclusive, más de 10 hasta 12 kW inclusive, potencia desconocida y varios inversores requieren revisión. No se ha aplicado descuento por un segundo inversor.
+- Los tramos de 5 a 6 kW inclusive y más de 10 hasta 12 kW inclusive quedan por valorar hasta guardar su tarifa en **Configuración**. Cuando falta la potencia, el resumen muestra el inversor pendiente y suma únicamente los conceptos conocidos.
 - La casilla de mantenimiento periódico solo registra interés. No se activan suscripciones ni renovaciones.
 - Mensajería requiere tarifas por peso y recorrido. La prueba admite presupuesto manual.
 
@@ -55,6 +61,6 @@ El servidor local solo sirve la pantalla de servicios. Los borradores se conserv
 
 ## Despliegue técnico
 
-Aplica las migraciones de nómina y después `20261213212150_service_orders_pilot.sql`, `20261213220811_service_launch.sql` y `20261213234636_service_preview_rates.sql`. Despliega `secure-data` manteniendo la autenticación de la tienda y actualiza juntos los archivos de interfaz y caché. Comprueba que las funciones `pth_service_pilot` y `pth_services` solo se ejecutan desde el servidor. Los roles `anon` y `authenticated` carecen de acceso directo. Al instalar, las reglas publicadas están vacías.
+Aplica las migraciones de nómina y después `20261213212150_service_orders_pilot.sql`, `20261213220811_service_launch.sql`, `20261213234636_service_preview_rates.sql` y `20261214093800_service_direct_requests.sql`. Despliega `secure-data` manteniendo la autenticación de la tienda y actualiza juntos los archivos de interfaz y caché. Comprueba que las funciones `pth_service_pilot` y `pth_services` solo se ejecutan desde el servidor. Los roles `anon` y `authenticated` carecen de acceso directo. La actualización conserva las comisiones y la publicación existentes. El catálogo público omite las reglas y los precios de trabajos inactivos. El servidor limita las solicitudes directas en diez minutos a cinco por teléfono y veinticinco por red de origen. Los reintentos del mismo pedido conservan su código.
 
 Los pedidos antiguos de prueba permanecen en `pth_service_pilot.orders`. Las solicitudes reales usan `pth_service_pilot.requests`. El despliegue técnico no publica comisiones. El lanzamiento comercial se hace desde el panel.

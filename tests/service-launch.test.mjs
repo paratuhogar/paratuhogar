@@ -32,7 +32,7 @@ test('unpublished services deny orders and hide commission drafts at both bounda
   for(const op of ['config','publication','publish','pause','progress','list','commissions','state'])
     await assert.rejects(request(seller,op),denied);
   await assert.rejects(request(staff,'publish',launch),denied);
-  await assert.rejects(request(owner,'submit',sample()),denied);
+  await assert.rejects(request(owner,'submit',sample()),conflict);
   await assert.rejects(request(owner,'publish',launch),{status:422});
   await assert.rejects(request(seller,'submit',sample()),conflict);
   await assert.rejects(pg.service("select public.pth_services($1,'submit',$2)",[seller.id,sample()]),{code:'PT423'});
@@ -112,4 +112,71 @@ test('snapshot survives edits and pause, settlement is private and exactly once'
   assert.equal(paid.orders[0].payout,'pagado');
   await assert.rejects(withdraw(seller,paid.orders[0]),conflict);
   assert.equal((await pg.query('select * from pedidos')).rowCount,0);
+});
+
+test('admins sell as themselves, while customer receipts never earn or expose a commission',async()=>{
+  const otherOrders=await request(other,'queue');
+  const job='climate.install';
+  const draft=await request(owner,'config');
+  const policy={type:'percent',value:5000};
+  const saved=await request(owner,'commissions',{revision:draft.commissionRevision,commissions:{[job]:policy}});
+  const prior=await request(owner,'publication');
+  await request(owner,'publish',{revision:prior.launchRevision,commissionRevision:saved.commissionRevision,rateRevision:draft.revision});
+  const catalog=await request(null,'public_catalog');
+  assert.deepEqual(catalog.published,{[job]:true});
+  assert.deepEqual(catalog.rates,{install1:2000,'install1.5':3000,install2:4000});
+  const data={...sample(),launchRevision:catalog.launchRevision};
+  data.job.quantity='2';
+  for(const op of ['queue','mine','portal','config','withdraw','progress','submit','publish'])
+    await assert.rejects(request(null,op,data),{status:401});
+  await assert.rejects(request(null,'direct',{...data,job:{...data.job,task:'both'}}),conflict);
+  for(const extra of [{rule:policy},{actor_id:staff.id},{originHash:'fake'},{estimate:{total:7}},{source:'seller'}])
+    await assert.rejects(request(null,'direct',{...data,...extra}),{status:400});
+  const sale=await request(owner,'submit',data);
+  assert.deepEqual(sale.rule,policy);
+  assert.equal(sale.author,owner.id);
+  assert.equal(sale.estimate.total,4000);
+  await assert.rejects(request(null,'direct',data),conflict);
+  await assert.rejects(request(staff,'submit',data),conflict);
+  const direct={...data,key:randomUUID()};
+  const [receipt,retry]=await Promise.all([request(null,'direct',direct),request(null,'direct',direct)]);
+  assert.deepEqual(receipt,retry);
+  assert.deepEqual(Object.keys(receipt).sort(),['created_at','estimate','id','source','state']);
+  assert.equal(receipt.source,'customer');
+  assert.equal(receipt.estimate.total,4000);
+  await assert.rejects(request(null,'direct',{...direct,client:{...direct.client,name:'Otra persona'}}),conflict);
+  await assert.rejects(request(seller,'submit',direct),conflict);
+  const all=(await request(staff,'queue')).orders;
+  const customer=all.find(o=>o.id===receipt.id);
+  assert.equal(customer.rule,null);
+  assert.equal(customer.author,'Cliente directo');
+  assert.ok(!('origin_hash' in customer));
+  assert.deepEqual((await request(owner,'mine')).orders.map(o=>o.id),[sale.id]);
+  assert.equal((await request(staff,'mine')).orders.length,0);
+  assert.deepEqual(await request(other,'queue'),otherOrders);
+  const close=async row=>{
+    const update=(state,fields)=>request(staff,'progress',{id:row.id,revision:row.revision,state,...fields});
+    row=await update('quoted',{price:5000});
+    row=await update('scheduled');
+    return update('done',{collected:5000});
+  };
+  const directDone=await close(customer);
+  assert.equal(directDone.earned,null);
+  assert.ok(directDone.collected_at);
+  const completed=await close(sale);
+  assert.equal(completed.earned,2500);
+  assert.equal((await request(owner,'mine')).available,2500);
+  const collect=(actor,row)=>request(actor,'withdraw',{id:row.id,revision:row.revision,method:'efectivo_usd'});
+  await assert.rejects(collect(staff,completed),conflict);
+  await assert.rejects(collect(owner,directDone),conflict);
+  assert.ok((await collect(owner,completed)).requested);
+  assert.equal((await request(owner,'mine')).available,0);
+  await assert.rejects(collect(owner,completed),conflict);
+  for(let i=0;i<4;i++)await request(null,'direct',{...direct,key:randomUUID()});
+  await assert.rejects(request(null,'direct',{...direct,key:randomUUID(),client:{...direct.client,phone:'+53 5000-0000'}}),{status:429});
+  assert.equal((await request(null,'direct',direct)).id,receipt.id);
+  await request(owner,'pause',{revision:catalog.launchRevision});
+  assert.deepEqual((await request(null,'public_catalog')).rates,{});
+  await assert.rejects(request(null,'direct',{...direct,key:randomUUID()}),conflict);
+  await assert.rejects(request(owner,'submit',{...data,key:randomUUID()}),conflict);
 });

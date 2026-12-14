@@ -294,7 +294,7 @@ test('web services stay locked until published, then support requests, completio
     return route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:await res.text()});
   });
   await context.addInitScript(site=>{
-    if(location.origin===site)localStorage.setItem('pth_secure_token','a'.repeat(64));
+    if(location.origin===site&&location.hash!=='#cliente')localStorage.setItem('pth_secure_token','a'.repeat(64));
   },origin);
   const p=await context.newPage();
   const errors=[];
@@ -452,9 +452,9 @@ test('web services stay locked until published, then support requests, completio
   await p.locator('dialog [value=yes]').click();
   await button(p,'Lanzar servicios').waitFor();
   await switchTo(actor,'#gestion');
-  await button(p,'Solicitudes').click();
-  await p.locator('.order').first().click();
-  assert.equal(await p.locator('#service-chat').count(),0);
+  await button(p,'Mis pedidos').click();
+  await p.getByText('Aún no hay pedidos').waitFor();
+  assert.equal(await p.locator('.order').count(),0);
   // The logistics panel uses the same orders, even with the launch paused.
   await p.goto(origin+'/index.html');
   await p.evaluate(async()=>{
@@ -530,6 +530,79 @@ test('web services stay locked until published, then support requests, completio
   await p.getByText(/no tiene acceso/i).first().waitFor();
   assert.equal(await p.getByText('Lucía Ejemplo',{exact:true}).count(),0);
 
+  // The same admin session sells as a gestor. Only unauthenticated customers order directly.
+  await adminOp('publish',{revision:(await adminOp('publication')).launchRevision,
+    commissionRevision:saved.commissionRevision,rateRevision:saved.revision});
+  await switchTo(actor,'#gestion');
+  await button(p,'Nuevo pedido').click();
+  await p.locator('[data-service=solar]').click();
+  await field(p,'panels').fill('4');
+  await field(p,'power').fill('3');
+  await field(p,'inverters').fill('2');
+  const quote=p.locator('#quote');
+  for(const part of ['Por panel','Inversor de menos de 5 kW','Por cada inversor adicional','340,00 USD'])
+    assert.ok((await quote.innerText()).includes(part),part);
+  assert.ok(await p.locator('#create [type=submit]').isDisabled());
+  await shot(p,'dos-inversores');
+  await field(p,'power').fill('5');
+  assert.match(await quote.innerText(),/Inversor de 5 kW\s+Por valorar/);
+  await p.locator('[data-service=climate]').click();
+  await field(p,'quantity').fill('2');
+  assert.ok(await p.locator('#create [type=submit]').isEnabled());
+  await customer(p);
+  await p.setViewportSize({width:390,height:844});
+  await p.evaluate(()=>window.scrollTo(0,0));
+  await p.getByRole('link',{name:/Ver estimado/}).click();
+  assert.equal(new URL(p.url()).hash,'#gestion');
+  await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await p.setViewportSize({width:1280,height:880});
+  await shot(p,'pedido-administracion');
+  await button(p,'Solicitar servicio').click();
+  await waitChat('Enviar solicitud');
+  await p.locator('#service-chat').waitFor();
+  assert.equal(await p.locator('#transition').count(),0);
+  const adminMessage=chats.at(-1).searchParams.get('text');
+  assert.match(adminMessage,/Gestor: Administración Demo/);
+  assert.match(adminMessage,/Comisión del gestor: 5 %/);
+  assert.match(adminMessage,/Comisión estimada: 2,00 USD/);
+  const adminSale=(await adminOp('queue')).orders[0];
+  assert.equal(adminSale.source,'seller');
+  assert.equal(adminSale.author,actor.nombre);
+  await button(p,'Mis pedidos').click();
+  await p.locator('.order').first().waitFor();
+  assert.equal(await p.locator('.order').count(),1);
+  await p.evaluate(()=>localStorage.clear());
+  await p.goto('about:blank');
+  await p.setViewportSize({width:390,height:844});
+  const beforePublic=actions.length;
+  await p.goto(origin+'/servicios.html#cliente');
+  await p.locator('#catalog').waitFor();
+  assert.equal(await p.locator('.categories button').count(),1);
+  assert.equal(await p.locator('[data-page=list], [data-page=rates]').count(),0);
+  await p.locator('.categories button').click();
+  assert.equal(await p.locator('#f-task option').count(),1);
+  assert.equal(await p.locator('[data-service]').count(),1);
+  await customer(p);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await shot(p,'pedido-cliente');
+  await p.getByRole('link',{name:/Ver estimado/}).click();
+  assert.equal(new URL(p.url()).hash,'#cliente');
+  await button(p,'Solicitar servicio').click();
+  await waitChat('Enviar solicitud');
+  await p.locator('#service-chat').waitFor();
+  assert.equal(await p.locator('#transition,#withdraw,.fee-detail').count(),0);
+  assert.doesNotMatch(await p.locator('body').innerText(),/comisión|gestor/i);
+  const receipt=chats.at(-1).searchParams.get('text');
+  assert.match(receipt,/Pedido directo del cliente/);
+  assert.match(receipt,/Cliente de prueba/);
+  assert.doesNotMatch(receipt,/comisión|gestor|datos internos/i);
+  assert.equal((await adminOp('queue')).orders[0].source,'customer');
+  assert.ok(actions.slice(beforePublic).every(action=>['public_catalog','direct'].includes(action)));
+  await button(p,'Volver a servicios').click();
+  await adminOp('pause',{revision:(await adminOp('publication')).launchRevision});
+  await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await p.getByText('Servicios en pausa').waitFor();
+  assert.equal(await p.locator('.categories button, [data-page=new]').count(),0);
 });
 
 test('the service catalog opens the selected task, including all technical visits, and keeps customer data in memory',async t=>{

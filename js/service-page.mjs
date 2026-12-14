@@ -1,19 +1,19 @@
 import {icon} from './service-icons.mjs?v=20261213-8';
-import {canTest,canRequest} from '../supabase/functions/secure-data/service-model.mjs?v=20261213-7';
+import {canTest,canRequest} from '../supabase/functions/secure-data/service-model.mjs?v=20261214-1';
 
 const auth=window.PTHSecureData,host=document.querySelector('#app'),account=document.querySelector('#account');
 const navigation=document.getElementById('navigation');
 const local=location.hostname==='127.0.0.1';
 const denied=local?'Prueba reservada a administración.':'Esta cuenta no tiene acceso a los servicios.';
 const badge=document.querySelector('.badge');
-const roleFor=profile=>canTest(profile)?(local?'demo':location.hash==='#gestion'?'manage':'settings'):
+const roleFor=profile=>canTest(profile)?(local?'demo':['#gestion','#cliente'].includes(location.hash)?'seller':'settings'):
   !local&&canRequest(profile)?'seller':null;
 let currentMode;
 let epoch=0,currentToken=null,unmount;
 function clear(){
   unmount?.();unmount=null;
   badge.textContent=local?'Prueba':'Servicios';
-  epoch++;currentToken=null;account.replaceChildren();host.replaceChildren();navigation.replaceChildren();
+  epoch++;currentToken=null;currentMode=null;account.replaceChildren();host.replaceChildren();navigation.replaceChildren();
   host.hidden=navigation.hidden=account.hidden=false;
 }
 function signedOut(message=''){
@@ -55,8 +55,9 @@ function signedOut(message=''){
   };
 }
 async function open(profile){
-  if(!profile)return signedOut();
-  const mode=roleFor(profile);
+  const customer=!local&&!profile&&location.hash==='#cliente';
+  if(!customer&&!profile)return signedOut();
+  const mode=customer?'customer':roleFor(profile);
   if(!mode){
     if(local)void auth.logout();
     return signedOut(denied);
@@ -64,7 +65,7 @@ async function open(profile){
   const scope=++epoch,token=auth.token();
   currentMode=mode;
   currentToken=token;
-  const active=()=>scope===epoch&&token===auth.token()&&!!token;
+  const active=()=>scope===epoch&&token===auth.token()&&(customer||!!token);
   async function request(body){
     if(!active())throw Error('La sesión cambió.');
     const {data,error}=await auth.servicePilot(body);
@@ -78,20 +79,24 @@ async function open(profile){
   host.innerHTML='<p role="status">Cargando servicios…</p>';
   try{
     const config=mode==='demo'||mode==='settings'?await request({operation:'config'}):
-      await request({operation:'portal'});
+      await request({operation:customer?'public_catalog':'portal'});
     if(mode==='settings')Object.assign(config,await request({operation:'publication'}));
     if(!active())return;
-    const {mount}=await import('./service-ui.mjs?v=20261213-8');
+    const {mount}=await import('./service-ui.mjs?v=20261214-1');
     if(!active())return;
-    account.innerHTML=`<span class="avatar"></span><span class="identity"></span>${local?
-      '<button aria-label="Cerrar sesión" title="Cerrar sesión">'+icon('exit')+'</button>':
-      '<a href="index.html" aria-label="Volver al panel" title="Volver al panel">'+icon('home')+'</a>'}`;
-    account.querySelector('.avatar').textContent=String(profile.nombre).trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
-    account.querySelector('.identity').textContent=profile.nombre;
-    if(local)account.querySelector('button').onclick=()=>{signedOut();void auth.logout();};
+    if(customer){
+      account.innerHTML='<a href="index.html" aria-label="Volver a la tienda" title="Volver a la tienda">'+icon('home')+'</a>';
+    }else{
+      account.innerHTML=`<span class="avatar"></span><span class="identity"></span>${local?
+        '<button aria-label="Cerrar sesión" title="Cerrar sesión">'+icon('exit')+'</button>':
+        '<a href="index.html" aria-label="Volver al panel" title="Volver al panel">'+icon('home')+'</a>'}`;
+      account.querySelector('.avatar').textContent=String(profile.nombre).trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
+      account.querySelector('.identity').textContent=profile.nombre;
+      if(local)account.querySelector('button').onclick=()=>{signedOut();void auth.logout();};
+    }
     const root=document.createElement('div');
     host.replaceChildren(root);
-    badge.textContent={demo:'Prueba',settings:'Ajustes',seller:'Gestor',manage:'Gestión'}[mode];
+    badge.textContent={demo:'Prueba',settings:'Ajustes',seller:'Gestor',customer:'Cliente'}[mode];
     unmount=mount(root,{request,config,local,mode,navigation,active,sellerPhone:mode==='seller'?profile.telefono:null});
   }catch(error){
     if(active())unavailable(error.message);
@@ -114,12 +119,14 @@ window.addEventListener('pth:session-changed',()=>{
   if(currentToken)signedOut('La sesión cambió. Vuelve a entrar.');
 });
 window.addEventListener('storage',()=>{
+  if(currentMode==='customer'&&auth.token()){clear();void start();return;}
   if(currentToken&&auth.token()!==currentToken)signedOut('La sesión cambió. Vuelve a entrar.');
 });
 window.addEventListener('pagehide',clear);
 window.addEventListener('pageshow',e=>{if(e.persisted)void start();});
 window.addEventListener('offline',()=>unavailable('Vuelve a conectarte para comprobar tu cuenta.'));
 document.addEventListener('visibilitychange',async()=>{
+  if(currentMode==='customer'&&!document.hidden){await unmount?.refreshPortal?.();return;}
   if(!currentToken)return;
   host.hidden=navigation.hidden=account.hidden=true;
   if(document.hidden)return;

@@ -4,7 +4,8 @@ export async function setupServices(pg){
     '../../supabase/migrations/20261208150738_payroll_request_net.sql',
     '../../supabase/migrations/20261213212150_service_orders_pilot.sql',
     '../../supabase/migrations/20261213220811_service_launch.sql',
-    '../../supabase/migrations/20261213234636_service_preview_rates.sql']){
+    '../../supabase/migrations/20261213234636_service_preview_rates.sql',
+    '../../supabase/migrations/20261214093800_service_direct_requests.sql']){
     // Freeze only the payment window, the rest of the SQL runs unchanged.
     const sql=await readFile(new URL(script,import.meta.url),'utf8');
     await pg.query(sql.replace("clock_timestamp() at time zone 'America/Havana'","timestamp '2026-12-09 12:00:00'"));

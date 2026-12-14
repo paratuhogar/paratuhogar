@@ -201,6 +201,7 @@
  // Separate operations keep their original token/owner throughout asynchronous
  // restoration. A stale administrative form is never sent as another account.
  for(const [method,action] of [['servicePilot','service_pilot'],['coupons','coupons'],['customerBinding','customer_binding']])root.PTHSecureData[method]=async body=>{
+  if(action==='service_pilot'&&['public_catalog','direct'].includes(body.operation))return send({...body,action},null);
   if(action==='coupons'&&body.operation==='settings')return send({action,operation:'settings'},null);
   const token=storage.getItem(tokenKey),owner=identity(profile);
   const changed=()=>!token||token!==storage.getItem(tokenKey)||owner!==identity(profile);

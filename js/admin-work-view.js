@@ -58,7 +58,7 @@
             const frame = root.document.createElement('div');
             const ready = new Promise((resolve, reject) => {
                 style.rel = 'stylesheet';
-                style.href = 'css/service-pilot.css?v=20261213-8';
+                style.href = 'css/service-pilot.css?v=20261214-1';
                 style.onload = resolve;
                 style.onerror = reject;
             });
@@ -76,7 +76,7 @@
                 return data;
             }
             try {
-                const [{mount}] = await Promise.all([import('./service-ui.mjs?v=20261213-8'), ready]);
+                const [{mount}] = await Promise.all([import('./service-ui.mjs?v=20261214-1'), ready]);
                 if (active()) unmount = mount(frame, {request, mode:'logistics', active});
             } catch {
                 if (!active()) return;
@@ -128,7 +128,7 @@
             const status = root.document.getElementById('gestor-services-status');
             link.href = staff ? 'servicios.html#gestion' : 'servicios.html';
             function render(open) {
-                title.textContent = open ? (staff ? 'Gestionar servicios' : 'Solicitar servicios') : 'Servicios';
+                title.textContent = open ? 'Solicitar servicios' : 'Servicios';
                 status.hidden = open;
                 link.classList.toggle('in-construction', !open);
             }

@@ -1,5 +1,5 @@
 import {icon} from './service-icons.mjs?v=20261213-8';
-import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,estimateFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261213-7';
+import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,rateFor,estimateFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261214-1';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n==null?'Por valorar':(n/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' USD';
@@ -38,7 +38,8 @@ const priceField=(name,label,value,optional=false)=>`<div class="currency"><span
 const fieldValue=(f,value)=>f.kind==='date'?value.split('-').reverse().join('/'):f.options?.[value]??value;
 const storePhone='5356071095'; // Same destination as PHONE_DUENO_TIENDA in the product checkout.
 const singleLine=value=>String(value).replace(/[\u0000-\u001f\u007f\u2028-\u202e\u2066-\u2069*~`]/g,' ').replace(/\s+/g,' ').trim();
-const canShare=row=>Number.isInteger(row?.id)&&row.id>0&&row.rule?.value>0&&nextStates[row.state]?.length>0;
+const isDirect=row=>row.source==='customer';
+const canShare=row=>Number.isInteger(row?.id)&&row.id>0&&(isDirect(row)||row.rule?.value>0)&&nextStates[row.state]?.length>0;
 function expectedFee(row){
   const base=row.price??row.estimate.total;
   if(row.rule.type==='fixed')return row.rule.value;
@@ -51,7 +52,7 @@ export function serviceWhatsAppURL(row,sellerPhone){
   const fields=(items,values)=>items.filter(f=>values[f.name]!=null&&values[f.name]!=='')
     .map(f=>f.label+': '+singleLine(fieldValue(f,values[f.name])));
   const date=new Date(row.created_at).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Havana'});
-  const fee=expectedFee(row);
+  const fee=isDirect(row)?null:expectedFee(row);
   const lines=[
     '🧾 *SOLICITUD DE SERVICIO #SRV-'+row.id+'*',
     '📅 Registro: '+date+' · '+states[row.state],
@@ -60,11 +61,13 @@ export function serviceWhatsAppURL(row,sellerPhone){
     ...fields(jobFields(job.service,job.task),job),
     '', '💰 *'+(row.price?'Presupuesto':'Estimado')+': '+money(row.price??estimate.total)+'*',
     ...(!row.price&&estimate.pending.length?['Por revisar: '+estimate.pending.join(' · ')]:[]),
-    '', '👮‍♂️ *DATOS INTERNOS*','Gestor: '+singleLine(row.author),
-    ...(sellerPhone?['Tel. del gestor: '+singleLine(sellerPhone)]:[]),
-    '*Comisión del gestor: '+feeText(rule)+'*',
-    ...(rule.type==='percent'?[fee==null?'Por calcular al confirmar el importe.':'Comisión estimada: '+money(fee)]:[]),
-    'Se acredita al confirmar la realización y el cobro.'
+    '',
+    ...(isDirect(row)?['*Pedido directo del cliente*']:[
+      '👮‍♂️ *DATOS INTERNOS*','Gestor: '+singleLine(row.author),
+      ...(sellerPhone?['Tel. del gestor: '+singleLine(sellerPhone)]:[]),
+      '*Comisión del gestor: '+feeText(rule)+'*',
+      ...(rule.type==='percent'?[fee==null?'Por calcular al confirmar el importe.':'Comisión estimada: '+money(fee)]:[]),
+      'Se acredita al confirmar la realización y el cobro.'])
   ];
   const address=new URL('https://api.whatsapp.com/send');
   address.searchParams.set('phone',storePhone);
@@ -127,24 +130,36 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     try{if(pendingTab?.location.href==='about:blank')pendingTab.close();}catch{/* The user already left the tab. */}
     pendingTab=null;
   }
-  const settings=mode==='settings',seller=mode==='seller',manage=mode==='manage'||logistics;
+  const settings=mode==='settings',seller=mode==='seller',customer=mode==='customer';
   const code=local?demoCode:id=>'SRV-'+id;
   const live=()=>Object.keys(config.published||{}).length>0;
-  const canOrder=(service,task)=>local||(seller&&!!config.published[service+'.'+task]);
-  const preview=()=>!local&&(!seller||!live());
+  const canOrder=(service,task)=>local||((seller||customer)&&!!config.published[service+'.'+task]);
+  const preview=()=>!local&&(logistics||!live());
   const taskTitle=(service,task)=>services[service].tasks[task]+
-    (seller&&live()&&!canOrder(service,task)?' · Simulación':'');
-  const tasksFor=key=>Object.fromEntries(Object.keys(services[key].tasks).map(task=>[task,taskTitle(key,task)]));
-  const startJob=()=>seller&&live()?Object.keys(config.published)[0].split('.'):['climate','install'];
+    (live()&&!canOrder(service,task)?' · Simulación':'');
+  const tasksFor=key=>Object.fromEntries(Object.keys(services[key].tasks)
+    .filter(task=>!customer||canOrder(key,task)).map(task=>[task,taskTitle(key,task)]));
+  const groups=()=>Object.entries(services).filter(([key])=>Object.keys(tasksFor(key)).length);
+  const startJob=()=>!local&&live()&&!canOrder('climate','install')?Object.keys(config.published)[0].split('.'):['climate','install'];
+  const newLabel=()=>preview()?'Simular pedido':'Nuevo pedido';
   const tab=(page,glyph,label)=>`<button data-page="${page}">${icon(glyph)}${label}</button>`;
-  if(!logistics)navigation.innerHTML='<nav aria-label="Servicios">'+
-    (settings?'':tab('home','grid','Servicios')+tab('new','add',preview()?'Simular pedido':'Nuevo pedido'))+
-    (settings?'':tab('list','list',seller?'Mis pedidos':manage?'Solicitudes':'Pedidos'))+
-    (settings||local?tab('rates','settings','Ajustes'):'')+'</nav>';
+  let nav;
+  function renderNavigation(){
+    if(logistics)return;
+    navigation.replaceChildren();
+    nav=null;
+    if(customer&&!live())return;
+    navigation.innerHTML='<nav aria-label="Servicios">'+
+      (settings?'':tab('home','grid','Servicios')+tab('new','add',newLabel()))+
+      (settings||customer?'':tab('list','list',seller?'Mis pedidos':'Pedidos'))+
+      (settings||local?tab('rates','settings','Ajustes'):'')+'</nav>';
+    nav=navigation.querySelector('nav');
+    for(const button of nav.children)button.onclick=()=>transact(pages[button.dataset.page]);
+  }
   root.innerHTML=`<div id="notice" role="status"></div><div id="view"></div>
     <footer ${logistics?'hidden':''}>${local?'Prueba local · Los datos se borran al detener el servidor.':'ParaTuHogar · Servicios'}</footer>`;
   const $=selector=>root.querySelector(selector);
-  const view=$('#view'),notice=$('#notice'),nav=navigation?.querySelector('nav');
+  const view=$('#view'),notice=$('#notice');
   let summaryObserver,busy=false,draft=null,stamp=0,rateDraft=null,commissionDraft=null;
   let filters={q:'',service:'',state:''},limit=50;
   const mast=(title,subtitle,action='')=>`<div class="mast"><div><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;
@@ -198,7 +213,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
         refresh.textContent='Actualizar datos';
         refresh.onclick=()=>transact(async()=>{
           if(!local){
-            if(manage||(seller&&!$('#create')))await list();
+            if((logistics||seller)&&!$('#create'))await list();
             else location.reload();
             return;
           }
@@ -248,7 +263,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     dialog.setAttribute('aria-labelledby','directory-title');
     dialog.innerHTML=`<div class="directory-top"><h2 id="directory-title">Todos los servicios</h2>
       <button aria-label="Cerrar" autofocus>${icon('close')}</button></div>
-      <div class="directory">${Object.entries(services).map(([key,group])=>`
+      <div class="directory">${groups().map(([key,group])=>`
         <section><h3>${picture(key)}${group.title}</h3>
         ${Object.entries(tasksFor(key)).map(([job,label])=>`<button data-job="${job}" data-group="${key}"><span>${label}</span>${icon('next')}</button>`).join('')}</section>`).join('')}</div>`;
     view.append(dialog);
@@ -264,22 +279,29 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
   function catalog(){
     select('home');
     const closed=!local&&!live();
+    if(customer&&closed){
+      view.innerHTML='<div id="catalog">'+mast('Servicios en pausa','Por ahora no estamos recibiendo nuevas solicitudes.',
+        '<a class="secondary" href="index.html">Volver a la tienda</a>')+'</div>';
+      return;
+    }
+    const cards=customer?groups().flatMap(([group])=>Object.entries(tasksFor(group)).map(([job,label])=>
+      [group,job,shortcuts.find(item=>item[0]===group&&item[1]===job)?.[2]||label])):shortcuts;
     view.innerHTML=`<div id="catalog" class="${closed?'locked-services':''}">
       <section class="hero" aria-labelledby="service-title">
         <img src="assets/services/home.webp" alt="" width="2172" height="724" fetchpriority="high">
         <div class="hero-copy">
           <span class="locality">${preview()?icon('clock')+' Simulador':icon('pin')+' Servicio a domicilio'}</span>
           ${closed?'<h1 id="service-title">Servicios<br> <span>en construcción</span></h1>':`<h1 id="service-title">Servicios para<br><span>tu hogar.<svg aria-hidden="true" viewBox="0 0 310 20" preserveAspectRatio="none"><path d="M3 16C82 1 215 -4 308 7Q311 8 308 10C212 6 110 9 4 20Q0 20 3 16Z"/></svg></span></h1>`}
-          <p>${preview()?'Prueba los formularios y calcula precios. Las simulaciones no se envían.':local?'Climatización, sistemas solares y entregas de mercancía.':'Elige un trabajo y revisa tu comisión antes de solicitarlo.'}</p>
+          <p>${preview()?'Prueba los formularios y calcula precios. Las simulaciones no se envían.':local?'Climatización, sistemas solares y entregas de mercancía.':seller?'Elige un trabajo y revisa tu comisión antes de solicitarlo.':'Elige el trabajo y consulta el estimado. Te confirmaremos el precio y la fecha.'}</p>
           <button id="start-order" class="primary">${preview()?(draft?.dirty?'Seguir simulando':'Simular servicio'):(draft?.dirty?'Continuar pedido':'Crear pedido')} ${icon('arrow')}</button>
         </div>
-        <button id="spot" aria-label="${canOrder('climate','install')?'Solicitar':'Simular'} montaje de split" title="Montaje de split">${icon('add')}</button>
+        <button id="spot" ${customer&&!canOrder('climate','install')?'hidden':''} aria-label="${canOrder('climate','install')?'Solicitar':'Simular'} montaje de split" title="Montaje de split">${icon('add')}</button>
       </section>
       <section class="explore" aria-labelledby="explore-title">
         <div class="section-top"><h2 id="explore-title">Explora por servicio</h2>
           <button id="directory" aria-haspopup="dialog">Ver todos ${icon('arrow')}</button></div>
-        <div class="categories">${shortcuts.map(([group,job,title])=>`
-          <button data-group="${group}" data-job="${job}">${picture(group,job)}<span>${title}</span>${seller&&live()&&!canOrder(group,job)?'<small>Simulación</small>':''}</button>`).join('')}</div>
+        <div class="categories">${cards.map(([group,job,title])=>`
+          <button data-group="${group}" data-job="${job}">${picture(group,job)}<span>${title}</span>${live()&&!canOrder(group,job)?'<small>Simulación</small>':''}</button>`).join('')}</div>
       </section>
     </div>`;
     $('#start-order').onclick=()=>newOrder();
@@ -298,7 +320,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       `<button id="reset" title="Limpiar formulario" class="subtle">${icon('reset')}Limpiar formulario</button>`)+
       `<form id="create" autocomplete="off" class="split">
       <div class="stack">
-        <div class="options" role="group" aria-label="Tipo de servicio">${Object.entries(services).map(([key,s])=>`
+        <div class="options" role="group" aria-label="Tipo de servicio">${groups().map(([key,s])=>`
           <button type="button" class="${key}" data-service="${key}" aria-pressed="${key===service}">
           <span class="mark">${icon('check')}</span>${picture(key)}${s.title}</button>`).join('')}
         </div>
@@ -319,6 +341,12 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       </div></aside>
     </form><a href="#quote" id="mobile-total"><span>Ver estimado ${icon('next')}</span><b></b></a>`;
     const form=$('#create'),shortcut=$('#mobile-total');
+    // Preserve the role fragment (#gestion / #cliente) when jumping to the mobile quote.
+    shortcut.onclick=e=>{
+      e.preventDefault();
+      $('#quote').focus({preventScroll:true});
+      $('#quote').scrollIntoView({block:'start'});
+    };
     if('IntersectionObserver' in window){
       summaryObserver=new IntersectionObserver(([entry])=>{
         shortcut.hidden=entry.isIntersecting;
@@ -361,8 +389,9 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       hint.textContent=local?'Usa datos ficticios. Esta prueba no genera ventas ni comisiones.':
         enabled?'El equipo confirmará el presupuesto y la fecha del trabajo.':
         'Usa datos de ejemplo. Esta simulación no guarda pedidos ni genera comisiones.';
-      form.querySelector('.ticket-action .note span').textContent=enabled?(local?'No se enviarán mensajes al cliente.':'Al guardar, se abrirá WhatsApp de Eli con la solicitud y tu comisión.'):
-        manage?'Solo las cuentas de gestor pueden enviar solicitudes.':'Este trabajo se habilitará cuando se publique su comisión.';
+      form.querySelector('.ticket-action .note span').textContent=enabled?(local?'No se enviarán mensajes al cliente.':
+        seller?'Al guardar, se abrirá WhatsApp de Eli con la solicitud y tu comisión.':'Al guardar, se abrirá WhatsApp de Eli con los datos del pedido.'):
+        'Este trabajo se habilitará cuando se publique su comisión.';
 
       $('#job-fields').innerHTML=fields(jobFields(service,draft.task),job);
       refreshQuote();
@@ -393,7 +422,8 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     for(const button of form.querySelectorAll('[data-service]'))button.onclick=()=>{
       const key=button.dataset.service;
       if(key===service)return;
-      choose(key,draft.jobs[key]?.task||Object.keys(services[key].tasks)[0]);
+      const prior=draft.jobs[key]?.task,options=Object.keys(tasksFor(key));
+      choose(key,options.includes(prior)?prior:options[0]);
       $('[data-service="'+key+'"]').focus({preventScroll:true});
     };
     form.onsubmit=e=>{
@@ -401,15 +431,21 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       const selected=draft.task;
       if(!canOrder(service,selected))return;
       void transact(async()=>{
-        if(seller&&!await ask(root,'¿Enviar la solicitud?',esc(services[service].tasks[selected])+' para '+esc(form.elements.name.value)+
-          '. Se registrará el pedido y se abrirá el chat de Eli con los datos y tu comisión. Pulsa Enviar en WhatsApp para avisarle.',
+        if(!local&&!await ask(root,'¿Enviar la solicitud?',esc(services[service].tasks[selected])+' para '+esc(form.elements.name.value)+
+          (seller?'. Se registrará el pedido y se abrirá el chat de Eli con los datos y tu comisión.':
+            '. Guardaremos la solicitud y abriremos el chat de Eli con los datos del pedido.')+
+          ' Pulsa Enviar en WhatsApp para avisarle.',
           'Enviar solicitud',()=>{if(active())pendingTab=reserveChat();}))return;
         try{
-          const saved=await request({...(local?{operation:'create'}:{operation:'submit',launchRevision:config.launchRevision}),key:draft.key,revision:config.revision,
-            client:read(contact),job:{service,task:selected,...read(jobFields(service,selected))}});
+          const client=read(contact),job={service,task:selected,...read(jobFields(service,selected))};
+          const operation=customer?'direct':'submit';
+          const saved=await request({...(local?{operation:'create'}:{operation,launchRevision:config.launchRevision}),
+            key:draft.key,revision:config.revision,client,job});
+          // Public receipts contain no personal data. The client already has this draft.
+          if(customer)Object.assign(saved,{job,client});
           draft=null;filters={q:'',service:'',state:''};limit=50;
           detail(saved);
-          const opened=seller&&active()&&openChat(pendingTab,serviceWhatsAppURL(saved,sellerPhone));
+          const opened=!local&&active()&&openChat(pendingTab,serviceWhatsAppURL(saved,sellerPhone));
           if(opened)pendingTab=null;
           message('Pedido '+code(saved.id)+(local?' creado en la prueba.':' enviado para valoración. '+
             (opened?'Pulsa Enviar en WhatsApp para avisar a Eli.':canShare(saved)?'Usa el botón de WhatsApp para avisar a Eli.':'')));
@@ -418,6 +454,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     };
   }
   function staffCommission(row){
+    if(isDirect(row))return 'Sin comisión';
     if(row.state==='cancelled')return 'Sin comisión';
     if(row.earned)return money(row.earned)+' · Acreditada';
     if(row.rule.type==='fixed')return feeText(row.rule);
@@ -428,11 +465,11 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     select('list');
     const version=stamp;
     const categories=Object.fromEntries(Object.entries(services).map(([k,v])=>[k,v.title]));
-    view.innerHTML=mast(seller?'Mis pedidos de servicio':'Pedidos de servicio',seller?'Abre un pedido para ver su comisión y solicitar el cobro.':manage?'Abre una solicitud para registrar el presupuesto o actualizar el estado.':'Consulta el estimado y actualiza el estado de cada trabajo.',
+    view.innerHTML=mast(seller?'Mis pedidos de servicio':'Pedidos de servicio',seller?'Abre un pedido para ver su comisión y solicitar el cobro.':logistics?'Abre una solicitud para registrar el presupuesto o actualizar el estado.':'Consulta el estimado y actualiza el estado de cada trabajo.',
       `<button id="refresh" title="Actualizar pedidos" class="secondary">${icon('reset')}Actualizar</button>`)+
       (seller?'<div class="balance">Comisiones disponibles de servicios <strong id="available">…</strong></div>':'')+
-      `<section class="panel order-panel ${manage?'staff-orders':''}">
-      <div class="filters"><div class="search-box">${icon('search')}<input type="search" id="search" aria-label="Buscar pedidos" placeholder="${manage?'Cliente, gestor o código':'Cliente, teléfono o código'}" value="${esc(filters.q)}"></div>
+      `<section class="panel order-panel ${logistics?'staff-orders':''}">
+      <div class="filters"><div class="search-box">${icon('search')}<input type="search" id="search" aria-label="Buscar pedidos" placeholder="${logistics?'Cliente, gestor o código':'Cliente, teléfono o código'}" value="${esc(filters.q)}"></div>
       <select id="category" aria-label="Filtrar por servicio"><option value="">Servicios</option>${optionList(categories,filters.service)}</select>
       <select id="filter" aria-label="Filtrar por estado"><option value="">Estados</option>${optionList(states,filters.state)}</select></div>
       <div id="result-meta"><span role="status"></span><button class="subtle" hidden id="clear">Quitar filtros</button></div>
@@ -445,20 +482,20 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
         [r.client.name,r.client.phone,code(r.id),titleFor(r),r.client.municipality,r.author].some(v=>normalize(v).includes(q)));
       $('#clear').hidden=!(q||filters.service||filters.state);
       $('#result-meta span').textContent=filtered.length+(filtered.length===1?' pedido':' pedidos')+(more.hidden?'':' entre los cargados');
-      container.innerHTML=filtered.length?`<div class="order-grid col-head" aria-hidden="true"><span>Servicio</span><span>Cliente</span>${manage?'<span>Gestor y comisión</span>':''}<span>Estado</span><span>Importe</span></div>`+
+      container.innerHTML=filtered.length?`<div class="order-grid col-head" aria-hidden="true"><span>Servicio</span><span>Cliente</span>${logistics?'<span>Origen y comisión</span>':''}<span>Estado</span><span>Importe</span></div>`+
         filtered.map(r=>`<button class="order-grid order" data-id="${r.id}">
         <span class="order-title"><span class="thumb ${r.job.service}">${picture(r.job.service,r.job.task)}</span>
           <span><b>${titleFor(r)}</b><small>${code(r.id)} · ${new Date(r.created_at).toLocaleDateString('es-ES')}</small></span></span>
-        <span class="client"><b>${esc(r.client.name)}</b><small>${esc(r.client.municipality)}${manage?' · '+esc(r.client.phone):''}</small></span>
-        ${manage?`<span class="agent"><b>${esc(r.author)}</b><small>${staffCommission(r)}</small></span>`:''}
-        ${statusTag(r.state)}<span class="order-price">${seller&&r.earned?`<small class="earned">${money(r.earned)} · ${payoutLabel[r.payout]||'Disponible'}</small>`:''}${money(r.price??r.estimate.total)}<small>${r.state==='done'&&manage?'Cobrado':r.price?'Presupuesto':r.estimate.total?'Estimado':'Revisión manual'}</small></span>${icon('next')}</button>`).join(''):
+        <span class="client"><b>${esc(r.client.name)}</b><small>${esc(r.client.municipality)}${logistics?' · '+esc(r.client.phone):''}</small></span>
+        ${logistics?`<span class="agent"><b>${esc(r.author)}</b><small>${staffCommission(r)}</small></span>`:''}
+        ${statusTag(r.state)}<span class="order-price">${seller&&r.earned?`<small class="earned">${money(r.earned)} · ${payoutLabel[r.payout]||'Disponible'}</small>`:''}${money(r.price??r.estimate.total)}<small>${r.state==='done'&&logistics?'Cobrado':r.price?'Presupuesto':r.estimate.total?'Estimado':'Revisión manual'}</small></span>${icon('next')}</button>`).join(''):
         `<div class="empty">${icon('list')}<h2>${rows.length?'Sin coincidencias':'Aún no hay pedidos'}</h2><p>${rows.length?'Prueba con otro nombre o cambia los filtros.':'Las solicitudes aparecerán aquí.'}</p>
          ${rows.length||preview()?'':'<button class="primary" id="first">Crear el primer pedido</button>'}</div>`;
       if($('#first'))$('#first').onclick=()=>newOrder();
       for(const button of container.querySelectorAll('[data-id]'))button.onclick=()=>detail(rows.find(r=>r.id===Number(button.dataset.id)));
     }
     async function load(){
-      const data=await request({operation:local?'list':'queue',before:rows.at(-1)?.id});
+      const data=await request({operation:local?'list':seller?'mine':'queue',before:rows.at(-1)?.id});
       if(stamp!==version)return;
       if(seller)$('#available').textContent=money(data.available);
       rows.push(...data.orders);
@@ -472,25 +509,25 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     do{await load();}while(stamp===version&&!more.hidden&&rows.length<limit);
   }
   function detail(row){
-    select('list');
+    select(customer?'receipt':'list');
     const {job,client,state}=row,steps=nextStates[state];
     const canWithdraw=seller&&row.earned&&(!row.payout||row.payout==='rechazado');
     const flow=['new','review','quoted','scheduled','done'];
     const labels=['Registro','Valoración','Presupuesto','Agenda','Servicio'];
     const current=flow.indexOf(state);
-    view.innerHTML=`<button class="subtle" id="back">${icon('back')}Volver a pedidos</button>
+    view.innerHTML=`<button class="subtle" id="back">${icon('back')}${customer?'Volver a servicios':'Volver a pedidos'}</button>
     <div class="mast"><div><h1>Pedido ${code(row.id)} ${statusTag(state)}</h1>
-      <p>Registrado por ${esc(row.author)} · ${new Date(row.created_at).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})}</p></div></div>
+      <p>${customer?'Solicitud registrada':(isDirect(row)?'Pedido directo · ':'')+'Registrado por '+esc(row.author)} · ${new Date(row.created_at).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})}</p></div></div>
     <div class="split"><div class="stack">
       <section class="panel"><div class="detail-title"><span class="thumb ${job.service}">${picture(job.service,job.task)}</span><div><p>${services[job.service].title}</p><h2>${titleFor(row)}</h2></div></div>
       <dl>${description(jobFields(job.service,job.task),job)}</dl></section>
       <section class="panel">${heading('user','Datos del cliente')}<dl>${description(customerFields(job.service),client)}</dl></section>
       </div><aside class="stack">
-      ${seller&&canShare(row)?`<section class="panel service-chat">
+      ${(seller||customer)&&canShare(row)?`<section class="panel service-chat">
         <button class="primary" id="service-chat" type="button">Abrir WhatsApp de Eli ${icon('arrow')}</button>
-        <small>El pedido ya está registrado. Si aún no avisaste a Eli, abre el chat y pulsa Enviar. Incluye los datos del cliente y tu comisión.</small>
+        <small>El pedido ya está registrado. Si aún no avisaste a Eli, abre el chat y pulsa Enviar.${seller?' Incluye los datos del cliente y tu comisión.':''}</small>
       </section>`:''}
-      ${!local?`<section class="panel fee-detail">
+      ${!local&&!isDirect(row)?`<section class="panel fee-detail">
         ${heading('receipt',seller?'Tu comisión':'Comisión del gestor')}
         <p>${feeText(row.rule)}</p>
         ${canShare(row)&&row.rule.type==='percent'?`<p class="predicted-fee">${expectedFee(row)==null?'Por calcular al confirmar el importe.':'Comisión estimada · '+money(expectedFee(row))}</p>`:''}
@@ -503,15 +540,15 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
           <small>De miércoles a lunes. Los pagos se procesan el martes y se aplican los ajustes de nómina pendientes.</small>
         </form>`:''}
       </section>`:''}
-      ${!seller&&steps.length?`<form class="panel" id="transition">${heading('clock','Seguimiento')}
+      ${(logistics||local)&&steps.length?`<form class="panel" id="transition">${heading('clock','Seguimiento')}
         <ol class="flow" aria-label="Etapa actual">${flow.map((key,i)=>`<li class="${i<=current?'reached':''}" ${i===current?'aria-current="step"':''}><span></span>${labels[i]}</li>`).join('')}</ol>
-        ${fieldHTML({name:'state',kind:'select',label:'Cambiar estado',options:Object.fromEntries(steps.map(s=>[s,manage&&s==='done'?'Realizado y cobrado':states[s]]))})}
+        ${fieldHTML({name:'state',kind:'select',label:'Cambiar estado',options:Object.fromEntries(steps.map(s=>[s,logistics&&s==='done'?'Realizado y cobrado':states[s]]))})}
         <div id="price"></div><button class="primary">${icon('check')}Guardar estado</button></form>`:''}
       <div class="ticket">
       ${row.price?`<div class="confirmed">Presupuesto registrado<strong>${money(row.price)}</strong></div>`:''}
       ${quoteHTML(row.estimate,job,true)}
     </div></aside></div>`;
-    $('#back').onclick=()=>transact(list);
+    $('#back').onclick=()=>transact(customer?catalog:list);
     if($('#service-chat'))$('#service-chat').onclick=()=>{
       if(!active()||!root.isConnected)return;
       const url=serviceWhatsAppURL(row,sellerPhone);
@@ -539,12 +576,12 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     status.onchange=renderPrice;renderPrice();
     form.onsubmit=async e=>{
       e.preventDefault();
-      if(manage&&status.value==='done'&&!await ask(root,'¿Se realizó y cobró el servicio?',
-        'Confirma que el cliente pagó '+money(row.price)+'. Se acreditará la comisión de '+esc(row.author)+' y se cerrará el pedido.','Confirmar trabajo y cobro'))return;
+      if(logistics&&status.value==='done'&&!await ask(root,'¿Se realizó y cobró el servicio?',
+        'Confirma que el cliente pagó '+money(row.price)+(isDirect(row)?'. El pedido directo se cerrará sin comisión.':'. Se acreditará la comisión de '+esc(row.author)+' y se cerrará el pedido.'),'Confirmar trabajo y cobro'))return;
       if(status.value==='cancelled'&&!await ask(root,'¿Cancelar el pedido '+code(row.id)+'?','Quedará registrado como cancelado. No podrás volver a abrirlo.','Cancelar pedido'))return;
       void transact(async()=>{
         const update={operation:local?'state':'progress',id:row.id,revision:row.revision,state:status.value};
-        if(manage&&status.value==='done')update.collected=row.price;
+        if(logistics&&status.value==='done')update.collected=row.price;
         if(status.value==='quoted')update.price=cents(form.elements.price.value);
         const saved=await request(update);
         detail(saved);message('Estado actualizado.');
@@ -560,7 +597,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
         (settings?' Al guardar, los precios se aplican a nuevos pedidos.':''),
       commissions:local?'Guarda las reglas para los gestores. La prueba no calcula comisiones ni modifica saldos.':
         'Define un importe fijo por pedido o un porcentaje del precio cobrado. Guarda las reglas y publícalas en Lanzamiento.',
-      launch:'Solo se podrán solicitar los trabajos con comisión publicada. Los pedidos anteriores conservan sus condiciones.'
+      launch:'Clientes y gestores podrán solicitar los trabajos con comisión publicada. Solo los pedidos de gestores generan comisión.'
     };
     view.innerHTML=mast('Configuración de servicios',copy[page])+
       `<div class="settings-switch" role="group" aria-label="Configuración">
@@ -589,7 +626,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     }).join('');
     view.insertAdjacentHTML('beforeend',`<section class="panel launch">
       ${heading(live.length?'check':'clock',live.length?'Servicios publicados':'Servicios en construcción')}
-      <p>${live.length?'Trabajos habilitados para los gestores · '+live.length:'Las nuevas solicitudes están cerradas.'}</p>
+      <p>${live.length?'Trabajos habilitados para clientes y gestores · '+live.length:'Las nuevas solicitudes están cerradas.'}</p>
       ${rows||'<p>Para empezar, define al menos una comisión y guarda los cambios.</p>'}
       ${dirty?'<p role="alert">Guarda o deshaz los cambios pendientes antes de publicar.</p>':''}
       <div class="launch-actions">
@@ -602,13 +639,13 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     </section>`);
     $('#edit-rules').onclick=commissionSettings;
     const change=async publish=>{
-      const body=publish?'Se habilitarán los trabajos con comisión guardada ('+saved.length+'). Los demás dejarán de aceptar solicitudes.':
+      const body=publish?'Se habilitarán para clientes y gestores los trabajos con comisión guardada ('+saved.length+'). Los demás dejarán de aceptar solicitudes.':
         'Se cerrarán las nuevas solicitudes. Los pedidos en curso y los cobros seguirán disponibles.';
       if(!await ask(root,publish?'¿Publicar las comisiones guardadas?':'¿Pausar todos los servicios?',body,publish?'Confirmar publicación':'Confirmar pausa'))return;
       void transact(async()=>{
         Object.assign(config,await request({operation:publish?'publish':'pause',revision:config.launchRevision,
           ...(publish?{commissionRevision:config.commissionRevision,rateRevision:config.revision}:{})}));
-        launch();message(publish?'Servicios publicados para los gestores.':'Servicios en pausa.');
+        launch();message(publish?'Servicios publicados para clientes y gestores.':'Servicios en pausa.');
       });
     };
     if($('#publish'))$('#publish').onclick=()=>change(true);
@@ -691,8 +728,8 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
   }
   function rates(){
     settingsHeader('rates');
-    const rateValue=key=>rateDraft?.[key]??(config.rates[key]?(config.rates[key]/100).toFixed(2):'');
-    const input=key=>priceField(key,rateLabels[key]??optionalRates[key],rateValue(key),Object.hasOwn(optionalRates,key));
+    const rateValue=key=>rateDraft?.[key]??(rateFor(config.rates,key)?(rateFor(config.rates,key)/100).toFixed(2):'');
+    const input=key=>priceField(key,rateLabels[key]??optionalRates[key],rateValue(key),key!=='inverterExtra'&&Object.hasOwn(optionalRates,key));
     const rateLine=key=>`<div class="rate-line"><span>${rateLabels[key]??optionalRates[key]}</span>${input(key)}</div>`;
     view.insertAdjacentHTML('beforeend',
       `<form id="rates">
@@ -717,8 +754,8 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
             ${['panel','cable','solarMaintenance'].map(rateLine).join('')}
             ${config.commissions?['survey','review'].map(rateLine).join(''):''}
             <h3>Instalación del inversor</h3>
-            ${['small','medium','large'].map(rateLine).join('')}
-            <p class="note">${icon('info')} Se valoran aparte las instalaciones de 5 a 6 kW, las de más de 10 hasta 12 kW y las que incluyen varios inversores.</p>
+            ${['small','band5to6','medium','band10to12','large','inverterExtra'].map(rateLine).join('')}
+            <p class="note">${icon('info')} La potencia fija el precio del primer inversor. Por cada unidad adicional se suma el suplemento. Las tarifas vacías quedan por valorar.</p>
           </section>
         </div>
         <div class="save-bar"><span id="changes" role="status"></span>
@@ -732,7 +769,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       let changed=0;
       for(const [key,value] of Object.entries(inputs)){
         const input=form.elements.namedItem(key);
-        const dirty=!input.validity.valid||(value?cents(value):undefined)!==config.rates[key];
+        const dirty=!input.validity.valid||(value?cents(value):undefined)!==rateFor(config.rates,key);
         input.parentElement.classList.toggle('edited',dirty);
         if(dirty)changed++;
       }
@@ -754,22 +791,30 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     };
   }
   const pages={home:catalog,new:newOrder,list,rates};
-  for(const button of nav?.children||[])button.onclick=()=>transact(pages[button.dataset.page]);
+  renderNavigation();
   if(settings||(local&&location.hash==='#configuracion'))rates();
-  else if(logistics||(manage&&live()))void transact(list);
+  else if(logistics)void transact(list);
   else catalog();
   let timer,checking=false;
   const release=()=>{closePending();clearInterval(timer);summaryObserver?.disconnect();};
-  if(seller||(manage&&!logistics)){
+  if(seller||customer){
     release.refreshPortal=async()=>{
       if(busy||checking||document.hidden||!root.isConnected||root.querySelector('dialog'))return;
       checking=true;
       try{
-        const latest=await request({operation:'portal'});
+        const latest=await request({operation:customer?'public_catalog':'portal'});
         if(!root.isConnected||busy||root.querySelector('dialog')||
           (latest.launchRevision===config.launchRevision&&latest.revision===config.revision))return;
         Object.assign(config,latest);
-        nav.querySelector('[data-page=new]').innerHTML=icon('add')+(preview()?'Simular pedido':'Nuevo pedido');
+        if(customer){
+          renderNavigation();
+          if(draft&&!canOrder(draft.service,draft.task)){
+            draft=null;
+            catalog();
+            if(live())message('El trabajo seleccionado ya no está disponible. Elige otro servicio.');
+            return;
+          }
+        }else nav.querySelector('[data-page=new]').innerHTML=icon('add')+newLabel();
         if($('#catalog'))catalog();
         else if($('#create')){
           draft.key=crypto.randomUUID();
