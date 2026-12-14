@@ -972,28 +972,6 @@
         URL.revokeObjectURL(link.href);
     }
 
-    function helpStorageKey() {
-        return `${storageKey}_guide_seen`;
-    }
-
-    function setHelpVisible(visible, remember = false) {
-        const help = root?.querySelector('.pth-followup-help');
-        if (!help) return;
-        help.classList.toggle('is-hidden', !visible);
-        const trigger = root?.querySelector('[data-action="toggle-help"]');
-        if (trigger) {
-            trigger.textContent = visible ? 'Ocultar guía' : 'Cómo funciona';
-            trigger.setAttribute('aria-expanded', String(visible));
-        }
-        if (remember && !visible) {
-            try {
-                localStorage.setItem(helpStorageKey(), '1');
-            } catch (_) {
-                /* La guía seguirá visible si no hay almacenamiento. */
-            }
-        }
-    }
-
     function handleClick(event) {
         const actionNode = event.target.closest('[data-action]');
         if (!actionNode) return;
@@ -1026,12 +1004,12 @@
         if (action === 'close-form') return closeForm();
         if (action === 'sync') return sync(true);
         if (action === 'export') return exportBackup();
-        if (action === 'toggle-help') {
-            const help = root?.querySelector('.pth-followup-help');
-            const willShow = help?.classList.contains('is-hidden');
-            return setHelpVisible(willShow, !willShow);
+        if (action === 'dismiss-help') {
+            const guide = root.querySelector('.op-guide');
+            guide.open = false;
+            guide.querySelector('summary').focus();
+            return;
         }
-        if (action === 'dismiss-help') return setHelpVisible(false, true);
         if (action === 'whatsapp-form') {
             const editId = actionNode.closest('form')?.dataset.editId;
             const formItem = items.find((row) => row.id === editId);
@@ -1063,34 +1041,35 @@
                         <div class="pth-followup-stat is-interest"><small>Interesados</small><strong data-stat="interested">0</strong></div>
                     </div>
                 </header>
-                <section class="pth-followup-help is-hidden" aria-label="Cómo usar Seguimientos">
-                    <div class="pth-followup-help-head">
-                        <div>
-                            <p class="pth-followup-help-kicker">Tu herramienta de recompra</p>
-                            <h3>Vuelve a venderle a quien ya confió en ti</h3>
-                        </div>
-                        <button class="pth-followup-icon-btn" data-action="dismiss-help" aria-label="Ocultar explicación">✕</button>
+                <details class="op-guide">
+                    <summary>¿Cómo usar Mis oportunidades?</summary>
+                    <div class="op-guide-body" tabindex="0">
+                        <p>Usa esta agenda para recordar qué quería cada cliente, cuándo volver a escribirle y qué ventas conseguiste.</p>
+                        <h3>1. Añade una consulta</h3>
+                        <p>Aquí pueden aparecer clientes de compras anteriores. Si te preguntan por WhatsApp o Facebook, toca <b>+ Nuevo</b>. La agenda no lee tus chats.</p>
+                        <p>Por ejemplo, Ana pregunta por una cafetera. Escribe su nombre, teléfono y producto. Elige <b>Pidió precio</b> para volver en 24 horas o elige una fecha. Anota «Quiere saber cuánto cuesta la entrega» y pulsa <b>Crear recordatorio</b>.</p>
+                        <h3>2. Decide a quién escribir</h3>
+                        <p>En <b>Hoy</b> verás las citas del día y los contactos atrasados. Pulsa <b>Empezar a vender</b> para atender de uno en uno a quienes ya les toca. En <b>Próximos</b> puedes revisar las citas de otros días.</p>
+                        <h3>3. Personaliza el mensaje</h3>
+                        <p>Pulsa <b>WhatsApp</b>. Revisa el texto y envíalo tú. Por ejemplo, «Hola, Ana. ¿Quieres que te confirme cuánto cuesta llevarte la cafetera?».</p>
+                        <h3>4. Al volver, elige qué pasó</h3>
+                        <ul>
+                            <li><b>Acordar fecha.</b> Si cobra el viernes, pregúntale a qué hora le viene bien y guarda la cita.</li>
+                            <li><b>Le interesa</b> o <b>Pendiente de pago.</b> Se programa un recordatorio para mañana.</li>
+                            <li><b>No respondió.</b> Reintenta en tres días. Tras dos intentos seguidos sin respuesta se cierra la ficha.</li>
+                            <li><b>No envié el mensaje.</b> La tarea sigue pendiente y no se registra un contacto.</li>
+                            <li><b>No le interesa.</b> Cierra esta oportunidad. Si pide que no le escribas más, elige <b>No volver a contactar</b>.</li>
+                        </ul>
+                        <h3>5. Aprovecha cada venta</h3>
+                        <p>Si Ana compra, elige <b>Vincular venta</b> y selecciona su pedido. En <b>Resultados</b> revisa las entregas vinculadas y las comisiones de los últimos 30 días. Solo cuentan pedidos creados hasta 14 días después de un contacto registrado.</p>
+                        <p>Después de la entrega, pregunta cómo le fue. Si eliges <b>Cliente satisfecho</b>, tendrás un recordatorio en 30 días. En <b>Historial y ofertas</b> busca opciones que le sirvan y pregúntale si quiere recibirlas.</p>
+                        <button type="button" class="pth-followup-primary" data-action="dismiss-help">Cerrar guía y volver a mi agenda</button>
                     </div>
-                    <p class="pth-followup-help-intro">Seguimientos organiza tus clientes y te recuerda a quién escribir y cuándo. Úsalo para saludar después de una compra, conocer su experiencia y recomendarle algo nuevo o relacionado.</p>
-                    <div class="pth-followup-help-steps">
-                        <article><b>1</b><span><strong>Revisa “Hoy”</strong>Empieza por los contactos que ya corresponden.</span></article>
-                        <article><b>2</b><span><strong>Escribe por WhatsApp</strong>Te preparamos un mensaje que puedes personalizar.</span></article>
-                        <article><b>3</b><span><strong>Deja el próximo paso</strong>Cambia el estado y programa cuándo volverás a contactar.</span></article>
-                    </div>
-                    <div class="pth-followup-help-legend">
-                        <span><strong>Atrasado:</strong> pasó la fecha prevista</span>
-                        <span><strong>Interesado:</strong> hay una oportunidad activa</span>
-                        <span><strong>Esperando pago:</strong> el cierre está avanzado</span>
-                        <span><strong>Vendido:</strong> la nueva venta se completó</span>
-                    </div>
-                    <p class="pth-followup-help-protection"><span>🛡</span><span><strong>Tu cliente continúa siendo tuyo sin vencimiento.</strong> Darle seguimiento te ayuda a conservar la relación y evita que otro gestor consiga antes un nuevo cierre completo.</span></p>
-                    <button class="pth-followup-primary pth-followup-help-cta" data-action="dismiss-help">Entendido, ver mi agenda</button>
-                </section>
+                </details>
                 <div class="pth-followup-toolbar">
                     <div class="pth-followup-actions">
                         <button class="pth-followup-primary" data-action="new">+ Nuevo</button>
                         <button class="pth-followup-secondary" data-action="sync">Actualizar</button>
-                        <button class="pth-followup-secondary" data-action="toggle-help" aria-expanded="false">Cómo funciona</button>
                         <button class="pth-followup-secondary" data-action="export">Copia</button>
                         <span class="pth-followup-sync">Preparando…</span>
                     </div>
@@ -1106,6 +1085,11 @@
                 <div class="pth-followup-form-wrap"></div>
             </section>`;
         document.body.appendChild(root);
+        const guide = root.querySelector('.op-guide');
+        guide.addEventListener('toggle', () => {
+            guide.querySelector('.op-guide-body').scrollTop = 0;
+            if (guide.open) guide.closest('.pth-followup-panel').scrollTop = 0;
+        });
 
         root.addEventListener('click', handleClick);
         root.addEventListener('click', (event) => {
@@ -1158,11 +1142,15 @@
     }
 
     function open(filter, name = '') {
+        if (!root) init();
+        if (!root) return alert('Entra en la vista de gestor para abrir tu agenda.');
         guided = false;
         searchProduct = name;
         refreshCatalog();
         if (session?.data?.id && typeof supabaseClient !== 'undefined') rpc({ p_open: true }).catch(() => {});
         if (!root) return;
+        root.querySelector('.op-guide').open = false;
+        root.querySelector('.pth-followup-panel').scrollTop=0;
         if (['hoy', 'atrasados', 'proximos', 'interesados', 'cerrados'].includes(filter)) {
             activeFilter = filter;
             render();
@@ -1182,8 +1170,9 @@
     }
 
     function init() {
+        if (root) return;
         session = readJSON('pth_session', null);
-        if (!session?.name || !session.data?.id || session.isAdmin) return;
+        if (!session?.name || !session.data?.id || (session.isAdmin && window.isAdmin !== false)) return;
         owner = String(session.name);
         storageKey = `pth_followups_v2_${session.data.id}`;
         loadLocal();

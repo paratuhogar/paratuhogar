@@ -118,7 +118,7 @@
     <!-- Las librerías pesadas de gestor/administración se cargan únicamente
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
-    <script src="js/internal-assets.js?v=20261214-op1" defer></script>
+    <script src="js/internal-assets.js?v=20261214-op2" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -502,6 +502,27 @@
     </style>
 
 <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
+    <style>
+        .pth-sales-shortcuts {display:grid;grid-template-columns: 1fr 1.25fr;gap:9px;margin:0 auto 16px;max-width:640px}
+        .pth-sales-shortcuts > button {position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:48px;height:auto!important;padding:9px 4px!important;border:1px solid transparent;border-radius:14px;color:white;line-height:1.25}
+        .pth-sales-shortcuts > button span:nth-child(2) {display:inline!important;font-size:clamp(12px,3.4vw,15px);font-weight:800}
+        .pth-sales-shortcuts .material-symbols-outlined {font-size:20px}
+        #btn-magic-studio {background:linear-gradient(110deg,#7635ca,#bf207a)}
+        #btn-client-followup {background:linear-gradient(110deg,#193d95,#4350cc);box-shadow:0 4px 12px #2446ae29}
+        @media(max-width:399px){.pth-sales-shortcuts .material-symbols-outlined {display:none}}
+    </style>
+    <script>
+        async function openSalesAgenda(button) {
+            button.disabled=true;
+            try {
+                if(window.PTHAssets) await Promise.all([PTHAssets.load('workStyles'),window.PTHFollowups || PTHAssets.load('session')]);
+                if(!window.PTHFollowups) throw Error('Agenda pendiente');
+                window.PTHFollowups.open('hoy');
+            } catch {
+                alert('No se pudo abrir Mis oportunidades. Revisa la conexión y vuelve a intentarlo.');
+            } finally { button.disabled=false; }
+        }
+    </script>
 </head>
 
 <body class="bg-background-light dark:bg-background-dark text-[#121717] dark:text-gray-100">
@@ -763,6 +784,17 @@
                 <!-- 2. BARRA DE MARKETING PRO (Solo para Gestores) -->
             <!-- === CENTRO DE MANDO GESTOR (DISEÑO UNIFICADO) === -->
             <div id="gestor-command-center" class="hidden max-w-[1200px] mx-auto px-4 md:px-6 py-4">
+                <div class="pth-sales-shortcuts" role="group" aria-label="Herramientas de venta">
+        <button id="btn-magic-studio" class="h-10 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white border border-purple-400 flex items-center justify-center gap-2 shadow-lg shadow-purple-500/30 whitespace-nowrap" title="Magic Studio AI">
+            <span class="material-symbols-outlined text-xl">auto_fix</span>
+            <span class="text-xs font-black">Magic Studio</span>
+        </button>
+                    <button type="button" id="btn-client-followup" aria-haspopup="dialog" onclick="openSalesAgenda(this)">
+                        <span class="material-symbols-outlined" aria-hidden="true">notifications_active</span>
+                        <span>Mis oportunidades</span>
+                        <span id="pth-followup-launcher-badge" class="pth-followup-badge" style="display:none">0</span>
+                    </button>
+                </div>
                 <section class="mb-4 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
                     <div class="border-b border-slate-100 p-5 md:flex md:items-center md:justify-between md:gap-5">
                         <div>
@@ -855,11 +887,8 @@
             <span class="text-xs font-bold">Mensaje</span>
         </button>
 
-        <!-- 3. MAGIC STUDIO -->
-        <button id="btn-magic-studio" class="h-10 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white border border-purple-400 flex items-center justify-center gap-2 shadow-lg shadow-purple-500/30 whitespace-nowrap" title="Magic Studio AI">
-            <span class="material-symbols-outlined text-xl">auto_fix</span>
-            <span class="text-xs font-black">Studio</span>
-        </button>
+
+
         <!-- BOTÓN RADAR DE RIESGOS -->
 <button id="btn-radar-riesgos" onclick="window.open('radar-riesgos.html', '_blank')" class="h-10 px-4 rounded-xl bg-gradient-to-r from-red-700 to-red-900 text-white border border-red-500 flex items-center justify-center gap-2 shadow-lg shadow-red-900/30 whitespace-nowrap transition-transform hover:scale-105 active:scale-95" title="Lista Negra de Clientes">
     <span class="material-symbols-outlined text-xl">gavel</span>

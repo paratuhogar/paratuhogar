@@ -712,3 +712,14 @@ html.dark #admin-master-nav>:focus-visible,html.dark .admin-control:focus-visibl
  .pth-followup-panel .pth-followup-stats { display:none; }
  .pth-followup-panel .pth-followup-header { padding:8px 14px; }
 }
+
+/* Guía opcional de la agenda del gestor */
+.op-guide {flex:none;background:#11233d;color:#e4edfc;border-block:1px solid #294368}
+.op-guide summary {cursor:pointer;padding:14px 18px;font:800 14px/1.4 Manrope,system-ui,sans-serif;color:#8fe9d2}
+.op-guide-body {max-height:54dvh;overflow:auto;overscroll-behavior:contain;padding:0 20px 24px;font:500 15px/1.6 Manrope,system-ui,sans-serif}
+.op-guide-body h3 {margin:20px 0 6px;font-size:16px;font-weight:800;color:#8fe9d2}
+.op-guide-body p,.op-guide-body li {margin-bottom:12px}
+.op-guide-body ul {list-style:disc;padding-left:20px}
+.op-guide-body button {width:100%;min-height:44px}
+.op-guide[open] ~ .pth-followup-toolbar,.op-guide[open] ~ .pth-followup-list {display:none}
+@media(max-height:500px){.op-guide-body {max-height:42dvh}}
