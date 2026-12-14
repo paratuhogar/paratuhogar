@@ -5,7 +5,7 @@ import {chromium,webkit} from 'playwright';
 import {fixture} from './fixtures/new-checkout.mjs';
 import {createHandler} from '../supabase/functions/secure-data/handler.mjs';
 import {startPointsPostgres} from './helpers/points-postgres.cjs';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
 
 import {setupServices,serviceRPC} from './helpers/service-launch.mjs';
 
@@ -257,26 +257,50 @@ test('web services stay locked until published, then support requests, completio
   Object.assign(f.rows.gestores[0],actor);
   f.rows.pth_secure_sessions[0].gestor_id=actor.id;
   await pg.query('insert into gestores(id,nombre,rol) values($1,$2,$3)',[actor.id,actor.nombre,actor.rol]);
-  const seller={...actor,id:randomUUID(),nombre:'Gestor de integración',rol:'gestor'};
+  const seller={...actor,id:randomUUID(),nombre:'Carlos Demo',rol:'gestor'};
   await pg.query('insert into gestores(id,nombre,rol) values($1,$2,$3)',[seller.id,seller.nombre,seller.rol]);
   const db={...f.db,rpc:serviceRPC(pg)};
-  const handle=createHandler({db}),actions=[];
+  const handle=createHandler({db}),actions=[],chats=[];
+  let failNext=false;
+  const read=file=>readFile(new URL('../'+file,import.meta.url),'utf8');
+  const index=await read('index.html');
+  const logistics=index.slice(index.indexOf('<p id="admin-refresh-status"'),index.indexOf('<!-- Contenido: Inventario -->'));
   // Every request stays local. Only the browser's origin and session storage differ from the preview.
   await context.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url());
+    if(u.hostname==='api.whatsapp.com'){
+      chats.push(u);
+      return route.fulfill({contentType:'text/html',body:'Mensaje interceptado'});
+    }
     if(u.origin===origin){
+      if(u.pathname==='/index.html')return route.fulfill({contentType:'text/html',body:`<!doctype html><html lang="es"><head><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <style>${await read('css/tailwind.min.css')}\n${await read('css/work-support.css')}</style></head>
+        <body style="background:#f4f7fb;padding:2%;font-family:Manrope,system-ui,sans-serif">
+        <main id="sec-admin-master">${logistics}</main>
+        <script src="js/secure-data.js"></script><script src="js/admin-work-view.js"></script></body></html>`});
+      if(u.pathname==='/js/admin-work-view.js')return route.fulfill({contentType:'text/javascript',body:await read('js/admin-work-view.js')});
       const res=await fetch(url+u.pathname);
       return route.fulfill({status:res.status,contentType:res.headers.get('content-type'),body:Buffer.from(await res.arrayBuffer())});
     }
     if(u.pathname!=='/functions/v1/secure-data')return route.abort();
     const body=req.postDataJSON();
     actions.push(body.operation||body.action);
+    if(failNext&&body.operation==='submit'){
+      failNext=false;
+      return route.fulfill({status:422,headers:{'Access-Control-Allow-Origin':origin},json:{data:null,error:{message:'Rechazo de prueba'}}});
+    }
     const res=await handle(new Request(req.url(),{method:'POST',headers:{...req.headers(),origin},body:req.postData()}));
     return route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:await res.text()});
   });
-  await context.addInitScript(()=>localStorage.setItem('pth_secure_token','a'.repeat(64)));
+  await context.addInitScript(site=>{
+    if(location.origin===site)localStorage.setItem('pth_secure_token','a'.repeat(64));
+  },origin);
   const p=await context.newPage();
-  p.setDefaultTimeout(5500);
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  t.after(()=>assert.deepEqual(errors,[]));
+  p.setDefaultTimeout(7500);
   await p.goto(origin+'/servicios.html');
   await p.getByRole('link',{name:'Volver al panel'}).waitFor();
   const switchTo=async (user,hash='')=>{
@@ -365,12 +389,63 @@ test('web services stay locked until published, then support requests, completio
   await field(p,'task').selectOption('install');
   assert.ok(await p.locator('#create [type=submit]').isEnabled());
   await customer(p);
-  await field(p,'name').fill('Pedido de integración');
+  await field(p,'name').fill('Lucía Ejemplo');
+  assert.equal(chats.length,0);
+  await button(p,'Solicitar servicio').click();
+  await button(p,'Seguir editando').click();
+  assert.equal(context.pages().length,1);
+  assert.equal(actions.includes('submit'),false);
+  failNext=true;
+  await button(p,'Solicitar servicio').click();
+  const blank=context.waitForEvent('page',{timeout:5500});
+  await button(p,'Enviar solicitud').click();
+  await p.locator('#notice').getByText(/Rechazo de prueba/).waitFor();
+  const failedTab=await blank;
+  if(!failedTab.isClosed())await failedTab.waitForEvent('close',{timeout:5500});
+  assert.equal(chats.length,0);
+  const waitChat=async trigger=>{
+    const pending=context.waitForEvent('page',{timeout:5500});
+    await button(p,trigger).click();
+    const chat=await pending;
+    await chat.waitForURL('https://api.whatsapp.com/**',{timeout:5500});
+    assert.equal(await chat.evaluate(()=>window.opener===null),true);
+    await chat.close();
+    await p.bringToFront();
+  };
+  await button(p,'Solicitar servicio').click();
+  await waitChat('Enviar solicitud');
+  await p.locator('#notice').getByText(/enviado para valoración/).waitFor();
+  const savedOrder=(await adminOp('queue')).orders[0];
+  assert.equal(chats[0].searchParams.get('phone'),'5356071095');
+  const msg=chats[0].searchParams.get('text');
+  for(const part of ['#SRV-'+savedOrder.id,'Lucía Ejemplo','Carlos Demo','Montaje de split','5 %','1,00 USD'])assert.ok(msg.includes(part),part);
+  await shot(p,'whatsapp-eli');
+  await button(p,'Mis pedidos').click();
+  await p.locator('.order').first().click();
+  await waitChat('Abrir WhatsApp de Eli');
+  assert.equal(chats[1].href,chats[0].href);
+  assert.equal(actions.filter(a=>a==='submit').length,2);
+  assert.equal((await adminOp('queue')).orders.length,1);
+  await p.locator('dd').filter({hasText:'Lucía Ejemplo'}).waitFor();
+  assert.equal(await p.locator('#transition').count(),0);
+  // Browsers may block the new tab. A saved order must still be accessible and retryable.
+  await p.evaluate(()=>{window.originalOpen=window.open;window.open=()=>null;});
+  await button(p,'Nuevo pedido').click();
+  await customer(p);
+  await field(p,'name').fill('Daniel Ejemplo');
+  await field(p,'municipality').fill('Plaza de la Revolución');
+  await field(p,'tons').selectOption('2');
   await button(p,'Solicitar servicio').click();
   await button(p,'Enviar solicitud').click();
-  await p.locator('#notice').getByText(/enviado para valoración/).waitFor();
-  await p.locator('dd').filter({hasText:'Pedido de integración'}).waitFor();
-  assert.equal(await p.locator('#transition').count(),0);
+  await p.getByText(/Usa el botón de WhatsApp/).waitFor();
+  assert.equal(chats.length,2);
+  await p.evaluate(()=>{window.open=window.originalOpen;});
+  await waitChat('Abrir WhatsApp de Eli');
+  assert.match(chats[2].searchParams.get('text'),/Daniel Ejemplo/);
+  const afterRetry=(await adminOp('queue')).orders;
+  assert.equal(afterRetry.length,2);
+  await adminOp('progress',{id:afterRetry[0].id,revision:afterRetry[0].revision,state:'review'});
+  assert.equal(actions.filter(a=>a==='submit').length,3);
   await switchTo(actor,'#configuracion');
   await button(p,'Lanzamiento').click();
   await button(p,'Pausar servicios').click();
@@ -379,20 +454,70 @@ test('web services stay locked until published, then support requests, completio
   await switchTo(actor,'#gestion');
   await button(p,'Solicitudes').click();
   await p.locator('.order').first().click();
+  assert.equal(await p.locator('#service-chat').count(),0);
+  // The logistics panel uses the same orders, even with the launch paused.
+  await p.goto(origin+'/index.html');
+  await p.evaluate(async()=>{
+    window.currentUserData=await PTHSecureData.refresh();
+    PTHWorkView.syncButtons({...currentUserData,rol:'logistica'},true);
+  });
+  assert.equal(await button(p,'Servicios').isVisible(),false);
+  await p.evaluate(()=>PTHWorkView.syncButtons(currentUserData,true));
+  await p.setViewportSize({width:1280,height:860});
+  await p.locator('#f-municipio').evaluate(el=>el.selectedIndex=1);
+  await button(p,'Servicios').click();
+  await p.locator('.order').first().waitFor();
+  assert.equal(await p.locator('#f-municipio').isVisible(),false);
+  assert.equal(await p.locator('#create,#rates,#withdraw').count(),0);
+  const firstOrder=p.locator('.order').filter({hasText:'Lucía Ejemplo'});
+  const summary=await firstOrder.innerText();
+  for(const part of ['SRV-'+savedOrder.id,'Lucía Ejemplo','Playa','Carlos Demo','5 %','1,00 USD','Nuevo'])assert.ok(summary.includes(part),part);
+  await shot(p,'logistica-servicios');
+  await p.locator('#cnt-logistica').evaluate(el=>el.classList.add('hidden'));
+  await p.locator('.order').first().waitFor({state:'detached'});
+  await p.locator('#cnt-logistica').evaluate(el=>el.classList.remove('hidden'));
+  await button(p,'Servicios').click();
+  await firstOrder.waitFor();
+  await button(p,'Equipos').click();
+  assert.equal(await p.locator('.order').count(),0);
+  assert.equal(await p.locator('#f-municipio').evaluate(el=>el.selectedIndex),1);
+  await button(p,'Servicios').click();
+  await p.getByLabel('Buscar pedidos').fill('carlos demo');
+  await p.getByLabel('Filtrar por estado').selectOption('quoted');
+  await p.getByText('Sin coincidencias').waitFor();
+  await button(p,'Quitar filtros').click();
+  for(const width of [768,390,320]){
+    await p.setViewportSize({width,height:844});
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'logistics list '+width);
+    if(width===390)await shot(p,'logistica-movil');
+  }
+  await firstOrder.click();
+  await p.locator('#transition').waitFor();
+  assert.match(await p.locator('.predicted-fee').innerText(),/1,00 USD/);
+  assert.equal(await p.locator('#service-chat').count(),0);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'logistics detail');
+  await p.setViewportSize({width:1280,height:880});
+  await shot(p,'logistica-detalle');
   for(const state of ['quoted','scheduled','done']){
     await field(p,'state').selectOption(state);
     if(state==='quoted')await field(p,'price').fill('80');
     await button(p,'Guardar estado').click();
     if(state==='done')await p.locator('dialog [value=yes]').click();
     await p.locator('.state.'+state).waitFor();
+    if(state==='quoted')assert.match(await p.locator('.predicted-fee').innerText(),/4,00 USD/);
   }
+  await button(p,'Volver a pedidos').click();
+  await p.locator('.order').getByText(/4,00 USD/).waitFor();
+  await p.evaluate(()=>window.dispatchEvent(new Event('pth:session-changed')));
+  assert.equal(await p.locator('.order').count(),0);
   await switchTo(seller);
   await button(p,'Simular pedido').click();
   assert.ok(await p.locator('#create [type=submit]').isDisabled());
   await button(p,'Mis pedidos').click();
   await p.locator('.order').first().waitFor();
   assert.match(await p.locator('#available').innerText(),/4,00 USD/);
-  await p.locator('.order').first().click();
+  await firstOrder.click();
+  assert.equal(await p.locator('#service-chat').count(),0);
   await button(p,'Solicitar cobro').waitFor();
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'withdrawal fits on mobile');
   await shot(p,'solicitar-cobro');
@@ -403,7 +528,7 @@ test('web services stay locked until published, then support requests, completio
   f.rows.gestores[0].rol='logistica';
   await button(p,'Actualizar').click();
   await p.getByText(/no tiene acceso/i).first().waitFor();
-  assert.equal(await p.getByText('Pedido de integración',{exact:true}).count(),0);
+  assert.equal(await p.getByText('Lucía Ejemplo',{exact:true}).count(),0);
 
 });
 

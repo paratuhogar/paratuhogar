@@ -1,5 +1,5 @@
 @font-face{font-family:Manrope;src:url(../assets/fonts/Manrope.ttf) format('truetype');font-weight:200 800;font-display:swap}
-:root{--blue:#1358e5;--navy:#132e54;--ink:#102643;--muted:#536780;--line:#dfe6ef;--paper:#f4f7fb;--teal:#087765;--display:Manrope,system-ui,sans-serif;--shadow:0 3px 8px #192f5110,0 1px 2px #192f5105}
+:root,:host{--blue:#1358e5;--navy:#132e54;--ink:#102643;--muted:#536780;--line:#dfe6ef;--paper:#f4f7fb;--teal:#087765;--display:Manrope,system-ui,sans-serif;--shadow:0 3px 8px #192f5110,0 1px 2px #192f5105}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.48 system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 [hidden],:empty:is(.error,#notice,#price,#preview-contact,#navigation,#account,dl){display:none!important}
@@ -575,4 +575,35 @@ button:hover .product-photo:before,button:focus-visible .product-photo:before{tr
 @media(max-width:640px){
   .locked-services .hero h1{font-size:clamp(28px,9.4cqw,46px);margin-bottom:12px}
   .launch-actions button{width:100%;justify-content:center}
+}
+.fee-detail .predicted-fee{font-size:14px;font-weight:700;color:var(--teal);margin:6px 0}
+.service-chat .primary{width:100%;background:var(--teal);white-space:normal}
+.service-chat .primary:hover{background:#075c50}
+.service-chat small{margin-top:10px}
+/* The same service queue and workflow run inside the logistics tab. */
+:host{display:block;--blue:#1a4789;background:var(--paper);color:var(--ink);font:15px/1.48 system-ui,sans-serif;color-scheme:light}
+:host>div{padding:clamp(14px,2vw,26px);scroll-margin-top:95px}
+:host h1{font-size:clamp(22px,2vw,28px)}
+:host .mast{margin-bottom:18px}
+:host .order-panel{padding:18px}
+.staff-orders .agent small{font-weight:650;color:var(--teal)}
+@media(min-width:781px){
+  .staff-orders .order-grid{grid-template-columns:1.3fr 1fr 1.06fr .8fr .72fr 16px;gap:12px;padding-inline:8px}
+  .staff-orders .order-grid>*{min-width:0}
+}
+@media(min-width:781px) and (max-width:1040px){
+  .staff-orders .order-grid{grid-template-columns:1fr .96fr 1fr .83fr .77fr 14px;gap:8px;font-size:13px}
+  .staff-orders .order .thumb{display:none}
+  .staff-orders .filters select{width:155px}
+  .staff-orders .order small{font-size:12px}
+}
+@media(max-width:780px){
+  .staff-orders .agent{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;font-size:13px}
+  .staff-orders .agent b:before{content:'Gestor · ';color:var(--muted);font-weight:500}
+  .staff-orders .agent small:before{content:'Comisión · '}
+  :host .mast{gap:10px}
+  :host .mast>div{min-width:0}
+  :host .order-grid.order{border-color:var(--line)}
+  :host>div{padding:14px 10px}
+  :host .order-panel{padding:14px}
 }

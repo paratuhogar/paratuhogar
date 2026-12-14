@@ -12,7 +12,7 @@ import {createNativeCluster} from '../tests/helpers/native-cluster.cjs';
 import {servicePilot} from '../supabase/functions/secure-data/service-pilot.mjs';
 import {canTest} from '../supabase/functions/secure-data/service-model.mjs';
 
-const files=['/servicios.html','/js/secure-data.js','/js/service-page.mjs','/js/service-ui.mjs',
+const files=['/servicios.html','/js/secure-data.js','/js/service-page.mjs','/js/service-ui.mjs','/js/service-icons.mjs',
   '/css/service-pilot.css','/assets/fonts/Manrope.ttf','/supabase/functions/secure-data/service-model.mjs'];
 const types={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',mjs:'text/javascript',ttf:'font/ttf'};
 const api='https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/secure-data';

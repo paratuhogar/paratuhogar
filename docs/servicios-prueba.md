@@ -12,11 +12,13 @@ En administración, **[Configurar servicios](https://paratuhogar.org/servicios.h
 
 ## Operación y cobro
 
-1. El gestor pulsa **Solicitar servicios**, elige un trabajo, revisa el estimado y la regla de comisión, completa los datos del cliente y solicita el servicio. Puede consultar el código SRV y el estado en **Mis pedidos**.
-2. Una cuenta de administración entra en **Vender como gestor → Gestionar servicios**. Antes del lanzamiento o durante una pausa, pulsa **Servicios en construcción** para ver el simulador y **Solicitudes** para consultar los pedidos. Las cuentas de administración pueden simular, pero solo los gestores pueden enviar pedidos. Registra el presupuesto acordado y marca el trabajo como programado. Para corregir el presupuesto vuelve a **En valoración** antes de programar de nuevo.
-3. Cuando el servicio se haya realizado y el cliente haya pagado, confirma **Realizado y cobrado** por el importe presupuestado. La acreditación es definitiva. Cancelar antes de terminar no genera comisión.
-4. El gestor abre **Mis pedidos**, selecciona un trabajo con comisión disponible, elige efectivo en USD o transferencia en CUP y pulsa **Solicitar cobro**. Se admite una solicitud por trabajo de miércoles a lunes, hora de La Habana. Si se rechaza, puede volver a pedirla. El saldo de servicios se muestra separado del de productos.
-5. La solicitud entra en **Solicitudes de cobro** con referencia SRV y se liquida mediante el procedimiento habitual, incluidos los ajustes de nómina. La pausa de nuevas solicitudes de servicio no interrumpe estos cobros.
+1. El gestor elige un trabajo, revisa el estimado y la comisión, completa los datos del cliente y pulsa **Solicitar servicio → Enviar solicitud**. La web registra la solicitud con un código SRV. Una vez confirmada, se abre el chat de Eli en el WhatsApp de la tienda con el código, los datos del cliente, los detalles técnicos, el importe y la comisión. Si es porcentual, el monto estimado depende del presupuesto y se indica cuando hay una base de cálculo.
+2. El gestor pulsa **Enviar** en WhatsApp. Si se cerró o bloqueó el chat, puede volver a **Mis pedidos**, abrir la solicitud y pulsar **Abrir WhatsApp de Eli**. El mensaje se prepara de nuevo con las condiciones del mismo pedido mientras siga abierto. La web conserva el pedido aunque no se envíe el mensaje.
+3. Las cuentas de administración abren **Logística → Servicios**. **Equipos** conserva la lista de productos y sus filtros. **Servicios** permite buscar por código, cliente, teléfono, municipio o gestor y filtrar por servicio y estado. **Actualizar** trae las solicitudes recientes. Se puede seguir trabajando durante una pausa. El rol restringido de logística conserva su acceso a equipos. La misma bandeja sigue disponible en **Vender como gestor → Gestionar servicios → Solicitudes**.
+4. Abre la solicitud para ver los datos del trabajo, registrar el presupuesto acordado y marcarlo como programado. Para corregir el presupuesto vuelve a **En valoración** antes de programar de nuevo.
+5. Cuando el servicio se haya realizado y el cliente haya pagado, confirma **Realizado y cobrado** por el importe presupuestado. La acreditación es definitiva. Cancelar antes de terminar no genera comisión.
+6. El gestor abre **Mis pedidos**, selecciona un trabajo con comisión disponible, elige efectivo en USD o transferencia en CUP y pulsa **Solicitar cobro**. Se admite una solicitud por trabajo de miércoles a lunes, hora de La Habana. Si se rechaza, puede volver a pedirla. El saldo de servicios se muestra separado del de productos.
+7. La solicitud entra en **Solicitudes de cobro** con referencia SRV y se liquida mediante el procedimiento habitual, incluidos los ajustes de nómina. La pausa de nuevas solicitudes de servicio no interrumpe estos cobros.
 
 ## Entorno de prueba local
 
@@ -47,7 +49,7 @@ Al entrar verás **Servicios**. Puedes elegir uno de los ocho accesos con foto o
 
 ## Pruebas antes de publicar
 
-Ejecuta `npm run test:services` con las dependencias del proyecto y Chromium de Playwright. Si tienes WebKit instalado, ejecuta también `PTH_PILOT_BROWSER=webkit node --test tests/service-pilot-browser.mjs`. Se usan cuentas ficticias y PostgreSQL aislado. El recorrido de la web comprueba sesión, permisos, publicación, pausa, solicitudes, acreditación y cobro. Intercepta todas las solicitudes y ejecuta localmente el código de `secure-data`.
+Ejecuta `npm run test:services` con las dependencias del proyecto y Chromium de Playwright. Si tienes WebKit instalado, ejecuta también `PTH_PILOT_BROWSER=webkit node --test tests/service-pilot-browser.mjs`. Se usan cuentas ficticias y PostgreSQL aislado. El recorrido de la web comprueba sesión, permisos, publicación, pausa, solicitudes, acreditación y cobro. Intercepta el WhatsApp de la tienda sin enviar mensajes y comprueba la recuperación de ventanas bloqueadas, el acceso a Logística y el cambio de estados. Ejecuta localmente el código de `secure-data`.
 
 El servidor local solo sirve la pantalla de servicios. Los borradores se conservan al cambiar de sección dentro del módulo y se pierden al salir o recargar. Las tarifas guardadas se aplican a los pedidos nuevos. Al volver a un pedido anterior puedes ver el estimado original y el presupuesto acordado.
 

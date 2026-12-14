@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "preview:services": "node scripts/service-preview.mjs",
-    "test:services": "node --test tests/service-pilot.test.mjs tests/service-launch.test.mjs tests/service-pilot-browser.mjs tests/admin-sales-view.test.mjs tests/startup-cache.test.mjs",
+    "test:services": "node --test tests/service-pilot.test.mjs tests/service-launch.test.mjs tests/service-whatsapp.test.mjs tests/service-pilot-browser.mjs tests/admin-sales-view.test.mjs tests/startup-cache.test.mjs",
     "build:css": "tailwindcss -c tailwind.config.cjs -i css/tailwind-input.css -o css/tailwind.min.css --minify && node scripts/build-support-css.cjs",
     "build:js": "node scripts/build-js.cjs",
     "check:js": "node scripts/build-js.cjs --check",

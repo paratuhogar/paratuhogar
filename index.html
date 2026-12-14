@@ -112,7 +112,7 @@
     <script src="js/image-variants.js?v=20261128-perf2" defer></script>
     <script src="js/product-images.js?v=20261128-fast3" defer></script>
     <script src="js/product-description-loader.js?v=20261001-images2" defer></script>
-    <script src="js/admin-work-view.js?v=20261213-service3" defer></script>
+    <script src="js/admin-work-view.js?v=20261213-service4" defer></script>
     <script src="js/admin-push-links.js?v=20261002-reminders1" defer></script>
 
     <!-- Las librerías pesadas de gestor/administración se cargan únicamente
@@ -2423,6 +2423,18 @@
 <p id="admin-refresh-status" role="status" aria-live="polite" class="text-xs text-slate-500 mb-2"></p>
 <section id="cnt-subgestores" class="tab-cnt hidden"><div id="admin-subgestor-review"></div></section>
 <div id="cnt-logistica" class="tab-cnt bg-white dark:bg-gray-800 rounded-3xl border shadow-sm overflow-hidden">
+    <div id="logistics-types" hidden>
+        <div role="group" aria-label="Tipo de pedido" class="flex gap-2 p-2 border-b border-gray-100 dark:border-gray-700">
+            <button type="button" id="show-equipment" aria-pressed="true" aria-controls="equipment-orders">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg>Equipos
+            </button>
+            <button type="button" id="show-services" aria-pressed="false" aria-controls="service-orders">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="M14 3a6 6 0 0 0-7 8L2.8 16.2a3 3 0 0 0 5 4L13 15a6 6 0 0 0 8-8l-4 4-4-1-1-4z"/></svg>Servicios
+            </button>
+        </div>
+    </div>
+    <div id="service-orders" hidden></div>
+    <div id="equipment-orders">
 
     <!-- A. SUB-NAVEGACIÓN DE ESTADOS -->
     <div id="filter-buttons-container" class="bg-white dark:bg-gray-800 p-2 border-b border-gray-100 dark:border-gray-700 flex flex-wrap gap-2 items-center">
@@ -2520,6 +2532,7 @@
                 <!-- El JavaScript llenará esto automáticamente -->
             </tbody>
         </table>
+    </div>
     </div>
 </div>
 
@@ -3372,7 +3385,7 @@
     <script src="js/gestor-registration-steps.js?v=20261208-invitation1" defer></script>
     <script src="js/checkout-confirmation.js?v=20261122-couponsqr1" defer></script>
     <script src="js/storefront.min.js?v=20261211-seo1" defer></script>
-    <script src="js/pending-checkout-storefront.js?v=20261213-service3" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261213-service4" defer></script>
 
 
 

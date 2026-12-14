@@ -16,6 +16,98 @@
         try { return root.localStorage.getItem(keyFor(profile)) !== 'gestor'; }
         catch (_) { return true; }
     }
+    // Only load service orders while the authorized operator is looking at this panel.
+    let releaseLogistics;
+    function syncLogistics(profile, allowed) {
+        releaseLogistics?.();
+        const get = id => root.document.getElementById(id);
+        const group = get('logistics-types');
+        if (!group || !root.MutationObserver) return;
+        group.hidden = !allowed;
+        if (!allowed) return;
+
+        const equipment = get('equipment-orders'), services = get('service-orders');
+        const equipmentButton = get('show-equipment'), serviceButton = get('show-services');
+        const logistics = get('cnt-logistica'), status = get('admin-refresh-status');
+        const auth = root.PTHSecureData, token = auth.token();
+        const current = () => token && token === auth.token() && root.currentUserData?.id === profile.id;
+        let generation = 0, unmount;
+        function display(open) {
+            ++generation;
+            unmount?.();
+            unmount = null;
+            services.replaceChildren();
+            equipment.hidden = status.hidden = open;
+            services.hidden = !open;
+            for (const [button, selected] of [[equipmentButton, !open], [serviceButton, open]]) {
+                button.setAttribute('aria-pressed', String(selected));
+                button.className = 'flex items-center justify-center gap-2 flex-1 rounded-xl py-3 text-sm font-bold ' +
+                    (selected ? 'bg-primary text-white shadow-sm' : 'bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-200');
+            }
+        }
+        const reset = () => display(false);
+        equipmentButton.onclick = reset;
+        serviceButton.onclick = async () => {
+            if (!current() || !services.hidden) return;
+            display(true);
+            const version = generation;
+            const active = () => version === generation && current();
+            const host = root.document.createElement('div');
+            const shadow = host.attachShadow({mode:'open'});
+            const style = root.document.createElement('link');
+            const frame = root.document.createElement('div');
+            const ready = new Promise((resolve, reject) => {
+                style.rel = 'stylesheet';
+                style.href = 'css/service-pilot.css?v=20261213-8';
+                style.onload = resolve;
+                style.onerror = reject;
+            });
+            frame.textContent = 'Cargando solicitudes…';
+            shadow.append(style, frame);
+            services.append(host);
+            async function request(body) {
+                if (!active()) throw Error('La sesión cambió.');
+                const {data, error} = await auth.servicePilot(body);
+                if (!active()) throw Error('La sesión cambió.');
+                if (error) {
+                    if ([401,403].includes(error.status) || error.code === 'SESSION_CHANGED') releaseLogistics?.();
+                    throw Object.assign(Error(error.message), {status:error.status});
+                }
+                return data;
+            }
+            try {
+                const [{mount}] = await Promise.all([import('./service-ui.mjs?v=20261213-8'), ready]);
+                if (active()) unmount = mount(frame, {request, mode:'logistics', active});
+            } catch {
+                if (!active()) return;
+                services.textContent = 'No se pudieron cargar las solicitudes. ';
+                const retry = root.document.createElement('button');
+                retry.type = 'button';
+                retry.textContent = 'Reintentar';
+                retry.onclick = () => { reset(); serviceButton.click(); };
+                services.append(retry);
+            }
+        };
+        const observer = new root.MutationObserver(() => {
+            if (logistics.classList.contains('hidden') || get('sec-admin-master').classList.contains('hidden')) reset();
+        });
+        for (const node of [logistics, get('sec-admin-master')])
+            observer.observe(node, {attributes:true, attributeFilter:['class']});
+        const onStorage = () => { if (!current()) releaseLogistics?.(); };
+        root.addEventListener('storage', onStorage);
+        root.addEventListener('pagehide', reset);
+        releaseLogistics = () => {
+            observer.disconnect();
+            root.removeEventListener('storage', onStorage);
+            root.removeEventListener('pagehide', reset);
+            equipmentButton.onclick = serviceButton.onclick = null;
+            reset();
+            group.hidden = true;
+            releaseLogistics = null;
+        };
+        reset();
+    }
+    root.addEventListener?.('pth:session-changed', () => releaseLogistics?.());
     let refreshPortal;
     root.addEventListener?.('focus', () => refreshPortal?.());
     function syncButtons(profile, adminView) {
@@ -23,6 +115,7 @@
         const role = String(profile?.rol).toLowerCase();
         const active = profile?.id && !profile.parent_id && profile.estado === 'activo' && profile.activo !== false;
         const staff = active && allowed && role !== 'logistica';
+        syncLogistics(profile, staff && adminView);
         const settings = root.document.getElementById('service-settings-link');
         if (settings) settings.style.display = staff && adminView ? '' : 'none';
         const link = root.document.getElementById('gestor-services-link');
