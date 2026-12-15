@@ -1,5 +1,5 @@
 import {icon} from './service-icons.mjs?v=20261213-8';
-import {canTest,canRequest} from '../supabase/functions/secure-data/service-model.mjs?v=20261214-4';
+import {canTest,canRequest} from '../supabase/functions/secure-data/service-model.mjs?v=20261215-solar1';
 
 const auth=window.PTHSecureData,host=document.querySelector('#app'),account=document.querySelector('#account');
 const navigation=document.getElementById('navigation');
@@ -14,7 +14,7 @@ function clear(){
   unmount?.();unmount=null;
   badge.textContent=local?'Prueba':'Servicios';
   epoch++;currentToken=null;currentMode=null;account.replaceChildren();host.replaceChildren();navigation.replaceChildren();
-  host.hidden=navigation.hidden=account.hidden=false;
+  host.inert=navigation.inert=account.inert=false;
 }
 function signedOut(message=''){
   clear();
@@ -82,7 +82,7 @@ async function open(profile){
       await request(customer?{operation:'public_catalog'}:{operation:'portal',includeZones:true});
     if(mode==='settings')Object.assign(config,await request({operation:'publication'}));
     if(!active())return;
-    const {mount}=await import('./service-ui.mjs?v=20261214-4');
+    const {mount}=await import('./service-ui.mjs?v=20261215-solar1');
     if(!active())return;
     if(customer){
       account.innerHTML='<a href="index.html" aria-label="Volver a la tienda" title="Volver a la tienda">'+icon('home')+'</a>';
@@ -128,7 +128,7 @@ window.addEventListener('offline',()=>unavailable('Vuelve a conectarte para comp
 document.addEventListener('visibilitychange',async()=>{
   if(currentMode==='customer'&&!document.hidden){await unmount?.refreshPortal?.();return;}
   if(!currentToken)return;
-  host.hidden=navigation.hidden=account.hidden=true;
+  host.inert=navigation.inert=account.inert=true;
   if(document.hidden)return;
   const scope=epoch;
   try{
@@ -136,6 +136,6 @@ document.addEventListener('visibilitychange',async()=>{
     if(scope===epoch&&roleFor(profile)!==currentMode)signedOut(denied);
     else if(scope===epoch)await unmount?.refreshPortal?.();
   }catch(error){if(scope===epoch)unavailable(error.message);}
-  finally{if(!document.hidden)host.hidden=navigation.hidden=account.hidden=false;}
+  finally{if(!document.hidden&&scope===epoch)host.inert=navigation.inert=account.inert=false;}
 });
 void start();

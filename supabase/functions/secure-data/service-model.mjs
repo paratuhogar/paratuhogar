@@ -85,7 +85,7 @@ export function jobFields(service,task,job={}){
     ...(task==='both'?[text('origin','Lugar de desmontaje',{wide:true,placeholder:'Si se retira en otra dirección'})]:[])
   ];
   if(service==='solar')return [
-    number('panels','Cantidad de paneles',1000), number('inverters','Cantidad de inversores',100,{initial:'1'}),
+    number('panels','Cantidad de paneles',1000,{zero:task==='install'}), number('inverters','Cantidad de inversores',100,{initial:'1',zero:task==='install'}),
     number('power','Potencia por inversor (kW)',1000,{decimal:true}),
     ...(task==='install'?[number('cable','Cable (m)',10000,{decimal:true,zero:true})]:[]),
     number('batteries','Cantidad de baterías',100,{zero:true,placeholder:'0 si no lleva'}),
@@ -131,7 +131,8 @@ function installation(job,rates,client,zones,lines,pending){
   const panelDays=Math.ceil(panels/rateFor(rates,'panelsPerDay'));
   const equipmentDays=Math.max(Math.ceil(inverters/rateFor(rates,'invertersPerDay')),
     Math.ceil(batteries/rateFor(rates,'batteriesPerDay')));
-  const days=panels?panelDays+equipmentDays:null;
+  const hasPanelCount=panels>0||job.panels==='0';
+  const days=hasPanelCount||batteries>0?(panelDays+equipmentDays||null):null;
   const daily=installationZone(zones,client)?.daily;
   if(days&&daily!=null)lines.push({kind:'travel',label:'Transporte por jornada',quantity:days,unit:daily,amount:days*daily});
   if(!days)pending.push('Duración de la instalación');
@@ -149,7 +150,7 @@ export function customerEstimate(estimate){
   const included=lines.filter(l=>l.kind==='travel'||l.kind==='panel');
   const other=lines.filter(l=>!included.includes(l));
   const amount=included.reduce((n,l)=>n+l.amount,0);
-  if(amount)other.unshift({label:'Montaje de paneles e instalación',quantity:1,unit:amount,amount});
+  if(amount)other.unshift({label:schedule.panelDays?'Montaje de paneles e instalación':'Instalación',quantity:1,unit:amount,amount});
   return {...estimate,lines:other,schedule:{days:schedule.days}};
 }
 export function estimateFor(job,rates,client={},zones=[]){
@@ -180,18 +181,21 @@ export function estimateFor(job,rates,client={},zones=[]){
     pending.push('Acceso, traslado y materiales si corresponden');
   }else if(job.service==='solar'){
     if(job.task==='install'){
-      if(Number(job.panels)>0)add('panel',Number(job.panels));else pending.push('Cantidad de paneles');
+      if(Number(job.panels)>0)add('panel',Number(job.panels));
+      else if(!job.panels&&!Number(job.batteries))pending.push('Cantidad de paneles');
       if(job.cable) add('cable',Number(job.cable));else pending.push('Metros de cable');
       const kW=Number(job.power),count=Number(job.inverters);
       const band=!(kW>0)?null:kW<5?'small':kW<=6?'band5to6':kW<=10?'medium':kW<=12?'band10to12':'large';
-      if(band&&rates[band])add(band);
-      else{
-        const label=band?'Inversor de '+kW.toLocaleString('es-ES')+' kW':'Inversor';
-        lines.push({label,quantity:1,unit:null,amount:null});
-        pending.push(band?'Tarifa del inversor de '+kW.toLocaleString('es-ES')+' kW':'Potencia del inversor');
+      if(!job.inverters||count>0){
+        if(band&&rates[band])add(band);
+        else{
+          const label=band?'Inversor de '+kW.toLocaleString('es-ES')+' kW':'Inversor';
+          lines.push({label,quantity:1,unit:null,amount:null});
+          pending.push(band?'Tarifa del inversor de '+kW.toLocaleString('es-ES')+' kW':'Potencia del inversor');
+        }
+        if(!count)pending.push('Cantidad de inversores');
+        if(count>1)add('inverterExtra',count-1);
       }
-      if(!count)pending.push('Cantidad de inversores');
-      if(count>1)add('inverterExtra',count-1);
       schedule=installation(job,rates,client,zones,lines,pending);
     }else if(job.task==='maintenance'){
       add('solarMaintenance');

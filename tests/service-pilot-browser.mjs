@@ -148,6 +148,29 @@ test('phone supports incomplete solar and delivery orders, with no contact data 
   }
 });
 
+test('battery-only quote on mobile has no phantom inverter or panel stage',async t=>{
+  const p=await pageFor(t,390);
+  await login(p);
+  await button(p,'Instalación solar').tap();
+  for(const [k,v] of Object.entries({inverters:'0',cable:'5',batteries:'1',capacity:'5'}))await field(p,k).fill(v);
+  const quote=await p.locator('#quote').innerText();
+  assert.match(quote,/Batería de 5 kWh/);
+  assert.doesNotMatch(quote,/inversor|paneles/i);
+  assert.ok(await field(p,'power').isDisabled());
+});
+test('returning to a tab preserves the form layout while checking the session',async t=>{
+  const p=await pageFor(t,390);
+  await login(p);
+  await button(p,'Nuevo pedido').click();
+  assert.ok(await p.evaluate(()=>{
+    const app=document.querySelector('#app'), height=app.offsetHeight;
+    for(const value of [true,false]){
+      Object.defineProperty(document,'hidden',{configurable:true,value});
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+    return height>0&&app.offsetHeight===height;
+  }));
+});
 test('the order screen is cleared on logout in a hidden tab and can be reopened',async t=>{
   const p=await pageFor(t,390);
   await login(p);

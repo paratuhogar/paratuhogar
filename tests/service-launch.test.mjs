@@ -200,6 +200,13 @@ test('published solar uses medium delivery by locality on the server and returns
     job:{service:'solar',task:'install',panels:'18',power:'3',inverters:'1',batteries:'1',capacity:'5.12'},
     client:{...sample().client,phone:'50000001',municipality:'10 de octubre',locality:'lawton'},expectedTotal:79800};
   const direct=await call(null,'direct',input);
+  for(const panels of ['', '0']){
+    const battery=await call(seller,'submit',{...input,key:randomUUID(),expectedTotal:undefined,
+      job:{service:'solar',task:'install',panels,inverters:'0',batteries:'1',capacity:'5',cable:'5'}});
+    assert.equal(battery.estimate.schedule.days,1);
+    assert.equal(battery.estimate.lines.find(l=>l.kind==='travel').amount,600);
+    assert.doesNotMatch(JSON.stringify(battery.estimate),/inversor|paneles/i);
+  }
   assert.equal(direct.estimate.schedule.days,3);
   assert.equal(direct.estimate.total,79800);
   assert.equal(direct.estimate.lines.reduce((n,l)=>n+(l.amount??0),0),79800);

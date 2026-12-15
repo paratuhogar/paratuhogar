@@ -1,5 +1,5 @@
 import {icon} from './service-icons.mjs?v=20261213-8';
-import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,rateFor,estimateFor,savedJobFields,batteryTiers,dailyCapacity,customerEstimate,areasFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261214-4';
+import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,rateFor,estimateFor,savedJobFields,batteryTiers,dailyCapacity,customerEstimate,areasFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261215-solar1';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n==null?'Por valorar':(n/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' USD';
@@ -249,7 +249,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       <div class="ticket-body">
         <div class="job-name"><span>${services[job.service].title}</span><b>${services[job.service].tasks[job.task]}</b></div>
         ${schedule?.days?`<div class="duration">${icon('calendar')}<div>Duración estimada <strong>${dayText(schedule.days)}</strong>
-          ${!customer?`<small>Paneles · ${dayText(schedule.panelDays)}<br>Inversores y baterías · ${dayText(schedule.equipmentDays)}</small>`:''}</div></div>`:''}
+          ${!customer&&schedule.panelDays&&schedule.equipmentDays?`<small>Paneles · ${dayText(schedule.panelDays)}<br>Inversores y baterías · ${dayText(schedule.equipmentDays)}</small>`:''}</div></div>`:''}
         ${lines}
         <div class="amount"><span>Estimado base</span><strong>${money(estimate.total)}</strong></div>
         ${seller&&!original&&canOrder(job.service,job.task)?`<div class="fee"><b>Tu comisión</b><strong>${feeText(config.published[job.service+'.'+job.task])}</strong><small>Se acredita al confirmar que el servicio se realizó y se cobró.</small></div>`:''}
@@ -391,6 +391,9 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     function refreshQuote(){
       const current={service,task:draft.task,...read(jobFields(service,draft.task,job))};
       if(current.task==='install'&&service==='solar'){
+        const noInverter=current.inverters!==''&&Number(current.inverters)===0;
+        form.elements.power.disabled=noInverter;
+        if(noInverter)current.power=form.elements.power.value='';
         form.elements.capacity.setCustomValidity(current.batteries==='0'&&current.capacity?'Revisa la cantidad de baterías.':'');
       }
       Object.assign(job,current);
@@ -427,7 +430,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
 
       $('#job-fields').innerHTML=fields(jobFields(service,draft.task,job),job);
       if(service==='solar'&&draft.task==='install'){
-        $('#job-fields').insertAdjacentHTML('beforeend','<p class="wide hint">La duración depende de los paneles, inversores y baterías. El instalador coordinará la fecha contigo según su disponibilidad.</p>');
+        $('#job-fields').insertAdjacentHTML('beforeend','<p class="wide hint">Para instalar solo baterías, pon 0 en paneles e inversores. El instalador coordinará la fecha contigo según su disponibilidad.</p>');
       }
       if(form.elements.equipment)form.elements.equipment.onchange=event=>{
         job.equipment=event.target.value;
