@@ -2245,9 +2245,9 @@
     "slug": "lavadora-automatica-milexus-8kg",
     "nombre": "Lavadora automática Milexus 8kg",
     "categoria": "LAVADORAS",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/lavadora-automatica-milexus-8kg/",
-    "updated_at": "2026-12-13T01:40:51.70059+00:00"
+    "updated_at": "2026-12-15T01:23:51.231372+00:00"
   },
   {
     "id": "1ecfb4f0-7059-4624-9fed-1e23cffeae50",
@@ -2353,9 +2353,9 @@
     "slug": "lavadora-semiautomatica-milexus-9kg",
     "nombre": "Lavadora semiautomática Milexus 9kg",
     "categoria": "LAVADORAS",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/lavadora-semiautomatica-milexus-9kg/",
-    "updated_at": "2026-12-03T19:19:17.473357+00:00"
+    "updated_at": "2026-12-14T14:41:34.365616+00:00"
   },
   {
     "id": "e4f0d2a8-8f80-4730-9514-59b5524ce31a",
@@ -2536,6 +2536,15 @@
     "disponible": true,
     "url": "https://paratuhogar.org/producto/mesas-plegables-rectangulares-efecto-ratan-7house/",
     "updated_at": "2026-10-06T00:29:54.734276+00:00"
+  },
+  {
+    "id": "88bf7cbf-3c35-4246-9337-9905d0d23bf8",
+    "slug": "microondas-20l-eko-efecto-espejo",
+    "nombre": "Microondas 20L EKO (efecto espejo)",
+    "categoria": "COCINA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/microondas-20l-eko-efecto-espejo/",
+    "updated_at": "2026-12-14T18:23:52.93368+00:00"
   },
   {
     "id": "3cca21d8-938d-4a14-b0e8-ff0dd19a83c4",
@@ -3163,9 +3172,9 @@
     "slug": "nevera-exhibidora-vertical-8-5-pies-royal",
     "nombre": "Nevera Exhibidora Vertical 8.5 pies Royal",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-exhibidora-vertical-8-5-pies-royal/",
-    "updated_at": "2026-12-03T02:13:31.24611+00:00"
+    "updated_at": "2026-12-14T14:17:20.630426+00:00"
   },
   {
     "id": "d2cf7970-f72f-45de-a071-e644539b71e4",
@@ -3199,9 +3208,9 @@
     "slug": "nevera-horizontal-7-8-pies-royal-inverter",
     "nombre": "Nevera horizontal 7.8 pies Royal (Inverter)",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-horizontal-7-8-pies-royal-inverter/",
-    "updated_at": "2026-12-10T13:34:31.515473+00:00"
+    "updated_at": "2026-12-14T16:22:07.613007+00:00"
   },
   {
     "id": "8a18b5fc-511c-454a-8784-1ebe1a62000e",
@@ -3708,6 +3717,15 @@
     "updated_at": "2026-08-01T00:08:08.752409+00:00"
   },
   {
+    "id": "aa39181d-b751-4b52-8bb7-60a728dafacf",
+    "slug": "refrigerador-12-pies-sankey-inverter",
+    "nombre": "Refrigerador 12 pies Sankey (Inverter)",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/refrigerador-12-pies-sankey-inverter/",
+    "updated_at": "2026-12-14T15:56:00.917242+00:00"
+  },
+  {
     "id": "a4646c7d-7634-4c44-a2ff-c2428a40f9d8",
     "slug": "refrigerador-12-2-pies-chiq",
     "nombre": "Refrigerador 12.2 pies CHIQ",
@@ -3775,9 +3793,9 @@
     "slug": "refrigerador-8-5-pies-royal",
     "nombre": "Refrigerador 8.5 pies Royal",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/refrigerador-8-5-pies-royal/",
-    "updated_at": "2026-11-27T18:34:13.949374+00:00"
+    "updated_at": "2026-12-14T15:42:56.696029+00:00"
   },
   {
     "id": "5c67b520-97f8-4d45-a35c-516ea3673577",
@@ -4228,6 +4246,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/smart-tv-55-hisense-2026/",
     "updated_at": "2026-12-02T13:18:57.600547+00:00"
+  },
+  {
+    "id": "9c2d54f2-de17-4a30-8183-10a61a30425b",
+    "slug": "smart-tv-55-lg-nu70b",
+    "nombre": "Smart TV 55\" LG (NU70B)",
+    "categoria": "SMART TV",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/smart-tv-55-lg-nu70b/",
+    "updated_at": "2026-12-14T15:07:26.677689+00:00"
   },
   {
     "id": "9afc6a7e-3cdb-4e4e-9c64-90c9deb35aaa",
