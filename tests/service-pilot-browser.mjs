@@ -604,14 +604,38 @@ test('web services stay locked until published, then support requests, completio
   // Publish only in this isolated database. The public customer sees an inclusive amount.
   const addSolar=await rpc('pth_service_pilot',{p_actor_id:actor.id,p_operation:'commissions',
     p_body:{revision:saved.commissionRevision,commissions:{'solar.install':{type:'fixed',value:500}}}});
-  f.rows.tarifas_mensajeria.push({municipio:'Diez de Octubre',localidad:'Lawton',precio_mediano:'6'});
+  f.rows.tarifas_mensajeria.push(
+    {municipio:'Diez de Octubre',localidad:'Lawton',precio_mediano:'6'},
+    {municipio:'Diez de Octubre',localidad:'Víbora',precio_mediano:'6'},
+    {municipio:'Playa',localidad:'Atabey',precio_mediano:'5'},
+    {municipio:'Playa',localidad:'Miramar',precio_mediano:'9'});
   await adminOp('publish',{revision:(await adminOp('publication')).launchRevision,
     commissionRevision:addSolar.data.commissionRevision,rateRevision:saved.revision});
   await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await button(p,'Instalación solar').click();
-  await customer(p);
-  for(const [key,value] of Object.entries({panels:'18',power:'3',batteries:'1',capacity:'5.12',municipality:'10 de octubre'}))
+  for(const [key,value] of Object.entries({name:'Cliente de prueba',phone:'50000000',address:'Calle de ejemplo',panels:'18',power:'3',batteries:'1',capacity:'5.12'}))
     await field(p,key).fill(value);
+  const municipality=field(p,'municipality'),locality=field(p,'locality');
+  assert.equal(await field(p,'date').count(),0);
+  assert.match(await p.locator('#create').innerText(),/El instalador coordinará la fecha/);
+  assert.ok(await locality.isDisabled());
+  assert.equal(await municipality.locator('option[value="Playa"]').count(),1);
+  await municipality.selectOption('Playa');
+  assert.equal(await locality.inputValue(),'');
+  assert.equal(await locality.locator('option[value="Lawton"]').count(),0);
+  assert.equal(await locality.getAttribute('required'),'');
+  await locality.selectOption('Miramar');
+  assert.match(await p.locator('#quote').innerText(),/807,00 USD/);
+  await locality.selectOption('Atabey');
+  assert.match(await p.locator('#quote').innerText(),/795,00 USD/);
+  await municipality.selectOption('Diez de Octubre');
+  assert.equal(await locality.inputValue(),'');
+  assert.equal(await locality.locator('option[value="Atabey"]').count(),0);
+  assert.match(await p.locator('#quote').innerText(),/780,00 USD/);
+  assert.ok(!await p.locator('#create').evaluate(f=>f.checkValidity()));
+  await locality.selectOption('Lawton');
+  assert.match(await p.locator('#preview-contact').innerText(),/Lawton/);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.equal(await field(p,'days').count(),0);
   assert.equal(await p.locator('[name=usage],[name=complexity]').count(),0);
   await field(p,'system').fill('Paneles en la azotea');
@@ -626,6 +650,9 @@ test('web services stay locked until published, then support requests, completio
   await p.locator('#service-chat').waitFor();
   const solarMessage=chats.at(-1).searchParams.get('text');
   assert.match(solarMessage,/Duración estimada: 3 días/);
+  assert.match(solarMessage,/Municipio: Diez de Octubre/);
+  assert.match(solarMessage,/Reparto: Lawton/);
+  assert.doesNotMatch(solarMessage,/Fecha preferida/);
   assert.match(solarMessage,/Detalles de la instalación: Paneles en la azotea/);
   assert.doesNotMatch(solarMessage,/uso previsto|complejidad/i);
   assert.equal((await adminOp('queue')).orders[0].job.system,'Paneles en la azotea');

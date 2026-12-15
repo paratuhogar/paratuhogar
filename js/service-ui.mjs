@@ -1,5 +1,5 @@
 import {icon} from './service-icons.mjs?v=20261213-8';
-import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,rateFor,estimateFor,savedJobFields,batteryTiers,dailyCapacity,customerEstimate,areasFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261214-3';
+import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,rateFor,estimateFor,savedJobFields,batteryTiers,dailyCapacity,customerEstimate,areasFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261214-4';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n==null?'Por valorar':(n/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' USD';
@@ -58,7 +58,7 @@ export function serviceWhatsAppURL(row,sellerPhone){
   const lines=[
     '🧾 *SOLICITUD DE SERVICIO #SRV-'+row.id+'*',
     '📅 Registro: '+date+' · '+states[row.state],
-    '', '👤 *CLIENTE*',...fields(customerFields(job.service),client),
+    '', '👤 *CLIENTE*',...fields(customerFields(job.service,{saved:true}),client),
     '', '🛠️ *DETALLE DEL SERVICIO*',services[job.service].title+' · '+titleFor(row),
     ...fields(savedJobFields(job),job),
     ...(estimate.schedule?.days?['Duración estimada: '+dayText(estimate.schedule.days)]:[]),
@@ -324,7 +324,13 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     select('new');
     draft??={service:initialService,task:initialTask,client:{},jobs:{},key:crypto.randomUUID()};
     const {service,task}=draft;
+    const zones=config.zones||[],selectZone=service==='solar'&&!local;
     const contact=customerFields(service),job=draft.jobs[service]||{};
+    if(selectZone){
+      const municipalities=Object.fromEntries(zones.map(z=>[z.municipio,z.municipio]));
+      Object.assign(contact.find(f=>f.name==='municipality'),{kind:'select',options:{'':'Selecciona el municipio',...municipalities}});
+      Object.assign(contact.find(f=>f.name==='locality'),{kind:'select',required:true,options:{}});
+    }
     view.innerHTML=mast('Nuevo pedido de servicio','',
       `<button id="reset" title="Limpiar formulario" class="subtle">${icon('reset')}Limpiar formulario</button>`)+
       `<form id="create" autocomplete="off" class="split">
@@ -340,7 +346,10 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
             <div class="fields wide" id="job-fields"></div>
           </div>
         </section>
-        <section class="panel">${heading('user','Datos del cliente')}<div class="fields">${fields(contact,draft.client)}</div></section>
+        <section class="panel">${heading('user','Datos del cliente')}<div class="fields">
+          ${selectZone&&!zones.length?'<div class="wide hint" role="alert">No se pudieron cargar los municipios y repartos. <button type="button" class="subtle" id="retry-zones">Reintentar</button></div>':''}
+          ${fields(contact,draft.client)}
+        </div></section>
       </div>
       <aside><div class="ticket">
         <div id="quote" tabindex="-1" aria-live="polite" aria-atomic="true"></div>
@@ -364,26 +373,19 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     }
     const read=items=>Object.fromEntries(items.map(f=>[f.name,form.elements.namedItem(f.name).value]));
     let expectedTotal;
-    const zones=config.zones||[];
-    function suggest(field,options){
-      if(!field||!zones.length)return;
-      const id=field.id+'-options';
-      let list=document.getElementById(id);
-      if(!list){
-        list=document.createElement('datalist');list.id=id;
-        field.setAttribute('list',id);field.after(list);
-      }
-      list.replaceChildren(...[...new Set(options)].sort((a,b)=>a.localeCompare(b,'es')).map(value=>new Option(value,value)));
+    function refreshLocalities(selected){
+      const municipality=form.elements.municipality.value;
+      const field=form.elements.locality;
+      const choices=[...new Set(areasFor(zones,municipality).map(z=>z.localidad))];
+      field.disabled=!choices.length;
+      field.replaceChildren(new Option(municipality?'Selecciona el reparto':'Elige primero el municipio',''),
+        ...choices.map(v=>new Option(v,v)));
+      field.value=choices.includes(selected)?selected:'';
     }
     function refreshClient(){
       draft.client=read(contact);
-      const {name,municipality,date}=draft.client;
-      if(service==='solar'){
-        const options=areasFor(zones,municipality);
-        suggest(form.elements.locality,options.map(z=>z.localidad));
-        form.elements.locality.placeholder=new Set(options.map(z=>z.daily)).size>1?'Selecciona tu reparto':'Ej. Vedado';
-      }
-      $('#preview-contact').innerHTML=[['user',name],['pin',municipality],['calendar',date?.split('-').reverse().join('/')]]
+      const {name,municipality,locality,date}=draft.client;
+      $('#preview-contact').innerHTML=[['user',name],['pin',[municipality,locality].filter(Boolean).join(' · ')],['calendar',date?.split('-').reverse().join('/')]]
         .filter(([,v])=>v?.trim()).map(([key,value])=>`<div>${icon(key)}<span>${esc(value)}</span></div>`).join('');
     }
     function refreshQuote(){
@@ -411,7 +413,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     function updateJob(){
       const enabled=canOrder(service,draft.task);
       const submit=form.querySelector('[type=submit]');
-      submit.disabled=!enabled;
+      submit.disabled=!enabled||(selectZone&&!zones.length);
       submit.innerHTML=enabled?(local?'Crear pedido de prueba':'Solicitar servicio')+' '+icon('arrow'):icon('lock')+' Envío no disponible';
       const hint=$('.mast p');
       hint.classList.toggle('simulating',!enabled);
@@ -425,7 +427,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
 
       $('#job-fields').innerHTML=fields(jobFields(service,draft.task,job),job);
       if(service==='solar'&&draft.task==='install'){
-        $('#job-fields').insertAdjacentHTML('beforeend','<p class="wide hint">Calculamos la duración según el número de paneles, inversores y baterías. Indica el municipio y la localidad para afinar el estimado.</p>');
+        $('#job-fields').insertAdjacentHTML('beforeend','<p class="wide hint">La duración depende de los paneles, inversores y baterías. El instalador coordinará la fecha contigo según su disponibilidad.</p>');
       }
       if(form.elements.equipment)form.elements.equipment.onchange=event=>{
         job.equipment=event.target.value;
@@ -435,13 +437,16 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       };
       refreshQuote();
     }
-    if(service==='solar')suggest(form.elements.municipality,zones.map(z=>z.municipio));
+    if(selectZone){
+      refreshLocalities(draft.client.locality);
+      if($('#retry-zones'))$('#retry-zones').onclick=()=>release.refreshPortal();
+    }
     updateJob();refreshClient();
     form.oninput=event=>{
       if(['task','equipment'].includes(event.target.name))return;
       draft.dirty=true;draft.key=crypto.randomUUID();
       if(contact.some(f=>f.name===event.target.name)){
-        if(service==='solar'&&event.target.name==='municipality')form.elements.locality.value='';
+        if(selectZone&&event.target.name==='municipality')refreshLocalities();
         refreshClient();
         if(service==='solar'&&['municipality','locality'].includes(event.target.name))refreshQuote();
       }else refreshQuote();
@@ -523,14 +528,14 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       filters={q:search.value,service:category.value,state:filter.value};
       const q=normalize(filters.q);
       const filtered=rows.filter(r=>(!filters.state||filters.state===r.state)&&(!filters.service||filters.service===r.job.service)&&
-        [r.client.name,r.client.phone,code(r.id),titleFor(r),r.client.municipality,r.author].some(v=>normalize(v).includes(q)));
+        [r.client.name,r.client.phone,code(r.id),titleFor(r),r.client.municipality,r.client.locality||'',r.author].some(v=>normalize(v).includes(q)));
       $('#clear').hidden=!(q||filters.service||filters.state);
       $('#result-meta span').textContent=filtered.length+(filtered.length===1?' pedido':' pedidos')+(more.hidden?'':' entre los cargados');
       container.innerHTML=filtered.length?`<div class="order-grid col-head" aria-hidden="true"><span>Servicio</span><span>Cliente</span>${logistics?'<span>Origen y comisión</span>':''}<span>Estado</span><span>Importe</span></div>`+
         filtered.map(r=>`<button class="order-grid order" data-id="${r.id}">
         <span class="order-title"><span class="thumb ${r.job.service}">${picture(r.job.service,r.job.task)}</span>
           <span><b>${titleFor(r)}</b><small>${code(r.id)} · ${new Date(r.created_at).toLocaleDateString('es-ES')}</small></span></span>
-        <span class="client"><b>${esc(r.client.name)}</b><small>${esc(r.client.municipality)}${logistics?' · '+esc(r.client.phone):''}</small></span>
+        <span class="client"><b>${esc(r.client.name)}</b><small>${esc([r.client.municipality,r.client.locality].filter(Boolean).join(' · '))}${logistics?' · '+esc(r.client.phone):''}</small></span>
         ${logistics?`<span class="agent"><b>${esc(r.author)}</b><small>${staffCommission(r)}</small></span>`:''}
         ${statusTag(r.state)}<span class="order-price">${seller&&r.earned?`<small class="earned">${money(r.earned)} · ${payoutLabel[r.payout]||'Disponible'}</small>`:''}${money(r.price??r.estimate.total)}<small>${r.state==='done'&&logistics?'Cobrado':r.price?'Presupuesto':r.estimate.total?'Estimado':'Revisión manual'}</small></span>${icon('next')}</button>`).join(''):
         `<div class="empty">${icon('list')}<h2>${rows.length?'Sin coincidencias':'Aún no hay pedidos'}</h2><p>${rows.length?'Prueba con otro nombre o cambia los filtros.':'Las solicitudes aparecerán aquí.'}</p>
@@ -565,7 +570,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     <div class="split"><div class="stack">
       <section class="panel"><div class="detail-title"><span class="thumb ${job.service}">${picture(job.service,job.task)}</span><div><p>${services[job.service].title}</p><h2>${titleFor(row)}</h2></div></div>
       <dl>${description(savedJobFields(job),job)}</dl></section>
-      <section class="panel">${heading('user','Datos del cliente')}<dl>${description(customerFields(job.service),client)}</dl></section>
+      <section class="panel">${heading('user','Datos del cliente')}<dl>${description(customerFields(job.service,{saved:true}),client)}</dl></section>
       </div><aside class="stack">
       ${(seller||customer)&&canShare(row)?`<section class="panel service-chat">
         <button class="primary" id="service-chat" type="button">Abrir WhatsApp de Eli ${icon('arrow')}</button>

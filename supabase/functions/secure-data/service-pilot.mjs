@@ -1,4 +1,4 @@
-import {canTest,canRequest,services,rateLabels,optionalRates,batteryTiers,dailyCapacity,validTiers,customerEstimate,customerFields,jobFields,estimateFor,states} from './service-model.mjs';
+import {canTest,canRequest,services,rateLabels,optionalRates,batteryTiers,dailyCapacity,validTiers,customerEstimate,installationZone,customerFields,jobFields,estimateFor,states} from './service-model.mjs';
 
 function fail(message,status=400,publicCode='PILOT_INVALID'){
   throw Object.assign(Error(message),{status,publicCode});
@@ -84,7 +84,7 @@ export async function servicePilot(db,body,actor,originHash=null){
   if(op==='public_catalog'||op==='portal'){
     const result=await run(op);
     const data=guest?customerCatalog(result):result;
-    if(guest?data.published['solar.install']:body.includeZones===true){
+    if(guest?Object.keys(data.published).some(k=>k.startsWith('solar.')):body.includeZones===true){
       // A missing delivery feed must not hide unrelated jobs. A solar submission rechecks it.
       try{data.zones=await installationZones(db);}
       catch{data.zones=[];}
@@ -147,7 +147,15 @@ export async function servicePilot(db,body,actor,originHash=null){
     if(config.revision!==body.revision)fail('Las tarifas cambiaron. Actualiza antes de continuar.',409,'PILOT_CONFLICT');
     const solar=service==='solar'&&task==='install';
     if(solar&&payload.job.batteries==='0'&&payload.job.capacity)fail('Revisa la cantidad de baterías y su capacidad.');
-    const zones=solar&&op!=='create'?await installationZones(db):[];
+    const needsZone=service==='solar'&&op!=='create';
+    const zones=needsZone?await installationZones(db):[];
+    if(needsZone){
+      if(!zones.length)fail('No se pudieron cargar las zonas. Vuelve a intentarlo.',503,'PILOT_UNAVAILABLE');
+      const zone=installationZone(zones,payload.client);
+      if(!zone)fail('Selecciona el municipio y un reparto de ese municipio.');
+      payload.client.municipality=zone.municipio;
+      payload.client.locality=zone.localidad;
+    }
     payload.estimate=estimateFor(payload.job,config.rates,payload.client,zones);
     if(solar&&body.expectedTotal!==undefined&&payload.estimate.total!==body.expectedTotal)
       fail('El estimado de la zona cambió. Actualiza los datos y revisa el nuevo importe.',409,'PILOT_CONFLICT');

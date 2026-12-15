@@ -198,7 +198,7 @@ test('published solar uses medium delivery by locality on the server and returns
   assert.ok(!('coldMaintenance' in catalog.rates));
   const input={...sample(),revision:config.revision,launchRevision:live.launchRevision,
     job:{service:'solar',task:'install',panels:'18',power:'3',inverters:'1',batteries:'1',capacity:'5.12'},
-    client:{...sample().client,phone:'50000001',municipality:'10 de octubre'},expectedTotal:79800};
+    client:{...sample().client,phone:'50000001',municipality:'10 de octubre',locality:'lawton'},expectedTotal:79800};
   const direct=await call(null,'direct',input);
   assert.equal(direct.estimate.schedule.days,3);
   assert.equal(direct.estimate.total,79800);
@@ -210,8 +210,13 @@ test('published solar uses medium delivery by locality on the server and returns
   const submit=(client,expectedTotal)=>call(seller,'submit',{...input,key:randomUUID(),client:{...input.client,...client},expectedTotal});
   const playa=await submit({municipality:'Playa',locality:'miramar'},80700);
   assert.equal(playa.estimate.lines.at(-1).amount,2700);
-  const unresolved=await submit({municipality:'Playa'},78000);
-  assert.ok(unresolved.estimate.pending.some(p=>p.includes('Localidad')));
+  assert.equal(playa.client.locality,'Miramar');
+  assert.equal(internal.client.municipality,'Diez de Octubre');
+  assert.equal(internal.client.locality,'Lawton');
+  assert.equal(internal.client.date,undefined);
+  for(const invalid of [{municipality:'Playa'}, {municipality:'Otro'}, {locality:''}, {locality:'Miramar'}, {date:'2027-01-05'}])
+    await assert.rejects(submit(invalid,79800),{status:400});
+  await assert.rejects(call(null,'direct',{...input,key:randomUUID(),client:{...input.client,locality:'Atabey'}}),{status:400});
   prices[0].precio_mediano=prices[1].precio_mediano=5;
   await assert.rejects(submit({},79800),conflict);
   assert.equal((await submit({},79500)).estimate.lines.at(-1).amount,1500);

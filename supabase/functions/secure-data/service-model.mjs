@@ -58,14 +58,16 @@ const field=(name,label,kind='text',extra={})=>({name,label,kind,...extra});
 const text=(name,label,extra)=>field(name,label,'text',extra);
 const number=(name,label,max,extra)=>field(name,label,'number',{max,...extra});
 const choice=(name,label,options)=>field(name,label,'select',{options,required:true});
-export function customerFields(service){
+export function customerFields(service,{saved=false}={}){
   return [
     text('name','Nombre del cliente',{required:true,max:90}),
     field('phone','Teléfono','tel',{required:true,max:22,placeholder:'Ej. 50000000'}),
     text('municipality',service==='delivery'?'Municipio de destino':'Municipio',{required:true,max:70}),
-    ...(service==='solar'?[text('locality','Localidad o reparto',{max:90,placeholder:'Ej. Vedado'})]:[]),
-    field('date','Fecha preferida','date'),
-    text('address',service==='delivery'?'Dirección de entrega':'Dirección del servicio',{required:true,wide:true}),
+    ...(service==='solar'?[text('locality','Reparto',{max:90,placeholder:'Ej. Vedado'})]:[]),
+    ...(service!=='solar'||saved?[field('date','Fecha preferida','date')]:[]),
+    text('address',service==='delivery'?'Dirección de entrega':'Dirección del servicio',{
+      required:true,wide:true,placeholder:service==='solar'?'Calle, número y entrecalles':undefined
+    }),
     field('notes','Observaciones','textarea',{max:600,wide:true,placeholder:'Acceso, horario o detalles que debe revisar el técnico'})
   ];
 }
@@ -109,6 +111,10 @@ const place=value=>String(value??'').trim().normalize('NFD').replace(/[\u0300-\u
 export function areasFor(zones,municipality){
   return zones.filter(z=>place(z.municipio)===place(municipality));
 }
+export function installationZone(zones,{municipality,locality}){
+  if(!municipality||!locality)return;
+  return areasFor(zones,municipality).find(z=>place(z.localidad)===place(locality));
+}
 function installation(job,rates,client,zones,lines,pending){
   const batteries=Number(job.batteries)||0,capacity=Number(job.capacity)||0;
   if(batteries||capacity||(job.battery&&job.batteries!=='0')){
@@ -126,14 +132,12 @@ function installation(job,rates,client,zones,lines,pending){
   const equipmentDays=Math.max(Math.ceil(inverters/rateFor(rates,'invertersPerDay')),
     Math.ceil(batteries/rateFor(rates,'batteriesPerDay')));
   const days=panels?panelDays+equipmentDays:null;
-  const areas=areasFor(zones,client.municipality);
-  const options=client.locality&&new Set(areas.map(a=>a.daily)).size>1?
-    areas.filter(a=>place(a.localidad)===place(client.locality)):areas;
-  const daily=options.length&&options.every(a=>a.daily===options[0].daily)?options[0].daily:null;
+  const daily=installationZone(zones,client)?.daily;
   if(days&&daily!=null)lines.push({kind:'travel',label:'Transporte por jornada',quantity:days,unit:daily,amount:days*daily});
   if(!days)pending.push('Duración de la instalación');
-  if(!areas.length)pending.push('Municipio de instalación');
-  else if(daily==null)pending.push('Localidad y coste de la visita');
+  if(!client.municipality)pending.push('Municipio de instalación');
+  else if(!client.locality)pending.push('Reparto de instalación');
+  else if(daily==null)pending.push('Valoración de la zona de instalación');
   pending.push('El instalador evaluará las condiciones del montaje');
   return {days,panelDays,equipmentDays};
 }
