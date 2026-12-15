@@ -1,4 +1,4 @@
-import {canTest,canRequest,services,rateLabels,optionalRates,customerFields,jobFields,estimateFor,states} from './service-model.mjs';
+import {canTest,canRequest,services,rateLabels,optionalRates,batteryTiers,dailyCapacity,validTiers,customerEstimate,customerFields,jobFields,estimateFor,states} from './service-model.mjs';
 
 function fail(message,status=400,publicCode='PILOT_INVALID'){
   throw Object.assign(Error(message),{status,publicCode});
@@ -25,27 +25,38 @@ function validate(input,fields){
   }
   return output;
 }
+// Read the same medium-equipment amounts used by checkout. Never accept a unit price from the browser.
+async function installationZones(db){
+  if(!db.from)return []; // The isolated preview has no product delivery table.
+  const {data,error}=await db.from('tarifas_mensajeria').select('municipio,localidad,precio_mediano').order('municipio');
+  if(error||!Array.isArray(data))fail('No se pudieron actualizar las tarifas por zona. Vuelve a intentarlo.',503,'PILOT_UNAVAILABLE');
+  return data.map(({municipio,localidad,precio_mediano:price})=>{
+    const cents=Math.round(Number(price)*100);
+    return {municipio,localidad,daily:price!=null&&String(price).trim()&&Number.isSafeInteger(cents)&&cents>=0?cents:null};
+  }).sort((a,b)=>a.municipio.localeCompare(b.municipio,'es')||a.localidad.localeCompare(b.localidad,'es'));
+}
 // A public customer sees only prices for work the store has actually launched.
 function customerCatalog({published,rates,launchRevision,revision}){
   const keys=new Set();
   for(const key of Object.keys(published)){
     const [service,task]=key.split('.');
     if(service==='climate'){
+      if(task==='maintenance')keys.add('coldMaintenance');
       if(['diagnosis','repair'].includes(task))keys.add(task);
       else for(const prefix of task==='both'?['install','remove']:[task])
         for(const tons of ['1','1.5','2'])keys.add(prefix+tons);
     }else if(service==='solar'){
-      if(task==='install')for(const k of ['panel','cable','small','band5to6','medium','band10to12','large','inverterExtra'])keys.add(k);
+      if(task==='install')for(const k of ['panel','cable','small','band5to6','medium','band10to12','large','inverterExtra',...Object.keys(dailyCapacity),...batteryTiers.flatMap(t=>[t.limit,t.price])])keys.add(k);
       else keys.add(task==='maintenance'?'solarMaintenance':task);
     }else if(service==='delivery')for(const k of ['delivery','kg','km'])keys.add(k);
   }
   return {published:Object.fromEntries(Object.keys(published).map(k=>[k,true])),launchRevision,revision,
     rates:Object.fromEntries(Object.entries(rates).filter(([k])=>keys.has(k)))};
 }
-const submission=['key','revision','launchRevision','job','client'];
+const submission=['key','revision','launchRevision','job','client','expectedTotal'];
 const live={
   publication:[],publish:['revision','commissionRevision','rateRevision'],pause:['revision'],
-  portal:[],queue:['before'],mine:['before'],submit:submission,public_catalog:[],direct:submission,
+  portal:['includeZones'],queue:['before'],mine:['before'],submit:submission,public_catalog:[],direct:submission,
   progress:['id','revision','state','price','collected'],withdraw:['id','revision','method']
 };
 const operations={...live,config:[],list:['before'],rates:['revision','rates'],commissions:['revision','commissions'],create:['key','revision','job','client'],state:['id','revision','state','price']};
@@ -70,7 +81,16 @@ export async function servicePilot(db,body,actor,originHash=null){
     if(error||!data)fail('No se pudo consultar el servicio. Intenta de nuevo.',503,'PILOT_UNAVAILABLE');
     return data;
   }
-  if(op==='public_catalog')return {data:customerCatalog(await run(op)),error:null};
+  if(op==='public_catalog'||op==='portal'){
+    const result=await run(op);
+    const data=guest?customerCatalog(result):result;
+    if(guest?data.published['solar.install']:body.includeZones===true){
+      // A missing delivery feed must not hide unrelated jobs. A solar submission rechecks it.
+      try{data.zones=await installationZones(db);}
+      catch{data.zones=[];}
+    }
+    return {data,error:null};
+  }
   const payload={};
   if(['list','queue','mine'].includes(op)&&body.before!==undefined){
     if(!revision(body.before))fail('Página no válida.');
@@ -92,8 +112,10 @@ export async function servicePilot(db,body,actor,originHash=null){
   }
   if(op==='rates'){
     const names=Object.keys(rateLabels);
-    keys(body.rates,[...names,...Object.keys(optionalRates)]);
+    keys(body.rates,[...names,...Object.keys(optionalRates),...Object.keys(dailyCapacity)]);
     if(!names.every(key=>Object.hasOwn(body.rates,key))||!Object.values(body.rates).every(amount))fail('Las tarifas deben ser positivas.');
+    if(!validTiers(body.rates))fail('Indica capacidad y precio en cada tramo de batería y ordena los límites de menor a mayor.');
+    if(Object.keys(dailyCapacity).some(key=>body.rates[key]>1000))fail('Revisa la cantidad diaria de equipos.');
     payload.rates=body.rates;
   }
   if(op==='commissions'){
@@ -113,7 +135,7 @@ export async function servicePilot(db,body,actor,originHash=null){
     if(typeof service!=='string'||!Object.hasOwn(services,service)||typeof task!=='string'||!Object.hasOwn(services[service].tasks,task))fail('Servicio no válido.');
     const {service:_,task:__,...fields}=body.job;
     payload.key=body.key;
-    payload.job={service,task,...validate(fields,jobFields(service,task))};
+    payload.job={service,task,...validate(fields,jobFields(service,task,body.job))};
     payload.client=validate(body.client,customerFields(service));
     const config=await run(guest?'public_catalog':op==='create'?'config':'portal');
     if(guest)payload.originHash=originHash;
@@ -123,7 +145,12 @@ export async function servicePilot(db,body,actor,originHash=null){
       if(!config.published[service+'.'+task])fail('Este servicio aún no está disponible.',409,'PILOT_CONFLICT');
     }
     if(config.revision!==body.revision)fail('Las tarifas cambiaron. Actualiza antes de continuar.',409,'PILOT_CONFLICT');
-    payload.estimate=estimateFor(payload.job,config.rates);
+    const solar=service==='solar'&&task==='install';
+    if(solar&&payload.job.batteries==='0'&&payload.job.capacity)fail('Revisa la cantidad de baterías y su capacidad.');
+    const zones=solar&&op!=='create'?await installationZones(db):[];
+    payload.estimate=estimateFor(payload.job,config.rates,payload.client,zones);
+    if(solar&&body.expectedTotal!==undefined&&payload.estimate.total!==body.expectedTotal)
+      fail('El estimado de la zona cambió. Actualiza los datos y revisa el nuevo importe.',409,'PILOT_CONFLICT');
     // SQL checks the revision while holding a lock, including when the rates
     // changed between the config read and the insert.
   }
@@ -140,5 +167,7 @@ export async function servicePilot(db,body,actor,originHash=null){
       payload.price=body.price;
     }else if(body.price!==undefined)fail('El importe se fija al presupuestar.');
   }
-  return {data:await run(op,payload),error:null};
+  const data=await run(op,payload);
+  if(op==='direct')data.estimate=customerEstimate(data.estimate);
+  return {data,error:null};
 }

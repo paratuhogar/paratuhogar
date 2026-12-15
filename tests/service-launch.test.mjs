@@ -180,3 +180,41 @@ test('admins sell as themselves, while customer receipts never earn or expose a 
   await assert.rejects(request(null,'direct',{...direct,key:randomUUID()}),conflict);
   await assert.rejects(request(owner,'submit',{...data,key:randomUUID()}),conflict);
 });
+
+test('published solar uses medium delivery by locality on the server and returns an inclusive public quote',async()=>{
+  const config=await request(owner,'config');
+  const rules=await request(owner,'commissions',{revision:config.commissionRevision,commissions:{'solar.install':rule}});
+  const before=await request(owner,'publication');
+  const live=await request(owner,'publish',{revision:before.launchRevision,commissionRevision:rules.commissionRevision,rateRevision:config.revision});
+  const zone=(municipio,localidad,precio_mediano)=>({municipio,localidad,precio_mediano});
+  const prices=[zone('Diez de Octubre','Lawton','6'),zone('Diez de Octubre','Mónaco',6),zone('Playa','Atabey',5),zone('Playa','Miramar',9)];
+  const db={rpc:serviceRPC(pg),from(table){
+    assert.equal(table,'tarifas_mensajeria');
+    return {select(columns){assert.equal(columns,'municipio,localidad,precio_mediano');return {order:async()=>({data:prices})}}};
+  }};
+  const call=async(actor,operation,data={})=>(await servicePilot(db,{operation,...data},actor)).data;
+  const catalog=await call(null,'public_catalog');
+  assert.equal(catalog.zones.length,4);
+  assert.ok(!('coldMaintenance' in catalog.rates));
+  const input={...sample(),revision:config.revision,launchRevision:live.launchRevision,
+    job:{service:'solar',task:'install',panels:'18',power:'3',inverters:'1',batteries:'1',capacity:'5.12'},
+    client:{...sample().client,phone:'50000001',municipality:'10 de octubre'},expectedTotal:79800};
+  const direct=await call(null,'direct',input);
+  assert.equal(direct.estimate.schedule.days,3);
+  assert.equal(direct.estimate.total,79800);
+  assert.equal(direct.estimate.lines.reduce((n,l)=>n+(l.amount??0),0),79800);
+  assert.doesNotMatch(JSON.stringify(direct),/transporte|travel|comisi[oó]n/i);
+  const internal=(await request(owner,'queue')).orders.find(r=>r.id===direct.id);
+  assert.equal(internal.estimate.lines.find(l=>l.kind==='travel').amount,1800);
+  assert.equal(internal.estimate.total,direct.estimate.total);
+  const submit=(client,expectedTotal)=>call(seller,'submit',{...input,key:randomUUID(),client:{...input.client,...client},expectedTotal});
+  const playa=await submit({municipality:'Playa',locality:'miramar'},80700);
+  assert.equal(playa.estimate.lines.at(-1).amount,2700);
+  const unresolved=await submit({municipality:'Playa'},78000);
+  assert.ok(unresolved.estimate.pending.some(p=>p.includes('Localidad')));
+  prices[0].precio_mediano=prices[1].precio_mediano=5;
+  await assert.rejects(submit({},79800),conflict);
+  assert.equal((await submit({},79500)).estimate.lines.at(-1).amount,1500);
+  assert.equal((await request(owner,'queue')).orders.find(r=>r.id===direct.id).estimate.total,79800);
+  await request(owner,'pause',{revision:live.launchRevision});
+});

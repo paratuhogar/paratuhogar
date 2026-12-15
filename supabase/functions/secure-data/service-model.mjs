@@ -1,7 +1,7 @@
 // Public form definitions. The server filters the public rates by published task.
 // Both the preview and the server use cents, and the server always recalculates.
 export const services = {
-  climate: {title:'Climatización', tasks:{
+  climate: {title:'Refrigeración y climatización', tasks:{
     install:'Montaje de split', remove:'Desmontaje de split', both:'Desmontaje y montaje',
     maintenance:'Mantenimiento', repair:'Reparación', diagnosis:'Dictamen técnico'
   }},
@@ -20,14 +20,32 @@ export const rateLabels={
   diagnosis:'Dictamen técnico', panel:'Por panel', cable:'Por metro de cable', small:'Inversor de menos de 5 kW',
   medium:'Inversor de más de 6 y hasta 10 kW', large:'Inversor de más de 12 kW', solarMaintenance:'Mantenimiento básico'
 };
+// Battery limits are hundredths of a kWh. Prices are cents per battery.
+export const batteryTiers=Array.from({length:8},(_,i)=>({limit:'batteryMax'+(i+1),price:'batteryPrice'+(i+1)}));
+export const dailyCapacity={
+  panelsPerDay:{label:'Paneles por día',initial:9},
+  invertersPerDay:{label:'Inversores por día',initial:1},
+  batteriesPerDay:{label:'Baterías por día',initial:1}
+};
+export function validTiers(rates){
+  let last=0;
+  for(const {limit,price} of batteryTiers){
+    if(rates[limit]==null&&rates[price]==null)continue;
+    if(!rates[price]||!(rates[limit]>last)||rates[limit]>100000)return false;
+    last=rates[limit];
+  }
+  return true;
+}
 // Missing bands require assessment. Older price lists use the agreed supplement.
 export const optionalRates={
+  coldMaintenance:'Mantenimiento por equipo de refrigeración',
+  ...Object.fromEntries(batteryTiers.flatMap(({limit,price},i)=>[[limit,'Hasta (kWh) · tramo '+(i+1)],[price,'USD por batería · tramo '+(i+1)]])),
   band5to6:'Inversor de 5 a 6 kW',band10to12:'Inversor de más de 10 y hasta 12 kW',
   inverterExtra:'Por cada inversor adicional',
   repair:'Reparación por equipo',survey:'Levantamiento previo',review:'Revisión posterior',
   delivery:'Base por entrega',kg:'Por kilogramo',km:'Por kilómetro'
 };
-export const rateFor=(rates,key)=>rates[key]??(key==='inverterExtra'?5000:undefined);
+export const rateFor=(rates,key)=>rates[key]??dailyCapacity[key]?.initial??(key==='inverterExtra'?5000:undefined);
 export function canRequest(actor){
   return Boolean(actor?.id && !actor.parent_id && actor.estado==='activo' && actor.activo!==false &&
     String(actor.rol).toLowerCase()==='gestor');
@@ -45,14 +63,20 @@ export function customerFields(service){
     text('name','Nombre del cliente',{required:true,max:90}),
     field('phone','Teléfono','tel',{required:true,max:22,placeholder:'Ej. 50000000'}),
     text('municipality',service==='delivery'?'Municipio de destino':'Municipio',{required:true,max:70}),
+    ...(service==='solar'?[text('locality','Localidad o reparto',{max:90,placeholder:'Ej. Vedado'})]:[]),
     field('date','Fecha preferida','date'),
     text('address',service==='delivery'?'Dirección de entrega':'Dirección del servicio',{required:true,wide:true}),
     field('notes','Observaciones','textarea',{max:600,wide:true,placeholder:'Acceso, horario o detalles que debe revisar el técnico'})
   ];
 }
-export function jobFields(service,task){
+const appliances={split:'Split',freezer:'Nevera',fridge:'Refrigerador',chest:'Congelador',other:'Otro equipo de refrigeración'};
+const generalWork=task=>['maintenance','diagnosis','repair'].includes(task);
+const coldJob=job=>generalWork(job.task)&&!!job.equipment&&job.equipment!=='split';
+export function jobFields(service,task,job={}){
   if(service==='climate')return [
-    choice('tons','Capacidad',{'1':'1 T','1.5':'1,5 T','2':'2 T',unknown:'No se conoce'}),
+    ...(generalWork(task)?[{...choice('equipment','Tipo de equipo',appliances),required:false,initial:'split',wide:true}]:[]),
+    coldJob({task,equipment:job.equipment})?text('applianceModel','Marca y modelo',{placeholder:'Si se conoce',max:100}):
+      choice('tons','Capacidad',{'1':'1 T','1.5':'1,5 T','2':'2 T',unknown:'No se conoce'}),
     number('quantity','Cantidad de equipos',100,{required:true,initial:'1'}),
     text('floor','Piso',{placeholder:'Ej. planta baja',max:40}),
     text('access','Acceso al equipo',{placeholder:'Ej. fachada exterior'}),
@@ -62,9 +86,10 @@ export function jobFields(service,task){
     number('panels','Cantidad de paneles',1000), number('inverters','Cantidad de inversores',100,{initial:'1'}),
     number('power','Potencia por inversor (kW)',1000,{decimal:true}),
     ...(task==='install'?[number('cable','Cable (m)',10000,{decimal:true,zero:true})]:[]),
+    number('batteries','Cantidad de baterías',100,{zero:true,placeholder:'0 si no lleva'}),
+    number('capacity','Capacidad por batería (kWh)',1000,{decimal:true,placeholder:'Ej. 5,12'}),
     text('battery','Tipo de batería'),text('roof','Tipo de techo'),
     ...(task==='maintenance'?[choice('recurring','Mantenimiento periódico',{no:'Visita puntual',yes:'Interés en suscripción'})]:[]),
-    ...(task==='install'?[number('days','Días previstos',365)]:[]),
     field('system','Detalles de la instalación','textarea',{wide:true,max:600,placeholder:'Modelos, lugar de montaje, complejidad o uso previsto'})
   ];
   return [
@@ -73,7 +98,58 @@ export function jobFields(service,task){
     number('weight','Peso (kg)',100000,{decimal:true}),number('distance','Distancia (km)',2000,{decimal:true})
   ];
 }
-export function estimateFor(job,rates){
+// Historical orders may have a duration typed by the operator. New submissions cannot set it.
+export function savedJobFields(job){
+  const fields=jobFields(job.service,job.task,job);
+  if(job.service==='solar'&&job.days)fields.push(text('days','Días previstos al registrar'));
+  return fields;
+}
+const place=value=>String(value??'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .toLowerCase().replace(/\s+/g,' ').replace(/^10 de octubre$/,'diez de octubre');
+export function areasFor(zones,municipality){
+  return zones.filter(z=>place(z.municipio)===place(municipality));
+}
+function installation(job,rates,client,zones,lines,pending){
+  const batteries=Number(job.batteries)||0,capacity=Number(job.capacity)||0;
+  if(batteries||capacity||(job.battery&&job.batteries!=='0')){
+    const tier=capacity&&batteryTiers.find(t=>rates[t.limit]>=Math.round(capacity*100));
+    const unit=tier?rates[tier.price]:null;
+    const label=capacity?'Batería de '+capacity.toLocaleString('es-ES')+' kWh':'Batería';
+    lines.push({label,quantity:batteries||null,unit,amount:unit&&batteries?unit*batteries:null});
+    if(!batteries)pending.push('Cantidad de baterías');
+    if(!capacity)pending.push('Capacidad por batería en kWh');
+    else if(!unit)pending.push('Tarifa por batería de '+capacity.toLocaleString('es-ES')+' kWh');
+  }
+  const panels=Number(job.panels)||0,inverters=Number(job.inverters)||0;
+  // The panel crew finishes first. Inverters and batteries share the equipment day.
+  const panelDays=Math.ceil(panels/rateFor(rates,'panelsPerDay'));
+  const equipmentDays=Math.max(Math.ceil(inverters/rateFor(rates,'invertersPerDay')),
+    Math.ceil(batteries/rateFor(rates,'batteriesPerDay')));
+  const days=panels?panelDays+equipmentDays:null;
+  const areas=areasFor(zones,client.municipality);
+  const options=client.locality&&new Set(areas.map(a=>a.daily)).size>1?
+    areas.filter(a=>place(a.localidad)===place(client.locality)):areas;
+  const daily=options.length&&options.every(a=>a.daily===options[0].daily)?options[0].daily:null;
+  if(days&&daily!=null)lines.push({kind:'travel',label:'Transporte por jornada',quantity:days,unit:daily,amount:days*daily});
+  if(!days)pending.push('Duración de la instalación');
+  if(!areas.length)pending.push('Municipio de instalación');
+  else if(daily==null)pending.push('Localidad y coste de la visita');
+  pending.push('Complejidad y condiciones de montaje');
+  return {days,panelDays,equipmentDays};
+}
+// Show a single inclusive installation price on the customer's page, receipt and chat.
+// The saved order keeps the full breakdown for logistics.
+export function customerEstimate(estimate){
+  if(!estimate.schedule)return estimate;
+  const {schedule,lines}=estimate;
+  const included=lines.filter(l=>l.kind==='travel'||l.kind==='panel');
+  const other=lines.filter(l=>!included.includes(l));
+  const amount=included.reduce((n,l)=>n+l.amount,0);
+  if(amount)other.unshift({label:'Montaje de paneles e instalación',quantity:1,unit:amount,amount});
+  return {...estimate,lines:other,schedule:{days:schedule.days}};
+}
+export function estimateFor(job,rates,client={},zones=[]){
+  let schedule;
   const lines=[],pending=[];
   const add=(key,quantity=1)=>{
     const unit=rateFor(rates,key);
@@ -81,7 +157,7 @@ export function estimateFor(job,rates){
     // of a cent until the final half-up rounding (e.g. 0.29 m × 50 cents).
     const amount=Math.round(unit*Math.round(quantity*100)/100);
     if(!Number.isSafeInteger(amount) || amount<0)throw Error('Tarifa no válida');
-    lines.push({label:rateLabels[key]??optionalRates[key],quantity,unit,amount});
+    lines.push({label:rateLabels[key]??optionalRates[key],quantity,unit,amount,...(key==='panel'?{kind:'panel'}:{})});
   };
   if(job.service==='climate'){
     const qty=Number(job.quantity);
@@ -91,6 +167,10 @@ export function estimateFor(job,rates){
     }
     else if(!qty)pending.push('Cantidad de equipos');
     else if(job.task==='diagnosis')add('diagnosis',qty);
+    else if(coldJob(job)){
+      if(rates.coldMaintenance)add('coldMaintenance',qty);
+      else pending.push('Mantenimiento de '+appliances[job.equipment].toLowerCase());
+    }
     else if(!job.tons || job.tons==='unknown')pending.push('Capacidad del equipo');
     else for(const key of job.task==='both'?['remove','install']:[job.task])add(key+job.tons,qty);
     pending.push('Acceso, traslado y materiales si corresponden');
@@ -108,7 +188,7 @@ export function estimateFor(job,rates){
       }
       if(!count)pending.push('Cantidad de inversores');
       if(count>1)add('inverterExtra',count-1);
-      pending.push('Transporte, jornadas y complejidad');
+      schedule=installation(job,rates,client,zones,lines,pending);
     }else if(job.task==='maintenance'){
       add('solarMaintenance');
       pending.push('Paneles, inversores y complejidad');
@@ -123,5 +203,5 @@ export function estimateFor(job,rates){
     if(rates.km&&job.distance)add('km',Number(job.distance));
     pending.push('Tarifa según mercancía, peso y recorrido');
   }
-  return {lines,pending,total:lines.length && lines.some(line=>line.amount>0)?lines.reduce((sum,line)=>sum+(line.amount??0),0):null};
+  return {lines,pending,...(schedule?{schedule}:{}),total:lines.length && lines.some(line=>line.amount>0)?lines.reduce((sum,line)=>sum+(line.amount??0),0):null};
 }

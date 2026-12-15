@@ -58,7 +58,7 @@
             const frame = root.document.createElement('div');
             const ready = new Promise((resolve, reject) => {
                 style.rel = 'stylesheet';
-                style.href = 'css/service-pilot.css?v=20261214-1';
+                style.href = 'css/service-pilot.css?v=20261214-2';
                 style.onload = resolve;
                 style.onerror = reject;
             });
@@ -76,7 +76,7 @@
                 return data;
             }
             try {
-                const [{mount}] = await Promise.all([import('./service-ui.mjs?v=20261214-1'), ready]);
+                const [{mount}] = await Promise.all([import('./service-ui.mjs?v=20261214-2'), ready]);
                 if (active()) unmount = mount(frame, {request, mode:'logistics', active});
             } catch {
                 if (!active()) return;

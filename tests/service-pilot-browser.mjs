@@ -550,7 +550,9 @@ test('web services stay locked until published, then support requests, completio
   await field(p,'quantity').fill('2');
   assert.ok(await p.locator('#create [type=submit]').isEnabled());
   await customer(p);
+  await p.evaluate(()=>document.activeElement.blur());
   await p.setViewportSize({width:390,height:844});
+  await p.waitForFunction(()=>window.innerWidth===390);
   await p.evaluate(()=>window.scrollTo(0,0));
   await p.getByRole('link',{name:/Ver estimado/}).click();
   assert.equal(new URL(p.url()).hash,'#gestion');
@@ -598,6 +600,31 @@ test('web services stay locked until published, then support requests, completio
   assert.doesNotMatch(receipt,/comisión|gestor|datos internos/i);
   assert.equal((await adminOp('queue')).orders[0].source,'customer');
   assert.ok(actions.slice(beforePublic).every(action=>['public_catalog','direct'].includes(action)));
+  await button(p,'Volver a servicios').click();
+  // Publish only in this isolated database. The public customer sees an inclusive amount.
+  const addSolar=await rpc('pth_service_pilot',{p_actor_id:actor.id,p_operation:'commissions',
+    p_body:{revision:saved.commissionRevision,commissions:{'solar.install':{type:'fixed',value:500}}}});
+  f.rows.tarifas_mensajeria.push({municipio:'Diez de Octubre',localidad:'Lawton',precio_mediano:'6'});
+  await adminOp('publish',{revision:(await adminOp('publication')).launchRevision,
+    commissionRevision:addSolar.data.commissionRevision,rateRevision:saved.revision});
+  await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await button(p,'Instalación solar').click();
+  await customer(p);
+  for(const [key,value] of Object.entries({panels:'18',power:'3',batteries:'1',capacity:'5.12',municipality:'10 de octubre'}))
+    await field(p,key).fill(value);
+  assert.equal(await field(p,'days').count(),0);
+  assert.match(await p.locator('#quote').innerText(),/3 días/);
+  assert.match(await p.locator('#quote').innerText(),/798,00 USD/);
+  assert.doesNotMatch(await p.locator('#quote').innerText(),/transporte/i);
+  await shot(p,'solar-cliente');
+  await button(p,'Solicitar servicio').click();
+  await waitChat('Enviar solicitud');
+  await p.locator('#service-chat').waitFor();
+  const solarMessage=chats.at(-1).searchParams.get('text');
+  assert.match(solarMessage,/Duración estimada: 3 días/);
+  assert.match(solarMessage,/798,00 USD/);
+  assert.doesNotMatch(solarMessage,/comisión|gestor|transporte/i);
+  assert.equal((await adminOp('queue')).orders[0].estimate.lines.at(-1).amount,1800);
   await button(p,'Volver a servicios').click();
   await adminOp('pause',{revision:(await adminOp('publication')).launchRevision});
   await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
@@ -694,4 +721,48 @@ test('admin settings link opens service pricing and eleven unset commission rule
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'settings at '+width);
     if(width===390)await shot(p,'comisiones-movil',false);
   }
+});
+
+test('admin edits battery bands, productivity and refrigeration rates with responsive previews',async t=>{
+  const p=await pageFor(t,390);
+  await login(p);
+  await button(p,'Ajustes').click();
+  for(const width of [320,390,768,1280]){
+    await p.setViewportSize({width,height:850});
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'pricing at '+width);
+  }
+  await field(p,'coldMaintenance').fill('19');
+  await field(p,'batteryMax1').fill('5.12');
+  assert.ok(await field(p,'batteryPrice1').evaluate(el=>el.required));
+  await field(p,'batteryPrice1').fill('20');
+  await button(p,'Añadir tramo').click();
+  await field(p,'batteryMax2').fill('4');
+  assert.equal(await field(p,'batteryMax2').evaluate(el=>el.validity.valid),false);
+  await field(p,'batteryMax2').fill('16');
+  await field(p,'batteryPrice2').fill('40');
+  await field(p,'batteriesPerDay').fill('2');
+  await button(p,'Guardar tarifas').click();
+  await p.getByText(/Tarifas guardadas/).waitFor();
+  assert.equal(Number(await field(p,'batteryMax1').inputValue()),5.12);
+  await button(p,'Nuevo pedido').click();
+  await field(p,'task').selectOption('maintenance');
+  await field(p,'equipment').selectOption('fridge');
+  assert.equal(await field(p,'tons').count(),0);
+  await field(p,'applianceModel').fill('Modelo de ejemplo');
+  await field(p,'quantity').fill('2');
+  assert.match(await p.locator('#quote').innerText(),/38,00 USD/);
+  await shot(p,'refrigeracion');
+  await field(p,'task').selectOption('install');
+  assert.ok(await field(p,'tons').isVisible());
+  await p.locator('[data-service=solar]').click();
+  for(const [key,value] of Object.entries({panels:'18',power:'3',batteries:'2',capacity:'5.12'}))await field(p,key).fill(value);
+  assert.match(await p.locator('#quote').innerText(),/820,00 USD/);
+  assert.match(await p.locator('#quote').innerText(),/3 días/);
+  await field(p,'capacity').fill('10');
+  assert.match(await p.locator('#quote').innerText(),/860,00 USD/);
+  await shot(p,'instalacion');
+  await customer(p);
+  await button(p,'Crear pedido de prueba').click();
+  await p.locator('.duration').waitFor();
+  assert.match(await p.locator('.ticket').innerText(),/860,00 USD/);
 });

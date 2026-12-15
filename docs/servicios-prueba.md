@@ -16,6 +16,17 @@ En administración, **[Configurar servicios](https://paratuhogar.org/servicios.h
 2. En **Comisiones**, elige un importe fijo en USD por pedido o un porcentaje del importe final cobrado por el servicio. Deja los demás trabajos «Sin definir». Guarda las reglas para preparar el lanzamiento. Este paso no abre los pedidos.
 3. En **Lanzamiento**, compara las reglas guardadas con las vigentes. Un superadministrador puede pulsar **Lanzar servicios** y confirmar. Solo se abre el envío de trabajos con comisión publicada. Los demás siguen disponibles para simular. Un formulario abierto comprueba los cambios al volver a la pestaña y cada minuto mientras está visible. El gestor debe confirmar el envío de cada pedido real. Para cambiar o quitar comisiones, guarda las reglas y vuelve a **Lanzamiento → Publicar cambios**. Para cerrar todas las nuevas solicitudes usa **Pausar servicios**. Los pedidos ya enviados conservan su estimado y su comisión.
 
+## Refrigeración y climatización
+
+Al solicitar mantenimiento, dictamen o reparación, elige **Tipo de equipo**. Los splits conservan la tarifa por toneladas. Para neveras, refrigeradores, congeladores y otros equipos de refrigeración indica la cantidad y, si la conoces, la marca y el modelo. En **Tarifas** hay un precio independiente de mantenimiento por equipo de refrigeración. Si se deja vacío, se confirma con el técnico. El montaje y desmontaje siguen siendo para splits.
+
+## Instalación solar
+
+- En **Tarifas → Instalación de baterías**, escribe el límite superior en kWh y el suplemento en USD por batería. Usa **Añadir tramo** para incorporar hasta ocho límites crecientes. Se aplica el primer límite que cubra la capacidad individual. Si una batería queda fuera de los tramos, se muestra **Por valorar**. El número de baterías multiplica el precio unitario. Los importes de los pedidos existentes se conservan.
+- En **Duración y transporte** se ajusta cuántos paneles, inversores y baterías se instalan por jornada. La previsión inicial es de nueve paneles al día y una jornada compartida por un inversor y una batería. Se redondean los días de paneles hacia arriba y se suma el mayor de los tiempos de inversores y baterías. Así, 18 paneles, un inversor y una batería requieren unos tres días. El cliente y el gestor ven el plazo calculado.
+- Cada jornada suma el precio vigente de mensajería de un **equipo mediano** en el municipio. Si las tarifas varían entre localidades, especifica el reparto. Si falta la tarifa, el estimado indica que la visita requiere confirmación. El cliente ve el traslado incluido en el total de instalación. El gestor y Logística pueden consultar el desglose.
+- En el simulador local aislado no hay conexión con la tabla de mensajería de la tienda. Las pruebas de integración utilizan tarifas de ejemplo.
+
 ## Operación y cobro
 
 1. El gestor elige un trabajo, revisa el estimado y la comisión, completa los datos del cliente y pulsa **Solicitar servicio → Enviar solicitud**. La web registra la solicitud con un código SRV. Una vez confirmada, se abre el chat de Eli en el WhatsApp de la tienda con el código, los datos del cliente, los detalles técnicos, el importe y la comisión. Si es porcentual, el monto estimado depende del presupuesto y se indica cuando hay una base de cálculo.
@@ -40,7 +51,7 @@ Usa datos ficticios. Los administradores que entren en esta Mac comparten la mis
 
 Al entrar verás **Servicios**. Puedes elegir uno de los ocho accesos con foto o tocar **Ver todos** para consultar los once trabajos por categoría. El signo **+** del aire acondicionado abre el montaje de un split. Si ya rellenaste datos y vuelves a la portada, **Continuar pedido** recupera tu borrador.
 
-1. Abre **Nuevo pedido** y elige **Climatización**. Selecciona desmontaje y montaje de un split de 1,5 T. El precio base propuesto es de 45 USD.
+1. Abre **Nuevo pedido** y elige **Refrigeración y climatización**. Selecciona desmontaje y montaje de un split de 1,5 T. El precio base propuesto es de 45 USD.
 2. Completa los datos de un cliente ficticio y pulsa **Crear pedido de prueba**. Guarda el código SER y cambia el estado a **En valoración**. Para pasar a **Presupuestado**, escribe un importe final acordado. Desde allí puedes marcarlo como programado y después como realizado. Programar aquí solo cambia el estado.
 3. En **Ajustes → Tarifas**, cambia el precio de montaje de 1,5 T y guarda. Verifica el nuevo importe con otro pedido. En **Pedidos**, busca el código anterior y comprueba que mantiene su estimado original.
 4. En **Sistemas solares**, comprueba el suplemento en **Tarifas → Instalación del inversor**. Con los valores iniciales, cuatro paneles a 35 USD y un inversor de 3 kW a 150 USD suman 290 USD. Al elegir dos inversores se añaden 50 USD y el total pasa a 340 USD, antes del cable y otros extras. También puedes probar 4 paneles, 20 m de cable y un inversor de 8,5 kW. Con las tarifas iniciales se muestran 350 USD antes de transporte, jornadas y complejidad. Al cambiar a 5 kW, quedan 150 USD calculados y el inversor por valorar.
@@ -48,7 +59,7 @@ Al entrar verás **Servicios**. Puedes elegir uno de los ocho accesos con foto o
 
 ## Decisiones abiertas
 
-- Falta confirmar el coste del levantamiento, revisión posterior, reparaciones, materiales, complejidad, desplazamiento y jornadas. El dictamen se estima por equipo.
+- Falta confirmar el coste del levantamiento, revisión posterior, reparaciones, materiales y complejidad. La tarifa de transporte solar se calcula automáticamente con la tabla de mensajería. El dictamen se estima por equipo.
 - Los tramos de 5 a 6 kW inclusive y más de 10 hasta 12 kW inclusive quedan por valorar hasta guardar su tarifa en **Configuración**. Cuando falta la potencia, el resumen muestra el inversor pendiente y suma únicamente los conceptos conocidos.
 - La casilla de mantenimiento periódico solo registra interés. No se activan suscripciones ni renovaciones.
 - Mensajería requiere tarifas por peso y recorrido. La prueba admite presupuesto manual.

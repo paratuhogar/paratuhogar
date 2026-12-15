@@ -42,3 +42,20 @@ test('solar fields, fixed fee and real order guard',()=>{
   for(const change of [{id:undefined},{rule:null},{state:'cancelled'},{state:'done'}])
     assert.equal(serviceWhatsAppURL({...row,...change}),null);
 });
+
+test('service chats use the saved appliance, duration and battery information and respect the sales channel',()=>{
+  const climate=message({job:{service:'climate',task:'maintenance',equipment:'fridge',applianceModel:'Modelo X',quantity:'2'}});
+  assert.match(climate,/Refrigeración y climatización/);
+  assert.match(climate,/Tipo de equipo: Refrigerador/);
+  assert.match(climate,/Marca y modelo: Modelo X/);
+  assert.doesNotMatch(climate,/Capacidad:|1 T/);
+  const order={job:{service:'solar',task:'install',panels:'18',inverters:'1',batteries:'1',capacity:'5.12'},
+    estimate:{total:79800,lines:[{kind:'travel',unit:600,quantity:3,amount:1800}],pending:[],schedule:{days:3}}};
+  const internal=message(order);
+  for(const detail of ['Duración estimada: 3 días','Capacidad por batería (kWh): 5.12','Cantidad de baterías: 1','Transporte incluido: 3 días × 6,00 USD = 18,00 USD'])
+    assert.ok(internal.includes(detail),detail);
+  const direct=message({...order,source:'customer',rule:null});
+  assert.match(direct,/798,00 USD/);
+  assert.match(direct,/3 días/);
+  assert.doesNotMatch(direct,/transporte|gestor|comisión/i);
+});

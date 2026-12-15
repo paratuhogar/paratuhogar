@@ -198,3 +198,42 @@ test('solar supplement and missing power bands can be set in administration',asy
     assert.equal(result.estimate.lines[0].amount,base);
   }
 });
+
+test('refrigeration has its own maintenance price and no split capacity',async()=>{
+  const job={service:'climate',task:'maintenance',equipment:'fridge',applianceModel:'Modelo X',quantity:'2'};
+  const config=await ok('config');
+  assert.equal((await ok('create',order(job,config.revision))).estimate.total,null);
+  const {revision}=await ok('rates',{revision:config.revision,rates:{...config.rates,coldMaintenance:1450}});
+  for(const equipment of ['freezer','fridge','chest','other']){
+    const saved=await ok('create',order({...job,equipment},revision));
+    assert.equal(saved.estimate.total,2900);
+    assert.equal(saved.job.applianceModel,'Modelo X');
+    assert.equal((await ok('create',order({...job,equipment,task:'diagnosis'},revision))).estimate.total,config.rates.diagnosis*2);
+  }
+  for(const bad of [{equipment:'fake'},{tons:'1'},{task:'install'},{equipment:'split'}])
+    assert.equal((await gateway('create',order({...job,...bad},revision))).status,400);
+});
+
+test('battery prices use the capacity of each unit and days are derived only on the server',async()=>{
+  const cfg=await ok('config');
+  const save=extra=>gateway('rates',{revision:cfg.revision,rates:{...cfg.rates,...extra}});
+  for(const invalid of [{batteryMax1:500},{batteryPrice1:1900},{batteryMax1:600,batteryPrice1:1200,batteryMax2:500,batteryPrice2:1500},
+    {batteryMax1:100001,batteryPrice1:100},{invertersPerDay:0},{panelsPerDay:0.5},{batteriesPerDay:1001}]){
+    assert.equal((await save(invalid)).status,400);
+  }
+  const {data:config}=await save({batteryMax1:512,batteryPrice1:2000,batteryMax2:1600,batteryPrice2:3400,
+    panelsPerDay:9,invertersPerDay:1,batteriesPerDay:2});
+  const job={...solar,panels:'18',power:'3',batteries:'2',capacity:'5.12',cable:'0'};
+  const quote=async patch=>(await ok('create',order({...job,...patch},config.revision))).estimate;
+  const result=await quote({});
+  assert.deepEqual(result.schedule,{panelDays:2,equipmentDays:1,days:3});
+  assert.equal(result.lines.at(-1).amount,4000);
+  assert.equal((await quote({capacity:'5.13'})).lines.at(-1).amount,6800);
+  assert.equal((await quote({capacity:'16'})).lines.at(-1).amount,6800);
+  assert.equal((await quote({capacity:'16.01'})).lines.at(-1).amount,null);
+  assert.equal((await quote({capacity:''})).lines.at(-1).amount,null);
+  assert.equal((await quote({panels:'19',inverters:'2',batteries:'3'})).schedule.days,5);
+  assert.equal((await quote({batteries:'5'})).schedule.days,5);
+  for(const invalid of [{days:'3'},{capacity:'-1'},{batteries:'0'},{batteries:'0.5'},{capacity:'5.123'}])
+    assert.equal((await gateway('create',order({...job,...invalid},config.revision))).status,400);
+});

@@ -607,3 +607,21 @@ button:hover .product-photo:before,button:focus-visible .product-photo:before{tr
   :host>div{padding:14px 10px}
   :host .order-panel{padding:14px}
 }
+
+/* Service-specific captions and solar pricing controls. */
+.options button,.directory h3,.detail-title h2,.service-scope{overflow-wrap:anywhere;text-wrap:balance}
+.options button{line-height:1.25}
+.service-scope{font-size:clamp(14px,1.15vw,17px);margin:-.6em 0 1.5em}
+.service-scope:empty{display:none}
+.duration{display:flex;gap:9px;padding:12px 14px;background:#edf5ff;color:#173e7c;align-items:flex-start;border-radius:12px;font-size:14px;margin:14px 0}
+.duration strong{display:inline-block;margin-left:4px}
+.duration small{display:block;line-height:1.55;margin-top:4px}
+#rates .rate-help{font-size:13px;line-height:1.55;margin:8px 0 12px}
+.battery-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 42px;gap:8px;align-items:center;margin-top:8px}
+.battery-row input,.battery-row .currency{min-width:0}
+.battery-labels{font-size:13px;font-weight:650}
+.battery-row button{justify-content:center;min-height:44px}
+#rates .daily input{width:96px;text-align:right}
+#rates .daily{display:flex;align-items:center}
+#rates .daily.edited input,.battery-row.edited>input{border-color:#3174d9;background:#f0f6ff}
+#add-tier{color:var(--blue);margin-top:6px}

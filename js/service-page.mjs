@@ -1,5 +1,5 @@
 import {icon} from './service-icons.mjs?v=20261213-8';
-import {canTest,canRequest} from '../supabase/functions/secure-data/service-model.mjs?v=20261214-1';
+import {canTest,canRequest} from '../supabase/functions/secure-data/service-model.mjs?v=20261214-2';
 
 const auth=window.PTHSecureData,host=document.querySelector('#app'),account=document.querySelector('#account');
 const navigation=document.getElementById('navigation');
@@ -79,10 +79,10 @@ async function open(profile){
   host.innerHTML='<p role="status">Cargando servicios…</p>';
   try{
     const config=mode==='demo'||mode==='settings'?await request({operation:'config'}):
-      await request({operation:customer?'public_catalog':'portal'});
+      await request(customer?{operation:'public_catalog'}:{operation:'portal',includeZones:true});
     if(mode==='settings')Object.assign(config,await request({operation:'publication'}));
     if(!active())return;
-    const {mount}=await import('./service-ui.mjs?v=20261214-1');
+    const {mount}=await import('./service-ui.mjs?v=20261214-2');
     if(!active())return;
     if(customer){
       account.innerHTML='<a href="index.html" aria-label="Volver a la tienda" title="Volver a la tienda">'+icon('home')+'</a>';

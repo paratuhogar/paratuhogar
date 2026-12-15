@@ -1,5 +1,5 @@
 import {icon} from './service-icons.mjs?v=20261213-8';
-import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,rateFor,estimateFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261214-1';
+import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,rateFor,estimateFor,savedJobFields,batteryTiers,dailyCapacity,customerEstimate,areasFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261214-2';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n==null?'Por valorar':(n/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' USD';
@@ -33,11 +33,12 @@ const hints={
   solar:'Puedes dejar en blanco los datos que deba confirmar el técnico.',
   delivery:'Indica la dirección de entrega en los datos del cliente.'
 };
-const examples={name:'Nombre y apellidos',municipality:'Ej. Playa',address:'Calle, número, entrecalles y reparto',battery:'Ej. litio',roof:'Ej. placa',power:'Ej. 8,5',cable:'Ej. 20',days:'Por confirmar',weight:'Ej. 30',distance:'Ej. 8'};
+const examples={name:'Nombre y apellidos',municipality:'Ej. Playa',address:'Calle, número, entrecalles y reparto',battery:'Ej. litio',roof:'Ej. placa',power:'Ej. 8,5',cable:'Ej. 20',weight:'Ej. 30',distance:'Ej. 8'};
 const priceField=(name,label,value,optional=false)=>`<div class="currency"><span aria-hidden="true">$</span><input name="${name}" type="number" ${optional?'placeholder="Manual"':'required'} inputmode="decimal" min="0.01" step="0.01" max="1000000" aria-label="${esc(label)}" value="${esc(value)}"></div>`;
 const fieldValue=(f,value)=>f.kind==='date'?value.split('-').reverse().join('/'):f.options?.[value]??value;
 const storePhone='5356071095'; // Same destination as PHONE_DUENO_TIENDA in the product checkout.
 const singleLine=value=>String(value).replace(/[\u0000-\u001f\u007f\u2028-\u202e\u2066-\u2069*~`]/g,' ').replace(/\s+/g,' ').trim();
+const dayText=n=>n+' '+(n===1?'día':'días');
 const isDirect=row=>row.source==='customer';
 const canShare=row=>Number.isInteger(row?.id)&&row.id>0&&(isDirect(row)||row.rule?.value>0)&&nextStates[row.state]?.length>0;
 function expectedFee(row){
@@ -53,12 +54,15 @@ export function serviceWhatsAppURL(row,sellerPhone){
     .map(f=>f.label+': '+singleLine(fieldValue(f,values[f.name])));
   const date=new Date(row.created_at).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Havana'});
   const fee=isDirect(row)?null:expectedFee(row);
+  const travel=!isDirect(row)&&estimate.lines?.find(line=>line.kind==='travel');
   const lines=[
     '🧾 *SOLICITUD DE SERVICIO #SRV-'+row.id+'*',
     '📅 Registro: '+date+' · '+states[row.state],
     '', '👤 *CLIENTE*',...fields(customerFields(job.service),client),
     '', '🛠️ *DETALLE DEL SERVICIO*',services[job.service].title+' · '+titleFor(row),
-    ...fields(jobFields(job.service,job.task),job),
+    ...fields(savedJobFields(job),job),
+    ...(estimate.schedule?.days?['Duración estimada: '+dayText(estimate.schedule.days)]:[]),
+    ...(travel?['Transporte incluido: '+dayText(travel.quantity)+' × '+money(travel.unit)+' = '+money(travel.amount)]:[]),
     '', '💰 *'+(row.price?'Presupuesto':'Estimado')+': '+money(row.price??estimate.total)+'*',
     ...(!row.price&&estimate.pending.length?['Por revisar: '+estimate.pending.join(' · ')]:[]),
     '',
@@ -175,7 +179,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       const options=kind==='number'?`inputmode="${decimal?'decimal':'numeric'}" min="${zero?0:decimal?0.01:1}" step="${decimal?'0.01':1}" max="${max}"`:
         kind==='tel'?String.raw`inputmode="tel" pattern="(?=(?:\D*\d){8,15}\D*$)\+?[0-9 \(\)\-]+" title="Escribe un teléfono con 8 a 15 dígitos." maxlength="22"`:`maxlength="${max||200}"`;
       control=`<input type="${kind}" ${attrs} ${options} placeholder="${hint}" value="${esc(value)}">`;
-      if(['quantity','panels','inverters'].includes(name)){
+      if(['quantity','panels','inverters','batteries'].includes(name)){
         const adjust=(step,title,glyph)=>`<button type="button" aria-label="${title} ${label.toLowerCase()}" data-step="${step}">${icon(glyph)}</button>`;
         control=`<div class="stepper">${adjust(-1,'Reducir','remove')}${control}${adjust(1,'Aumentar','add')}</div>`;
       }
@@ -237,11 +241,15 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     }
   }
   function quoteHTML(estimate,job,original=false){
+    if(customer)estimate=customerEstimate(estimate);
+    const schedule=estimate.schedule;
     const lines=estimate.lines.map(line=>`<div class="line"><span>${esc(line.label)}
-      ${line.quantity===1?'':`<small>${line.quantity.toLocaleString('es-ES')} × ${money(line.unit)}</small>`}</span><b>${money(line.amount)}</b></div>`).join('');
+      ${!line.quantity||line.quantity===1||line.unit==null?'':`<small>${line.quantity.toLocaleString('es-ES')} × ${money(line.unit)}</small>`}</span><b>${money(line.amount)}</b></div>`).join('');
     return `<div class="ticket-top">${icon('receipt')}<h2>${original?'Estimado original':'Resumen del pedido'}</h2></div>
       <div class="ticket-body">
         <div class="job-name"><span>${services[job.service].title}</span><b>${services[job.service].tasks[job.task]}</b></div>
+        ${schedule?.days?`<div class="duration">${icon('calendar')}<div>Duración estimada <strong>${dayText(schedule.days)}</strong>
+          ${!customer?`<small>Paneles · ${dayText(schedule.panelDays)}<br>Inversores y baterías · ${dayText(schedule.equipmentDays)}</small>`:''}</div></div>`:''}
         ${lines}
         <div class="amount"><span>Estimado base</span><strong>${money(estimate.total)}</strong></div>
         ${seller&&!original&&canOrder(job.service,job.task)?`<div class="fee"><b>Tu comisión</b><strong>${feeText(config.published[job.service+'.'+job.task])}</strong><small>Se acredita al confirmar que el servicio se realizó y se cobró.</small></div>`:''}
@@ -292,7 +300,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
         <div class="hero-copy">
           <span class="locality">${preview()?icon('clock')+' Simulador':icon('pin')+' Servicio a domicilio'}</span>
           ${closed?'<h1 id="service-title">Servicios<br> <span>en construcción</span></h1>':`<h1 id="service-title">Servicios para<br><span>tu hogar.<svg aria-hidden="true" viewBox="0 0 310 20" preserveAspectRatio="none"><path d="M3 16C82 1 215 -4 308 7Q311 8 308 10C212 6 110 9 4 20Q0 20 3 16Z"/></svg></span></h1>`}
-          <p>${preview()?'Prueba los formularios y calcula precios. Las simulaciones no se envían.':local?'Climatización, sistemas solares y entregas de mercancía.':seller?'Elige un trabajo y revisa tu comisión antes de solicitarlo.':'Elige el trabajo y consulta el estimado. Te confirmaremos el precio y la fecha.'}</p>
+          <p>${preview()?'Prueba los formularios y calcula precios. Las simulaciones no se envían.':local?'Refrigeración y climatización, sistemas solares y mensajería.':seller?'Elige un trabajo y revisa tu comisión antes de solicitarlo.':'Elige el trabajo y consulta el estimado. Te confirmaremos el precio y la fecha.'}</p>
           <button id="start-order" class="primary">${preview()?(draft?.dirty?'Seguir simulando':'Simular servicio'):(draft?.dirty?'Continuar pedido':'Crear pedido')} ${icon('arrow')}</button>
         </div>
         <button id="spot" ${customer&&!canOrder('climate','install')?'hidden':''} aria-label="${canOrder('climate','install')?'Solicitar':'Simular'} montaje de split" title="Montaje de split">${icon('add')}</button>
@@ -300,6 +308,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       <section class="explore" aria-labelledby="explore-title">
         <div class="section-top"><h2 id="explore-title">Explora por servicio</h2>
           <button id="directory" aria-haspopup="dialog">Ver todos ${icon('arrow')}</button></div>
+        <p class="service-scope">${groups().some(([key])=>key==='climate')?'Refrigeración y climatización para splits, neveras, refrigeradores y congeladores.':''}</p>
         <div class="categories">${cards.map(([group,job,title])=>`
           <button data-group="${group}" data-job="${job}">${picture(group,job)}<span>${title}</span>${live()&&!canOrder(group,job)?'<small>Simulación</small>':''}</button>`).join('')}</div>
       </section>
@@ -354,14 +363,34 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       summaryObserver.observe(form.querySelector('.ticket'));
     }
     const read=items=>Object.fromEntries(items.map(f=>[f.name,form.elements.namedItem(f.name).value]));
+    let expectedTotal;
+    const zones=config.zones||[];
+    function suggest(field,options){
+      if(!field||!zones.length)return;
+      const id=field.id+'-options';
+      let list=document.getElementById(id);
+      if(!list){
+        list=document.createElement('datalist');list.id=id;
+        field.setAttribute('list',id);field.after(list);
+      }
+      list.replaceChildren(...[...new Set(options)].sort((a,b)=>a.localeCompare(b,'es')).map(value=>new Option(value,value)));
+    }
     function refreshClient(){
       draft.client=read(contact);
       const {name,municipality,date}=draft.client;
+      if(service==='solar'){
+        const options=areasFor(zones,municipality);
+        suggest(form.elements.locality,options.map(z=>z.localidad));
+        form.elements.locality.placeholder=new Set(options.map(z=>z.daily)).size>1?'Selecciona tu reparto':'Ej. Vedado';
+      }
       $('#preview-contact').innerHTML=[['user',name],['pin',municipality],['calendar',date?.split('-').reverse().join('/')]]
         .filter(([,v])=>v?.trim()).map(([key,value])=>`<div>${icon(key)}<span>${esc(value)}</span></div>`).join('');
     }
     function refreshQuote(){
-      const current={service,task:draft.task,...read(jobFields(service,draft.task))};
+      const current={service,task:draft.task,...read(jobFields(service,draft.task,job))};
+      if(current.task==='install'&&service==='solar'){
+        form.elements.capacity.setCustomValidity(current.batteries==='0'&&current.capacity?'Revisa la cantidad de baterías.':'');
+      }
       Object.assign(job,current);
       draft.jobs[service]=job;
       for(const stepper of form.querySelectorAll('.stepper')){
@@ -370,7 +399,8 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
         stepper.lastElementChild.disabled=Number(input.value)>=Number(input.max);
       }
       if(!$('#job-fields').querySelector('input:invalid')){
-        const estimate=estimateFor(current,config.rates);
+        const estimate=estimateFor(current,config.rates,read(contact),zones);
+        expectedTotal=estimate.total;
         $('#quote').innerHTML=quoteHTML(estimate,current);
         $('#mobile-total b').textContent=money(estimate.total);
       }else{
@@ -393,15 +423,28 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
         seller?'Al guardar, se abrirá WhatsApp de Eli con la solicitud y tu comisión.':'Al guardar, se abrirá WhatsApp de Eli con los datos del pedido.'):
         'Este trabajo se habilitará cuando se publique su comisión.';
 
-      $('#job-fields').innerHTML=fields(jobFields(service,draft.task),job);
+      $('#job-fields').innerHTML=fields(jobFields(service,draft.task,job),job);
+      if(service==='solar'&&draft.task==='install'){
+        $('#job-fields').insertAdjacentHTML('beforeend','<p class="wide hint">Calculamos la duración según el número de paneles, inversores y baterías. Indica el municipio y la localidad para afinar el estimado.</p>');
+      }
+      if(form.elements.equipment)form.elements.equipment.onchange=event=>{
+        job.equipment=event.target.value;
+        draft.dirty=true;draft.key=crypto.randomUUID();
+        updateJob();
+        form.elements.equipment.focus({preventScroll:true});
+      };
       refreshQuote();
     }
+    if(service==='solar')suggest(form.elements.municipality,zones.map(z=>z.municipio));
     updateJob();refreshClient();
     form.oninput=event=>{
-      if(event.target.name==='task')return;
+      if(['task','equipment'].includes(event.target.name))return;
       draft.dirty=true;draft.key=crypto.randomUUID();
-      if(contact.some(f=>f.name===event.target.name))refreshClient();
-      else refreshQuote();
+      if(contact.some(f=>f.name===event.target.name)){
+        if(service==='solar'&&event.target.name==='municipality')form.elements.locality.value='';
+        refreshClient();
+        if(service==='solar'&&['municipality','locality'].includes(event.target.name))refreshQuote();
+      }else refreshQuote();
     };
     form.elements.task.onchange=e=>{
       draft.dirty=true;draft.key=crypto.randomUUID();draft.task=e.target.value;
@@ -437,9 +480,10 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
           ' Pulsa Enviar en WhatsApp para avisarle.',
           'Enviar solicitud',()=>{if(active())pendingTab=reserveChat();}))return;
         try{
-          const client=read(contact),job={service,task:selected,...read(jobFields(service,selected))};
+          const client=read(contact),job={service,task:selected,...read(jobFields(service,selected,draft.jobs[service]))};
           const operation=customer?'direct':'submit';
           const saved=await request({...(local?{operation:'create'}:{operation,launchRevision:config.launchRevision}),
+            ...(!local&&service==='solar'&&selected==='install'?{expectedTotal}:{}),
             key:draft.key,revision:config.revision,client,job});
           // Public receipts contain no personal data. The client already has this draft.
           if(customer)Object.assign(saved,{job,client});
@@ -520,7 +564,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       <p>${customer?'Solicitud registrada':(isDirect(row)?'Pedido directo · ':'')+'Registrado por '+esc(row.author)} · ${new Date(row.created_at).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})}</p></div></div>
     <div class="split"><div class="stack">
       <section class="panel"><div class="detail-title"><span class="thumb ${job.service}">${picture(job.service,job.task)}</span><div><p>${services[job.service].title}</p><h2>${titleFor(row)}</h2></div></div>
-      <dl>${description(jobFields(job.service,job.task),job)}</dl></section>
+      <dl>${description(savedJobFields(job),job)}</dl></section>
       <section class="panel">${heading('user','Datos del cliente')}<dl>${description(customerFields(job.service),client)}</dl></section>
       </div><aside class="stack">
       ${(seller||customer)&&canShare(row)?`<section class="panel service-chat">
@@ -728,20 +772,30 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
   }
   function rates(){
     settingsHeader('rates');
+    const rateNumber=(key,value)=>Object.hasOwn(dailyCapacity,key)?Number(value):cents(value);
     const rateValue=key=>rateDraft?.[key]??(rateFor(config.rates,key)?(rateFor(config.rates,key)/100).toFixed(2):'');
+    const capacityRow=({limit,price},i)=>`<div class="battery-row">
+      <input type="number" min="0.01" step="0.01" max="1000" inputmode="decimal" aria-label="${optionalRates[limit]}" name="${limit}" placeholder="kWh" value="${esc(rateValue(limit))}">
+      ${input(price)}
+      <button type="button" class="subtle" aria-label="Quitar tramo ${i+1}" data-remove-tier>${icon('remove')}</button></div>`;
     const input=key=>priceField(key,rateLabels[key]??optionalRates[key],rateValue(key),key!=='inverterExtra'&&Object.hasOwn(optionalRates,key));
     const rateLine=key=>`<div class="rate-line"><span>${rateLabels[key]??optionalRates[key]}</span>${input(key)}</div>`;
+    const tierCount=Math.max(1,...batteryTiers.map(({limit,price},i)=>rateValue(limit)||rateValue(price)?i+1:0));
     view.insertAdjacentHTML('beforeend',
       `<form id="rates">
         <div class="rate-columns">
           <div class="stack">
           <section class="panel">${serviceHeading('climate')}
+            <h3>Equipos split</h3>
             <table aria-label="Tarifas de climatización">
               <thead><tr><th>Trabajo</th><th>1 T</th><th>1,5 T</th><th>2 T</th></tr></thead>
               <tbody>${[['install','Montaje'],['remove','Desmontaje'],['maintenance','Mantenimiento']].map(([key,label])=>
                 `<tr><th scope="row">${label}</th>${['1','1.5','2'].map(t=>`<td>${input(key+t)}</td>`).join('')}</tr>`).join('')}
               </tbody>
             </table>
+            <h3>Neveras, refrigeradores y congeladores</h3>
+            ${rateLine('coldMaintenance')}
+            <h3>Todos los equipos</h3>
             ${rateLine('diagnosis')}
             ${config.commissions?rateLine('repair'):''}
             <p class="note">${icon('info')} El precio final de la reparación se confirma tras el dictamen.</p>
@@ -756,6 +810,16 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
             <h3>Instalación del inversor</h3>
             ${['small','band5to6','medium','band10to12','large','inverterExtra'].map(rateLine).join('')}
             <p class="note">${icon('info')} La potencia fija el precio del primer inversor. Por cada unidad adicional se suma el suplemento. Las tarifas vacías quedan por valorar.</p>
+            <h3>Instalación de baterías</h3>
+            <p class="rate-help">Añade los tramos en orden creciente. Cada precio se aplica por batería hasta el límite indicado, inclusive. Las capacidades sin tarifa quedan por valorar.</p>
+            <div class="battery-row battery-labels"><span>Hasta (kWh)</span><span>USD por batería</span></div>
+            <div id="battery-tiers">${batteryTiers.slice(0,tierCount).map(capacityRow).join('')}</div>
+            <button type="button" class="subtle" id="add-tier">${icon('add')} Añadir tramo</button>
+            <h3>Duración y transporte</h3>
+            <p class="rate-help">Se suman los días de paneles y los de conexión. Los inversores y las baterías comparten jornada. Cada etapa se redondea al día completo.</p>
+            ${Object.entries(dailyCapacity).map(([key,{label}])=>`<label class="rate-line daily"><span>${label}</span>
+              <input type="number" name="${key}" required step="1" min="1" max="1000" inputmode="numeric" value="${esc(rateDraft?.[key]??rateFor(config.rates,key))}"></label>`).join('')}
+            <p class="note">${icon('info')} Por cada día se suma la tarifa de mensajería de un equipo mediano en la zona del cliente. El cliente ve el plazo y el precio de instalación con el traslado incluido.</p>
           </section>
         </div>
         <div class="save-bar"><span id="changes" role="status"></span>
@@ -763,13 +827,38 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
           <button type="submit" class="primary">${icon('check')}Guardar tarifas</button>
         </div>
       </form>`);
-    const form=$('#rates'),save=form.querySelector('[type=submit]');
+    const form=$('#rates'),save=form.querySelector('[type=submit]'),tiers=$('#battery-tiers');
+    $('#add-tier').onclick=()=>{
+      const i=tiers.childElementCount;
+      if(i>=batteryTiers.length)return;
+      tiers.insertAdjacentHTML('beforeend',capacityRow(batteryTiers[i],i));
+      tiers.lastElementChild.querySelector('input').focus();
+      report();
+    };
+    tiers.onclick=event=>{
+      const remove=event.target.closest('[data-remove-tier]');
+      if(!remove)return;
+      const row=remove.closest('.battery-row');
+      for(const input of row.querySelectorAll('input'))input.value='';
+      // Keep named inputs for cleared tiers so change tracking and Undo remain accurate.
+      report();
+      row.querySelector('input').focus();
+    };
     function report(){
+      $('#add-tier').hidden=tiers.childElementCount>=batteryTiers.length;
+      let previous=0;
+      for(const {limit,price} of batteryTiers){
+        const top=form.elements[limit],unit=form.elements[price];
+        if(!top)break;
+        top.required=!!unit.value;unit.required=!!top.value;
+        top.setCustomValidity(top.value&&Number(top.value)<=previous?'Escribe un límite mayor que el tramo anterior.':'');
+        if(top.value)previous=Number(top.value);
+      }
       const inputs=Object.fromEntries(new FormData(form));
       let changed=0;
       for(const [key,value] of Object.entries(inputs)){
         const input=form.elements.namedItem(key);
-        const dirty=!input.validity.valid||(value?cents(value):undefined)!==rateFor(config.rates,key);
+        const dirty=!input.validity.valid||(value?rateNumber(key,value):undefined)!==rateFor(config.rates,key);
         input.parentElement.classList.toggle('edited',dirty);
         if(dirty)changed++;
       }
@@ -783,7 +872,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     form.onsubmit=e=>{
       e.preventDefault();
       void transact(async()=>{
-        const values=Object.fromEntries([...new FormData(form)].filter(([,value])=>value!=='').map(([key,value])=>[key,cents(value)]));
+        const values=Object.fromEntries([...new FormData(form)].filter(([,value])=>value!=='').map(([key,value])=>[key,rateNumber(key,value)]));
         Object.assign(config,await request({operation:'rates',revision:config.revision,rates:values}));
         rateDraft=null;
         rates();message('Tarifas guardadas. Los pedidos anteriores conservan sus importes.');
@@ -802,9 +891,14 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       if(busy||checking||document.hidden||!root.isConnected||root.querySelector('dialog'))return;
       checking=true;
       try{
-        const latest=await request({operation:customer?'public_catalog':'portal'});
-        if(!root.isConnected||busy||root.querySelector('dialog')||
-          (latest.launchRevision===config.launchRevision&&latest.revision===config.revision))return;
+        const latest=await request(customer?{operation:'public_catalog'}:{operation:'portal',includeZones:true});
+        if(!root.isConnected||busy||root.querySelector('dialog'))return;
+        if(latest.launchRevision===config.launchRevision&&latest.revision===config.revision){
+          const same=JSON.stringify(latest.zones)===JSON.stringify(config.zones);
+          if(same)return;
+          config.zones=latest.zones;
+          if(!$('#create')||draft.service!=='solar')return;
+        }
         Object.assign(config,latest);
         if(customer){
           renderNavigation();
