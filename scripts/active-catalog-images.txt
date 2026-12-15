@@ -11,7 +11,6 @@ Bateriab2560.jpeg
 BateríaMarsriva16,07kWh.webp
 BiciEKO.png
 BicimotosVedca.png
-Boardasusprime760ma.jpg
 BocinaLogitechZ150front.jpg
 BocinasZ313.png
 BombaSumergibleSaco1HP.png
@@ -69,6 +68,7 @@ MarsrivaLiFePO4Battery.jpeg
 MarsrivaLiFePO4BatteryLateral.jpeg
 Mesaplastcarmelita.jpg
 Mesaplegablerectratan.jpg
+Microondas20LEKO.png
 MicroondasMilexus20LBlack.png
 MinibarRudenkov.png
 Miniproyector.jpg
@@ -87,7 +87,6 @@ Nevera28piesRoyal.jpg
 Nevera3.5royalinverter.jpg
 Nevera5eko.jpeg
 Neverainverter7.8Frigidaire.png
-Neverainverter7.8royal.png
 OUKITEL1800W.webp
 OUKITEL2400W.jpg
 OllaArrocera1.8LEKO.png
@@ -102,16 +101,16 @@ Refri14piesrudekov.png
 Refri14piesrudenkovfrontal.png
 Refri18piesrudenkov.png
 Refri18piesrudenkovfrontal.png
+RefriSankeyInverter12pies.png
 Refrigerador9.5SankeyInverter.png
-RefrigeradorHisenseInverter15.6.png
 Refrigeradormilexus11pies.png
 Refrigeradorroyal7.3.png
-Royal8.5pies.png
 ScooterMontain3000W.png
 Sillaescritorioverdeconruedas.jpg
 Sillaplastcreposabrasos.jpg
 Sillarojaescritorioconruedas.jpg
 SmartTV43LG.png
+SmartTV55LG.png
 Soportepaneles.jpg
 Soportepaneles1.jpg
 SplitMilexus1T.png
@@ -133,7 +132,6 @@ juego-de-calderos-aluminio-eko-premium-20261026.webp
 kitratonteclado.webp
 kittecladomouseinalmbrico.jpg
 lampara-solar-de-300w-sun-premium-20261026.webp
-lavadora-automatica-milexus-8kg.webp
 marsiva_back.jpeg
 marsiva_front.jpeg
 mousegaiming01.webp
@@ -143,10 +141,6 @@ mppt1000Wdescripcion.png
 mppt_puntamc4.png
 mppt_puntawago.png
 nevera-28-pies-royal-premium-20261109.webp
-nevera-disa-ds702l-26-5-abierta.jpg
-nevera-disa-ds702l-26-5-etiqueta.jpg
-nevera-disa-ds702l-26-5-interior.jpg
-nevera-disa-ds702l-26-5-principal.jpg
 nevera5.5Sankey.png
 panel-solar-630w-horay-premium-20261026.webp
 ryzen3lateral.jpg

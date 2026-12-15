@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "04106b2c81547bf1b37b91d799c79b19949163bc",
+  "commit": "0f793ec7889c7134efa4c44727a061ab01751801",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -105,14 +105,6 @@
       "sha": "6502be2ea10b23f5d2e719b82cffcabda1618b7d",
       "size": 1523306,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/6502be2ea10b23f5d2e719b82cffcabda1618b7d"
-    },
-    {
-      "path": "img_productos/Boardasusprime760ma.jpg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "207b5909103bcbe0fb6a38e03051257c7b28ca94",
-      "size": 159411,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/207b5909103bcbe0fb6a38e03051257c7b28ca94"
     },
     {
       "path": "img_productos/BocinaLogitechZ150front.jpg",
@@ -571,6 +563,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/364f703d91c5a98d5720e661e2e09463988be253"
     },
     {
+      "path": "img_productos/Microondas20LEKO.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f008229a33939cca3d1faea8a3037f765c22a740",
+      "size": 1296893,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/f008229a33939cca3d1faea8a3037f765c22a740"
+    },
+    {
       "path": "img_productos/MicroondasMilexus20LBlack.png",
       "mode": "100644",
       "type": "blob",
@@ -715,14 +715,6 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/ec5201b7cc081e84127d3ea76e03d68f50291bef"
     },
     {
-      "path": "img_productos/Neverainverter7.8royal.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "84ced8d058d51c48104c9794807e2361036938e4",
-      "size": 1560710,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/84ced8d058d51c48104c9794807e2361036938e4"
-    },
-    {
       "path": "img_productos/OUKITEL1800W.webp",
       "mode": "100644",
       "type": "blob",
@@ -835,20 +827,20 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/2c0f5be5ef2a32dfbcec668654fc03d24bb0ca2f"
     },
     {
+      "path": "img_productos/RefriSankeyInverter12pies.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "297b20122c66b4fa4c682db8d6d3d7f7a756d4d4",
+      "size": 1182106,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/297b20122c66b4fa4c682db8d6d3d7f7a756d4d4"
+    },
+    {
       "path": "img_productos/Refrigerador9.5SankeyInverter.png",
       "mode": "100644",
       "type": "blob",
       "sha": "c66af75ea1de4121c7a69c8f1cfcd7b1118cc4db",
       "size": 1367037,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c66af75ea1de4121c7a69c8f1cfcd7b1118cc4db"
-    },
-    {
-      "path": "img_productos/RefrigeradorHisenseInverter15.6.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "1e35b3919971d58349585546becb92dfde8d4ecc",
-      "size": 1706896,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/1e35b3919971d58349585546becb92dfde8d4ecc"
     },
     {
       "path": "img_productos/Refrigeradormilexus11pies.png",
@@ -865,14 +857,6 @@
       "sha": "3104b72dd38e395bd3354360a3d5bc16eff92942",
       "size": 1363342,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/3104b72dd38e395bd3354360a3d5bc16eff92942"
-    },
-    {
-      "path": "img_productos/Royal8.5pies.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "c8f069c6d5deaf6e4e204ca94198ba1b40f4704a",
-      "size": 1348666,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c8f069c6d5deaf6e4e204ca94198ba1b40f4704a"
     },
     {
       "path": "img_productos/ScooterMontain3000W.png",
@@ -913,6 +897,14 @@
       "sha": "56497cde45637b5fd5f039cab721d2c3d14746a1",
       "size": 2126079,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/56497cde45637b5fd5f039cab721d2c3d14746a1"
+    },
+    {
+      "path": "img_productos/SmartTV55LG.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cbdeb47dd9ba29359d1d4df5bee3a01875f224da",
+      "size": 2169449,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/cbdeb47dd9ba29359d1d4df5bee3a01875f224da"
     },
     {
       "path": "img_productos/Soportepaneles.jpg",
@@ -1083,14 +1075,6 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/e4f84f7385e7a361204cd32a12c871c2a3b0b556"
     },
     {
-      "path": "img_productos/lavadora-automatica-milexus-8kg.webp",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "9be13ac7c9afe0e236f98e15d756a767fbbd5229",
-      "size": 51482,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/9be13ac7c9afe0e236f98e15d756a767fbbd5229"
-    },
-    {
       "path": "img_productos/marsiva_back.jpeg",
       "mode": "100644",
       "type": "blob",
@@ -1161,38 +1145,6 @@
       "sha": "e4be3e364cd8c6d1d37ad9fb2f47478029653fd8",
       "size": 123330,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/e4be3e364cd8c6d1d37ad9fb2f47478029653fd8"
-    },
-    {
-      "path": "img_productos/nevera-disa-ds702l-26-5-abierta.jpg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "e00d506f6ce43bacd7b61f0d073cd99f12fc1f2e",
-      "size": 642707,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/e00d506f6ce43bacd7b61f0d073cd99f12fc1f2e"
-    },
-    {
-      "path": "img_productos/nevera-disa-ds702l-26-5-etiqueta.jpg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "e257bd1c7731d4c1ad9841e86e8cf623743232f5",
-      "size": 339637,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/e257bd1c7731d4c1ad9841e86e8cf623743232f5"
-    },
-    {
-      "path": "img_productos/nevera-disa-ds702l-26-5-interior.jpg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "22a2531f9e1b874c42b0b5e7e4be8219f7184b00",
-      "size": 555337,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/22a2531f9e1b874c42b0b5e7e4be8219f7184b00"
-    },
-    {
-      "path": "img_productos/nevera-disa-ds702l-26-5-principal.jpg",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "cf08cfff2a27e09888f0f684596bf874469d77f0",
-      "size": 175211,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/cf08cfff2a27e09888f0f684596bf874469d77f0"
     },
     {
       "path": "img_productos/nevera5.5Sankey.png",
