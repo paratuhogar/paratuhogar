@@ -11,6 +11,8 @@ export async function sessionFixture({child=false,courier=false}={}){
  class Query{
   constructor(table){this.table=table;this.filters=[];this.op='select';}
   select(){this.returning=true;return this;}eq(key,value){this.filters.push(row=>row[key]===value);if(key==='id')this.id=value;return this;}
+  is(key,value){this.filters.push(row=>(row[key]??null)===value);return this;}
+  range(start,end){this.page=[start,end];return this;}
   gt(key,value){this.filters.push(row=>row[key]>value);return this;}maybeSingle(){this.single=true;return this;}
   in(key,values){this.filters.push(row=>values.includes(row[key]));return this;}
   insert(values){this.op='insert';this.values=Array.isArray(values)?values:[values];this.returning=false;return this;}
@@ -28,7 +30,8 @@ export async function sessionFixture({child=false,courier=false}={}){
     state.writes++;rows[this.table].push(...structuredClone(this.values));return {data:this.returning?this.values:null,error:null};
    }
    if(this.op==='update'){state.writes++;matches.forEach(row=>Object.assign(row,this.values));}
-   return {data:structuredClone(this.single?matches[0]||null:matches),error:null};
+   const result=this.page?matches.slice(this.page[0],this.page[1]+1):matches;
+   return {data:structuredClone(this.single?result[0]||null:result),error:null};
   }).then(resolve,reject);}
  }
  const handler=createHandler({db:{from:table=>new Query(table),rpc:async()=>({data:true,error:null})}});

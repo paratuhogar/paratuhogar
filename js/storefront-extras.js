@@ -246,8 +246,9 @@ function renderPendingGestores() {
         }
     }
 }
-async function loadPendingGestores() {
-    if (pendingGestoresLoading) return;
+async function loadPendingGestores(afterWrite = false) {
+    // A read started before a confirmed decision must not restore the old state.
+    if (pendingGestoresLoading && !afterWrite) return;
     pendingGestoresLoading = true;
     setPendingGestorReviewState('Actualizando solicitudes; el contador anterior puede haber cambiado…');
     const generation = ++pendingGestoresGeneration;
@@ -267,7 +268,7 @@ async function loadPendingGestores() {
     // inactividad ahora se ejecuta mediante la función SQL auditada de 30 días,
     // con fecha base 6 de agosto de 2026 y solo para gestores principales.
 
-    const activos = gestoresDB.filter(g => !g.parent_id && (g.estado === 'activo' || g.estado === 'ausente_definitivo'));
+    const activos = gestoresDB.filter(g => !g.parent_id && g.activo !== false && (g.estado === 'activo' || g.estado === 'ausente_definitivo'));
 
     if (generation !== pendingGestoresGeneration) return;
     pendingGestoresCache = gestoresDB.filter(g => !g.parent_id && g.estado === 'pendiente');
@@ -278,7 +279,7 @@ async function loadPendingGestores() {
     const todosLosPedidos = (typeof pedidosRawAdmin !== 'undefined') ? pedidosRawAdmin : [];
 
     globalAgentsList = activos.map(g => {
-        const nombreGestorNorm = g.nombre.trim().toLowerCase();
+        const nombreGestorNorm = (g.nombre || '').trim().toLowerCase();
 
         const misVentas = todosLosPedidos.filter(p => {
             const nombrePedido = (p.gestor || "").trim().toLowerCase();
@@ -304,8 +305,8 @@ async function loadPendingGestores() {
 
         return {
             id: g.id,
-            nombre: g.nombre,
-            telefono: g.telefono,
+            nombre: g.nombre || '',
+            telefono: String(g.telefono || ''),
             password: g.password,
             estado_db: g.estado,
             ventas: misVentas.length,
@@ -333,6 +334,8 @@ async function loadPendingGestores() {
 
 window.addEventListener('pth:session-changed', () => {
     pendingGestoresGeneration++; pendingGestoresLoading = false;
+    globalAgentsList = [];
+    document.getElementById('list-admin-activos')?.replaceChildren();
     pendingGestoresCache = []; pendingGestorOrder = 'oldest';
     pendingGestoresUpdatedAt = null; pendingGestoresRefreshFailed = false;
     document.getElementById('list-admin-aprobaciones')?.replaceChildren();
@@ -400,10 +403,7 @@ function renderAgentTeamTable() {
 
     // 5. RENDERIZADO CON DISEÑO RESPONSIVO
     container.innerHTML = listaFiltrada.map(g => {
-        // --- 1. LIMPIEZA DE VARIABLES PARA EVITAR ERRORES EN BOTONES ---
-        const safeName = g.nombre.replace(/'/g, "\\'").replace(/"/g, "&quot;");
-        const safePass = (g.password || '').replace(/'/g, "\\'").replace(/"/g, "&quot;");
-
+        const escape = PTHAdminData.escape;
         let semaforo = "bg-gray-400";
         let estadoTexto = "💤 Inactivo";
         if (g.estado_db === 'ausente_definitivo') {
@@ -426,11 +426,11 @@ function renderAgentTeamTable() {
             <td class="md:p-4 align-middle w-full md:w-1/4 mb-2 md:mb-0">
                 <div class="flex items-center gap-3">
                     <div class="relative flex-shrink-0">
-                        <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center font-black text-slate-400 border border-slate-200 uppercase">${g.nombre.charAt(0)}</div>
+                        <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center font-black text-slate-400 border border-slate-200 uppercase">${escape(g.nombre.charAt(0))}</div>
                         <div class="absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 border-white ${semaforo}"></div>
                     </div>
                     <div class="min-w-0">
-                        <p class="font-black text-slate-700 dark:text-white uppercase text-[11px] truncate">${g.nombre}</p>
+                        <p class="font-black text-slate-700 dark:text-white uppercase text-[11px] truncate">${escape(g.nombre)}</p>
                         <span class="text-[9px] text-gray-400 font-bold bg-gray-50 px-1.5 rounded border border-gray-100">${estadoTexto}</span>
                     </div>
                 </div>
@@ -440,7 +440,7 @@ function renderAgentTeamTable() {
             <td class="md:p-4 align-middle mb-2 md:mb-0">
                 <a href="https://wa.me/${g.telefono.replace(/\D/g,'')}" target="_blank" class="flex items-center gap-2 text-slate-500 hover:text-[#25D366] transition-colors bg-gray-50 md:bg-transparent p-2 md:p-0 rounded-lg">
                     <span class="material-symbols-outlined text-lg">chat</span>
-                    <span class="font-bold text-[10px]">${g.telefono}</span>
+                    <span class="font-bold text-[10px]">${escape(g.telefono)}</span>
                 </a>
             </td>
 
@@ -467,23 +467,30 @@ function renderAgentTeamTable() {
             <!-- ACCIONES (AQUÍ SE APLICÓ LA CORRECCIÓN) -->
             <td class="md:p-4 align-middle md:text-right">
                 <div class="flex justify-start md:justify-end items-center gap-3">
-                    <button onclick="sendCredentialsWA('${g.id}')" class="flex items-center gap-1 bg-amber-100 text-amber-600 px-3 py-2 rounded-xl font-black uppercase text-[9px] md:bg-transparent md:p-2 md:rounded-full md:text-amber-500 hover:bg-amber-50 transition-all border border-amber-200 md:border-transparent">
+                    <button type="button" data-agent-key class="flex items-center gap-1 bg-amber-100 text-amber-600 px-3 py-2 rounded-xl font-black uppercase text-[9px] md:bg-transparent md:p-2 md:rounded-full md:text-amber-500 hover:bg-amber-50 transition-all border border-amber-200 md:border-transparent">
                         <span class="material-symbols-outlined text-lg">key</span>
                         <span class="md:hidden">Enviar Clave</span>
                     </button>
 
-                    <button onclick="sendWelcomeBackMsg('${g.id}', '${safeName}', '${g.telefono}', '${safePass}')" class="flex items-center gap-1 bg-emerald-100 text-emerald-600 px-3 py-2 rounded-xl font-black uppercase text-[9px] md:bg-transparent md:p-2 md:rounded-full md:text-emerald-500 hover:bg-emerald-50 transition-all border border-emerald-200 md:border-transparent">
+                    <button type="button" data-agent-reminder class="flex items-center gap-1 bg-emerald-100 text-emerald-600 px-3 py-2 rounded-xl font-black uppercase text-[9px] md:bg-transparent md:p-2 md:rounded-full md:text-emerald-500 hover:bg-emerald-50 transition-all border border-emerald-200 md:border-transparent">
                         <span class="material-symbols-outlined text-lg">campaign</span>
                         <span class="md:hidden">Rescatar</span>
                     </button>
 
-                    <button onclick="removeGestor('${g.id}', '${safeName}')" class="p-2 text-gray-300 hover:text-red-500 transition-all ml-auto md:ml-0">
+                    <button type="button" data-agent-remove class="p-2 text-gray-300 hover:text-red-500 transition-all ml-auto md:ml-0">
                         <span class="material-symbols-outlined text-lg">block</span>
                     </button>
                 </div>
             </td>
         </tr>`;
     }).join('');
+    // Never interpolate an activated applicant's name or credentials into executable markup.
+    Array.from(container.rows).forEach((tr, index) => {
+        const g = listaFiltrada[index];
+        tr.querySelector('[data-agent-key]').onclick = () => sendCredentialsWA(g.id);
+        tr.querySelector('[data-agent-reminder]').onclick = () => sendWelcomeBackMsg(g.id, g.nombre, g.telefono, g.password);
+        tr.querySelector('[data-agent-remove]').onclick = () => removeGestor(g.id, g.nombre);
+    });
 }
 
 // =========================================================

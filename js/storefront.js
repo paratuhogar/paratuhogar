@@ -677,6 +677,8 @@ async function processRegister() {
         if(adminNav) adminNav.classList.add('hidden');
         loadAdminData();
         if (requestedAdminTab) changeAdminTab(requestedAdminTab);
+        else if (document.getElementById('cnt-activacion')?.classList.contains('hidden') === false)
+            changeAdminTab(document.getElementById('tab-activacion').style.display === 'none' ? 'logistica' : 'activacion');
         else if (!document.getElementById('cnt-trafico')?.classList.contains('hidden') && typeof initTrafficDashboard === 'function') initTrafficDashboard();
     } else {
         // MODO GESTOR o SUBGESTOR (Ventas)
@@ -6533,54 +6535,45 @@ async function saveFinancialChanges() {
 }
 
 
-// --- FUNCIÓN PARA APROBAR O RECHAZAR GESTORES ---
-async function approveGestor(id, nuevoEstado, nombre = "", telefono = "") {
-    const confirmacion = confirm(nuevoEstado === 'bloqueado'
-        ? `¿Desactivar la solicitud de ${nombre} y marcar la cuenta como bloqueada? Impide el acceso; no aprueba ni activa a la persona como gestor. Las respuestas se conservan.`
-        : `¿Estás seguro de que quieres cambiar el estado de ${nombre} a ${nuevoEstado}?`);
-    if (!confirmacion) return;
-
+// Both entry points use the same confirmation and guarded write.
+async function openAdminActivation(pending = null) {
+    const token = window.PTHSecureData.token();
+    const tab = document.getElementById(pending ? 'cnt-aprobaciones' : 'cnt-activacion');
+    const status = document.getElementById('activation-status');
+    if (!pending) {
+        tab.style.scrollMarginTop = ((document.querySelector('.pth-public-header')?.offsetHeight || 0) + 16) + 'px';
+        tab.scrollIntoView({block: 'start'});
+        status.textContent = 'Cargando cuentas…';
+        delete status.dataset.kind;
+    }
     try {
-        const { error } = await supabaseClient
-            .from('gestores')
-            .update({ estado: nuevoEstado })
-            .eq('id', id);
-
-        if (error) throw error;
-
-        alert(`✅ Gestor ${nombre} ha sido marcado como ${nuevoEstado}.`);
-
-        // Recargar las listas del panel de administración
-        loadPendingGestores();
-    } catch (e) {
-        console.error("Error al actualizar gestor:", e);
-        alert("Error al procesar la solicitud.");
+        await window.PTHAssets.load('adminActivation');
+        if (tab.classList.contains('hidden') || token !== window.PTHSecureData.token()) return;
+        await window.PTHAdminActivation.open(pending);
+    } catch {
+        const message = 'No se pudo abrir la herramienta. Comprueba tu conexión y vuelve a intentarlo.';
+        if (pending) alert(message);
+        else status.textContent = message;
     }
 }
-// Función para activar gestor SIN abrir WhatsApp
-async function approveGestorOnly(id, nombre) {
-    const confirmacion = confirm(`¿Estás seguro de que quieres activar oficialmente a ${nombre}?`);
-    if (!confirmacion) return;
 
-    try {
-        // 1. Actualizar el estado en Supabase a 'activo'
-        const { error } = await supabaseClient
-            .from('gestores')
-            .update({ estado: 'activo' })
-            .eq('id', id);
+function approveGestorOnly(id) {
+    const row = pendingGestoresCache.find(g => g.id === id && !g.parent_id && g.estado === 'pendiente');
+    if (row) return openAdminActivation(row);
+}
 
-        if (error) throw error;
-
-        // 2. Avisar que se activó correctamente
-        alert(`✅ El gestor ${nombre} ha sido activado. Ahora ya puede entrar con sus datos.`);
-
-        // 3. Refrescar la lista de pendientes para que desaparezca de ahí
-        loadPendingGestores();
-
-    } catch (e) {
-        console.error("Error al activar gestor:", e);
-        alert("Ocurrió un error al intentar activar al gestor en la base de datos.");
-    }
+async function approveGestor(id, nuevoEstado, nombre) {
+    if (nuevoEstado !== 'bloqueado' || !confirm(`¿Bloquear la solicitud de ${nombre}? La persona no podrá entrar. Sus respuestas se conservarán.`)) return;
+    const token = window.PTHSecureData.token();
+    if (!token) return;
+    const { data, error } = await supabaseClient.from('gestores').forSession(token)
+        .update({ estado: 'bloqueado' }).eq('id', id).is('parent_id', null)
+        .eq('estado', 'pendiente').select('id,estado').maybeSingle();
+    if (token !== window.PTHSecureData.token()) return;
+    alert(!error && data?.id === id && data.estado === 'bloqueado'
+        ? `Solicitud de ${nombre} bloqueada.`
+        : 'No se pudo confirmar el bloqueo. Revisa el estado actual de la cuenta.');
+    loadPendingGestores(true);
 }
 // --- NUEVA FUNCIÓN: APROBAR Y ENVIAR MENSAJE DE BIENVENIDA ---
 async function approveAndWelcomeGestor(id, nombre, telefono, password) {
@@ -7207,6 +7200,7 @@ async function loadTrafficAnalytics() {
 }
 
 function changeAdminTab(tab) {
+    if (tab !== 'activacion') window.PTHAdminActivation?.close();
     if (tab !== 'trafico' && typeof stopTrafficDashboard === 'function') stopTrafficDashboard();
     // Load the existing private reviewer only on demand. Unmount on leaving so
     // hidden tabs never retain report text/screenshots or an active review form.
@@ -7229,6 +7223,7 @@ function changeAdminTab(tab) {
     const target = document.getElementById('cnt-' + tab);
     if (target) {
         target.classList.remove('hidden');
+        if (tab === 'activacion') openAdminActivation();
         if (tab === 'mensajeria') renderAdminMensajeria();
         if (tab === 'subgestores') {
             window.PTHAssets.load('subgestorReview').then(() => {

@@ -23,6 +23,7 @@
   privateWidgets:[['script','js/points-cash.js?v=20261128-fast3','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261128-fast3','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261128-fast3','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261128-fast3','pth-ranking-js',30000]],
   pointsStyles:[['style','css/points-wallet.css?v=20261122-workui1','pth-points-wallet-css'],['style','css/points-cash.css?v=20261122-cash1','pth-points-cash-css']],
   personalQRStyles:[['style','css/personal-qr.css?v=20261122-couponsqr1','pth-personal-qr-css']],
+  adminActivation:[['style','css/admin-activation.css?v=20261215-activate1','pth-activation-css'],['script','js/admin-activation.js?v=20261215-activate1','pth-activation-js']],
   subgestorReview:[['style','css/subgestor-review.css?v=20261027-subreview1','pth-subgestor-review-css'],['script','js/subgestor-review.js?v=20261027-subreview1','pth-subgestor-review-js']],
   sales:[['script','js/sales-tools.min.js?v=20261123-shortlinks1','pth-sales-tools-js',30000]],
   story:[['style','css/content-studio.css?v=20261002-quickstory1','pth-content-studio-css'],['script','js/studio-designs.js?v=20261122-whatsapplink1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261123-shortlinks1','pth-studio-jobs-js'],['script','js/quick-story.js?v=20261123-shortlinks1','pth-quick-story-js']],

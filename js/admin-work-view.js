@@ -116,6 +116,9 @@
         const active = profile?.id && !profile.parent_id && profile.estado === 'activo' && profile.activo !== false;
         const staff = active && allowed && role !== 'logistica';
         syncLogistics(profile, staff && adminView);
+        const activation = root.document.getElementById('tab-activacion');
+        if (activation) activation.style.display = staff && adminView ? '' : 'none';
+        if (!staff || !adminView) root.PTHAdminActivation?.close();
         const settings = root.document.getElementById('service-settings-link');
         if (settings) settings.style.display = staff && adminView ? '' : 'none';
         const link = root.document.getElementById('gestor-services-link');
