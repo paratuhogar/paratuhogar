@@ -613,6 +613,10 @@ test('web services stay locked until published, then support requests, completio
   for(const [key,value] of Object.entries({panels:'18',power:'3',batteries:'1',capacity:'5.12',municipality:'10 de octubre'}))
     await field(p,key).fill(value);
   assert.equal(await field(p,'days').count(),0);
+  assert.equal(await p.locator('[name=usage],[name=complexity]').count(),0);
+  await field(p,'system').fill('Paneles en la azotea');
+  assert.doesNotMatch(await field(p,'system').getAttribute('placeholder'),/uso previsto|complejidad/i);
+  assert.match(await p.locator('#create').innerText(),/El instalador evaluará la complejidad/);
   assert.match(await p.locator('#quote').innerText(),/3 días/);
   assert.match(await p.locator('#quote').innerText(),/798,00 USD/);
   assert.doesNotMatch(await p.locator('#quote').innerText(),/transporte/i);
@@ -622,6 +626,9 @@ test('web services stay locked until published, then support requests, completio
   await p.locator('#service-chat').waitFor();
   const solarMessage=chats.at(-1).searchParams.get('text');
   assert.match(solarMessage,/Duración estimada: 3 días/);
+  assert.match(solarMessage,/Detalles de la instalación: Paneles en la azotea/);
+  assert.doesNotMatch(solarMessage,/uso previsto|complejidad/i);
+  assert.equal((await adminOp('queue')).orders[0].job.system,'Paneles en la azotea');
   assert.match(solarMessage,/798,00 USD/);
   assert.doesNotMatch(solarMessage,/comisión|gestor|transporte/i);
   assert.equal((await adminOp('queue')).orders[0].estimate.lines.at(-1).amount,1800);

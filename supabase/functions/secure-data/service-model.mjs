@@ -90,7 +90,7 @@ export function jobFields(service,task,job={}){
     number('capacity','Capacidad por batería (kWh)',1000,{decimal:true,placeholder:'Ej. 5,12'}),
     text('battery','Tipo de batería'),text('roof','Tipo de techo'),
     ...(task==='maintenance'?[choice('recurring','Mantenimiento periódico',{no:'Visita puntual',yes:'Interés en suscripción'})]:[]),
-    field('system','Detalles de la instalación','textarea',{wide:true,max:600,placeholder:'Modelos, lugar de montaje, complejidad o uso previsto'})
+    field('system','Detalles de la instalación','textarea',{wide:true,max:600,placeholder:'Ej. Paneles en la azotea e inversor en el garaje. Puedes indicar los modelos si los conoces.'})
   ];
   return [
     text('origin','Dirección de recogida',{required:true,wide:true,placeholder:'Municipio, calle y número'}),
@@ -134,7 +134,7 @@ function installation(job,rates,client,zones,lines,pending){
   if(!days)pending.push('Duración de la instalación');
   if(!areas.length)pending.push('Municipio de instalación');
   else if(daily==null)pending.push('Localidad y coste de la visita');
-  pending.push('Complejidad y condiciones de montaje');
+  pending.push('El instalador evaluará las condiciones del montaje');
   return {days,panelDays,equipmentDays};
 }
 // Show a single inclusive installation price on the customer's page, receipt and chat.
@@ -191,7 +191,7 @@ export function estimateFor(job,rates,client={},zones=[]){
       schedule=installation(job,rates,client,zones,lines,pending);
     }else if(job.task==='maintenance'){
       add('solarMaintenance');
-      pending.push('Paneles, inversores y complejidad');
+      pending.push('El técnico revisará los paneles, los inversores y el acceso');
       if(job.recurring==='yes')pending.push('Frecuencia y condiciones del plan');
     }else{
       if(rates[job.task])add(job.task);

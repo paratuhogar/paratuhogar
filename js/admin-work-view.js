@@ -76,7 +76,7 @@
                 return data;
             }
             try {
-                const [{mount}] = await Promise.all([import('./service-ui.mjs?v=20261214-2'), ready]);
+                const [{mount}] = await Promise.all([import('./service-ui.mjs?v=20261214-3'), ready]);
                 if (active()) unmount = mount(frame, {request, mode:'logistics', active});
             } catch {
                 if (!active()) return;

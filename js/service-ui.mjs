@@ -1,5 +1,5 @@
 import {icon} from './service-icons.mjs?v=20261213-8';
-import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,rateFor,estimateFor,savedJobFields,batteryTiers,dailyCapacity,customerEstimate,areasFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261214-2';
+import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,rateFor,estimateFor,savedJobFields,batteryTiers,dailyCapacity,customerEstimate,areasFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261214-3';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n==null?'Por valorar':(n/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' USD';
@@ -30,7 +30,7 @@ const normalize=text=>String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'
 const optionList=(options,current)=>Object.entries(options).sort(([a],[b])=>Number(a)-Number(b)||0).map(([key,label])=>
   `<option value="${esc(key)}" ${key===current?'selected':''}>${esc(label)}</option>`).join('');
 const hints={
-  solar:'Puedes dejar en blanco los datos que deba confirmar el técnico.',
+  solar:'Completa los datos que conozcas. El instalador evaluará la complejidad del trabajo.',
   delivery:'Indica la dirección de entrega en los datos del cliente.'
 };
 const examples={name:'Nombre y apellidos',municipality:'Ej. Playa',address:'Calle, número, entrecalles y reparto',battery:'Ej. litio',roof:'Ej. placa',power:'Ej. 8,5',cable:'Ej. 20',weight:'Ej. 30',distance:'Ej. 8'};
