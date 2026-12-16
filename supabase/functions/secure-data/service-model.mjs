@@ -58,15 +58,16 @@ const field=(name,label,kind='text',extra={})=>({name,label,kind,...extra});
 const text=(name,label,extra)=>field(name,label,'text',extra);
 const number=(name,label,max,extra)=>field(name,label,'number',{max,...extra});
 const choice=(name,label,options)=>field(name,label,'select',{options,required:true});
+export const usesZone=service=>service==='climate'||service==='solar';
 export function customerFields(service,{saved=false}={}){
   return [
     text('name','Nombre del cliente',{required:true,max:90}),
     field('phone','Teléfono','tel',{required:true,max:22,placeholder:'Ej. 50000000'}),
     text('municipality',service==='delivery'?'Municipio de destino':'Municipio',{required:true,max:70}),
-    ...(service==='solar'?[text('locality','Reparto',{max:90,placeholder:'Ej. Vedado'})]:[]),
+    ...(usesZone(service)?[text('locality','Reparto',{max:90,placeholder:'Ej. Vedado'})]:[]),
     ...(service!=='solar'||saved?[field('date','Fecha preferida','date')]:[]),
     text('address',service==='delivery'?'Dirección de entrega':'Dirección del servicio',{
-      required:true,wide:true,placeholder:service==='solar'?'Calle, número y entrecalles':undefined
+      required:true,wide:true,placeholder:usesZone(service)?'Calle, número y entrecalles':undefined
     }),
     field('notes','Observaciones','textarea',{max:600,wide:true,placeholder:'Acceso, horario o detalles que debe revisar el técnico'})
   ];
@@ -141,16 +142,12 @@ function installation(job,rates,client,zones,lines,pending){
   pending.push('El instalador evaluará las condiciones del montaje');
   return {days,panelDays,equipmentDays};
 }
-// Show a single inclusive installation price on the customer's page, receipt and chat.
-// The saved order keeps the full breakdown for logistics.
+// The saved order keeps the breakdown. A direct receipt may pass through this twice.
 export function customerEstimate(estimate){
-  if(!estimate.schedule)return estimate;
-  const {schedule,lines}=estimate;
-  const included=lines.filter(l=>l.kind==='travel'||l.kind==='panel');
-  const other=lines.filter(l=>!included.includes(l));
-  const amount=included.reduce((n,l)=>n+l.amount,0);
-  if(amount)other.unshift({label:schedule.panelDays?'Montaje de paneles e instalación':'Instalación',quantity:1,unit:amount,amount});
-  return {...estimate,lines:other,schedule:{days:schedule.days}};
+  const {schedule,lines,total}=estimate;
+  if(!lines.some(line=>line.kind==='travel')&&!schedule)return estimate;
+  const items=total==null?[]:[{label:schedule?'Instalación solar':'Servicio a domicilio',quantity:1,unit:total,amount:total}];
+  return {...estimate,lines:items,...(schedule?{schedule:{days:schedule.days}}:{})};
 }
 export function estimateFor(job,rates,client={},zones=[]){
   let schedule;
@@ -177,7 +174,11 @@ export function estimateFor(job,rates,client={},zones=[]){
     }
     else if(!job.tons || job.tons==='unknown')pending.push('Capacidad del equipo');
     else for(const key of job.task==='both'?['remove','install']:[job.task])add(key+job.tons,qty);
-    pending.push('Acceso, traslado y materiales si corresponden');
+    // One visit for the entire request, including combined work and multiple units.
+    const visit=installationZone(zones,client)?.daily;
+    if(visit!=null)lines.push({kind:'travel',label:'Transporte por visita',quantity:1,unit:visit,amount:visit});
+    else if(zones.length)pending.push(client.locality?'Valoración de la zona':'Municipio y reparto');
+    pending.push('Acceso y materiales si corresponden');
   }else if(job.service==='solar'){
     if(job.task==='install'){
       if(Number(job.panels)>0)add('panel',Number(job.panels));
@@ -210,5 +211,8 @@ export function estimateFor(job,rates,client={},zones=[]){
     if(rates.km&&job.distance)add('km',Number(job.distance));
     pending.push('Tarifa según mercancía, peso y recorrido');
   }
-  return {lines,pending,...(schedule?{schedule}:{}),total:lines.length && lines.some(line=>line.amount>0)?lines.reduce((sum,line)=>sum+(line.amount??0),0):null};
+  // A visit is not a quote for a repair or equipment still awaiting assessment.
+  const priced=lines.some(line=>line.amount>0&&(job.service!=='climate'||line.kind!=='travel'));
+  const total=priced?lines.reduce((sum,line)=>sum+(line.amount??0),0):null;
+  return {lines,pending,...(schedule?{schedule}:{}),total};
 }

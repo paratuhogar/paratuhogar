@@ -1,5 +1,5 @@
 import {icon} from './service-icons.mjs?v=20261213-8';
-import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,rateFor,estimateFor,savedJobFields,batteryTiers,dailyCapacity,customerEstimate,areasFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261215-solar2';
+import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,rateFor,estimateFor,savedJobFields,batteryTiers,dailyCapacity,customerEstimate,usesZone,areasFor,installationZone} from '../supabase/functions/secure-data/service-model.mjs?v=20261215-clima1';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n==null?'Por valorar':(n/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' USD';
@@ -62,7 +62,7 @@ export function serviceWhatsAppURL(row,sellerPhone){
     '', '🛠️ *DETALLE DEL SERVICIO*',services[job.service].title+' · '+titleFor(row),
     ...fields(savedJobFields(job),job),
     ...(estimate.schedule?.days?['Duración estimada: '+dayText(estimate.schedule.days)]:[]),
-    ...(travel?['Transporte incluido: '+dayText(travel.quantity)+' × '+money(travel.unit)+' = '+money(travel.amount)]:[]),
+    ...(travel?['Transporte incluido: '+(job.service==='solar'?dayText(travel.quantity)+' × '+money(travel.unit)+' = ':'')+money(travel.amount)]:[]),
     '', '💰 *'+(row.price?'Presupuesto':'Estimado')+': '+money(row.price??estimate.total)+'*',
     ...(!row.price&&estimate.pending.length?['Por revisar: '+estimate.pending.join(' · ')]:[]),
     '',
@@ -240,10 +240,11 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       busy=false;view.inert=false;if(nav)nav.inert=false;root.removeAttribute('aria-busy');
     }
   }
-  function quoteHTML(estimate,job,original=false){
+  function quoteHTML(estimate,job,original=false,zoneSelected=true){
     if(customer)estimate=customerEstimate(estimate);
     const schedule=estimate.schedule;
-    const lines=estimate.lines.map(line=>`<div class="line"><span>${esc(line.label)}
+    const zonePrice=customer&&(job.service==='climate'||!!schedule);
+    const lines=zonePrice?'':estimate.lines.map(line=>`<div class="line"><span>${esc(line.label)}
       ${!line.quantity||line.quantity===1||line.unit==null?'':`<small>${line.quantity.toLocaleString('es-ES')} × ${money(line.unit)}</small>`}</span><b>${money(line.amount)}</b></div>`).join('');
     return `<div class="ticket-top">${icon('receipt')}<h2>${original?'Estimado original':'Resumen del pedido'}</h2></div>
       <div class="ticket-body">
@@ -251,7 +252,8 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
         ${schedule?.days?`<div class="duration">${icon('calendar')}<div>Duración estimada <strong>${dayText(schedule.days)}</strong>
           ${!customer&&schedule.panelDays&&schedule.equipmentDays?`<small>Paneles · ${dayText(schedule.panelDays)}<br>Inversores y baterías · ${dayText(schedule.equipmentDays)}</small>`:''}</div></div>`:''}
         ${lines}
-        <div class="amount"><span>Estimado base</span><strong>${money(estimate.total)}</strong></div>
+        <div class="amount"><span>${zonePrice&&zoneSelected?'Estimado según la zona':'Estimado base'}</span><strong>${money(estimate.total)}</strong></div>
+        ${zonePrice&&!zoneSelected?'<p class="note">Elige municipio y reparto para ajustar el estimado a tu zona.</p>':''}
         ${seller&&!original&&canOrder(job.service,job.task)?`<div class="fee"><b>Tu comisión</b><strong>${feeText(config.published[job.service+'.'+job.task])}</strong><small>Se acredita al confirmar que el servicio se realizó y se cobró.</small></div>`:''}
         <div class="pending">${icon('info')}<div><b>${original?'Pendiente al registrar':'Por confirmar'}</b><ul>${estimate.pending.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div></div>
       </div>`;
@@ -324,7 +326,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     select('new');
     draft??={service:initialService,task:initialTask,client:{},jobs:{},key:crypto.randomUUID()};
     const {service,task}=draft;
-    const zones=config.zones||[],selectZone=service==='solar'&&!local;
+    const zones=config.zones||[],selectZone=usesZone(service)&&!local;
     const contact=customerFields(service),job=draft.jobs[service]||{};
     if(selectZone){
       const municipalities=Object.fromEntries(zones.map(z=>[z.municipio,z.municipio]));
@@ -403,10 +405,16 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
         stepper.firstElementChild.disabled=Number(input.value)<=Number(input.min);
         stepper.lastElementChild.disabled=Number(input.value)>=Number(input.max);
       }
+      const client=read(contact);
+      if(selectZone&&service==='climate'){
+        const area=form.elements.locality;
+        const zone=installationZone(zones,client);
+        area.setCustomValidity(zone&&zone.daily==null?'La zona seleccionada no tiene tarifa disponible.':'');
+      }
       if(!$('#job-fields').querySelector('input:invalid')){
-        const estimate=estimateFor(current,config.rates,read(contact),zones);
+        const estimate=estimateFor(current,config.rates,client,zones);
         expectedTotal=estimate.total;
-        $('#quote').innerHTML=quoteHTML(estimate,current);
+        $('#quote').innerHTML=quoteHTML(estimate,current,false,!!client.locality);
         $('#mobile-total b').textContent=money(estimate.total);
       }else{
         $('#quote').innerHTML='<p class="invalid">Revisa las cantidades para calcular el estimado.</p>';
@@ -451,7 +459,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       if(contact.some(f=>f.name===event.target.name)){
         if(selectZone&&event.target.name==='municipality')refreshLocalities();
         refreshClient();
-        if(service==='solar'&&['municipality','locality'].includes(event.target.name))refreshQuote();
+        if(selectZone&&['municipality','locality'].includes(event.target.name))refreshQuote();
       }else refreshQuote();
     };
     form.elements.task.onchange=e=>{
@@ -491,7 +499,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
           const client=read(contact),job={service,task:selected,...read(jobFields(service,selected,draft.jobs[service]))};
           const operation=customer?'direct':'submit';
           const saved=await request({...(local?{operation:'create'}:{operation,launchRevision:config.launchRevision}),
-            ...(!local&&service==='solar'&&selected==='install'?{expectedTotal}:{}),
+            ...(selectZone&&(service==='climate'||selected==='install')?{expectedTotal}:{}),
             key:draft.key,revision:config.revision,client,job});
           // Public receipts contain no personal data. The client already has this draft.
           if(customer)Object.assign(saved,{job,client});
@@ -794,6 +802,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
         <div class="rate-columns">
           <div class="stack">
           <section class="panel">${serviceHeading('climate')}
+            <p class="note">${icon('info')} En cada solicitud se suma una sola visita según la tarifa de equipo mediano del reparto, aunque haya varios equipos.</p>
             <h3>Equipos split</h3>
             <table aria-label="Tarifas de climatización">
               <thead><tr><th>Trabajo</th><th>1 T</th><th>1,5 T</th><th>2 T</th></tr></thead>
@@ -905,7 +914,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
           const same=JSON.stringify(latest.zones)===JSON.stringify(config.zones);
           if(same)return;
           config.zones=latest.zones;
-          if(!$('#create')||draft.service!=='solar')return;
+          if(!$('#create')||!usesZone(draft.service))return;
         }
         Object.assign(config,latest);
         if(customer){

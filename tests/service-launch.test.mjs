@@ -8,9 +8,11 @@ import {servicePilot} from '../supabase/functions/secure-data/service-pilot.mjs'
 let pg;
 const user=rol=>({rol,id:randomUUID(),estado:'activo'});
 const owner=user('superadmin'),staff=user('admin'),seller=user('gestor'),other=user('gestor');
-const request=async(actor,operation,params={})=>(await servicePilot({rpc:serviceRPC(pg)},{operation,...params},actor)).data;
+const climateZone={municipio:'Playa',localidad:'Atabey',precio_mediano:5};
+const request=async(actor,operation,params={})=>(await servicePilot({rpc:serviceRPC(pg),
+  from:()=>({select:()=>({order:async()=>({data:[climateZone]})})})},{operation,...params},actor)).data;
 const sample=()=>({key:randomUUID(),revision:1,launchRevision:1,job:{service:'climate',task:'install',tons:'1',quantity:'1'},
-  client:{name:'Prueba',address:'Prueba',municipality:'Playa',phone:'50000000'}});
+  client:{name:'Prueba',address:'Prueba',municipality:'Playa',locality:'Atabey',phone:'50000000'}});
 const launch={revision:1,commissionRevision:1,rateRevision:1};
 const rule={type:'percent',value:750};
 const denied={status:403},conflict={status:409};
@@ -56,7 +58,10 @@ test('snapshot survives edits and pause, settlement is private and exactly once'
   await assert.rejects(request(seller,'submit',{...input,rule:{type:'fixed',value:1}}),{status:400});
   const [a,b]=await Promise.all([request(seller,'submit',input),request(seller,'submit',input)]);
   assert.equal(a.id,b.id);
-  assert.equal(a.estimate.total,2000);
+  assert.equal(a.estimate.total,2500);
+  assert.equal(a.estimate.lines.find(l=>l.kind==='travel').amount,500);
+  for(const locality of ['', 'Miramar'])await assert.rejects(request(seller,'submit',{...input,key:randomUUID(),client:{...input.client,locality}}),{status:400});
+  await assert.rejects(request(seller,'submit',{...input,key:randomUUID(),expectedTotal:2000}),conflict);
   assert.equal(a.earned,null);
   assert.deepEqual(a.rule,rule);
   await assert.rejects(request(other,'submit',input),conflict);
@@ -124,6 +129,7 @@ test('admins sell as themselves, while customer receipts never earn or expose a 
   await request(owner,'publish',{revision:prior.launchRevision,commissionRevision:saved.commissionRevision,rateRevision:draft.revision});
   const catalog=await request(null,'public_catalog');
   assert.deepEqual(catalog.published,{[job]:true});
+  assert.equal(catalog.zones[0].daily,500);
   assert.deepEqual(catalog.rates,{install1:2000,'install1.5':3000,install2:4000});
   const data={...sample(),launchRevision:catalog.launchRevision};
   data.job.quantity='2';
@@ -135,7 +141,7 @@ test('admins sell as themselves, while customer receipts never earn or expose a 
   const sale=await request(owner,'submit',data);
   assert.deepEqual(sale.rule,policy);
   assert.equal(sale.author,owner.id);
-  assert.equal(sale.estimate.total,4000);
+  assert.equal(sale.estimate.total,4500);
   await assert.rejects(request(null,'direct',data),conflict);
   await assert.rejects(request(staff,'submit',data),conflict);
   const direct={...data,key:randomUUID()};
@@ -143,7 +149,11 @@ test('admins sell as themselves, while customer receipts never earn or expose a 
   assert.deepEqual(receipt,retry);
   assert.deepEqual(Object.keys(receipt).sort(),['created_at','estimate','id','source','state']);
   assert.equal(receipt.source,'customer');
-  assert.equal(receipt.estimate.total,4000);
+  assert.equal(receipt.estimate.total,4500);
+  assert.doesNotMatch(JSON.stringify(receipt.estimate),/travel|transporte|traslado/i);
+  assert.equal(receipt.estimate.lines.reduce((n,l)=>n+l.amount,0),4500);
+  assert.equal(receipt.estimate.lines.length,1);
+  await assert.rejects(request(null,'direct',{...direct,key:randomUUID(),expectedTotal:4000}),conflict);
   await assert.rejects(request(null,'direct',{...direct,client:{...direct.client,name:'Otra persona'}}),conflict);
   await assert.rejects(request(seller,'submit',direct),conflict);
   const all=(await request(staff,'queue')).orders;

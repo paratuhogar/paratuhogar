@@ -54,7 +54,11 @@ async function login(p){
 const button=(p,name)=>p.getByRole('button',{name,exact:true});
 const field=(p,name)=>p.locator('[name="'+name+'"]:visible');
 async function customer(p){
-  for(const [k,v] of Object.entries({name:'Cliente de prueba',phone:'50000000',municipality:'Playa',address:'Calle de ejemplo'}))await field(p,k).fill(v);
+  for(const [k,v] of Object.entries({name:'Cliente de prueba',phone:'50000000',address:'Calle de ejemplo'}))await field(p,k).fill(v);
+  if(await p.locator('select[name=municipality]').count()){
+    await field(p,'municipality').selectOption('Playa');
+    await field(p,'locality').selectOption('Atabey');
+  }else await field(p,'municipality').fill('Playa');
 }
 test('preview fails closed before login, for logistics, revoked and forged sessions',async t=>{
   const p=await pageFor(t,390);
@@ -277,6 +281,10 @@ test('web services stay locked until published, then support requests, completio
   t.after(()=>context.close());
   t.after(()=>pg.query("update pth_service_pilot.settings set commissions='{}',published_rules='{}'"));
   const f=await fixture(),actor={...admin,id:randomUUID()};
+  f.rows.tarifas_mensajeria.push(
+    {municipio:'Playa',localidad:'Atabey',precio_mediano:'5'},
+    {municipio:'Playa',localidad:'Miramar',precio_mediano:'9'},
+    {municipio:'Plaza de la Revolución',localidad:'Vedado',precio_mediano:'7'});
   Object.assign(f.rows.gestores[0],actor);
   f.rows.pth_secure_sessions[0].gestor_id=actor.id;
   await pg.query('insert into gestores(id,nombre,rol) values($1,$2,$3)',[actor.id,actor.nombre,actor.rol]);
@@ -359,7 +367,7 @@ test('web services stay locked until published, then support requests, completio
   await p.locator('.directory [data-group=climate][data-job=install]').click();
   await customer(p);
   await field(p,'quantity').fill('2');
-  assert.match(await p.locator('#quote').innerText(),/40,00 USD/);
+  assert.match(await p.locator('#quote').innerText(),/45,00 USD/);
   assert.doesNotMatch(await p.locator('#quote').innerText(),/5 %/);
   assert.ok(await p.locator('#create [type=submit]').isDisabled());
   await p.locator('#create').evaluate(form=>form.requestSubmit());
@@ -441,7 +449,8 @@ test('web services stay locked until published, then support requests, completio
   const savedOrder=(await adminOp('queue')).orders[0];
   assert.equal(chats[0].searchParams.get('phone'),'5356071095');
   const msg=chats[0].searchParams.get('text');
-  for(const part of ['#SRV-'+savedOrder.id,'Lucía Ejemplo','Carlos Demo','Montaje de split','5 %','1,00 USD'])assert.ok(msg.includes(part),part);
+  for(const part of ['#SRV-'+savedOrder.id,'Lucía Ejemplo','Carlos Demo','Montaje de split','5 %','1,25 USD'])assert.ok(msg.includes(part),part);
+  assert.match(msg,/Transporte incluido: 5,00 USD/);
   await shot(p,'whatsapp-eli');
   await button(p,'Mis pedidos').click();
   await p.locator('.order').first().click();
@@ -456,7 +465,9 @@ test('web services stay locked until published, then support requests, completio
   await button(p,'Nuevo pedido').click();
   await customer(p);
   await field(p,'name').fill('Daniel Ejemplo');
-  await field(p,'municipality').fill('Plaza de la Revolución');
+  await field(p,'municipality').selectOption('Plaza de la Revolución');
+  assert.equal(await field(p,'locality').inputValue(),'');
+  await field(p,'locality').selectOption('Vedado');
   await field(p,'tons').selectOption('2');
   await button(p,'Solicitar servicio').click();
   await button(p,'Enviar solicitud').click();
@@ -494,7 +505,7 @@ test('web services stay locked until published, then support requests, completio
   assert.equal(await p.locator('#create,#rates,#withdraw').count(),0);
   const firstOrder=p.locator('.order').filter({hasText:'Lucía Ejemplo'});
   const summary=await firstOrder.innerText();
-  for(const part of ['SRV-'+savedOrder.id,'Lucía Ejemplo','Playa','Carlos Demo','5 %','1,00 USD','Nuevo'])assert.ok(summary.includes(part),part);
+  for(const part of ['SRV-'+savedOrder.id,'Lucía Ejemplo','Playa','Carlos Demo','5 %','1,25 USD','Nuevo'])assert.ok(summary.includes(part),part);
   await shot(p,'logistica-servicios');
   await p.locator('#cnt-logistica').evaluate(el=>el.classList.add('hidden'));
   await p.locator('.order').first().waitFor({state:'detached'});
@@ -516,7 +527,7 @@ test('web services stay locked until published, then support requests, completio
   }
   await firstOrder.click();
   await p.locator('#transition').waitFor();
-  assert.match(await p.locator('.predicted-fee').innerText(),/1,00 USD/);
+  assert.match(await p.locator('.predicted-fee').innerText(),/1,25 USD/);
   assert.equal(await p.locator('#service-chat').count(),0);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'logistics detail');
   await p.setViewportSize({width:1280,height:880});
@@ -589,7 +600,7 @@ test('web services stay locked until published, then support requests, completio
   const adminMessage=chats.at(-1).searchParams.get('text');
   assert.match(adminMessage,/Gestor: Administración Demo/);
   assert.match(adminMessage,/Comisión del gestor: 5 %/);
-  assert.match(adminMessage,/Comisión estimada: 2,00 USD/);
+  assert.match(adminMessage,/Comisión estimada: 2,25 USD/);
   const adminSale=(await adminOp('queue')).orders[0];
   assert.equal(adminSale.source,'seller');
   assert.equal(adminSale.author,actor.nombre);
@@ -609,6 +620,20 @@ test('web services stay locked until published, then support requests, completio
   assert.equal(await p.locator('[data-service]').count(),1);
   await customer(p);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  const directQuote=p.locator('#quote');
+  assert.match(await directQuote.innerText(),/Estimado según la zona/);
+  assert.match(await directQuote.innerText(),/25,00 USD/);
+  assert.doesNotMatch(await directQuote.innerText(),/transporte|traslado|20,00 USD/i);
+  await field(p,'locality').selectOption('Miramar');
+  assert.match(await directQuote.innerText(),/29,00 USD/);
+  const miramar=f.rows.tarifas_mensajeria.find(z=>z.localidad==='Miramar');
+  miramar.precio_mediano='8';
+  await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await directQuote.getByText('28,00 USD').waitFor();
+  assert.equal(await field(p,'locality').inputValue(),'Miramar');
+  miramar.precio_mediano='9';
+  await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await directQuote.getByText('29,00 USD').waitFor();
   await shot(p,'pedido-cliente');
   await p.getByRole('link',{name:/Ver estimado/}).click();
   assert.equal(new URL(p.url()).hash,'#cliente');
@@ -620,7 +645,10 @@ test('web services stay locked until published, then support requests, completio
   const receipt=chats.at(-1).searchParams.get('text');
   assert.match(receipt,/Pedido directo del cliente/);
   assert.match(receipt,/Cliente de prueba/);
-  assert.doesNotMatch(receipt,/comisión|gestor|datos internos/i);
+  assert.match(receipt,/29,00 USD/);
+  assert.match(receipt,/Reparto: Miramar/);
+  assert.doesNotMatch(receipt,/comisión|gestor|datos internos|transporte|traslado/i);
+  assert.doesNotMatch(await p.locator('body').innerText(),/transporte|traslado|20,00 USD/i);
   assert.equal((await adminOp('queue')).orders[0].source,'customer');
   assert.ok(actions.slice(beforePublic).every(action=>['public_catalog','direct'].includes(action)));
   await button(p,'Volver a servicios').click();
@@ -629,9 +657,7 @@ test('web services stay locked until published, then support requests, completio
     p_body:{revision:saved.commissionRevision,commissions:{'solar.install':{type:'fixed',value:500}}}});
   f.rows.tarifas_mensajeria.push(
     {municipio:'Diez de Octubre',localidad:'Lawton',precio_mediano:'6'},
-    {municipio:'Diez de Octubre',localidad:'Víbora',precio_mediano:'6'},
-    {municipio:'Playa',localidad:'Atabey',precio_mediano:'5'},
-    {municipio:'Playa',localidad:'Miramar',precio_mediano:'9'});
+    {municipio:'Diez de Octubre',localidad:'Víbora',precio_mediano:'6'});
   await adminOp('publish',{revision:(await adminOp('publication')).launchRevision,
     commissionRevision:addSolar.data.commissionRevision,rateRevision:saved.revision});
   await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
