@@ -17,7 +17,8 @@
   if (match) add('Capacidad', match[1] + ' pies cúbicos');
   else if ((match = source.match(/(\d+(?:[.,]\d+)?)\s*(?:litros?\b|L\b)/i))) add('Capacidad', match[1] + ' litros');
   if ((match = source.match(/(\d[\d,.]*)\s*BTU\b/i))) add('Capacidad', match[1] + ' BTU');
-  if (/\binverter\b/i.test(source) && !/\b(?:no|sin)\s+(?:tecnolog[ií]a\s+)?inverter\b/i.test(source)) add('Tecnología', 'Inverter');
+  const negatedInverter = /\b(?:no(?:\s+(?:es|tiene|incluye|usa|cuenta con))?|sin)(?:\s+de)?(?:\s+(?:tecnolog[ií]a|compresor|motor|sistema|tipo))?[\s-]+inverter\b|\binverter\s*[:=-]\s*no\b/i;
+  if (/\binverter\b/i.test(source) && !negatedInverter.test(source)) add('Tecnología', 'Inverter');
   if (/side\s*by\s*side/i.test(source)) add('Formato', 'Side by Side');
   if ((match = source.match(/(\d[\d,.]*)\s*(?:W\b|watts?\b|vatios?\b)/i))) add('Potencia', match[1] + ' W');
   if ((match = source.match(/(\d{2,3}(?:\s*[-/]\s*\d{2,3})?)\s*(?:V\b|voltios?\b)/i))) add('Voltaje', match[1] + ' V');

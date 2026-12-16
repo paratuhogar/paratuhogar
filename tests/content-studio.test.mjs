@@ -9,6 +9,18 @@ function fixture() {
  return root;
 }
 const product = { id: 'p', nombre: 'Refrigerador 20 pies', descripcion: '<p>Tecnología Inverter. 900 × 697 × 1865 mm</p>', precio: 890, disponible: 'SI', garantia: '1 mes', mensajeria: 'Mensajería por costo adicional', comision: 40, costo_proveedor: 750, cliente: 'PRIVATE_SENTINEL' };
+test('Milexus: a negative specification cannot become a positive Inverter badge', () => {
+ const {facts}=fixture().PTHStudioDesigns;
+ const nombre='Refrigerador 11 pies Milexus';
+ for(const descripcion of ['<p>Congelación seca</p><p>No es inverter</p><p>Dimensiones:645 X 775 X 1620 mm</p>',
+  'NO es <strong>INVERTER</strong>', 'Sin tecnología inverter', 'No tiene compresor inverter',
+  'Inverter: No', 'No inverter', 'No es de tecnología inverter', 'No frost']){
+  const rows=facts({nombre,descripcion});
+  assert.equal(rows.some(([,value])=>value==='Inverter'),false,descripcion);
+  assert.equal(rows[0][1],'11 pies cúbicos');
+ }
+ assert.ok(facts({nombre,descripcion:'No Frost. Tecnología Inverter'}).some(([,v])=>v==='Inverter'));
+});
 test('public artwork and copy whitelist excludes private financial/customer fields and fabricated claims', () => {
  const root = fixture(), publicRow = root.PTHStudioJobs.publicProduct(product);
  assert.equal(publicRow.comision, undefined); assert.equal(publicRow.cliente, undefined); assert.equal(publicRow.costo_proveedor, undefined);
