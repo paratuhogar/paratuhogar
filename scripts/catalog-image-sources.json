@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "ad3f9173a5ee4d9986413762b9fedd39d38a8ea4",
+  "commit": "ac4d5297287c7950a40c0af3ca4381fe97710a6a",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -97,6 +97,14 @@
       "sha": "bebd831caef876a1456037a2db8e5cd9ae2dd49b",
       "size": 2048561,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/bebd831caef876a1456037a2db8e5cd9ae2dd49b"
+    },
+    {
+      "path": "img_productos/Bicimotofenix.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "010dd069b944bab0d23030324a559240434b8fe1",
+      "size": 77475,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/010dd069b944bab0d23030324a559240434b8fe1"
     },
     {
       "path": "img_productos/BicimotosVedca.png",
@@ -707,6 +715,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/98daebf4d786847845bc72b7c99ced11ac53c881"
     },
     {
+      "path": "img_productos/NeveraKonka10pies.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3ea4906efad1e2d66a72c7cbc87662282ad12d74",
+      "size": 1303576,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/3ea4906efad1e2d66a72c7cbc87662282ad12d74"
+    },
+    {
       "path": "img_productos/Neverainverter7.8Frigidaire.png",
       "mode": "100644",
       "type": "blob",
@@ -817,6 +833,14 @@
       "sha": "2c0f5be5ef2a32dfbcec668654fc03d24bb0ca2f",
       "size": 1636321,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/2c0f5be5ef2a32dfbcec668654fc03d24bb0ca2f"
+    },
+    {
+      "path": "img_productos/RefriAucma14.8.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c87970ab1a821b41302fd755d0a1b1fb8261d0b6",
+      "size": 1312953,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c87970ab1a821b41302fd755d0a1b1fb8261d0b6"
     },
     {
       "path": "img_productos/RefriSankeyInverter12piesOscuro.png",

@@ -10,6 +10,7 @@ BateriaMarsriva5.12kwh25.6v200ah.webp
 Bateriab2560.jpeg
 BateríaMarsriva16,07kWh.webp
 BiciEKO.png
+Bicimotofenix.jpg
 BicimotosVedca.png
 BocinaLogitechZ150front.jpg
 BocinasZ313.png
@@ -86,6 +87,7 @@ Nevera16piesMilexus.png
 Nevera28piesRoyal.jpg
 Nevera3.5royalinverter.jpg
 Nevera5eko.jpeg
+NeveraKonka10pies.png
 Neverainverter7.8Frigidaire.png
 Neverakonka5pies.png
 OUKITEL1800W.webp
@@ -100,6 +102,7 @@ Puertosproyectorsteren.png
 Raquetaelectrica.png
 Refri18piesrudenkov.png
 Refri18piesrudenkovfrontal.png
+RefriAucma14.8.png
 RefriSankeyInverter12piesOscuro.png
 Refrigerador9.5SankeyInverter.png
 Refrigeradormilexus11pies.png
