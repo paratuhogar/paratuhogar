@@ -330,7 +330,7 @@
     "categoria": "TRANSPORTE",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/bicicleta-de-montana-x-eko/",
-    "updated_at": "2026-12-04T18:54:51.899308+00:00"
+    "updated_at": "2026-12-15T23:02:26.61878+00:00"
   },
   {
     "id": "2f440198-0725-4f52-b4bd-b580c8fca6c8",
@@ -400,9 +400,9 @@
     "slug": "board-asus-prime-b760m-a-csm",
     "nombre": "Board Asus Prime B760M-A-CSM",
     "categoria": "TECNOLOGÍA",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/board-asus-prime-b760m-a-csm/",
-    "updated_at": "2026-07-30T11:07:42.997639+00:00"
+    "updated_at": "2026-12-15T13:27:09.106734+00:00"
   },
   {
     "id": "8013f56a-2e9d-4dda-ad92-765701ff043c",
@@ -2947,9 +2947,9 @@
     "slug": "nevera-5-pies-konka",
     "nombre": "Nevera 5 pies KONKA",
     "categoria": "MUNDO FRIO",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-5-pies-konka/",
-    "updated_at": "2026-11-05T17:15:30.890136+00:00"
+    "updated_at": "2026-12-15T18:10:23.099404+00:00"
   },
   {
     "id": "46b0ae55-8789-450b-ac80-a6c8ea3e9700",
@@ -3217,9 +3217,9 @@
     "slug": "nevera-horizontal-disa-26-5-pies-ds-702l",
     "nombre": "Nevera horizontal DISA 26.5 pies - DS-702L",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-horizontal-disa-26-5-pies-ds-702l/",
-    "updated_at": "2026-12-11T19:22:45.883872+00:00"
+    "updated_at": "2026-12-15T12:58:05.511467+00:00"
   },
   {
     "id": "9b2de4b4-0182-495c-b010-39c44ff67bb7",
@@ -3847,9 +3847,9 @@
     "slug": "refrigerador-doble-puerta-14-pies-rudenkov",
     "nombre": "Refrigerador doble puerta 14 pies Rudenkov",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/refrigerador-doble-puerta-14-pies-rudenkov/",
-    "updated_at": "2026-11-24T00:30:27.373826+00:00"
+    "updated_at": "2026-12-15T16:29:23.036261+00:00"
   },
   {
     "id": "1401db89-0f62-4a12-9bf9-9dd975ac3994",
@@ -3883,9 +3883,9 @@
     "slug": "refrigerador-hisense-15-6-pies-inverter",
     "nombre": "Refrigerador Hisense 15.6 pies (Inverter)",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/refrigerador-hisense-15-6-pies-inverter/",
-    "updated_at": "2026-12-10T13:37:11.970396+00:00"
+    "updated_at": "2026-12-15T12:58:22.530549+00:00"
   },
   {
     "id": "ba8b3459-14bf-4e14-90f4-99f2dea5fe57",
