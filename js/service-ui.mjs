@@ -1,5 +1,5 @@
 import {icon} from './service-icons.mjs?v=20261213-8';
-import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,rateFor,estimateFor,savedJobFields,batteryTiers,dailyCapacity,customerEstimate,areasFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261215-solar1';
+import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,rateFor,estimateFor,savedJobFields,batteryTiers,dailyCapacity,customerEstimate,areasFor} from '../supabase/functions/secure-data/service-model.mjs?v=20261215-solar2';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n==null?'Por valorar':(n/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' USD';

@@ -4145,7 +4145,7 @@ function prepareGestorDashboardLayout() {
             legacyStarted = true;
             return;
         }
-        if (child === commissions || child === performance) return;
+        if (child === commissions || child === performance || child.id === 'commission-request-modal') return;
         if (legacyStarted) {
             child.classList.add('gestor-legacy-block', 'hidden');
         }

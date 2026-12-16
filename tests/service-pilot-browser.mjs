@@ -651,6 +651,12 @@ test('web services stay locked until published, then support requests, completio
   assert.match(await p.locator('#quote').innerText(),/807,00 USD/);
   await locality.selectOption('Atabey');
   assert.match(await p.locator('#quote').innerText(),/795,00 USD/);
+  for(const [key,value] of Object.entries({panels:'',capacity:'',batteries:'0'}))await field(p,key).fill(value);
+  const inverterQuote=await p.locator('#quote').innerText();
+  assert.match(inverterQuote,/1 día/);
+  assert.match(inverterQuote,/155,00 USD/);
+  assert.doesNotMatch(inverterQuote,/transporte/i);
+  for(const [key,value] of Object.entries({panels:'18',batteries:'1',capacity:'5.12'}))await field(p,key).fill(value);
   await municipality.selectOption('Diez de Octubre');
   assert.equal(await locality.inputValue(),'');
   assert.equal(await locality.locator('option[value="Atabey"]').count(),0);

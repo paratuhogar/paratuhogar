@@ -131,8 +131,7 @@ function installation(job,rates,client,zones,lines,pending){
   const panelDays=Math.ceil(panels/rateFor(rates,'panelsPerDay'));
   const equipmentDays=Math.max(Math.ceil(inverters/rateFor(rates,'invertersPerDay')),
     Math.ceil(batteries/rateFor(rates,'batteriesPerDay')));
-  const hasPanelCount=panels>0||job.panels==='0';
-  const days=hasPanelCount||batteries>0?(panelDays+equipmentDays||null):null;
+  const days=panelDays+equipmentDays||null;
   const daily=installationZone(zones,client)?.daily;
   if(days&&daily!=null)lines.push({kind:'travel',label:'Transporte por jornada',quantity:days,unit:daily,amount:days*daily});
   if(!days)pending.push('Duración de la instalación');
