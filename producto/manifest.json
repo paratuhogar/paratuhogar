@@ -360,6 +360,15 @@
     "updated_at": "2026-11-20T12:12:58.075293+00:00"
   },
   {
+    "id": "10d55bb2-761c-42a9-8de5-204aea44d8ef",
+    "slug": "bicimoto-electrica-fenix-e-wich-500w",
+    "nombre": "Bicimoto eléctrica FENIX E-WICH 500W",
+    "categoria": "TRANSPORTE",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/bicimoto-electrica-fenix-e-wich-500w/",
+    "updated_at": "2026-12-16T17:06:17.021067+00:00"
+  },
+  {
     "id": "484b4ba2-6d3b-4103-b592-b09406c257ce",
     "slug": "moto-electrica-mountain-brisa-3000w",
     "nombre": "Bicimoto eléctrica Mountain Brisa 3000W",
@@ -2799,6 +2808,15 @@
     "updated_at": "2026-09-24T17:06:45.325447+00:00"
   },
   {
+    "id": "1b289be9-4e52-4d74-a783-74d92ead3014",
+    "slug": "nevera-10-pies-konka",
+    "nombre": "Nevera 10 pies Konka",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/nevera-10-pies-konka/",
+    "updated_at": "2026-12-16T17:12:30.27435+00:00"
+  },
+  {
     "id": "485fb70c-1f8b-4fe2-b2ba-4891613f5258",
     "slug": "nevera-10-pies-royal",
     "nombre": "Nevera 10 pies Royal",
@@ -3733,6 +3751,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/refrigerador-12-2-pies-chiq/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
+  },
+  {
+    "id": "6f33bc8c-cab6-4e80-8a2e-ffb2ebe286bd",
+    "slug": "refrigerador-14-8-pies-aucma",
+    "nombre": "Refrigerador 14.8 pies AUCMA",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/refrigerador-14-8-pies-aucma/",
+    "updated_at": "2026-12-16T17:17:55.559924+00:00"
   },
   {
     "id": "7a5e1c33-af12-467f-90b3-0fa4d0eac9f7",
