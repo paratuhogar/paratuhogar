@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "0f793ec7889c7134efa4c44727a061ab01751801",
+  "commit": "ad3f9173a5ee4d9986413762b9fedd39d38a8ea4",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -715,6 +715,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/ec5201b7cc081e84127d3ea76e03d68f50291bef"
     },
     {
+      "path": "img_productos/Neverakonka5pies.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1a9c77786a60f7a132bbde9e1316ec73cb7a44d5",
+      "size": 1393836,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/1a9c77786a60f7a132bbde9e1316ec73cb7a44d5"
+    },
+    {
       "path": "img_productos/OUKITEL1800W.webp",
       "mode": "100644",
       "type": "blob",
@@ -795,22 +803,6 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/e28de7251f79dc0c005d1c77664ed2d542835293"
     },
     {
-      "path": "img_productos/Refri14piesrudekov.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "ea05f82507c02d2dede6dcc2db8dda85b5eeed59",
-      "size": 1727833,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/ea05f82507c02d2dede6dcc2db8dda85b5eeed59"
-    },
-    {
-      "path": "img_productos/Refri14piesrudenkovfrontal.png",
-      "mode": "100644",
-      "type": "blob",
-      "sha": "c2bbe546cca5ef3c70d3d98e019dc09e6f912101",
-      "size": 1643761,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c2bbe546cca5ef3c70d3d98e019dc09e6f912101"
-    },
-    {
       "path": "img_productos/Refri18piesrudenkov.png",
       "mode": "100644",
       "type": "blob",
@@ -827,12 +819,12 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/2c0f5be5ef2a32dfbcec668654fc03d24bb0ca2f"
     },
     {
-      "path": "img_productos/RefriSankeyInverter12pies.png",
+      "path": "img_productos/RefriSankeyInverter12piesOscuro.png",
       "mode": "100644",
       "type": "blob",
-      "sha": "297b20122c66b4fa4c682db8d6d3d7f7a756d4d4",
-      "size": 1182106,
-      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/297b20122c66b4fa4c682db8d6d3d7f7a756d4d4"
+      "sha": "2cc762d19e591c41ba7c063cb23792852bffca30",
+      "size": 1396931,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/2cc762d19e591c41ba7c063cb23792852bffca30"
     },
     {
       "path": "img_productos/Refrigerador9.5SankeyInverter.png",
