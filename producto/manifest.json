@@ -837,6 +837,15 @@
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
   },
   {
+    "id": "1ef0e549-a8f3-4aeb-a965-c55e5defeced",
+    "slug": "cocina-de-induccion-elfo-1000w",
+    "nombre": "Cocina de inducción ELFO 1000w",
+    "categoria": "COCINA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/cocina-de-induccion-elfo-1000w/",
+    "updated_at": "2026-12-17T22:09:52.837108+00:00"
+  },
+  {
     "id": "61902347-8910-41b8-9e9d-767e623a94a6",
     "slug": "cocina-de-induccion-startronic-de-una-hornilla-str-cd1h",
     "nombre": "Cocina de inducción Startronic de una hornilla - STR-CD1H",
@@ -4421,7 +4430,7 @@
   {
     "id": "792c93c8-e59f-4d2e-a830-4aa9b1cb9ae5",
     "slug": "smart-tv-selectron-de-32-pulgadas-hd-sle-32e01",
-    "nombre": "Smart TV Selectron de 32 pulgadas HD - SLE-32E01",
+    "nombre": "Smart TV Selectron de 32\" HD - SLE-32E01",
     "categoria": "SMART TV",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/smart-tv-selectron-de-32-pulgadas-hd-sle-32e01/",
@@ -4430,7 +4439,7 @@
   {
     "id": "b27478c0-c400-476b-8fec-d0ed273c1dea",
     "slug": "smart-tv-selectron-de-43-pulgadas-full-hd-sle-43e02",
-    "nombre": "Smart TV Selectron de 43 pulgadas Full HD - SLE-43E02",
+    "nombre": "Smart TV Selectron de 43\" Full HD - SLE-43E02",
     "categoria": "SMART TV",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/smart-tv-selectron-de-43-pulgadas-full-hd-sle-43e02/",
@@ -4453,6 +4462,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/sombrilla-para-piscina/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
+  },
+  {
+    "id": "0b8c0167-1e73-4f00-9edf-509cc4718c7a",
+    "slug": "soporte-metalico-para-4-paneles",
+    "nombre": "Soporte metálico para 4 paneles",
+    "categoria": "MISCELANEA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/soporte-metalico-para-4-paneles/",
+    "updated_at": "2026-12-17T22:05:57.498561+00:00"
   },
   {
     "id": "6f7f4046-f8d4-4bf8-91b2-5d9127a41a65",
@@ -4817,7 +4835,7 @@
   {
     "id": "257d8521-6914-4b06-8026-fac3a9b57b0c",
     "slug": "ventilador-de-pared-startronic-de-16-pulgadas-str-ss024",
-    "nombre": "Ventilador de pared Startronic de 16 pulgadas - STR-SS024",
+    "nombre": "Ventilador de pared Startronic de 16\" - STR-SS024",
     "categoria": "VENTILADORES",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/ventilador-de-pared-startronic-de-16-pulgadas-str-ss024/",
