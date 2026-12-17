@@ -288,6 +288,15 @@
     "updated_at": "2026-12-04T14:51:26.614799+00:00"
   },
   {
+    "id": "c8f6250a-199d-4dd4-a2c7-1eed4c9970c2",
+    "slug": "bateria-sellada-aplus-de-12-v-y-7-ah-rn12-7",
+    "nombre": "Batería sellada Aplus de 12 V y 7 Ah - RN12-7",
+    "categoria": "ENERGIA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/bateria-sellada-aplus-de-12-v-y-7-ah-rn12-7/",
+    "updated_at": "2026-12-17T14:24:26.236954+00:00"
+  },
+  {
     "id": "027605c8-21f0-41a3-a620-21a74a7018ae",
     "slug": "bateria-sun-12-8v-100amp-1280wh-lifepo4",
     "nombre": "Bateria Sun 12.8v - 100amp  1280Wh  LIFEPO4",
@@ -828,6 +837,15 @@
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
   },
   {
+    "id": "61902347-8910-41b8-9e9d-767e623a94a6",
+    "slug": "cocina-de-induccion-startronic-de-una-hornilla-str-cd1h",
+    "nombre": "Cocina de inducción Startronic de una hornilla - STR-CD1H",
+    "categoria": "COCINA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/cocina-de-induccion-startronic-de-una-hornilla-str-cd1h/",
+    "updated_at": "2026-12-17T14:24:26.236954+00:00"
+  },
+  {
     "id": "92112bd8-98eb-4e8a-a511-f8bcd535438d",
     "slug": "cocina-empotrable-3q-gas-y-1q-infrarrojo-milexus",
     "nombre": "Cocina empotrable 3Q Gas y 1Q Infrarrojo Milexus",
@@ -934,6 +952,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/colchon-queen-mines/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
+  },
+  {
+    "id": "9f99247c-3dc5-43c9-81ea-a209f0749725",
+    "slug": "combo-startronic-de-cocina-de-induccion-y-5-calderos-con-tapas",
+    "nombre": "Combo Startronic de cocina de inducción y 5 calderos con tapas",
+    "categoria": "COCINA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/combo-startronic-de-cocina-de-induccion-y-5-calderos-con-tapas/",
+    "updated_at": "2026-12-17T14:24:26.236954+00:00"
   },
   {
     "id": "d9f5e615-9d55-4f90-866d-11bfb44488c8",
@@ -1186,6 +1213,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/estacion-de-energia-portatil-marsriva-1000w-1228wh-lifepo4/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
+  },
+  {
+    "id": "4e5b1f5c-761d-4642-bcfd-d3d0635f8d32",
+    "slug": "estacion-de-energia-portatil-marsriva-mp6-plus-de-600-w-y-512-wh",
+    "nombre": "Estación de energía portátil Marsriva MP6 Plus de 600 W y 512 Wh",
+    "categoria": "ENERGIA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/estacion-de-energia-portatil-marsriva-mp6-plus-de-600-w-y-512-wh/",
+    "updated_at": "2026-12-17T14:39:44.756261+00:00"
   },
   {
     "id": "f2d22348-5594-4fea-bf48-14ada54c2bdd",
@@ -1899,6 +1935,15 @@
     "updated_at": "2026-08-22T16:34:56.888125+00:00"
   },
   {
+    "id": "63c11638-50cd-4690-868c-f6f3d53f9413",
+    "slug": "juego-de-5-calderos-startronic-con-tapas-jol-5s",
+    "nombre": "Juego de 5 calderos Startronic con tapas - JOL-5S",
+    "categoria": "COCINA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/juego-de-5-calderos-startronic-con-tapas-jol-5s/",
+    "updated_at": "2026-12-17T14:24:26.236954+00:00"
+  },
+  {
     "id": "f4c01488-1116-4381-975d-50370c3c53e9",
     "slug": "juego-de-bano",
     "nombre": "Juego de baño",
@@ -2374,6 +2419,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/lavadora-semiautomatica-rudenkov-10kg/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
+  },
+  {
+    "id": "d1ead15e-551d-45a1-a99d-bd12cba8c1ce",
+    "slug": "lavadora-semiautomatica-startronic-de-9-kg-str-lvs9",
+    "nombre": "Lavadora semiautomática Startronic de 9 kg - STR-LVS9",
+    "categoria": "LAVADORAS",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/lavadora-semiautomatica-startronic-de-9-kg-str-lvs9/",
+    "updated_at": "2026-12-17T14:24:26.236954+00:00"
   },
   {
     "id": "9c04551b-ce5b-43db-82cd-590a5a4441bb",
@@ -3348,6 +3402,15 @@
     "updated_at": "2026-11-12T12:54:59.226211+00:00"
   },
   {
+    "id": "66b54805-f435-4415-a19e-7cb0adefe5e0",
+    "slug": "olla-de-presion-electrica-startronic-de-6-l-str-ollp6",
+    "nombre": "Olla de presión eléctrica Startronic de 6 L - STR-OLLP6",
+    "categoria": "COCINA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/olla-de-presion-electrica-startronic-de-6-l-str-ollp6/",
+    "updated_at": "2026-12-17T14:24:26.236954+00:00"
+  },
+  {
     "id": "216dde2c-e55f-459f-bede-194b73b812f8",
     "slug": "olla-reina-4l-eko-junta-extra",
     "nombre": "Olla Reina 4L EKO + Junta extra",
@@ -3490,6 +3553,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/contenedor-de-panel-solar-longi-hi-mo-x10-545w-lr7-60hvh-792-unidades/",
     "updated_at": "2026-10-14T02:13:30.492909+00:00"
+  },
+  {
+    "id": "541af88c-602c-4f9b-8fab-fc4fc693b8f9",
+    "slug": "panel-solar-milexus-bifacial-de-600-w",
+    "nombre": "Panel solar Milexus bifacial de 600 W",
+    "categoria": "ENERGIA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/panel-solar-milexus-bifacial-de-600-w/",
+    "updated_at": "2026-12-17T14:24:26.236954+00:00"
   },
   {
     "id": "11e2ea90-5dc4-4418-ad70-4e96cb4cf253",
@@ -4347,6 +4419,24 @@
     "updated_at": "2026-11-21T17:28:43.39234+00:00"
   },
   {
+    "id": "792c93c8-e59f-4d2e-a830-4aa9b1cb9ae5",
+    "slug": "smart-tv-selectron-de-32-pulgadas-hd-sle-32e01",
+    "nombre": "Smart TV Selectron de 32 pulgadas HD - SLE-32E01",
+    "categoria": "SMART TV",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/smart-tv-selectron-de-32-pulgadas-hd-sle-32e01/",
+    "updated_at": "2026-12-17T14:24:26.236954+00:00"
+  },
+  {
+    "id": "b27478c0-c400-476b-8fec-d0ed273c1dea",
+    "slug": "smart-tv-selectron-de-43-pulgadas-full-hd-sle-43e02",
+    "nombre": "Smart TV Selectron de 43 pulgadas Full HD - SLE-43E02",
+    "categoria": "SMART TV",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/smart-tv-selectron-de-43-pulgadas-full-hd-sle-43e02/",
+    "updated_at": "2026-12-17T14:24:26.236954+00:00"
+  },
+  {
     "id": "70d0b615-dc8b-44fd-8e11-d0b36ba23870",
     "slug": "sofa-cama",
     "nombre": "Sofa cama",
@@ -4723,6 +4813,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/ventilador-de-pared-16-premium/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
+  },
+  {
+    "id": "257d8521-6914-4b06-8026-fac3a9b57b0c",
+    "slug": "ventilador-de-pared-startronic-de-16-pulgadas-str-ss024",
+    "nombre": "Ventilador de pared Startronic de 16 pulgadas - STR-SS024",
+    "categoria": "VENTILADORES",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/ventilador-de-pared-startronic-de-16-pulgadas-str-ss024/",
+    "updated_at": "2026-12-17T14:24:26.236954+00:00"
   },
   {
     "id": "6d91bbc2-332f-4bc1-ba75-fe030cd2af7f",
