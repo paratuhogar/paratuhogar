@@ -33,7 +33,7 @@ function page(profile = angel) {
         supabaseClient: { from: () => ({ select() { return this; }, eq() { return this; }, single: async () => ({ data: { id: profile.id, parent_id: profile.parent_id } }), maybeSingle: async () => ({ data: { nombre: 'Principal', telefono: '5350000000' } }) }) },
         loadAdminData: async () => calls.push(['admin']), loadProducts: async () => calls.push(['catalogue']),
         loadProDashboard: async name => calls.push(['orders', name]), loadClientCRM: async () => {},
-        loadMyPayoutRequests() {}, renderGestorHomeFromCache() {}, myOrdersData: [] };
+        setCommissionAccount() {}, refreshGestorBalance() {}, loadMyPayoutRequests() {}, renderGestorHomeFromCache() {}, myOrdersData: [] };
     context.navigator = {onLine:true}; context.offlineStorefront = {usingCopy:()=>false,current:()=>null,fallback:async()=>null,live(){},status(){}};
  context.window = context;
     if (fs.existsSync(controllerPath)) vm.runInNewContext(fs.readFileSync(controllerPath, 'utf8'), context);

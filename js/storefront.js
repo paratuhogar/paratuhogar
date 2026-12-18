@@ -141,6 +141,10 @@ async function checkShortLinks() {
     const reconnectOfflineStorefront = () => offlineStorefront.reconnect(async () => {
         await loadProducts();
         if (!offlineStorefront.usingCopy()) {
+            if (!window.isAdmin && window.currentUserData?.id && !commissionAccount) {
+                setCommissionAccount(window.currentUserData);
+                void loadMyPayoutRequests(true);
+            }
             await loadTarifasMensajeria();
             if (!document.getElementById('cart-modal')?.classList.contains('hidden')) await loadClientCRM();
         }
@@ -650,6 +654,7 @@ async function processRegister() {
     adminMode = !localDisplay && window.PTHWorkView.isAdminView(window.currentUserData);
     let requestedAdminTab = null;
     if (!localDisplay) try { requestedAdminTab = await window.PTHPushLinks?.resolve(); } catch (_) { /* Login/service errors keep the existing verified view. */ }
+    if (!window.PTHWorkView.isCurrentSetup(setupVersion) || presentationOwner !== window.currentUserData?.id || presentationToken !== window.PTHSecureData?.token?.()) return;
     if (requestedAdminTab) adminMode = true;
     window.gestorName = name;
     window.isAdmin = adminMode;
@@ -664,8 +669,9 @@ async function processRegister() {
     const searchBar = document.getElementById('search-bar');
     if (searchBar) searchBar.value = '';
 
+    setCommissionAccount(!adminMode && !localDisplay ? window.currentUserData : null);
     const label = document.getElementById('gestor-label');
-    if(label) label.innerText = adminMode ? `ADMINISTRADOR` : `AGENTE: ${name.toUpperCase()}`;
+    if (label) label.innerText = adminMode ? 'ADMINISTRADOR' : localDisplay ? `AGENTE: ${name.toUpperCase()}` : '';
 
     const adminNav = document.getElementById('admin-nav');
     if(adminNav) adminNav.classList.remove('hidden');
@@ -753,10 +759,12 @@ async function processRegister() {
         }
         // Cargar la información una sola vez, ya con el rol correcto resuelto.
         // El gestor entra directamente a su centro de trabajo.
-        if (!localDisplay) window.PTHRanking?.load();
+        if (!localDisplay) {
+            window.PTHRanking?.load();
+            void loadMyPayoutRequests();
+        }
         await Promise.all([loadProducts(), localDisplay ? Promise.resolve() : loadProDashboard(name)]);
         if (!window.PTHWorkView.isCurrentSetup(setupVersion)) return;
-        if (!localDisplay) loadMyPayoutRequests();
         if(!localDisplay && typeof loadAnalyticsPro === "function") loadAnalyticsPro(name);
         showSection(localDisplay || window.PTHWorkView.canSwitch(window.currentUserData) ? 'catalogo' : 'dashboard');
         Promise.resolve(welcomeNotice).then(() => {
@@ -845,7 +853,7 @@ async function processRegister() {
     // Variable global para guardar los pedidos del gestor y poder filtrar
 let myOrdersData = [];
 
-async function loadProDashboard(nombreGestor) {
+async function readGestorOrders(nombreGestor) {
     // --- DETECTAR ROL EN TIEMPO REAL ---
     const esSubgestor = window.currentUserData && window.currentUserData.parent_id;
 
@@ -865,6 +873,8 @@ async function loadProDashboard(nombreGestor) {
             .select('*')
             .eq('subgestor_nombre', nombreGestor)
             .order('created_at', { ascending: false });
+
+        if (errAprobados || errPendientes) throw errAprobados || errPendientes;
 
         // Adaptar campos de aprobados y pendientes para unificar la visualización
         const listaAprobados = (aprobados || []).map(p => ({
@@ -892,10 +902,28 @@ async function loadProDashboard(nombreGestor) {
             .eq('gestor', nombreGestor)
             .order('fecha', { ascending: false });
 
-        if(error) { console.error(error); return; }
+        if (error) throw error;
         misVentas = data || [];
     }
+    return misVentas;
+}
 
+async function loadProDashboard(nombreGestor) {
+    const account = commissionAccount;
+    if (!isCommissionAccountCurrent(account) || account.name !== nombreGestor) return;
+    const revision = ++account.ordersRevision;
+    let misVentas;
+    try {
+        misVentas = await readGestorOrders(nombreGestor);
+    } catch (error) {
+        if (!isCommissionAccountCurrent(account) || revision !== account.ordersRevision) return;
+        account.ordersReady = false;
+        renderCommissionCenter();
+        console.warn('No se pudieron actualizar los pedidos del gestor.', error.message);
+        return;
+    }
+    if (!isCommissionAccountCurrent(account) || revision !== account.ordersRevision) return;
+    account.ordersReady = true;
     myOrdersData = misVentas;
 
     // 2. Cálculos Financieros
@@ -924,6 +952,7 @@ async function loadProDashboard(nombreGestor) {
         cobrado
     });
     await loadGestorWarrantyCases();
+    if (!isCommissionAccountCurrent(account) || revision !== account.ordersRevision) return;
 
     // 3. RENDERIZAR TABLA DE MIS PEDIDOS
     renderMyOrdersList(misVentas);
@@ -1505,6 +1534,7 @@ function loadDetailDescription(product) {
 async function displaySavedStorefront(error) {
     const copy = navigator.onLine === false && offlineStorefront.current() || await offlineStorefront.fallback(error);
     if (!copy) return false;
+    if (commissionAccount) setCommissionAccount(null);
     if (copy.profile) {
         window.currentUserData = copy.profile;
         window.gestorName = copy.profile.nombre;
@@ -4331,26 +4361,102 @@ function isPayoutRequestWindowOpen() {
     return getHavanaWeekday() !== 2;
 }
 
-async function loadMyPayoutRequests() {
-    const user = window.currentUserData || {};
-    if (!user.id || !user.password) return;
+// Keep the balance in memory, scoped to the verified sales session.
+let commissionAccount = null;
+
+function isCommissionAccountCurrent(account) {
+    return Boolean(account && account === commissionAccount && !window.isAdmin
+        && account.id === window.currentUserData?.id && account.id === window.PTHSecureData.accountId()
+        && account.token === window.PTHSecureData.token() && !offlineStorefront.usingCopy());
+}
+
+function setCommissionAccount(user) {
+    const token = window.PTHSecureData.token();
+    const active = user?.id && token && user.id === window.PTHSecureData.accountId();
+    commissionAccount = active ? {
+        id: user.id, name: user.nombre, token, ordersReady: false, ordersRevision: 0,
+        payoutRevision: 0, loading: true, updatedAt: 0
+    } : null;
+    myOrdersData = [];
+    commissionPayoutRequests = [];
+    commissionReservedOrderIds.clear();
     commissionPayoutDetailsLoaded = false;
-    const [requestsResult, detailsResult] = await Promise.all([
-        supabaseClient.rpc('mis_solicitudes_cobro', { p_gestor_id: user.id, p_password: user.password }),
-        supabaseClient.rpc('mis_pedidos_solicitudes_cobro', { p_gestor_id: user.id, p_password: user.password })
-    ]);
-    if (requestsResult.error || detailsResult.error) {
-        const error = requestsResult.error || detailsResult.error;
-        if (!/function|schema cache|does not exist/i.test(error.message || '')) console.error('No se pudieron cargar solicitudes:', error);
+    commissionCenterFilter = 'pending';
+    closeCommissionRequestModal();
+    const name = active ? user.nombre.trim() : '';
+    if (!active) document.getElementById('gestor-label').innerText = '';
+    document.getElementById('gestor-display-name').textContent = name;
+    document.getElementById('gestor-display-name').title = name;
+    document.getElementById('gestor-initial').textContent = name.slice(0, 1).toUpperCase();
+    document.getElementById('gestor-account').hidden = !active;
+    document.getElementById('store-header').classList.toggle('pth-sales-header', Boolean(active));
+    renderCommissionCenter();
+}
+
+window.addEventListener('pth:session-changed', () => {
+    if (commissionAccount) setCommissionAccount(null);
+});
+window.addEventListener('storage', event => {
+    if (commissionAccount && (event.key === null || event.key === 'pth_secure_token' || event.key === 'pth_session')
+        && !isCommissionAccountCurrent(commissionAccount)) setCommissionAccount(null);
+});
+
+function refreshGestorBalance() {
+    const account = commissionAccount;
+    if (!isCommissionAccountCurrent(account) || account.loading || document.hidden || !navigator.onLine
+        || !document.getElementById('commission-request-modal').classList.contains('hidden')) return;
+    if (!account.ordersReady || !commissionPayoutDetailsLoaded || Date.now() - account.updatedAt >= 60000)
+        void loadMyPayoutRequests(true);
+}
+document.addEventListener('visibilitychange', refreshGestorBalance);
+window.addEventListener('online', refreshGestorBalance);
+
+function openGestorCommissions() {
+    if (!isCommissionAccountCurrent(commissionAccount)) return;
+    commissionCenterFilter = 'pending';
+    showSection('dashboard');
+    // Keep the sticky header relative to the viewport when jumping down the dashboard.
+    document.body.style.overflow = '';
+    showDashSection('comisiones');
+    const panel = document.getElementById('sub-dash-comisiones');
+    panel.style.scrollMarginTop = (document.getElementById('store-header').offsetHeight + 12) + 'px';
+    panel.querySelector('h2').focus({ preventScroll: true });
+    panel.scrollIntoView({ block: 'start' });
+}
+
+async function loadMyPayoutRequests(refreshOrders = false) {
+    const account = commissionAccount;
+    if (!isCommissionAccountCurrent(account)) return;
+    const user = window.currentUserData;
+    const revision = ++account.payoutRevision;
+    const ordersRevision = refreshOrders ? ++account.ordersRevision : null;
+    account.loading = true;
+    commissionPayoutDetailsLoaded = false;
+    renderCommissionCenter();
+    try {
+        const args = { p_gestor_id: user.id, p_password: user.password };
+        const [requests, details, orders] = await Promise.all([
+            supabaseClient.rpc('mis_solicitudes_cobro', args),
+            supabaseClient.rpc('mis_pedidos_solicitudes_cobro', args),
+            refreshOrders ? readGestorOrders(account.name) : null
+        ]);
+        if (!isCommissionAccountCurrent(account) || revision !== account.payoutRevision) return;
+        if (requests.error || details.error) throw requests.error || details.error;
+        if (refreshOrders && ordersRevision === account.ordersRevision) {
+            myOrdersData = orders;
+            account.ordersReady = true;
+        }
+        commissionPayoutRequests = requests.data || [];
+        commissionReservedOrderIds = new Set((details.data || []).map(detail => String(detail.pedido_id)));
+        commissionPayoutDetailsLoaded = true;
+        account.updatedAt = Date.now();
+    } catch (error) {
+        if (!isCommissionAccountCurrent(account) || revision !== account.payoutRevision) return;
+        console.warn('No se pudo actualizar el saldo de comisiones.', error.message);
         commissionPayoutRequests = [];
-        commissionReservedOrderIds = new Set();
-        closeCommissionRequestModal();
-        renderCommissionCenter();
-        return;
+        commissionReservedOrderIds.clear();
     }
-    commissionPayoutRequests = requestsResult.data || [];
-    commissionReservedOrderIds = new Set((detailsResult.data || []).map(detail => String(detail.pedido_id)));
-    commissionPayoutDetailsLoaded = true;
+    account.loading = false;
     closeCommissionRequestModal();
     renderCommissionCenter();
 }
@@ -4432,8 +4538,18 @@ function renderCommissionCenter() {
     const data = getCommissionCenterData();
     const contact = getCommissionSettlementContact();
     const requestWindowOpen = isPayoutRequestWindowOpen();
+    const ready = commissionAccount?.ordersReady && commissionPayoutDetailsLoaded;
+    const amount = ready ? data.pendingTotal.toLocaleString('es-ES', {
+        minimumFractionDigits: 2, maximumFractionDigits: 2
+    }) : '—';
+    const status = commissionAccount?.loading ? 'Actualizando saldo…' : 'Saldo sin confirmar. Pulsa Saldo para reintentar.';
+    const balance = document.getElementById('gestor-balance');
+    document.getElementById('gestor-balance-value').textContent = amount;
+    balance.setAttribute('aria-label', (ready ? `Saldo disponible ${amount} USD.` : status) + ' Ver mis comisiones');
+    const available = ready ? `$${data.pendingTotal.toFixed(2)}` : '—';
     const amountValues = {
-        'commission-center-pending': `$${data.pendingTotal.toFixed(2)}`,
+        'gestor-kpi-receivable': available,
+        'commission-center-pending': available,
         'commission-center-paid': `$${data.paidTotal.toFixed(2)}`,
         'commission-center-pipeline': `$${data.pipelineTotal.toFixed(2)}`,
         'commission-center-count': String(data.delivered.length)
@@ -4455,11 +4571,11 @@ function renderCommissionCenter() {
         step.textContent = 'Elige cuánto cobrar y si lo recibirás en efectivo USD o por transferencia en CUP.';
     }
     if (requestButton) {
-        requestButton.disabled = data.pendingTotal <= 0 || !requestWindowOpen || !commissionPayoutDetailsLoaded;
+        requestButton.disabled = data.pendingTotal <= 0 || !requestWindowOpen || !ready;
         requestButton.innerHTML = !requestWindowOpen
             ? '<span class="material-symbols-outlined text-lg">event_busy</span> Disponible el miércoles'
-            : !commissionPayoutDetailsLoaded
-                ? '<span class="material-symbols-outlined text-lg">sync</span> Actualizando saldo'
+            : !ready
+                ? (commissionAccount?.loading ? 'Actualizando saldo' : 'Saldo sin confirmar')
             : data.pendingTotal > 0
                 ? '<span class="material-symbols-outlined text-lg">payments</span> Solicitar cobro'
                 : '<span class="material-symbols-outlined text-lg">check_circle</span> Sin saldo disponible';
@@ -4467,6 +4583,7 @@ function renderCommissionCenter() {
 
     document.querySelectorAll('.commission-filter').forEach(button => {
         const active = button.dataset.commissionFilter === commissionCenterFilter;
+        button.setAttribute('aria-pressed', String(active));
         button.classList.toggle('bg-emerald-600', active);
         button.classList.toggle('text-white', active);
         button.classList.toggle('border-emerald-600', active);
@@ -4484,6 +4601,11 @@ function renderCommissionCenter() {
         new Date(b.fecha || b.created_at || 0) - new Date(a.fecha || a.created_at || 0));
 
     const summary = document.getElementById('commission-center-summary');
+    if (!ready && commissionCenterFilter === 'pending') {
+        if (summary) summary.textContent = status;
+        list.replaceChildren();
+        return;
+    }
     if (summary) {
         summary.textContent = `${displayed.length} ${displayed.length === 1 ? 'movimiento visible' : 'movimientos visibles'} · los importes se calculan desde tus pedidos`;
     }
@@ -6173,15 +6295,9 @@ function showSection(section) {
     document.getElementById('tab-cat').setAttribute('aria-pressed', String(isCat));
     document.getElementById('tab-dash').setAttribute('aria-pressed', String(!isCat));
 
-    // 3. CORRECCIÓN PRINCIPAL: Cargar el Dashboard PRO si entramos a la sección dashboard
-    if (!isCat && !offlineStorefront.usingCopy()) {
-        // Obtenemos el nombre del gestor de la variable global
-        const currentGestor = window.gestorName;
-        if (currentGestor && !myOrdersData.length) {
-            loadProDashboard(currentGestor); // <--- ESTO CARGA EL RANKING Y PODIO
-        } else if (currentGestor) {
-            renderGestorHomeFromCache();
-        }
+    if (!isCat && !offlineStorefront.usingCopy() && window.gestorName) {
+        renderGestorHomeFromCache();
+        refreshGestorBalance();
     }
 
     if (isCat && catalogueReturnView) restoreCatalogueScroll();

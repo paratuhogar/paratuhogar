@@ -40,6 +40,10 @@
         #pth-startup-pending .pth-startup-placeholder { height:220px; margin-top:28px; border:1px solid #dce5ef; border-radius:20px; background:#f0f4f9; }
         #pth-startup-retry { margin-top:16px; padding:12px 18px; border-radius:12px; background:#1a4789; color:white; font-weight:700; }
         html[data-pth-work-loading] #pth-startup-pending { display:block; }
+        /* Keep a stable brand row until the verified account's tools are ready. */
+        html[data-pth-work-loading] #store-header { height:68px; overflow:hidden; }
+        html[data-pth-work-loading] #store-header > div { visibility:hidden; }
+        html[data-pth-work-loading] .store-brand-search > :first-child { visibility:visible; }
         html[data-pth-work-loading] main>:not(#pth-startup-pending),
         html[data-pth-work-loading] #sec-admin-master,
         html[data-pth-work-loading] footer { display:none !important; }
@@ -118,7 +122,7 @@
     <!-- Las librerías pesadas de gestor/administración se cargan únicamente
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
-    <script src="js/internal-assets.js?v=20261215-inverter1" defer></script>
+    <script src="js/internal-assets.js?v=20261217-saldo1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -530,11 +534,11 @@
     <!-- === PANTALLA DE CARGA (SPLASH SCREEN) === -->
     <!-- Header / Navbar -->
     <!-- Header con Diseño Wave -->
-<header class="pth-public-header sticky top-0 z-50 w-full wave-bg px-4 md:px-10 lg:px-20 py-3 shadow-lg">
+<header id="store-header" class="pth-public-header sticky top-0 z-50 w-full wave-bg px-4 md:px-10 lg:px-20 py-3 shadow-lg">
     <!-- Agregamos flex-wrap para que permita saltos de línea en móvil -->
     <div class="flex flex-wrap md:flex-nowrap items-center justify-between gap-4 max-w-[1200px] mx-auto">
         <!-- Logo -->
-        <div class="flex items-center gap-8">
+        <div class="store-brand-search flex items-center gap-8">
             <div class="flex items-center gap-2">
                 <img src="assets/icon-logo-96.webp" width="32" height="32" alt="Logo Paratuhogar" class="h-8 w-8 rounded-full border border-white/20 shadow-sm object-cover">
                 <p class="text-white text-xl font-extrabold tracking-tight">para<span class="text-slate-200">tuhogar</span></p>
@@ -556,7 +560,7 @@
 
         <button type="button" onclick="showSection('dashboard')" class="text-white p-2" aria-label="Trabajo sin conexión y ahorro de datos">Conexión</button>
         <!-- Botones de Acción (Carrito, Login, Moneda) -->
-        <div class="flex items-center gap-2 md:gap-4">
+        <div class="store-actions flex items-center gap-2 md:gap-4">
             <!-- Selector Moneda -->
 
 
@@ -578,7 +582,7 @@
                 <span class="material-symbols-outlined">settings</span>
             </button>
 
-            <button id="btn-sales-to-admin" type="button" onclick="PTHWorkView.switchView('admin')" class="hidden flex items-center justify-center gap-1 rounded-lg h-10 px-2 bg-white/20 text-white hover:bg-white/30 transition-all text-[11px] font-bold" title="Volver al panel administrativo sin cerrar sesión">
+            <button id="btn-sales-to-admin" aria-label="Volver al panel administrativo" type="button" onclick="PTHWorkView.switchView('admin')" class="hidden flex items-center justify-center gap-1 rounded-lg h-10 px-2 bg-white/20 text-white hover:bg-white/30 transition-all text-[11px] font-bold" title="Volver al panel administrativo sin cerrar sesión">
                 <span class="material-symbols-outlined text-lg">admin_panel_settings</span>
                 <span class="leading-tight text-left" style="max-width:72px">Volver al panel</span>
             </button>
@@ -590,6 +594,15 @@
 
             <!-- Nombre Agente -->
             <p id="gestor-label" class="hidden lg:block text-[10px] font-bold text-white uppercase tracking-widest border-l pl-3 ml-1 border-white/20"></p>
+        </div>
+        <div id="gestor-account" hidden>
+            <button id="gestor-balance" type="button" onclick="openGestorCommissions()" aria-controls="sub-dash-comisiones" title="Ver mis comisiones">
+                Saldo
+                <strong><span id="gestor-balance-value">—</span> <small>USD</small></strong>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="m7 4.5 5.5 5.5L7 15.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <span id="gestor-initial" aria-hidden="true"></span>
+            <span class="gestor-identity">Agente<strong id="gestor-display-name"></strong></span>
         </div>
     </div>
 </header>
@@ -1346,7 +1359,7 @@
                             <span class="material-symbols-outlined text-base">account_balance_wallet</span>
                             Centro de comisiones
                         </div>
-                        <h2 class="text-2xl font-black tracking-tight md:text-3xl">Tu dinero, pedido por pedido</h2>
+                        <h2 tabindex="-1" class="text-2xl font-black tracking-tight md:text-3xl">Tu dinero, pedido por pedido</h2>
                         <p id="commission-center-role-note" class="mt-3 max-w-2xl text-sm leading-relaxed text-emerald-50">Aquí puedes comprobar qué ventas ya generaron comisión y cuáles fueron liquidadas.</p>
                     </div>
                     <button id="commission-request-button" onclick="requestCommissionSettlement()" class="inline-flex min-h-12 items-center justify-center gap-2 self-center rounded-xl bg-white px-5 py-3 text-xs font-black text-[#0b5d4e] shadow-lg transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50">
@@ -3440,8 +3453,8 @@
     <script src="js/gestor-questionnaire.js?v=20261008-questionnaire2" defer></script>
     <script src="js/gestor-registration-steps.js?v=20261208-invitation1" defer></script>
     <script src="js/checkout-confirmation.js?v=20261122-couponsqr1" defer></script>
-    <script src="js/storefront.min.js?v=20261215-dashboard1" defer></script>
-    <script src="js/pending-checkout-storefront.js?v=20261215-dashboard1" defer></script>
+    <script src="js/storefront.min.js?v=20261217-saldo1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261217-saldo1" defer></script>
 
 
 
