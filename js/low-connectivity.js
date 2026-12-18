@@ -38,7 +38,7 @@
       clearDraft(owner){safeRemove(storage,draftKey(owner));},
       markSent(owner,revision){if(revision)return safeSet(storage,'pth_new_cart_sent_v1:'+encodeURIComponent(owner||'visitor'),{version:1,savedAt:now(),revision});return false;},
       wasSent(owner,revision){return Boolean(revision&&read('pth_new_cart_sent_v1:'+encodeURIComponent(owner||'visitor'))?.revision===revision);},
-      saving(connection){const manual=safeGet(storage,'pth_data_saving_v1');return manual==='on'||manual!=='off'&&(connection?.saveData||['slow-2g','2g'].includes(connection?.effectiveType)||connection?.downlink>0&&connection.downlink<=0.15);},
+      saving(connection){const manual=safeGet(storage,'pth_data_saving_v1');return manual==='on'||manual!=='off'&&(connection?.saveData||['slow-2g','2g'].includes(connection?.effectiveType)||connection?.downlink>0&&connection.downlink<=0.35);},
       setSaving(enabled){try{storage.setItem('pth_data_saving_v1',enabled?'on':'off');}catch(_){}},
       draftKey
     };

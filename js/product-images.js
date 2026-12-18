@@ -13,6 +13,9 @@
  }
  function render(original,alt,classes,mode='grid',requested=false){
   if(!requested&&root.PTHDataSaving?.enabled())return `<button type="button" class="pth-photo-button" data-photo-url="${escape(original)}" data-photo-alt="${escape(alt)}" data-photo-classes="${escape(classes)}" data-photo-mode="${escape(mode)}" onclick="event.preventDefault();event.stopPropagation();PTHProductImages.load(this)">Ver foto · ahorrar datos</button>`;
+  if(!requested && !root.PTHPhotoMapSettled && !root.PTH_IMAGE_VARIANTS && root.PTHLoadPhotoMap) {
+   return '<span data-pth-pending-photo data-photo-url="'+escape(original)+'" data-photo-alt="'+escape(alt)+'" data-photo-classes="'+escape(classes)+'" data-photo-mode="'+escape(mode)+'"></span>';
+  }
   const row=root.PTH_IMAGE_VARIANTS?.[key(original)];
   const base=`loading="lazy" decoding="async" alt="${escape(alt)}" class="${escape(classes)}" data-original="${escape(original)}" onerror="PTHProductImages.fallback(this)"`;
   if(!row||!safePath(row.webp360)||!candidates(row,'webp'))return `<img src="${escape(original)}" data-original-attempt="1" ${base}>`;
@@ -26,6 +29,14 @@
   if(img.dataset.originalAttempt){img.removeAttribute('onerror');img.src='/icons/product-placeholder.svg';return;}
   img.dataset.originalAttempt='1';img.src=img.dataset.original;
  }
- function load(button){button.outerHTML=render(button.dataset.photoUrl,button.dataset.photoAlt,button.dataset.photoClasses,button.dataset.photoMode,true);}
- root.PTHProductImages={render,fallback,load};
+ function replacePhoto(node){
+  if(node.isConnected)node.outerHTML=render(node.dataset.photoUrl,node.dataset.photoAlt,node.dataset.photoClasses,node.dataset.photoMode,true);
+ }
+ async function load(button){
+  if(button.disabled)return;
+  button.disabled=true;
+  if(root.PTHLoadPhotoMap)await root.PTHLoadPhotoMap();
+  replacePhoto(button);
+ }
+ root.PTHProductImages={render,fallback,load,replacePhoto};
 })(window);

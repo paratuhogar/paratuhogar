@@ -49,8 +49,11 @@ const sdk = `window.supabase={createClient(){return {from(table){let single=fals
                     const body = req.postDataJSON(); actions.push(body.action);
                     const readOnlyRpc = body.action === 'rpc' && /^(mis_|listar_|resumen_|owner_statistics_|es_admin_boveda$)/.test(body.name);
                     const announcementStatus = body.action === 'announcement' && body.operation === 'status';
-                    assert.ok(['session', 'query', 'ranking'].includes(body.action) || readOnlyRpc || announcementStatus, `No real/business mutations permitted: ${body.action} ${body.name || ''}`);
+                    const profileRead = body.action === 'seller_profile' && body.operation === 'read';
+                    const displayRead = ['coupons/settings','service_pilot/portal','points_wallet/summary','points_wallet/settings','points_cash/summary'].includes(body.action+'/'+body.operation);
+                    assert.ok(['session', 'query', 'ranking'].includes(body.action) || readOnlyRpc || announcementStatus || profileRead || displayRead, `No real/business mutations permitted: ${body.action} ${body.name || ''}`);
                     let data = [];
+                    if (profileRead) data = {nombre_publico:'',photo:null,greeting:'',hours:'',away:false};
                     if (announcementStatus) data = { acknowledged: true };
                     if (body.action === 'session') data = { profile, expiresAt: '2099-01-01T00:00:00Z' };
                     if (body.action === 'ranking') data = (await import('./fixtures/ranking.mjs')).summary(profile.id);

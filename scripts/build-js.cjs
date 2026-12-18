@@ -1,4 +1,5 @@
-// Whitespace/comment reduction only: preserve names and disable optimizations.
+// Preserve globals, named functions, CSS hooks and public entrypoints.
+// Only local variables of the storefront and the small helpers are shortened.
 const fs = require('node:fs');
 const path = require('node:path');
 const { minify } = require('terser');
@@ -43,7 +44,44 @@ function emit(entry, output, check) {
     }
   } else fs.writeFileSync(target, output);
 }
+// Only classic, self-contained helpers. Leave the SDK, signed gateway,
+// mutable photo map and modules shared with standalone offline pages separate.
+const startup = [
+  'icon-names',
+  'icon-font',
+  'gestor-guide',
+  'work-welcome',
+  'admin-panel-data',
+  'product-availability-form',
+  'product-description-editor',
+  'checkout-submit-guard',
+  'checkout-recovery',
+  'affiliate-links',
+  'short-links',
+  'gestor-invitation',
+  'coupon-economics',
+  'coupons',
+  'public-name-editor',
+  'offline-storefront-adapter',
+  'feedback-announcement',
+  'product-description-loader',
+  'admin-work-view',
+  'admin-push-links',
+  'gestor-questionnaire',
+  'gestor-registration-steps',
+  'checkout-confirmation',
+  'catalogue-start',
+];
 async function build(check = false) {
+  const scripts = [];
+  for (const name of startup) {
+    const input = fs.readFileSync(path.join(root, 'js', name + '.js'), 'utf8');
+    // Parse independently to preserve each module's directives and boundaries.
+    const { code } = await minify(input, { ...options, mangle: { keep_fnames: true, keep_classnames: true } });
+    scripts.push(code);
+  }
+  emit('storefront-support', scripts.join(';\n') + '\n', check);
+
   for (const entry of entries) {
     let source = fs.readFileSync(path.join(root, `js/${entry}.js`), 'utf8');
     if (entry === 'storefront') {
@@ -51,7 +89,10 @@ async function build(check = false) {
       source = split.core;
       emit('storefront-tools', (await minify(split.tools, options)).code + '\n', check);
     }
-    const output = (await minify(source, options)).code + '\n';
+    const settings = entry === 'storefront'
+      ? {...options, mangle: { keep_fnames: true, keep_classnames: true }}
+      : options;
+    const output = (await minify(source, settings)).code + '\n';
     emit(entry, output, check);
   }
 }

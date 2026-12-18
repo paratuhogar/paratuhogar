@@ -29,15 +29,17 @@
 // =========================================
 
 
-    // 1. CONFIGURACIÓN SUPABASE
-    // Cambiamos el nombre de la constante a 'supabaseClient' para evitar errores
-    const SUPABASE_URL = 'https://ljqwaovevfatkiigirhf.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_DAuFcu0JjUo15yLDAev3MQ_9x5GIVXt'; // Asegúrate que esta sea la 'anon key'
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    window.PTHShortLinks?.configure(supabaseClient);
-
+    // The shared SDK and public revision start in catalogue-start.js.
+    let sellerAlerts = null;
+    function syncSellerAlerts() {
+        if (!window.PTHSecureData.token() || !window.PTHSecureData.accountId() || offlineStorefront.usingCopy()) {
+            if (sellerAlerts) supabaseClient.removeChannel(sellerAlerts);
+            sellerAlerts = null;
+            return;
+        }
+        if (sellerAlerts) return;
     // Alertas del Radar para gestores conectados en cualquier sección de la tienda.
-    supabaseClient
+    sellerAlerts = supabaseClient
         .channel('global-blacklist-alerts')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'blacklist' }, payload => {
             let activeSession = null;
@@ -70,6 +72,11 @@
         .subscribe(status => {
             if (status === 'CHANNEL_ERROR') console.warn('Las alertas del Radar en tiempo real no están disponibles.');
         });
+    }
+    window.addEventListener('pth:session-changed', () => {
+        if (sellerAlerts) supabaseClient.removeChannel(sellerAlerts);
+        sellerAlerts = null;
+    });
 
 async function checkShortLinks() {
     const slug = new URLSearchParams(window.location.search).get('s');
@@ -243,8 +250,14 @@ async function checkShortLinks() {
         toggle.setAttribute('aria-label', 'Ahorro de datos'); toggle.setAttribute('aria-pressed', String(dataSavingEnabled));
         toggle.setAttribute('aria-describedby', explanation.id);
         toggle.textContent = dataSavingEnabled ? 'Desactivar ahorro' : 'Activar ahorro';
-        toggle.onclick = () => {
+        toggle.onclick = async () => {
+            if (dataSavingEnabled && window.PTHLoadPhotoMap) {
+                toggle.disabled = true;
+                await window.PTHLoadPhotoMap();
+                if (!toggle.isConnected) return;
+            }
             dataSavingEnabled = !dataSavingEnabled; lowConnectivity.setSaving(dataSavingEnabled);
+            document.documentElement.toggleAttribute('data-pth-light',dataSavingEnabled);
             renderLowConnectivityPanel(); renderProducts();
         };
         savingCard.append(heading, toggle);
@@ -650,6 +663,7 @@ async function processRegister() {
     catch (error) { console.warn('Los estilos de trabajo se pueden reintentar:', error.message); }
     if (!window.PTHWorkView.isCurrentSetup(setupVersion) || presentationOwner !== window.currentUserData?.id || presentationToken !== window.PTHSecureData?.token?.()) return;
     const localDisplay = offlineStorefront.usingCopy();
+    window.syncSellerAlerts?.();
     let welcomeNotice = Promise.resolve();
     adminMode = !localDisplay && window.PTHWorkView.isAdminView(window.currentUserData);
     let requestedAdminTab = null;
@@ -928,20 +942,18 @@ async function loadProDashboard(nombreGestor) {
         porCobrar,
         cobrado
     });
-    await loadGestorWarrantyCases();
-    if (!isCommissionAccountCurrent(account) || revision !== account.ordersRevision) return;
-
     // 3. RENDERIZAR TABLA DE MIS PEDIDOS
     renderMyOrdersList(misVentas);
 
     // 4. GRÁFICA DE FUENTES
     renderSourceChart(misVentas);
 
-    // 5. ENLACES (Link corto)
-    await injectLinksSection(nombreGestor);
-
-    // Ranking receives a bounded server aggregate, never another account's orders.
-    await window.PTHRanking?.load();
+    // These widgets are independent of each other and of the rendered totals.
+    await Promise.all([
+        loadGestorWarrantyCases(),
+        injectLinksSection(nombreGestor),
+        window.PTHRanking?.load()
+    ]);
 }
 
 function timeAgo(dateString) {
@@ -1317,6 +1329,7 @@ function renderMyOrdersList(lista) {
         sales = count || 0;
     }
 
+    if (window.currentUserData?.id !== userData.id || window.PTHSecureData.token() !== linkSession) return;
     window.gestorSalesCount = sales;
     const lvlData = getLevelData(sales);
 
@@ -1579,19 +1592,16 @@ async function loadProducts() {
 
         // Declarar activeGestor con prioridad de sesión, URL o memoria
         const activeGestor = sessionGestor || urlGestor || memoriaGestor;
-        const [salesHierarchy, { data: ctrlData }] = await Promise.all([
+        if (slug) { await checkShortLinks(); return; }
+        const readRevision = () => supabaseClient.from('control_sistema')
+            .select('valor').eq('clave','ultimo_cambio_productos').maybeSingle();
+        const revision = window.PTHInitialRevision?.();
+        const [salesHierarchy, {data:ctrlData}] = await Promise.all([
             resolveSalesHierarchy(activeGestor, true),
-            supabaseClient.from('control_sistema').select('valor').eq('clave', 'ultimo_cambio_productos').maybeSingle()
+            revision ? revision.then(result => result && !result.error ? result : readRevision()) : readRevision()
         ]);
         window.activeSalesHierarchy = salesHierarchy;
-
-        if (slug) { await checkShortLinks(); return; }
-
-        if (urlGestor) {
-            registrarRastroIP(urlGestor);
-        } else {
-            registrarRastroIP("Directo");
-        }
+        if (!sessionGestor) registrarRastroIP(urlGestor ? salesHierarchy?.agent?.nombre || urlGestor : 'Directo');
 
         // =========================================================
         // VERIFICACIÓN RÁPIDA DE VERSIÓN DE INVENTARIO
@@ -1642,23 +1652,26 @@ async function loadProducts() {
         // Personalized prices and assigned shares can change independently of inventory.
         const necesitaDescargar = Boolean(window.currentUserData?.parent_id) || !catalogoCacheado || hayNuevaVersion || cacheExpirada;
 
-        if (!necesitaDescargar) {
-            productos = cachedProducts;
-            console.log("📦 Catálogo cargado desde Caché Local (Versión al día)");
-        } else {
-            // Descargar catálogo completo de Supabase sólo si es estrictamente necesario
-            const { data, error } = await supabaseClient
-                .from('productos')
-                // Verified workers retain their complete role-filtered projection.
-                // Public descriptions use the existing id-scoped detail request.
+        // Only start reads after the seller hierarchy is resolved. Wait for
+        // BOTH before publishing any rows, even if the product cache is warm.
+        const gestorConsultar = salesHierarchy?.pricingOwnerName || activeGestor;
+        const [catalogue, pricing] = await Promise.all([
+            necesitaDescargar ? supabaseClient.from('productos')
                 .select(initialCatalogueColumns(anonymousCatalogueSource))
                 .order('nombre', { ascending: true })
-                .forSession(catalogueRequestToken);
-
-            if (error) throw error;
-            if (!Array.isArray(data)) throw new Error('El servidor no devolvió un catálogo válido. Reintenta la carga.');
-            productos = data;
-
+                .forSession(catalogueRequestToken) : {data:cachedProducts},
+            activeGestor ? supabaseClient.from('precios_personalizados')
+                .select('producto_id, nuevo_precio, comision_subgestor, visible_subgestor')
+                .eq('gestor', gestorConsultar)
+                .forSession(catalogueRequestToken) : {data:[]}
+        ]);
+        if (catalogueRequestToken !== window.PTHSecureData.token() || catalogueScope !== window.PTHSecureData.cacheSuffix())
+            throw Object.assign(new Error('La sesión cambió mientras cargaba el catálogo. Vuelve a entrar.'),{code:'SESSION_CHANGED'});
+        if (catalogue.error) throw catalogue.error;
+        if (pricing.error) throw pricing.error;
+        productos = catalogue.data;
+        if (!Array.isArray(productos)) throw new Error('El servidor no devolvió un catálogo válido. Reintenta la carga.');
+        if (necesitaDescargar) {
             // Guardar en caché y actualizar marcas de tiempo
             // Cache is optional. A full device must not hide a valid catalogue.
             try {
@@ -1672,9 +1685,6 @@ async function loadProducts() {
             console.log("☁️ Catálogo actualizado desde Supabase (Nueva versión detectada)");
         }
 
-        if (catalogueRequestToken !== window.PTHSecureData.token() || catalogueScope !== window.PTHSecureData.cacheSuffix()) {
-            throw Object.assign(new Error('La sesión cambió mientras cargaba el catálogo. Vuelve a entrar.'),{code:'SESSION_CHANGED'});
-        }
         // La copia oficial nunca recibe precios o comisiones personalizados.
         // Es la referencia de disponibilidad, frescura e historial comercial.
         catalogSourceProducts = productos.map(product => ({ ...product }));
@@ -1685,15 +1695,7 @@ async function loadProducts() {
         // Fusionar precios personalizados de gestores (Se mantiene intacto)
         if (activeGestor) {
             const esSubgestor = Boolean(salesHierarchy?.isSubgestor);
-            const gestorConsultar = salesHierarchy?.pricingOwnerName || activeGestor;
-
-            const { data: preciosCustom, error: preciosError } = await supabaseClient
-                .from('precios_personalizados')
-                .select('producto_id, nuevo_precio, comision_subgestor, visible_subgestor')
-                .eq('gestor', gestorConsultar);
-
-            if (preciosError) throw preciosError;
-
+            const preciosCustom = pricing.data;
             if (preciosCustom && preciosCustom.length > 0) {
                 productosRaw = productosRaw.filter(p => {
                     const custom = preciosCustom.find(c => c.producto_id === p.id);
@@ -5911,12 +5913,15 @@ function renderGestorWarrantyCases() {
 async function loadGestorWarrantyCases() {
     const container = document.getElementById('gestor-warranty-list');
     if (!container || !window.gestorName) return;
+    const owner = window.currentUserData?.id;
+    const token = window.PTHSecureData.token();
     const { data, error } = await supabaseClient
         .from('casos_garantia')
         .select('*')
         .eq('gestor', window.gestorName)
         .order('ultima_actualizacion', { ascending: false })
         .limit(20);
+    if (owner !== window.currentUserData?.id || token !== window.PTHSecureData.token()) return;
     if (error) {
         console.error('Centro de garantía no disponible:', error);
         container.innerHTML = '<div class="p-6 text-center text-[10px] font-bold text-slate-400">Ejecuta el archivo SQL del centro de posventa para activar esta sección.</div>';
@@ -10175,7 +10180,6 @@ async function initSmartReferral() {
         if (window.PTHAffiliate.incoming()?.nombre !== incoming.nombre) return;
         const record = profile ? {...profile, telefono: profile.telefono || incoming.telefono || ''} : incoming;
         referrerData = window.PTHAffiliate.remember(record);
-        registrarRastroIP(profile?.nombre || incoming.nombre);
     } catch (_) { /* A failed lookup does not replace attribution with another account. */ }
 }
 
@@ -10186,12 +10190,6 @@ async function getActiveReferrer() {
     // storage removal. Order eligibility still uses live server authorization.
     return window.PTHAffiliate.read();
 }
-
-// EJECUTAR AL CARGAR
-window.addEventListener('load', () => {
-    initSmartReferral(); // Revisar URL al entrar
-    // ... tus otros inits ...
-});
 
 async function magicPasteProduct() {
     try {
@@ -13621,7 +13619,16 @@ async function loadVerifiedSocialProof() {
     }
 }
 
-window.addEventListener('load', loadVerifiedSocialProof);
+window.addEventListener('load', () => {
+    const reviews = document.getElementById('verified-social-proof-list');
+    if (!reviews || !('IntersectionObserver' in window)) return loadVerifiedSocialProof();
+    const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        void loadVerifiedSocialProof();
+    }, {rootMargin:'480px 0px'});
+    observer.observe(reviews);
+}, {once:true});
 
 // Cargar únicamente opiniones verificadas del producto.
 async function loadProductReviews(productId, productName, category) {

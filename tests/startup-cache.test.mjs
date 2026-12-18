@@ -15,9 +15,11 @@ test('readiness acknowledges only a fully persisted application shell and reject
  assert.equal((await check()).ready,true);f.entries.delete('/js/offline-checkout-copy.js?v=20261112-medium1');assert.equal((await check()).ready,false);
 });
 test('normal public template and local SDK reopen without private response or product image precaching',async()=>{const f=fixture();let install;f.events.install({waitUntil:p=>install=p});await install;
- for(const resource of ['/offline-catalog.html','/offline.html','/js/low-connectivity.js?v=20261002-lowdata1','/js/offline-catalog.js?v=20261002-lowdata2','/css/offline-catalog.css?v=20261002-lowdata1','/js/product-images.js?v=20261128-fast3'])assert.ok(f.entries.has(resource));
- for(const resource of ['/index.html','/js/gestor-questionnaire.js?v=20261008-questionnaire2','/js/gestor-registration-steps.js?v=20261208-invitation1','/js/vendor/supabase-2.57.4.js','/js/storefront.min.js?v=20261218-perfil1','/css/storefront-support.css?v=20261128-perf2','/js/offline-storefront-adapter.js?v=20261017-worksettings1','/js/checkout-form-shared.js?v=20261207-validation1','/js/offline-checkout-copy.js?v=20261112-medium1'])assert.ok(f.entries.has(resource));
- assert.ok(f.entries.has('/js/checkout-confirmation.js?v=20261122-couponsqr1'),'persistent receipt action is in the offline shell');
+ for(const resource of ['/offline-catalog.html','/offline.html','/js/low-connectivity.js?v=20261218-speed1','/js/offline-catalog.js?v=20261002-lowdata2','/css/offline-catalog.css?v=20261002-lowdata1','/js/product-images.js?v=20261218-speed1'])assert.ok(f.entries.has(resource));
+ for(const resource of ['/index.html','/js/storefront-support.min.js?v=20261218-speed1','/js/vendor/supabase-2.57.4.js','/js/storefront.min.js?v=20261218-speed1','/css/storefront-support.css?v=20261128-perf2','/js/checkout-form-shared.js?v=20261207-validation1','/js/offline-checkout-copy.js?v=20261112-medium1'])assert.ok(f.entries.has(resource));
+ const support = fs.readFileSync(new URL('js/storefront-support.min.js',root),'utf8');
+ for (const api of ['PTHQuestionnaire','PTHRegistrationSteps','PTHCheckoutConfirmation','PTHOfflineStorefrontAdapter'])
+   assert.ok(support.includes(api),api+' remains bundled in the offline shell');
  assert.equal([...f.entries.keys()].some(u=>/img_productos|functions\/v1|feedback\.html|notifications\.html|servicios\.html|service-(?:ui|page|model)|pedidos|secure_sessions/.test(u)),false);
  assert.ok(f.entries.has('/offline-order.html'));
  assert.ok(f.entries.has('/js/secure-data.js?v=20261218-perfil1'),'static gateway adapter only; API responses are never cached');
@@ -33,7 +35,7 @@ test('the public wallet display is available offline but its private operations 
 });
 test('catalogue upgrade installs the new reader and removes only previous static caches',async()=>{
  const f=fixture();let p;f.events.install({waitUntil:value=>p=value});await p;
- assert.deepEqual(f.opened,['pth-public-static-2026-12-18-perfil1']);
+ assert.deepEqual(f.opened,['pth-public-static-2026-12-18-speed1']);
  assert.ok(f.entries.has('/css/storefront-support.css?v=20261128-perf2'));
  assert.ok(f.entries.has('/js/gestor-ranking.js?v=20261128-fast3'));
  assert.ok(f.entries.has('/js/offline-catalog.js?v=20261002-lowdata2'));
@@ -79,4 +81,20 @@ test('the consolidated display stylesheet is required for offline readiness', as
  });
  await work;
  assert.equal(result.ready, false, 'evicted display styles must invalidate readiness');
+});
+
+test('constrained visits reuse only a compatible generic home, with live navigation on reload or mismatch',async()=>{
+ const f=fixture();let installing;f.events.install({waitUntil:p=>installing=p});await installing;
+ async function open(path,cache='default',headers={'Save-Data':'on'}){
+   let response;
+   f.events.fetch({request:{method:'GET',mode:'navigate',url:'https://paratuhogar.org'+path,headers:new Headers(headers),cache},respondWith:p=>response=p});
+   return (await response).text();
+ }
+ assert.equal(await open('/?ref=seller'),fs.readFileSync(new URL('index.html',root),'utf8'));
+ assert.equal(await open('/','reload'),'current public shell');
+ assert.equal(await open('/','default',{}),'current public shell');
+ assert.equal(await open('/servicios.html'),'current public shell');
+ assert.equal(await open('/','default',{'Save-Data':'on',authorization:'Bearer synthetic'}),'current public shell');
+ f.entries.set('/index.html',new Response('<html>mismatch</html>'));
+ assert.equal(await open('/index.html'),'current public shell');
 });

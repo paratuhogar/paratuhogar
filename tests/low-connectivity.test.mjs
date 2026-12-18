@@ -70,3 +70,11 @@ test('submit keys are isolated across account changes and survive unavailable st
  const a=submit.acquire();scope='b';assert.equal(submit.acquire().accepted,false);submit.fail();const b=submit.acquire();assert.notEqual(a.token,b.token);submit.succeed();scope='a';assert.equal(submit.acquire().token,a.token);
  const denied=guard.createCheckoutSubmitGuard({getItem(){throw Error();},setItem(){throw Error();},removeItem(){throw Error();}},'a',()=> 'memory-key');assert.equal(denied.acquire().token,'memory-key');denied.fail();assert.equal(denied.acquire().token,'memory-key');
 });
+
+test('constrained downlink without an effective type still respects manual photo preferences',()=>{
+ const store=low.create(memory());
+ assert.equal(store.saving({downlink:0.25}),true);
+ assert.equal(Boolean(store.saving({downlink:0.8})),false);
+ store.setSaving(false);
+ assert.equal(store.saving({downlink:0.25}),false);
+});

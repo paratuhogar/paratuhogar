@@ -3,17 +3,18 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {startFixture}=require('./fixtures/offline-normal-http.cjs');
-async function scenario(run,{account=false}={}){
+async function scenario(run,{account=false,saving=false}={}){
  const fixture=await startFixture(),browser=await chromium.launch({headless:true,executablePath:process.env.PTH_CHROMIUM});
  const original=JSON.stringify(fixture.f.rows.productos);
  try{
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   const requests=[],errors=[];
   await context.route('**/*',route=>new URL(route.request().url()).origin===fixture.origin?route.continue():route.abort());
-  await context.addInitScript(({account,actor,token,until})=>{
+  await context.addInitScript(({account,actor,token,until,saving})=>{
+   if(saving)Object.defineProperty(navigator,'connection',{value:{downlink:0.25,effectiveType:'3g'}});
    sessionStorage.setItem('pth_intro_vista','true');sessionStorage.setItem('pth_entry_logged','true');
    if(account){localStorage.setItem('pth_secure_token',token);localStorage.setItem('pth_secure_token_expires_at',String(until));localStorage.setItem('pth_session',JSON.stringify({name:actor.nombre,data:{...actor,password:'__session__'}}));}
-  },{account,actor:fixture.actors.a,token:fixture.tokens.a,until:fixture.until});
+  },{account,saving,actor:fixture.actors.a,token:fixture.tokens.a,until:fixture.until});
   const page=await context.newPage();page.setDefaultTimeout(5000);page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.dismiss());
   page.on('request',r=>requests.push({path:new URL(r.url()).pathname,body:r.method()==='POST'?r.postDataJSON():null}));
   await page.goto(fixture.origin,{waitUntil:'domcontentloaded'});
@@ -57,4 +58,29 @@ test('product links have product-specific accessible names and WhatsApp avoids a
   const shadows=await page.locator('#floating-agent-contact a').evaluate(el=>el.getAnimations().flatMap(a=>a.effect.getKeyframes()).filter(frame=>Object.hasOwn(frame,'boxShadow')));
   assert.deepEqual(shadows,[],'WhatsApp must not repaint an animated box-shadow');
  });
+});
+
+test('slow mobile starts without photos, fetches the map once on demand and preserves the manual override',async()=>{
+ await scenario(async({page,requests})=>{
+  const maps=()=>requests.filter(r=>r.path==='/js/image-variants.js').length;
+  const cards=page.locator('#productos-container');
+  assert.equal(maps(),0);
+  assert.equal(await cards.locator('.pth-photo-button').count(),2);
+  assert.equal(await page.locator('html[data-pth-light]').count(),1);
+  assert.equal(requests.filter(r=>r.path==='/rest/v1/control_sistema').length,1);
+  assert.ok(requests.filter(r=>r.path.endsWith('.js')).length<=16,'avoid reintroducing startup requests');
+  await cards.locator('.pth-photo-button').first().click();
+  await page.waitForFunction(()=>window.PTH_IMAGE_VARIANTS && document.querySelectorAll('#productos-container .pth-photo-button').length===1);
+  assert.equal(maps(),1);
+  await page.getByRole('button',{name:'Trabajo sin conexión y ahorro de datos'}).click();
+  await page.locator('#pth-data-saving-toggle').click();
+  await page.waitForFunction(()=>!window.PTHDataSaving.enabled());
+  assert.equal(await cards.locator('.pth-photo-button').count(),0);
+  assert.equal(maps(),1);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelectorAll('#productos-container article').length===2);
+  assert.equal(await page.locator('html[data-pth-light]').count(),0);
+  assert.equal(await page.evaluate(()=>PTHDataSaving.enabled()),false);
+  assert.equal(maps(),2);
+ },{saving:true});
 });

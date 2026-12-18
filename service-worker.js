@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2026-12-18-perfil1';
+const PTH_CACHE_VERSION = 'pth-public-static-2026-12-18-speed1';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -8,45 +8,23 @@ const PTH_ORDER_SHELL_URL = '/offline-order.html';
 const PTH_APP_SHELL_URL = '/index.html';
 // This is the checked-in public template: no rendered customer/API data.
 const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
-  '/js/icon-names.js?v=20261128-fast3',
-  '/js/icon-font.js?v=20261128-fast3',
+  '/js/storefront-support.min.js?v=20261218-speed1',
   '/css/home-fonts.css?v=20261128-fast3',
-  '/js/affiliate-links.js?v=20261122-pointref1',
-  '/js/gestor-invitation.js?v=20261208-invitation1',
-  '/js/short-links.js?v=20261123-shortlinks1',
-  '/js/public-name-editor.js?v=20261218-perfil1',
-  '/js/coupons.js?v=20261125-couponscope1',
-  '/js/coupon-economics.js?v=20261122-couponsqr1',
   '/js/vendor/supabase-2.57.4.js',
   '/js/checkout-form-shared.js?v=20261207-validation1',
   '/js/offline-checkout-copy.js?v=20261112-medium1',
-  '/js/offline-storefront-adapter.js?v=20261017-worksettings1',
-  '/js/gestor-questionnaire.js?v=20261008-questionnaire2',
-  '/js/gestor-registration-steps.js?v=20261208-invitation1',
-  '/js/checkout-confirmation.js?v=20261122-couponsqr1',
-  '/js/storefront.min.js?v=20261218-perfil1',
+  '/js/storefront.min.js?v=20261218-speed1',
   '/js/storefront-extras.min.js?v=20261218-perfil1',
-  '/js/pending-checkout-storefront.js?v=20261218-perfil1',
+  '/js/pending-checkout-storefront.js?v=20261218-speed1',
   '/js/pwa.js?v=20261128-fast3',
   '/css/tailwind.min.css?v=20261128-fast3',
   '/css/storefront-support.css?v=20261128-perf2',
-  '/js/gestor-guide.js?v=20261003-dashboard2',
-  '/js/work-welcome.js?v=20261003-welcome2',
-  '/js/admin-panel-data.js?v=20261003-recent2',
-  '/js/product-availability-form.js?v=20260924-1',
-  '/js/product-description-editor.js?v=20260924-1',
-  '/js/checkout-submit-guard.js?v=20261017-checkout1',
-  '/js/checkout-recovery.js?v=20261002-lowdata1',
-  '/js/feedback-announcement.js?v=20261003-welcome2',
-  '/js/product-description-loader.js?v=20261001-images2',
-  '/js/admin-work-view.js?v=20261215-activate1',
-  '/js/admin-push-links.js?v=20261002-reminders1',
-  '/js/internal-assets.js?v=20261218-perfil1',
+  '/js/internal-assets.js?v=20261218-speed1',
   '/log.jpeg', '/icons/product-placeholder.svg'];
 // Public templates, local SDK and display code only. No private responses.
 const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, PTH_SHELL_URL, PTH_OFFLINE_URL, PTH_ORDER_SHELL_URL,
   '/css/work-support.css?v=20261218-perfil1',
-  '/js/storefront-tools.min.js?v=20261217-saldo1',
+  '/js/storefront-tools.min.js?v=20261218-speed1',
   '/icons/brand-whatsapp.svg', '/icons/brand-facebook.svg',
   '/js/gestor-ranking.js?v=20261128-fast3',
   '/js/points-wallet.js?v=20261128-fast3',
@@ -59,13 +37,14 @@ const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, PTH_SHELL_URL, PTH_OFFLINE_URL, P
   '/js/pending-checkout.js?v=20261122-house1',
   '/js/pending-checkout-page.js?v=20261207-validation1',
   '/js/secure-data.js?v=20261218-perfil1',
-  '/js/low-connectivity.js?v=20261002-lowdata1',
+  '/js/low-connectivity.js?v=20261218-speed1',
   '/js/public-catalog-api.js?v=20261002-lowdata1',
   '/js/offline-catalog.js?v=20261002-lowdata2',
   '/css/offline-catalog.css?v=20261002-lowdata1',
   '/js/image-variants.js?v=20261128-perf2',
-  '/js/product-images.js?v=20261128-fast3'];
+  '/js/product-images.js?v=20261218-speed1'];
 const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
+  '/assets/fonts/store-icons.woff2?v=20261218-speed1',
   '/css/coupons.css?v=20261125-couponscope1',
   '/assets/fonts/pth-9212d0bd4f6e9bf3.woff2',
   "/assets/fonts/pth-347c589d57130c68.woff2",
@@ -93,28 +72,18 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/vendor/qrcode-generator-2.0.4.js',
   '/js/subgestor-review.js?v=20261103-numbering1',
   '/css/subgestor-review.css?v=20261103-numbering1',
-  '/js/pending-checkout-storefront.js?v=20261218-perfil1',
+  '/js/pending-checkout-storefront.js?v=20261218-speed1',
   PTH_SHELL_URL,
   PTH_OFFLINE_URL,
   '/js/secure-data.js?v=20261218-perfil1',
-  '/js/gestor-questionnaire.js?v=20261008-questionnaire2',
-  '/js/gestor-registration-steps.js?v=20261208-invitation1',
-  '/js/storefront.min.js?v=20261218-perfil1',
+  '/js/storefront.min.js?v=20261218-speed1',
   '/css/low-connectivity.css?v=20261003-pending2',
-  '/js/product-description-loader.js?v=20261001-images2',
   '/js/storefront-extras.min.js?v=20261218-perfil1',
-  '/js/internal-assets.js?v=20261218-perfil1',
-  '/js/product-availability-form.js?v=20260924-1',
-  '/js/product-description-editor.js?v=20260924-1',
-  '/js/checkout-submit-guard.js?v=20261017-checkout1',
-  '/js/checkout-recovery.js?v=20261002-lowdata1',
+  '/js/internal-assets.js?v=20261218-speed1',
   '/js/feedback-announcement.js?v=20261001-1',
   '/css/feedback-announcement.css?v=20261001-1',
   '/css/work-navigation.css?v=20261213-service3',
   '/css/admin-panel.css?v=20261113-tariffs1',
-  '/js/admin-panel-data.js?v=20261003-recent2',
-  '/js/admin-work-view.js?v=20261215-activate1',
-  '/js/admin-push-links.js?v=20261002-reminders1',
   '/manifest.webmanifest',
   '/css/tailwind.min.css?v=20261002-lowdata1',
   '/css/client-followup.css?v=4',
@@ -150,7 +119,7 @@ let pthShellRepair=null;
 const PTH_TEMPLATE_VERSION='20261006-ready1';
 const PTH_TEMPLATE_DEPENDENCIES={
   '/index.html':[...PTH_NORMAL_BOOT.filter(url=>/\.(?:js|mjs|css)(?:\?|$)/.test(url)),'/js/secure-data.js?v=20261218-perfil1','/js/pending-checkout.js?v=20261122-house1'],
-  '/offline-catalog.html':['/css/offline-catalog.css?v=20261002-lowdata1','/js/low-connectivity.js?v=20261002-lowdata1','/js/public-catalog-api.js?v=20261002-lowdata1','/js/offline-catalog.js?v=20261002-lowdata2'],
+  '/offline-catalog.html':['/css/offline-catalog.css?v=20261002-lowdata1','/js/low-connectivity.js?v=20261218-speed1','/js/public-catalog-api.js?v=20261002-lowdata1','/js/offline-catalog.js?v=20261002-lowdata2'],
   '/offline-order.html':['/css/tailwind.min.css?v=20261128-fast3','/css/offline-order.css?v=20261003-pending2','/js/secure-data.js?v=20261218-perfil1','/js/pending-checkout.js?v=20261122-house1','/js/checkout-form-shared.js?v=20261207-validation1','/js/offline-checkout-copy.js?v=20261112-medium1','/js/pending-checkout-page.js?v=20261207-validation1'],
   '/offline.html':[]
 };
@@ -265,6 +234,21 @@ self.addEventListener('fetch', event => {
   // Compatibility readers remain available at their explicit existing paths.
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
+      const connection = self.navigator?.connection;
+      const constrained = connection?.saveData || request.headers?.get?.('Save-Data') === 'on' ||
+        ['slow-2g','2g'].includes(connection?.effectiveType) ||
+        (connection?.downlink > 0 && connection.downlink <= 0.35);
+      // Serve only the installed version of the generic home template. The
+      // same document handles referral parameters and verifies live prices.
+      // Never serve snapshots of private pages. Reload still checks the server.
+      if (constrained && (url.pathname === '/' || url.pathname === PTH_APP_SHELL_URL) &&
+          !['reload','no-store','no-cache'].includes(request.cache) && !request.headers?.has?.('authorization')) {
+        try {
+          const cache = await caches.open(PTH_CACHE_VERSION);
+          const shell = await cache.match(PTH_APP_SHELL_URL);
+          if (shell && await compatibleOfflineTemplate(PTH_APP_SHELL_URL, shell)) return shell;
+        } catch (_) { /* Storage failure must not block the network. */ }
+      }
       try {
         const response = await fetch(request);
         return response;
