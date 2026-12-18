@@ -103,7 +103,7 @@ async function firstScreen(run, {seller=false, cached=false, priceFailure=false,
     const [first,second]=Object.keys(cover.photos);
     const last=Object.keys(cover.index)[0];
     const rows=fixture.f.rows.productos;
-    rows[0].thumbnail=first;
+    rows[0].thumbnail=['new','pending'].includes(photos) ? '\u200eFoto%20Nueva.webp' : first;
     rows[1].thumbnail=second;
     if (last) {
       for (let i=2;i<12;i++) rows.push({...rows[0],id:'item'+i,nombre:'Equipo Z'+i,thumbnail:i===11?last:first});
@@ -126,9 +126,20 @@ async function firstScreen(run, {seller=false, cached=false, priceFailure=false,
     version:1,savedAt:Date.now(),products:[{id:'pC',nombre:'Solo copia',precio:9,disponible:'SI'}]
    }));
   },{cached,seller});
+  if (photos==='pending') await page.addInitScript(()=>{
+   const timeout=window.setTimeout;
+   window.setTimeout=(cb,ms,...args)=>timeout(cb,ms===12000?250:ms,...args);
+  });
   await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
    requests.push(url.pathname);
+   if (['new','pending'].includes(photos) && url.hostname==='raw.githubusercontent.com') {
+     if (photos==='pending' && !url.search) return route.fulfill({status:404,headers:{'Access-Control-Allow-Origin':'*'}});
+     assert.equal(req.headers().authorization,undefined);
+     assert.equal(req.headers().referer,undefined);
+     const file=Object.values(cover.photos)[0];
+     return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},contentType:'image/webp',body:Buffer.from(file,'base64')});
+   }
    if (url.origin!==fixture.origin) return route.abort();
    if (url.pathname==='/js/storefront.min.js') await gate;
    if (/^\/img_productos\/optimized\/mini\/\d+\.json$/.test(url.pathname)) {
@@ -250,4 +261,35 @@ test('a failed preview cannot block search or prices and never triggers a full p
   assert.deepEqual(requests.filter(path=>path!=='/assets/icon-logo-96.webp' &&
     (path.includes('image-variants')||/\.(?:webp|png|avif|jpe?g)$/i.test(path))),[]);
  },{photos:'failure'});
+});
+
+// The photo repository produces this asset before the next grouped refresh.
+test('a new product can use its standalone WebP without downloading the original',async()=>{
+ await firstScreen(async({page,quick,requests,release})=>{
+  const expected='/paratuhogar/paratuhogar-fotos/main/miniaturas/f05e847b41a6c3342bc8f84bc050a3254b19f073acfb07dfb1b1bc23b33dcae4.webp';
+  const row=quick.locator('article').filter({hasText:'Equipo A'});
+  await row.locator('img').waitFor();
+  assert.ok(await row.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0));
+  assert.match(await row.locator('strong').innerText(),/USD/);
+  await quick.locator('input').fill('Equipo A');
+  await row.locator('img').waitFor();
+  release();
+  await quick.waitFor({state:'detached'});
+  const full=page.locator('#productos-container .pth-photo-button');
+  await full.scrollIntoViewIfNeeded();
+  await full.locator('img').waitFor();
+  assert.deepEqual(requests.filter(path=>path.includes('paratuhogar-fotos')), [expected]);
+  assert.equal(requests.includes('/js/image-variants.js'),false);
+ },{photos:'new'});
+});
+
+test('a product saved during compression keeps its price and picks up the new thumbnail automatically',async()=>{
+ await firstScreen(async({quick,requests})=>{
+  const row=quick.locator('article').filter({hasText:'Equipo A'});
+  await row.getByText('Preparando foto…').waitFor();
+  assert.match(await row.locator('strong').innerText(),/USD/);
+  await row.locator('img').waitFor();
+  assert.equal(requests.filter(path=>path.includes('paratuhogar-fotos')).length,2);
+  assert.equal(requests.includes('/js/image-variants.js'),false);
+ },{photos:'pending'});
 });

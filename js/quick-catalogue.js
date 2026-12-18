@@ -129,7 +129,8 @@
       fragment.append(row);
     }
     grid.replaceChildren(fragment);
-    root.PTHMiniPhotos.watch(grid);
+    // Start the first row without waiting for an intersection callback.
+    root.PTHMiniPhotos.watch(grid,2);
     more.hidden = count >= matches.length;
     status.textContent = (cached ? 'Copia guardada · Comprobando precios' : 'Ahorro de datos') +
       ' · ' + (matches.length ? matches.length+' productos' : 'Sin resultados');
