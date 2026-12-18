@@ -58,7 +58,7 @@
   const more = box.querySelector('.qmore');
   search.value = params.get('catalog_q') || '';
   let items = [], count = 16, cached = false, selected = null, done = false;
-  let timer, slow = false;
+  let timer, slow = false, partial = '', displayed = '';
   function close() {
     done = true;
     clearTimeout(timer);
@@ -105,8 +105,18 @@
   function render() {
     const q = search.value.trim().toLowerCase();
     const matches = items.filter(p => !q || p.nombre.toLowerCase().includes(q) || String(p.categoria || '').toLowerCase().includes(q));
+    more.hidden = count >= matches.length;
+    const summary = matches.length ? matches.length+' productos' : 'Sin resultados';
+    status.textContent = (cached ? 'Copia guardada · Comprobando precios' : 'Ahorro de datos') +
+      ' · ' + (partial || summary);
+    box.toggleAttribute('data-confirmed',!cached);
+    // Keep already decoded pictures and focus when only the total changes.
+    const page = matches.slice(0,count);
+    const signature = JSON.stringify([cached,page]);
+    if (displayed === signature) return;
+    displayed = signature;
     const fragment = doc.createDocumentFragment();
-    for (const p of matches.slice(0,count)) {
+    for (const p of page) {
       const row = doc.createElement('article');
       if (p.thumbnail) {
         const photo = doc.createElement('div');
@@ -131,10 +141,6 @@
     grid.replaceChildren(fragment);
     // Start the first row without waiting for an intersection callback.
     root.PTHMiniPhotos.watch(grid,2);
-    more.hidden = count >= matches.length;
-    status.textContent = (cached ? 'Copia guardada · Comprobando precios' : 'Ahorro de datos') +
-      ' · ' + (matches.length ? matches.length+' productos' : 'Sin resultados');
-    box.toggleAttribute('data-confirmed',!cached);
   }
   function show(products, fromCache) {
     if (!current()) return close();
@@ -157,12 +163,7 @@
       'producto_id,nuevo_precio,visible_subgestor','gestor',parent.nombre);
     return {child:Boolean(agent.parent_id), prices:new Map(prices.map(p => [p.producto_id,p]))};
   }
-  async function load() {
-    const copy = !owner && storage.readPublic();
-    if (copy && !copy.stale && copy.products.length) show(copy.products,true);
-    const initial = root.PTHQuickProducts;
-    delete root.PTHQuickProducts;
-    const [rows, policy] = await Promise.all([initial || api.PTHPublicCatalog.available(),resolvePrices(owner)]);
+  function present(rows, policy) {
     const products = api.PTHLowConnectivity.publicProducts(rows);
     if (!current()) return close();
     // The full storefront refreshes the offline copy. Never replace it with
@@ -177,7 +178,26 @@
     }
     show(visible,false);
   }
-  search.oninput = () => { count=16; selected=null; if(!slow) notice.hidden=true; if(items.length)render(); };
+  async function load() {
+    const copy = !owner && storage.readPublic();
+    if (copy && !copy.stale && copy.products.length) show(copy.products,true);
+    const initial = root.PTHQuickProducts;
+    delete root.PTHQuickProducts;
+    const [rows, policy] = await Promise.all([initial,resolvePrices(owner)]);
+    if (!current()) return close();
+    if (rows && (params.get('catalog_q') || rows.length !== 16)) return present(rows,policy);
+    // Start with the newest items. Refresh the whole list so a concurrent
+    // inventory change cannot introduce missing or duplicated products.
+    if (rows) {
+      partial = 'Cargando más productos…';
+      present(rows,policy);
+    }
+    if (!current()) return close();
+    const all = await api.PTHPublicCatalog.available();
+    partial = '';
+    present(all,policy);
+  }
+  search.oninput = () => { count=16; selected=null; if(!slow) notice.hidden=true; if(items.length || partial)render(); };
   more.onclick = () => { count+=16; render(); };
   box.querySelector('[data-full]').onclick = () => request(null);
   root.addEventListener('storage',changed);
@@ -204,6 +224,7 @@
   }, 25000);
   load().catch(() => {
     if (done) return;
-    status.textContent = 'Comprobando el catálogo con la tienda…';
+    if (partial) partial = 'Catálogo parcial · Esperando conexión';
+    status.textContent = partial || 'Comprobando el catálogo con la tienda…';
   });
 })(globalThis, window);

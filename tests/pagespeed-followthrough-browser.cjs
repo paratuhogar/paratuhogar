@@ -86,7 +86,7 @@ test('slow mobile can load high quality on demand when a preview is missing and 
 });
 
 // Hold the full application so these checks cannot pass on its later render.
-async function firstScreen(run, {seller=false, cached=false, priceFailure=false, photos=false}={}) {
+async function firstScreen(run, {seller=false, cached=false, priceFailure=false, photos=false, paged=false}={}) {
  const fixture=await startFixture();
  const browser=await chromium.launch({headless:true,executablePath:process.env.PTH_CHROMIUM});
  let release, releaseProducts;
@@ -108,6 +108,10 @@ async function firstScreen(run, {seller=false, cached=false, priceFailure=false,
     if (last) {
       for (let i=2;i<12;i++) rows.push({...rows[0],id:'item'+i,nombre:'Equipo Z'+i,thumbnail:i===11?last:first});
     }
+  }
+  if (paged) {
+   const products=fixture.f.rows.productos;
+   for (let i=2;i<28;i++) products.push({...products[0],id:'page'+i,nombre:'Equipo '+i});
   }
   if(seller) {
    const rows=fixture.f.rows;
@@ -149,6 +153,10 @@ async function firstScreen(run, {seller=false, cached=false, priceFailure=false,
    if (url.pathname==='/functions/v1/secure-data'&&req.method()==='POST') {
     const b=req.postDataJSON();
     if(cached&&b.table==='productos') await productsGate;
+    if(paged&&b.table==='productos'&&b.filters?.[0]?.column==='disponible'&&b.range[1]!==15) {
+      await productsGate;
+      if(paged==='fail') return route.abort();
+    }
     if(priceFailure&&b.table==='precios_personalizados')return route.fulfill({status:503,json:{error:{message:'sin red'}}});
    }
    return route.continue();
@@ -292,4 +300,34 @@ test('a product saved during compression keeps its price and picks up the new th
   assert.equal(requests.filter(path=>path.includes('paratuhogar-fotos')).length,2);
   assert.equal(requests.includes('/js/image-variants.js'),false);
  },{photos:'pending'});
+});
+
+test('the newest 16 products arrive first and an in-progress search finds later products once loaded',async()=>{
+ await firstScreen(async({quick,releaseProducts})=>{
+  await quick.getByText(/Cargando más productos/).waitFor();
+  assert.equal(await quick.locator('article').count(),16);
+  await quick.locator('input').fill('Equipo 27');
+  assert.doesNotMatch(await quick.locator('.qstatus').innerText(),/Sin resultados/);
+  releaseProducts();
+  await quick.getByText('Equipo 27',{exact:true}).waitFor();
+  assert.equal(await quick.locator('article').count(),1);
+  await quick.locator('input').fill('');
+  await quick.getByText(/28 productos/).waitFor();
+  await quick.getByRole('button',{name:'Ver más productos'}).click();
+  const titles=await quick.locator('h3').allTextContents();
+  assert.equal(titles.length,28);
+  assert.equal(new Set(titles).size,28);
+ },{paged:true});
+});
+
+test('when the full list is interrupted the first page stays searchable and identifies partial results',async()=>{
+ await firstScreen(async({quick,releaseProducts})=>{
+  await quick.getByText(/Cargando más productos/).waitFor();
+  releaseProducts();
+  await quick.getByText(/Catálogo parcial/).waitFor();
+  await quick.locator('input').fill('Equipo A');
+  assert.equal(await quick.locator('article').count(),1);
+  assert.match(await quick.locator('article strong').innerText(),/100 USD/);
+  assert.match(await quick.locator('.qstatus').innerText(),/Catálogo parcial/);
+ },{paged:'fail'});
 });

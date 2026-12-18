@@ -77,7 +77,7 @@ async function build(check = false) {
   // Start the anonymous read in the first bytes of HTML. Use the same source
   // as the offline reader, including its field allowlist, timeouts and paging.
   const publicReader = fs.readFileSync(path.join(root,'js/public-catalog-api.js'),'utf8');
-  const early = '(function(window){'+publicReader+'\nreturn window.PTHPublicCatalog.available().catch(()=>null);})({fetch:fetch.bind(globalThis)})';
+  const early = '(function(window){'+publicReader+'\nreturn window.PTHPublicCatalog.available(!params.get("catalog_q")).catch(()=>null);})({fetch:fetch.bind(globalThis)})';
   const earlyCode = (await minify('window.PTHQuickProducts='+early, { ...options, mangle:true })).code;
   const home = path.join(root,'index.html');
   const html = fs.readFileSync(home, 'utf8');

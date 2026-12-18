@@ -8,7 +8,7 @@ export async function fixture({ciRequiredFrom,houseNumberRequiredFrom,serverNow=
  let writes=0,drop=false,failInsert=false,beforeExpressInsert;
  class Query{
   constructor(table){this.table=table;this.filters=[];this.op='select';this.single=false;this.returning=false;this.columns='*';}
-  select(columns='*'){this.returning=true;this.columns=columns;return this;}eq(c,v){this.filters.push(r=>r[c]===v);return this;}gt(c,v){this.filters.push(r=>r[c]>v);return this;}gte(c,v){this.filters.push(r=>r[c]>=v);return this;}in(c,v){this.filters.push(r=>v.includes(r[c]));return this;}order(){return this;}range(){return this;}limit(){return this;}maybeSingle(){this.single=true;return this;}
+  select(columns='*'){this.returning=true;this.columns=columns;return this;}eq(c,v){this.filters.push(r=>r[c]===v);return this;}gt(c,v){this.filters.push(r=>r[c]>v);return this;}gte(c,v){this.filters.push(r=>r[c]>=v);return this;}in(c,v){this.filters.push(r=>v.includes(r[c]));return this;}order(){return this;}range(from,to){this.bounds=[from,to+1];return this;}limit(){return this;}maybeSingle(){this.single=true;return this;}
   insert(values){this.op='insert';this.values=values;return this;}
   update(values){assert.ok(values&&typeof values==='object'&&!Array.isArray(values));this.op='update';this.values=structuredClone(values);this.returning=false;return this;}
   then(resolve,reject){return Promise.resolve().then(()=>{
@@ -31,7 +31,8 @@ export async function fixture({ciRequiredFrom,houseNumberRequiredFrom,serverNow=
     return {data:this.single?projected[0]||null:projected,error:null};
    }
    if(this.single&&data.length>1)return{data:null,error:{code:'PGRST116'}};
-   return {data:this.single?data[0]||null:structuredClone(data),error:null};
+   const page=this.bounds?data.slice(...this.bounds):data;
+   return {data:this.single?page[0]||null:structuredClone(page),error:null};
   }).then(resolve,reject);}
  }
  const counters=new Map(),clocks=new Map();
