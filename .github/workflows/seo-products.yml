@@ -17,6 +17,8 @@ jobs:
   generate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      revision: ${{ steps.publish.outputs.revision }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,7 +33,22 @@ jobs:
       - name: Validar metadatos, JSON-LD y sitemap
         run: node scripts/validate-seo-pages.mjs
       - name: Guardar fichas y asegurar su publicación
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          previous=$(git rev-parse HEAD)
           bash .github/scripts/publish-seo.sh
+          if [ -n "${GITHUB_OUTPUT:-}" ] && [ "$(git rev-parse HEAD)" != "$previous" ]; then
+            echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Pushes made with GITHUB_TOKEN do not trigger another push workflow.
+  mobile:
+    needs: generate
+    if: ${{ needs.generate.outputs.revision != '' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/mobile-performance.yml
+    with:
+      revision: ${{ needs.generate.outputs.revision }}

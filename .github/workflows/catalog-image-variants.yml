@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 20
     env:
       PYTHONDONTWRITEBYTECODE: "1"
+    outputs:
+      revision: ${{ steps.publish.outputs.revision }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,9 +35,11 @@ jobs:
       - name: Actualizar solamente fotos públicas nuevas o modificadas
         run: python scripts/refresh_catalog_image_variants.py
       - name: Guardar solamente derivados y pruebas de origen
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          previous=$(git rev-parse HEAD)
           git add js/image-variants.js scripts/active-catalog-images.txt scripts/catalog-image-sources.json img_productos/optimized
           if git diff --cached --quiet; then
             echo "Las miniaturas públicas ya están actualizadas."
@@ -53,3 +57,16 @@ jobs:
           if [ "$built_sha" != "$(git rev-parse HEAD)" ]; then
             gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds" --silent
           fi
+          if [ -n "${GITHUB_OUTPUT:-}" ] && [ "$(git rev-parse HEAD)" != "$previous" ]; then
+            echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Pushes made with GITHUB_TOKEN do not trigger another push workflow.
+  mobile:
+    needs: refresh
+    if: ${{ needs.refresh.outputs.revision != '' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/mobile-performance.yml
+    with:
+      revision: ${{ needs.refresh.outputs.revision }}

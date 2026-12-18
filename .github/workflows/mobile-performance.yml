@@ -1,0 +1,63 @@
+name: Velocidad móvil
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      revision:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  mobile:
+    name: Catálogo móvil · Sitespeed.io y Lighthouse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Preparar herramientas aisladas
+        run: |
+          chrome=$(command -v google-chrome)
+          driver=$(command -v chromedriver)
+          "$chrome" --version
+          "$driver" --version
+          echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
+          echo "CHROMEDRIVER_PATH=$driver" >> "$GITHUB_ENV"
+          echo "AUDIT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          # Install only the locked runtime dependencies from Sitespeed's published shrinkwrap.
+          cd "$RUNNER_TEMP"
+          mkdir sitespeed
+          npm pack --ignore-scripts --silent sitespeed.io@44.4.0
+          tar -xzf sitespeed.io-44.4.0.tgz --strip-components=1 -C sitespeed
+          npm ci --prefix sitespeed --ignore-scripts --omit=dev --no-audit --no-fund
+          npm install --prefix mobile --no-save --no-audit --no-fund --ignore-scripts lighthouse@13.9.0
+          ln -s "$RUNNER_TEMP/sitespeed/bin/sitespeed.js" mobile/node_modules/.bin/sitespeed.io
+          echo "$RUNNER_TEMP/mobile/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Probar los límites y el lector de resultados
+        run: node --test .github/performance/summary.test.mjs
+      - name: Medir tres cargas en cada perfil
+        run: node .github/performance/run.mjs
+      - name: Comprobar resultados y avisar de regresiones
+        if: ${{ !cancelled() }}
+        run: node .github/performance/summary.mjs
+      - name: Conservar los informes incluso si falla una medición
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: velocidad-movil-${{ env.AUDIT_SHA }}-${{ github.run_attempt }}
+          path: mobile-reports/
+          retention-days: 14
+          if-no-files-found: error
