@@ -73,6 +73,21 @@ const startup = [
   'catalogue-start',
 ];
 async function build(check = false) {
+  // Start the anonymous read in the first bytes of HTML. Use the same source
+  // as the offline reader, including its field allowlist, timeouts and paging.
+  const publicReader = fs.readFileSync(path.join(root,'js/public-catalog-api.js'),'utf8');
+  const early = '(function(window){'+publicReader+'\nreturn window.PTHPublicCatalog.available().catch(()=>null);})({fetch:fetch.bind(globalThis)})';
+  const earlyCode = (await minify('window.PTHQuickProducts='+early, { ...options, mangle:true })).code;
+  const home = path.join(root,'index.html');
+  const html = fs.readFileSync(home, 'utf8');
+  const marker = /\/\* quick-read:start \*\/[\s\S]*?\/\* quick-read:end \*\//g;
+  if (html.match(marker)?.length !== 1) throw Error('Missing unique quick-read markers');
+  const output = html.replace(marker, () => '/* quick-read:start */'+earlyCode+'/* quick-read:end */');
+  if (html !== output) {
+    if (check) throw Error('Rebuild the early catalogue request with npm run build:js.');
+    fs.writeFileSync(home, output);
+  }
+
   // Private helper instances: never replace the full store's session, referral
   // provenance or pending reads if this optional script arrives late.
   const quick = ['affiliate-links','low-connectivity','public-catalog-api','quick-catalogue']

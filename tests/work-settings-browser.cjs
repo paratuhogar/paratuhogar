@@ -26,7 +26,9 @@ await page.waitForFunction(()=>document.getElementById('pth-device-readiness-sum
 await page.evaluate(async()=>{const q=PTHPendingCheckout.create(PTHPendingCheckout.indexedStore(indexedDB));const row=await q.save('actor-a',{lines:[{id:'pA',qty:1,price:100}],form:{nombre:'DEMO retained pending',tel:'5350000000',pickup:true,moneda:'USD (Efectivo)'},estimate:{shipping:0}});await q.patch('actor-a',row.id,{state:'paused'});await PTHPendingCheckoutUI.render();});
 await page.evaluate(()=>showSection('catalogo'));assert.equal(await page.locator('#pth-pending-order-panel summary').isVisible(),true);
 await page.locator('#pth-pending-order-panel summary').click();assert.equal(await page.getByText('DEMO retained pending',{exact:true}).isVisible(),true);
-await context.setOffline(true);await page.reload();await page.waitForFunction(()=>window.PTHOfflineStorefront?.usingCopy());
+await context.setOffline(true);await page.reload();// The copy becomes available before setupSession finishes revealing the work view.
+await page.waitForFunction(()=>window.PTHOfflineStorefront?.usingCopy() &&
+ !document.documentElement.hasAttribute('data-pth-work-loading') && document.getElementById('pth-device-retry'));
 await page.evaluate(()=>showSection('dashboard'));assert.equal(await page.locator('#pth-device-retry').isVisible(),true);assert.equal(await page.locator('#pth-data-saving-toggle').isVisible(),true);
 await page.screenshot({path:evidence+'/offline-'+width+'.png'});
 await context.close();console.log('PASS viewport '+width+' catalog, dashboard, persistence, focus, scroll, offline');}

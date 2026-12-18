@@ -86,7 +86,7 @@ async function startFixture() {
       if(publicOverrides.has(url.pathname))body=Buffer.from(publicOverrides.get(url.pathname));
       if(relative==='service-worker.js'&&oldWorker)body=fs.readFileSync(path.join(__dirname,'offline-worker-before-normal.js'));
       // Only endpoint plumbing changes; the shipped SDK, DOM, worker and business rules are real.
-      if(/\.(js|mjs)$/.test(relative))body=Buffer.from(String(body).split(remote).join(origin));
+      if(relative==='index.html'||/\.(js|mjs)$/.test(relative))body=Buffer.from(String(body).split(remote).join(origin));
       const type=relative.endsWith('.html')?'text/html; charset=utf-8':/\.(js|mjs)$/.test(relative)?'application/javascript; charset=utf-8':relative.endsWith('.css')?'text/css; charset=utf-8':relative.endsWith('.svg')?'image/svg+xml':relative.endsWith('.webmanifest')?'application/manifest+json':'image/png';
       res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','Service-Worker-Allowed':'/'});res.end(body);
     } catch(error) {json(res,{data:null,error:{message:error.message,code:'FIXTURE_ERROR'}},500);}

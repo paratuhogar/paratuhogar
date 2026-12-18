@@ -150,7 +150,9 @@
   async function load() {
     const copy = !owner && storage.readPublic();
     if (copy && !copy.stale && copy.products.length) show(copy.products,true);
-    const [rows, policy] = await Promise.all([api.PTHPublicCatalog.available(),resolvePrices(owner)]);
+    const initial = root.PTHQuickProducts;
+    delete root.PTHQuickProducts;
+    const [rows, policy] = await Promise.all([initial || api.PTHPublicCatalog.available(),resolvePrices(owner)]);
     const products = api.PTHLowConnectivity.publicProducts(rows);
     if (!current()) return close();
     // The full storefront refreshes the offline copy. Never replace it with

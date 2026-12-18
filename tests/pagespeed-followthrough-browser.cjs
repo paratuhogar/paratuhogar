@@ -138,11 +138,14 @@ async function firstScreen(run, {seller=false, cached=false, priceFailure=false}
 }
 
 test('fast public search is usable before core and carries the query into the full shop',async()=>{
- await firstScreen(async({page,quick,requests,release})=>{
+ await firstScreen(async({page,quick,requests,fixture,release})=>{
   await quick.locator('article strong').first().waitFor();
   assert.ok((await quick.locator('article').first().boundingBox()).y<500);
   assert.equal(await quick.locator('article').count(),2);
   assert.ok(!requests.some(p=>p.includes('home-hero')||p.includes('image-variants')));
+  const reads=fixture.requests.filter(req=>req.table==='productos');
+  assert.equal(reads.length,1,'the early read is consumed exactly once');
+  assert.equal(reads[0].hasAuthorization,false);
   await quick.locator('input').fill('Equipo B');
   assert.equal(await quick.locator('article h3').innerText(),'Equipo B');
   release();
