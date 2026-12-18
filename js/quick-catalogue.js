@@ -1,0 +1,197 @@
+// Read-only first screen. Runs in a private scope with the same anonymous
+// catalogue, referral and public-cache helpers as the full store.
+(function (root, api) {
+  'use strict';
+  if (!root.PTHQuickEligible?.()) return;
+  const doc = root.document;
+  const ref = api.PTHAffiliate;
+  const storage = api.PTHLowConnectivity.create(root.localStorage);
+  const params = new URLSearchParams(root.location.search);
+  const currentRef = () => ref.incoming()?.nombre || ref.read()?.nombre || '';
+  const owner = currentRef();
+  const box = doc.createElement('section');
+  box.id = 'pth-quick';
+  box.setAttribute('aria-label','Catálogo en modo ahorro');
+  box.innerHTML = `
+    <style>
+      html[data-pth-quick] body > :not(#pth-quick) {display:none!important}
+      html[data-pth-quick],html[data-pth-quick] body {background:#f6f8fc;margin:0}
+      #pth-quick {color:#172c47;font:15px/1.4 system-ui,sans-serif;min-height:100vh;background:#f6f8fc}
+      #pth-quick * {box-sizing:border-box}
+      #pth-quick .qbar {background:#1a4789;color:white;padding:13px 16px 16px}
+      #pth-quick .qinner {max-width:1080px;margin:auto}
+      #pth-quick .qrow {display:flex;align-items:center;justify-content:space-between;gap:10px}
+      #pth-quick .qbrand {font-size:22px;letter-spacing:-.8px;font-weight:800}
+      #pth-quick button,#pth-quick input {font:inherit;border:none;border-radius:10px;min-height:42px}
+      #pth-quick button {cursor:pointer;font-size:13px;font-weight:700;padding:8px 12px;color:#184887;background:#eaf2fc}
+      #pth-quick input {width:100%;background:white;color:#152744;margin-top:10px;padding:12px;font-size:16px}
+      #pth-quick .qbody {padding:14px}
+      #pth-quick .qstatus {margin:0 0 12px;font-size:13px;color:#425777}
+      #pth-quick .qgrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,154px),1fr));gap:10px}
+      @media(min-width:740px){#pth-quick .qgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+      #pth-quick article {min-width:0;background:white;border:1px solid #dae4f0;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:9px}
+      #pth-quick h3 {font:700 15px/1.35 system-ui;margin:0;overflow-wrap:anywhere}
+      #pth-quick strong {color:#1a4789;font-size:20px;margin-top:auto}
+      #pth-quick small {color:#047953;font-weight:700}
+      #pth-quick .qmore {margin-top:14px;width:100%}
+      #pth-quick .qnotice {position:sticky;top:0;z-index:1;background:white;padding:14px 16px;border-bottom:1px solid #dae4f0;box-shadow:0 4px 10px #173b6814}
+      #pth-quick .qnotice p {font-size:13px;margin:4px 0;color:#425777}
+      #pth-quick .qnotice b {display:block;overflow-wrap:anywhere}
+      #pth-quick .qnotice button {background:#1a4789;color:white;margin-top:8px}
+      #pth-quick button:focus-visible,#pth-quick input:focus-visible {outline:3px solid #e6a61c;outline-offset:2px}
+      #pth-quick [hidden] {display:none!important}
+    </style>
+    <div class="qbar"><div class="qinner">
+      <div class="qrow"><span class="qbrand">paratuhogar</span><button type="button" data-full>Tienda completa</button></div>
+      <input type="search" autocomplete="off" aria-label="Buscar productos" placeholder="Buscar productos o categorías">
+    </div></div>
+    <div class="qnotice" role="status" hidden></div>
+    <div class="qinner qbody"><p class="qstatus" role="status">Consultando productos…</p>
+      <div class="qgrid"></div><button type="button" class="qmore" hidden>Ver más productos</button>
+    </div>`;
+  const search = box.querySelector('input');
+  const status = box.querySelector('.qstatus');
+  const notice = box.querySelector('.qnotice');
+  const grid = box.querySelector('.qgrid');
+  const more = box.querySelector('.qmore');
+  search.value = params.get('catalog_q') || '';
+  let items = [], count = 16, cached = false, selected = null, done = false;
+  let timer, slow = false;
+  function close() {
+    done = true;
+    clearTimeout(timer);
+    root.removeEventListener('storage', changed);
+    doc.documentElement.removeAttribute('data-pth-quick');
+    box.remove();
+  }
+  function current() {
+    try { return !done && root.PTHQuickEligible() && currentRef() === owner; }
+    catch (_) { return false; }
+  }
+  function changed() { if (!current()) close(); }
+  function request(product) {
+    if (!current()) return close();
+    if (slow) {
+      notice.hidden = false;
+      notice.scrollIntoView({block:'nearest'});
+      return;
+    }
+    selected = product ? {id:product.id, nombre:product.nombre, precio:product.precio} : null;
+    notice.replaceChildren();
+    const line = (tag, text) => {
+      const element = doc.createElement(tag);
+      element.textContent = text;
+      notice.append(element);
+      return element;
+    };
+    if (product) {
+      line('b',product.nombre);
+      line('p',[product.categoria, product.garantia && 'Garantía de '+product.garantia, product.mensajeria].filter(Boolean).join(' · '));
+      line('p','Comprobando precio y disponibilidad para abrir la ficha…');
+    } else {
+      line('b','Preparando la tienda completa…');
+      line('p','Puedes seguir buscando mientras se cargan el carrito y las demás opciones.');
+    }
+    line('button','Seguir buscando').onclick = () => {
+      selected = null;
+      notice.hidden = true;
+      search.focus({preventScroll:true});
+    };
+    notice.hidden = false;
+  }
+  function render() {
+    const q = search.value.trim().toLowerCase();
+    const matches = items.filter(p => !q || p.nombre.toLowerCase().includes(q) || String(p.categoria || '').toLowerCase().includes(q));
+    const fragment = doc.createDocumentFragment();
+    for (const p of matches.slice(0,count)) {
+      const row = doc.createElement('article');
+      const state = doc.createElement('small');
+      state.textContent = cached ? 'Por confirmar' : 'Disponible';
+      const title = doc.createElement('h3');
+      title.textContent = p.nombre;
+      const price = doc.createElement('strong');
+      price.textContent = '$'+p.precio+' USD';
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Ver detalles';
+      button.setAttribute('aria-label','Ver detalles de '+p.nombre);
+      button.onclick = () => request(p);
+      row.append(state,title,price,button);
+      fragment.append(row);
+    }
+    grid.replaceChildren(fragment);
+    more.hidden = count >= matches.length;
+    status.textContent = (cached ? 'Copia guardada · Comprobando precios' : 'Ahorro de datos') +
+      ' · ' + (matches.length ? matches.length+' productos' : 'Sin resultados');
+    box.toggleAttribute('data-confirmed',!cached);
+  }
+  function show(products, fromCache) {
+    if (!current()) return close();
+    cached = fromCache;
+    const wholesale = p => /MAYORISTA|B2B|MIPYME/i.test(p.categoria || '');
+    items = products.filter(p => String(p.disponible).trim().toUpperCase() === 'SI')
+      .sort((a,b) => wholesale(a)-wholesale(b) || Date.parse(b.created_at)-Date.parse(a.created_at));
+    render();
+  }
+  // No base price or cached public rows may flash on a referral. Only the
+  // public columns required to locate the pricing owner are requested.
+  async function resolvePrices(name) {
+    if (!name) return null;
+    const find = (field,value) => api.PTHPublicCatalog.lookup('gestores','id,nombre,parent_id',field,value);
+    const agents = await find(ref.uuid(name) ? 'id' : 'nombre',name);
+    if (!agents.length || new Set(agents.map(a => a.parent_id || null)).size > 1) throw Error('Unresolved referral');
+    const agent = agents[0];
+    const parent = agent.parent_id ? (await find('id',agent.parent_id))[0] : agent;
+    if (!parent?.nombre) throw Error('Missing pricing owner');
+    const prices = await api.PTHPublicCatalog.lookup('precios_personalizados',
+      'producto_id,nuevo_precio,visible_subgestor','gestor',parent.nombre);
+    return {child:Boolean(agent.parent_id), prices:new Map(prices.map(p => [p.producto_id,p]))};
+  }
+  async function load() {
+    const copy = !owner && storage.readPublic();
+    if (copy && !copy.stale && copy.products.length) show(copy.products,true);
+    const [rows, policy] = await Promise.all([api.PTHPublicCatalog.available(),resolvePrices(owner)]);
+    const products = api.PTHLowConnectivity.publicProducts(rows);
+    if (!current()) return close();
+    // The full storefront refreshes the offline copy. Never replace it with
+    // these partial columns or with personalized prices.
+    const visible = [];
+    for (const p of products) {
+      const custom = policy?.prices.get(p.id);
+      if (policy?.child && custom?.visible_subgestor === false) continue;
+      const price = parseFloat(custom?.nuevo_precio);
+      if (p.precio_flexible === 'SI' && Number.isFinite(price) && price >= p.precio) p.precio = price;
+      visible.push(p);
+    }
+    show(visible,false);
+  }
+  search.oninput = () => { count=16; selected=null; if(!slow) notice.hidden=true; if(items.length)render(); };
+  more.onclick = () => { count+=16; render(); };
+  box.querySelector('[data-full]').onclick = () => request(null);
+  root.addEventListener('storage',changed);
+  root.PTHQuick = {
+    close,
+    finish() {
+      if (!current()) { close(); return null; }
+      const view = {search:search.value, focus:doc.activeElement === search, selected, count, scroll:root.scrollY};
+      close();
+      return view;
+    }
+  };
+  (doc.body || doc.documentElement).append(box);
+  doc.documentElement.setAttribute('data-pth-quick','');
+  timer = setTimeout(() => {
+    slow = true;
+    selected = null;
+    notice.hidden = false;
+    notice.textContent = 'La conexión está tardando. ';
+    const retry = doc.createElement('button');
+    retry.textContent = 'Reintentar';
+    retry.onclick = () => root.location.reload();
+    notice.append(retry);
+  }, 25000);
+  load().catch(() => {
+    if (done) return;
+    status.textContent = 'Comprobando el catálogo con la tienda…';
+  });
+})(globalThis, window);

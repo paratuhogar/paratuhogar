@@ -12,11 +12,15 @@ const mime = { html:'text/html', js:'text/javascript', mjs:'text/javascript', cs
 // User Timing captures a rendered product, even if the banner paints much earlier.
 const marker = `<script>
 new MutationObserver(function (_, observer) {
-  const card = document.querySelector('#productos-container article h3');
-  if (!card || !card.textContent.trim() || !card.getClientRects().length) return;
+  const light = document.documentElement.hasAttribute('data-pth-light');
+  const card = document.querySelector('#pth-quick[data-confirmed] article, #productos-container article');
+  const search = document.querySelector('#pth-quick input') || document.getElementById('search-bar');
+  if (!card?.querySelector('h3')?.textContent.trim() || !card.getClientRects().length ||
+      !card.textContent.includes('USD') || !search || search.disabled) return;
+  if (light && (card.getBoundingClientRect().top >= innerHeight || !search.getClientRects().length)) return;
   observer.disconnect();
-  requestAnimationFrame(() => performance.mark(window.PTHDataSaving?.enabled() ? 'pth-catalogue-light' : 'pth-catalogue'));
-}).observe(document, { childList:true, subtree:true, attributes:true, attributeFilter:['class','hidden'] });
+  requestAnimationFrame(() => performance.mark(light ? 'pth-catalogue-light' : 'pth-catalogue'));
+}).observe(document, { childList:true, subtree:true, attributes:true, attributeFilter:['class','hidden','data-confirmed','data-pth-quick'] });
 </script>`;
 
 export async function startCatalogue() {

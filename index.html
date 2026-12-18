@@ -3,6 +3,38 @@
 <head>
     <base href="/">
     <meta charset="utf-8"/>
+    <link rel="preconnect" href="https://ljqwaovevfatkiigirhf.supabase.co" crossorigin>
+    <script>
+    // Decide before style calculation. Respect the same manual override as the catalogue.
+    (function () {
+        const connection = navigator.connection;
+        let manual = null;
+        try { manual = localStorage.getItem('pth_data_saving_v1'); } catch (_) {}
+        const saving = manual === 'on' || (manual !== 'off' && (connection?.saveData ||
+            ['slow-2g','2g'].includes(connection?.effectiveType) || (connection?.downlink > 0 && connection.downlink <= 0.35)));
+        if (saving) {
+            document.documentElement.setAttribute('data-pth-light','');
+            const params = new URLSearchParams(location.search);
+            const supported = new Set(['ref','gestor','r','contact','tel','catalog_q','_pth_ref','fbclid','gclid']);
+            if (!['/','/index.html'].includes(location.pathname) || location.hash ||
+                [...params.keys()].some(key => !supported.has(key) && !key.startsWith('utm_'))) return;
+            window.PTHQuickEligible = () => {
+                try {
+                    return !window.PTHStoreReady && navigator.onLine !== false &&
+                        !['pth_session','pth_secure_token','pth_secure_token_expired','pth_offline_context_v1'].some(key => localStorage.getItem(key)) &&
+                        !history.state?.pthProductView && !history.state?.pthCatalogView;
+                } catch (_) { return false; }
+            };
+            if (!window.PTHQuickEligible()) return;
+            const script = document.createElement('script');
+            script.src = '/js/quick-catalogue.min.js?v=20261218-quick1';
+            script.fetchPriority = 'high';
+            script.async = true;
+            document.head.append(script);
+        }
+        else document.head.insertAdjacentHTML('beforeend','<link rel="preload" href="/assets/fonts/pth-8bd97e6bbbc1f602.woff2" as="font" type="font/woff2" crossorigin>');
+    })();
+    </script>
     <link rel="preload" href="css/tailwind.min.css?v=20261128-fast3" as="style">
     <link rel="icon" type="image/webp" sizes="96x96" href="/assets/icon-logo-96.webp">
     <!-- La caché se controla mediante versiones de recursos. Evitamos no-store
@@ -73,25 +105,12 @@
     <!-- === FIN OPTIMIZACIÓN SEO PREMIUM === -->
 
     <!-- 2. Estilos y Fuentes -->
-    <link rel="preconnect" href="https://ljqwaovevfatkiigirhf.supabase.co" crossorigin>
-    <script>
-    // Decide before style calculation. Respect the same manual override as the catalogue.
-    (function () {
-        const connection = navigator.connection;
-        let manual = null;
-        try { manual = localStorage.getItem('pth_data_saving_v1'); } catch (_) {}
-        const saving = manual === 'on' || (manual !== 'off' && (connection?.saveData ||
-            ['slow-2g','2g'].includes(connection?.effectiveType) || (connection?.downlink > 0 && connection.downlink <= 0.35)));
-        if (saving) document.documentElement.setAttribute('data-pth-light','');
-        else document.head.insertAdjacentHTML('beforeend','<link rel="preload" href="/assets/fonts/pth-8bd97e6bbbc1f602.woff2" as="font" type="font/woff2" crossorigin>');
-    })();
-    </script>
     <link rel="stylesheet" href="css/tailwind.min.css?v=20261128-fast3">
     <link rel="stylesheet" href="css/home-fonts.css?v=20261128-fast3">
     <link rel="stylesheet" href="css/storefront-support.css?v=20261128-perf2">
 
     <script src="js/low-connectivity.js?v=20261218-speed1" defer></script>
-    <script src="js/public-catalog-api.js?v=20261002-lowdata1" defer></script>
+    <script src="js/public-catalog-api.js?v=20261218-quick1" defer></script>
     <meta name="pth-offline-shell-version" content="20261006-ready1">
     <script src="js/pwa.js?v=20261128-fast3" defer></script>
 
@@ -137,7 +156,7 @@
     <script src="js/storefront-support.min.js?v=20261218-speed1" defer></script>
     <script src="js/internal-assets.js?v=20261218-speed1" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
-    <script src="js/storefront.min.js?v=20261218-speed1" defer></script>
+    <script src="js/storefront.min.js?v=20261218-quick1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -268,6 +287,7 @@
         }
         body { font-family: 'Manrope', sans-serif; -webkit-font-smoothing: antialiased; }
         .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; display: inline-block; vertical-align: middle; width: 1em; height: 1em; overflow: hidden; white-space: nowrap; flex-shrink: 0; line-height: 1; }
+        html[data-pth-light] :is(.pth-home-intro,.client-trust-section) { display:none!important; }
         .pth-home-hero { display: block; height: 220px; }
         .pth-home-hero img { width: 100%; height: 100%; object-fit: cover; }
         @media (min-width: 640px) { .pth-home-hero { height: 300px; } }
@@ -718,11 +738,20 @@
         <!-- Columna Derecha: Foto de la Empresa / Equipos (RESTAURADA) -->
         <div class="lg:col-span-6 relative mt-2 md:mt-6 lg:mt-0">
             <div class="pth-home-photo-frame relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white">
+                <template id="pth-home-picture">
                 <picture class="pth-home-hero">
                     <source type="image/avif" srcset="assets/home-hero-360.avif 360w, assets/home-hero-720.avif 720w, assets/home-hero-1000.avif 1000w" sizes="(min-width: 1024px) 48vw, calc(100vw - 40px)">
                     <source type="image/webp" srcset="assets/home-hero-360.webp 360w, assets/home-hero-720.webp 720w, assets/home-hero-1000.webp 1000w" sizes="(min-width: 1024px) 48vw, calc(100vw - 40px)">
                     <img src="assets/home-hero-720.webp" width="1000" height="667" alt="Equipos para el hogar" fetchpriority="high" loading="eager" decoding="async">
                 </picture>
+                </template>
+                <script>
+                  window.PTHShowHomePicture = function () {
+                    const picture = document.getElementById('pth-home-picture');
+                    if (picture) picture.replaceWith(picture.content);
+                  };
+                  if (!document.documentElement.hasAttribute('data-pth-light')) window.PTHShowHomePicture();
+                </script>
             </div>
 
             <!-- Tarjeta Flotante sobre la Foto -->
@@ -3477,7 +3506,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261218-speed1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261218-quick1" defer></script>
 
 
 

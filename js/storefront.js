@@ -256,6 +256,7 @@ async function checkShortLinks() {
                 await window.PTHLoadPhotoMap();
                 if (!toggle.isConnected) return;
             }
+            if (dataSavingEnabled) window.PTHShowHomePicture?.();
             dataSavingEnabled = !dataSavingEnabled; lowConnectivity.setSaving(dataSavingEnabled);
             document.documentElement.toggleAttribute('data-pth-light',dataSavingEnabled);
             renderLowConnectivityPanel(); renderProducts();
@@ -1413,6 +1414,8 @@ let productsLoadInProgress = false;
 let catalogLoadError = null;
 
 function showCatalogLoadError(error, reload = false) {
+    window.PTHStoreReady = true;
+    window.PTHQuick?.close();
     const container = document.getElementById('productos-container');
     if (!container) return;
     container.innerHTML = `<div class="col-span-full py-10 text-center" role="alert">
@@ -1524,6 +1527,8 @@ function loadDetailDescription(product) {
 async function displaySavedStorefront(error) {
     const copy = navigator.onLine === false && offlineStorefront.current() || await offlineStorefront.fallback(error);
     if (!copy) return false;
+    window.PTHStoreReady = true;
+    window.PTHQuick?.close();
     if (commissionAccount) setCommissionAccount(null);
     if (copy.profile) {
         window.currentUserData = copy.profile;
@@ -1747,11 +1752,25 @@ async function loadProducts() {
         const sharedQuery = urlParams.get('catalog_q');
         restoreInitialCatalogueView();
         const sharedSearchInput = document.getElementById('search-bar');
-        if (sharedSearchInput && sharedQuery) sharedSearchInput.value = sharedQuery;
+        const quickView = window.PTHQuick?.finish();
+        window.PTHStoreReady = true;
+        if (sharedSearchInput && (quickView || sharedQuery)) sharedSearchInput.value = quickView?.search ?? sharedQuery;
+        if (quickView) {
+            activeCategory = 'TODOS';
+            catalogueRestoreCount = Math.max(CATALOG_PAGE_SIZE, quickView.count);
+            storeCatalogueView({category:activeCategory, count:catalogueRestoreCount, scroll:quickView.scroll});
+        }
 
         renderCategories();
         renderProducts();
         completeCatalogueRestore();
+        if (quickView?.focus) sharedSearchInput?.focus({preventScroll:true});
+        if (quickView?.selected) {
+            const confirmed = productosRaw.find(p => p.id === quickView.selected.id && p.nombre === quickView.selected.nombre);
+            if (confirmed && isProductCurrentlyAvailable(confirmed)) {
+                openDetail(confirmed.nombre, false, false, confirmed.id);
+            } else showUnavailableSharedOffer(quickView.selected);
+        }
         updateGestorSalesPulse();
         renderLowConnectivityPanel();
         // Internal data is never the source of the new public offline copy.
@@ -2716,11 +2735,11 @@ function loadMoreCatalogProducts() {
  // 3. DETALLE DE PRODUCTO (CON INTERCEPTOR DE PANELES SOLARES)
 // 3. DETALLE DE PRODUCTO (CON INTERCEPTORES DE B2B Y PANELES)
 // 3. DETALLE DE PRODUCTO (CON INTERCEPTORES DE B2B Y PANELES + HERRAMIENTAS RESTAURADAS)
-function openDetail(name, skipSolarCheck = false, fromHistory = false) {
+function openDetail(name, skipSolarCheck = false, fromHistory = false, productId = null) {
     if (!fromHistory && productTraversalPending) return;
     // === SEO DINÁMICO ===
     const nombreReal = name.replace(/&quot;/g, '"');
-    selectedProduct = productosRaw.find(p => p.nombre === nombreReal);
+    selectedProduct = productosRaw.find(p => p.nombre === nombreReal && (productId === null || p.id === productId));
 
     if(!selectedProduct) return;
 

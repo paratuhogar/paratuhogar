@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluate } from './summary.mjs';
 
-function sitespeed(startTime = 13000) {
+function sitespeed(startTime = 3200) {
   return {timings:{
     navigationTiming:{requestStart:1, responseEnd:5300},
     userTimings:{marks:[{name:'pth-catalogue-light', startTime}]}
@@ -24,14 +24,14 @@ function lighthouse(score = 0.94) {
 const samples = create => Array.from({length:3}, () => create());
 
 test('una carga lenta aislada no distorsiona la mediana', () => {
-  const rows = evaluate([sitespeed(13000),sitespeed(29000),sitespeed(12700)], samples(lighthouse));
-  assert.equal(rows[0].value,13000);
+  const rows = evaluate([sitespeed(3200),sitespeed(29000),sitespeed(3100)], samples(lighthouse));
+  assert.equal(rows[0].value,3200);
   assert.equal(rows.length,6);
   assert.ok(rows.every(row => row.pass));
 });
 
 test('avisa tanto por demora como por una puntuación baja', () => {
-  const rows = evaluate(samples(() => sitespeed(17000)), samples(() => lighthouse(0.82)));
+  const rows = evaluate(samples(() => sitespeed(5001)), samples(() => lighthouse(0.82)));
   assert.deepEqual(rows.filter(row => !row.pass).map(row => row.key), ['catalogue','score']);
 });
 

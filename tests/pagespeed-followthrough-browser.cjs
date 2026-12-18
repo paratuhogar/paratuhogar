@@ -84,3 +84,107 @@ test('slow mobile starts without photos, fetches the map once on demand and pres
   assert.equal(maps(),2);
  },{saving:true});
 });
+
+// Hold the full application so these checks cannot pass on its later render.
+async function firstScreen(run, {seller=false, cached=false, priceFailure=false}={}) {
+ const fixture=await startFixture();
+ const browser=await chromium.launch({headless:true,executablePath:process.env.PTH_CHROMIUM});
+ let release, releaseProducts;
+ const gate=new Promise(resolve=>{ release=resolve; });
+ const productsGate=new Promise(resolve=>{ releaseProducts=resolve; });
+ const requests=[],errors=[];
+ try {
+  const context=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const page=await context.newPage();
+  page.setDefaultTimeout(5000);
+  const child='22222222-2222-4222-8222-222222222222';
+  if(seller) {
+   const rows=fixture.f.rows;
+   const parent=rows.gestores[0];
+   rows.gestores[1]={...rows.gestores[1],id:child,parent_id:parent.id};
+   rows.productos[0].precio_flexible='SI';
+   rows.precios_personalizados=[
+    {gestor:parent.nombre,producto_id:'pA',nuevo_precio:139,visible_subgestor:true},
+    {gestor:parent.nombre,producto_id:'pB',nuevo_precio:0,visible_subgestor:false}
+   ];
+  }
+  await context.addInitScript(({cached,seller})=>{
+   Object.defineProperty(navigator,'connection',{value:{effectiveType:'2g',saveData:true,downlink:0.256}});
+   sessionStorage.setItem('pth_entry_logged','true');
+   if(cached||seller) localStorage.setItem('pth_offline_public_catalog_v1',JSON.stringify({
+    version:1,savedAt:Date.now(),products:[{id:'pC',nombre:'Solo copia',precio:9,disponible:'SI'}]
+   }));
+  },{cached,seller});
+  await page.route('**/*',async route=>{
+   const req=route.request(),url=new URL(req.url());
+   if (url.origin!==fixture.origin) return route.abort();
+   requests.push(url.pathname);
+   if (url.pathname==='/js/storefront.min.js') await gate;
+   if (url.pathname==='/functions/v1/secure-data'&&req.method()==='POST') {
+    const b=req.postDataJSON();
+    if(cached&&b.table==='productos') await productsGate;
+    if(priceFailure&&b.table==='precios_personalizados')return route.fulfill({status:503,json:{error:{message:'sin red'}}});
+   }
+   return route.continue();
+  });
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(fixture.origin+(seller?'/?ref='+child:'/'),{waitUntil:'commit'});
+  const quick=page.locator('#pth-quick');
+  await quick.waitFor({state:'visible'});
+  await run({page,quick,requests,fixture,release,releaseProducts});
+  assert.deepEqual(errors,[]);
+  assert.equal(fixture.f.writes,0);
+ } finally {releaseProducts(); release(); await browser.close(); await fixture.close();}
+}
+
+test('fast public search is usable before core and carries the query into the full shop',async()=>{
+ await firstScreen(async({page,quick,requests,release})=>{
+  await quick.locator('article strong').first().waitFor();
+  assert.ok((await quick.locator('article').first().boundingBox()).y<500);
+  assert.equal(await quick.locator('article').count(),2);
+  assert.ok(!requests.some(p=>p.includes('home-hero')||p.includes('image-variants')));
+  await quick.locator('input').fill('Equipo B');
+  assert.equal(await quick.locator('article h3').innerText(),'Equipo B');
+  release();
+  await quick.waitFor({state:'detached'});
+  assert.equal(await page.locator('#search-bar').inputValue(),'Equipo B');
+  assert.equal(await page.locator('#productos-container article h3').innerText(),'Equipo B');
+  assert.equal(await page.locator('.pth-home-intro').isVisible(),false);
+  await page.locator('#productos-container button[onclick*="addProductFromCard"]').click();
+  await page.waitForFunction(()=>cart.length===1&&cart[0].id==='pB');
+ });
+});
+
+test('fast child referral never shows base price, public history or hidden products and opens verified detail',async()=>{
+ await firstScreen(async({page,quick,release})=>{
+  await quick.locator('article strong').first().waitFor();
+  assert.equal(await quick.locator('article').count(),1);
+  assert.equal(await quick.locator('article strong').innerText(),'$139 USD');
+  assert.equal(await quick.locator('article h3').innerText(),'Equipo A');
+  await quick.getByRole('button',{name:'Ver detalles de Equipo A'}).click();
+  release();
+  await page.locator('#detail-modal').waitFor({state:'visible'});
+  assert.equal(await page.locator('#detail-name').innerText(),'Equipo A');
+  assert.deepEqual(await page.evaluate(()=>productosRaw.map(p=>[p.id,p.precio])),[['pA',139]]);
+  assert.equal(await page.evaluate(()=>PTHAffiliate.checkoutReference()),'22222222-2222-4222-8222-222222222222');
+ },{seller:true});
+});
+
+test('on a failed price lookup the fast referral cannot fall back to public prices',async()=>{
+ await firstScreen(async({quick})=>{
+  await quick.getByText('Comprobando el catálogo con la tienda…').waitFor();
+  assert.equal(await quick.locator('article').count(),0);
+ },{seller:true,priceFailure:true});
+});
+
+test('a recent public copy is labelled until fresh prices arrive, without replacing the offline copy with partial data',async()=>{
+ await firstScreen(async({page,quick,releaseProducts})=>{
+  await quick.getByText('Por confirmar').waitFor();
+  assert.equal(await quick.locator('article h3').innerText(),'Solo copia');
+  assert.equal(await quick.getAttribute('data-confirmed'),null);
+  releaseProducts();
+  await quick.getByText('Equipo A').waitFor();
+  assert.equal(await quick.locator('article').count(),2);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('pth_offline_public_catalog_v1')).products[0].id),'pC');
+ },{cached:true});
+});
