@@ -923,6 +923,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/cbdeb47dd9ba29359d1d4df5bee3a01875f224da"
     },
     {
+      "path": "img_productos/SoportepPanel.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fc93bd4170d461fa4a2e0cac0d5c20bb02ceb8dc",
+      "size": 945569,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/fc93bd4170d461fa4a2e0cac0d5c20bb02ceb8dc"
+    },
+    {
       "path": "img_productos/Soportepaneles.jpg",
       "mode": "100644",
       "type": "blob",
@@ -987,6 +995,14 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/30b92f92036a51f23759f4c8b7858312b82a73a8"
     },
     {
+      "path": "img_productos/aplus-rn12-7.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e7afb59e9f19f42ba2f79e059f48ae25ad4ba6fb",
+      "size": 6558,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/e7afb59e9f19f42ba2f79e059f48ae25ad4ba6fb"
+    },
+    {
       "path": "img_productos/bivimototompaq2026.jpg",
       "mode": "100644",
       "type": "blob",
@@ -1025,6 +1041,14 @@
       "sha": "81cb65f0b619492cb36034c7aad36fd216842f63",
       "size": 68574,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/81cb65f0b619492cb36034c7aad36fd216842f63"
+    },
+    {
+      "path": "img_productos/exhibidoraroyal8.5.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d9f42f4fb5b4084a53e2b72c7aadd3634b0d2ba4",
+      "size": 1898346,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/d9f42f4fb5b4084a53e2b72c7aadd3634b0d2ba4"
     },
     {
       "path": "img_productos/filtro-de-agua-premium-20261026.webp",
@@ -1107,6 +1131,46 @@
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/7ed85dd7f5a53e9a91a4c51c1f9add29533603ab"
     },
     {
+      "path": "img_productos/marsriva-mp6-plus-600w.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8de0569b954906777a149b9994538470d3c67858",
+      "size": 16622,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/8de0569b954906777a149b9994538470d3c67858"
+    },
+    {
+      "path": "img_productos/marsriva-mp6-plus-entradas.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b547c862550216d691cb15bfab40254c438aa32a",
+      "size": 15200,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/b547c862550216d691cb15bfab40254c438aa32a"
+    },
+    {
+      "path": "img_productos/marsriva-mp6-plus-etiqueta.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0c4daa52d00d0c61d01fe22960c0d1549d1d6632",
+      "size": 33812,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/0c4daa52d00d0c61d01fe22960c0d1549d1d6632"
+    },
+    {
+      "path": "img_productos/marsriva-mp6-plus-frente.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f662dd6e2648fc40ea74ce01b91392021ddf8415",
+      "size": 16500,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/f662dd6e2648fc40ea74ce01b91392021ddf8415"
+    },
+    {
+      "path": "img_productos/milexus-bifacial-600w.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6e3a363c8895d0dd3fa63d683986fd691128586b",
+      "size": 13932,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/6e3a363c8895d0dd3fa63d683986fd691128586b"
+    },
+    {
       "path": "img_productos/mousegaiming01.webp",
       "mode": "100644",
       "type": "blob",
@@ -1185,6 +1249,94 @@
       "sha": "392ea67bf11b01b6203bed0bad0ffbd932cd69c8",
       "size": 1477941,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/392ea67bf11b01b6203bed0bad0ffbd932cd69c8"
+    },
+    {
+      "path": "img_productos/selectron-sle-32e01.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "26c70c7a90b054d26532d15de3e18e3220e4b358",
+      "size": 22812,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/26c70c7a90b054d26532d15de3e18e3220e4b358"
+    },
+    {
+      "path": "img_productos/selectron-sle-43e02-referencia.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c0622eaacec7d226653df37d8189f8da792de0dd",
+      "size": 17000,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/c0622eaacec7d226653df37d8189f8da792de0dd"
+    },
+    {
+      "path": "img_productos/selectron-sle-43e02.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d5f7f79e2353e2d237bac912f6bc660dd06261e7",
+      "size": 23462,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/d5f7f79e2353e2d237bac912f6bc660dd06261e7"
+    },
+    {
+      "path": "img_productos/startronic-combo-cd1h-jol5s.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3f1b977d78278a8294f3e1f32df019e446561350",
+      "size": 18452,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/3f1b977d78278a8294f3e1f32df019e446561350"
+    },
+    {
+      "path": "img_productos/startronic-jol-5s.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e1a0f0e9b90ffef50972a5a989e1a17f148a2b27",
+      "size": 17734,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/e1a0f0e9b90ffef50972a5a989e1a17f148a2b27"
+    },
+    {
+      "path": "img_productos/startronic-str-cd1h-referencia.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6307d72c1c95d26748be5ff4a7a2c064d5639056",
+      "size": 11588,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/6307d72c1c95d26748be5ff4a7a2c064d5639056"
+    },
+    {
+      "path": "img_productos/startronic-str-cd1h.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "24db42ad511c43c573eb28cbb0ea328906b97760",
+      "size": 18604,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/24db42ad511c43c573eb28cbb0ea328906b97760"
+    },
+    {
+      "path": "img_productos/startronic-str-lvs9-9kg.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1b423b2b839454cd20ac81cbb68bfd10fa661d0f",
+      "size": 11718,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/1b423b2b839454cd20ac81cbb68bfd10fa661d0f"
+    },
+    {
+      "path": "img_productos/startronic-str-ollp6-6l.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "592881d5257bdbc16a9006ef84696be12f1e4165",
+      "size": 16456,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/592881d5257bdbc16a9006ef84696be12f1e4165"
+    },
+    {
+      "path": "img_productos/startronic-str-ss024-16-referencia.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "83fde2a0cc23f6e38e76d2c5290378d05d15ad56",
+      "size": 15940,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/83fde2a0cc23f6e38e76d2c5290378d05d15ad56"
+    },
+    {
+      "path": "img_productos/startronic-str-ss024-16.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "49378ef45b8daa352acf9cc5568c63881dc88987",
+      "size": 29904,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/49378ef45b8daa352acf9cc5568c63881dc88987"
     },
     {
       "path": "img_productos/ventilador-recargable-12-eko-premium-20261026.webp",
