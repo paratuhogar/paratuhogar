@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { startFixture } from '../../tests/fixtures/offline-normal-http.cjs';
 
 const remote = 'https://ljqwaovevfatkiigirhf.supabase.co';
-const mime = { html:'text/html', js:'text/javascript', mjs:'text/javascript', css:'text/css',
+const mime = { json:'application/json', html:'text/html', js:'text/javascript', mjs:'text/javascript', css:'text/css',
   woff2:'font/woff2', svg:'image/svg+xml', jpeg:'image/jpeg', jpg:'image/jpeg',
   png:'image/png', webp:'image/webp', avif:'image/avif', webmanifest:'application/manifest+json' };
 
@@ -18,17 +18,28 @@ new MutationObserver(function (_, observer) {
   if (!card?.querySelector('h3')?.textContent.trim() || !card.getClientRects().length ||
       !card.textContent.includes('USD') || !search || search.disabled) return;
   if (light && (card.getBoundingClientRect().top >= innerHeight || !search.getClientRects().length)) return;
+  if (light) {
+    const visible = [...document.querySelectorAll('#pth-quick[data-confirmed] article')]
+      .filter(row => (row.querySelector('.qphoto') || row).getBoundingClientRect().top < innerHeight);
+    if (visible.length < 2 || !visible.every(row => {
+      const img = row.querySelector('.qphoto img');
+      return img?.complete && img.naturalWidth>0 && img.getBoundingClientRect().width>0 &&
+        img.getBoundingClientRect().top < innerHeight && row.querySelector('strong')?.textContent.includes('USD');
+    })) return;
+  }
   observer.disconnect();
   requestAnimationFrame(() => performance.mark(light ? 'pth-catalogue-light' : 'pth-catalogue'));
 }).observe(document, { childList:true, subtree:true, attributes:true, attributeFilter:['class','hidden','data-confirmed','data-pth-quick'] });
 </script>`;
 
 export async function startCatalogue() {
-  const images = readFileSync('scripts/active-catalog-images.txt','utf8').trim().split(/\r?\n/);
+  const first = JSON.parse(readFileSync('img_productos/optimized/mini/0.json','utf8'));
+  const images = [...Object.keys(first.photos), ...Object.keys(first.index)];
   const fixture = await startFixture();
   const { rows } = fixture.f;
   rows.productos = Array.from({length:134}, (_, i) => ({
     ...rows.productos[0], id:'item-'+i, nombre:'Cocina de inducción '+i, precio:30+i,
+    created_at:new Date(Date.UTC(2026,0,1,0,0,134-i)).toISOString(),
     thumbnail:'/img_productos/'+images[i % images.length]
   }));
   const server = createServer(async (req,res) => {

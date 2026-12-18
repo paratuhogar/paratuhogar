@@ -10,7 +10,7 @@ WORKFLOW = Path(__file__).resolve().parents[1] / '.github/workflows/catalog-imag
 class ImageWorkflowTests(unittest.TestCase):
     def run_script(self, *, dirty=False, built=False):
         block = WORKFLOW.read_text().split('      - name: Guardar solamente derivados y pruebas de origen', 1)[1]
-        script = block.split('        run: |\n', 1)[1]
+        script = block.split('        run: |\n', 1)[1].split('\n  # Pushes made with GITHUB_TOKEN', 1)[0]
         script = '\n'.join(line[10:] if line.startswith('          ') else line for line in script.splitlines())
         prefix = '''
 set -e

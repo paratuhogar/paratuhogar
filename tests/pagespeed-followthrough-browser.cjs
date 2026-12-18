@@ -60,7 +60,7 @@ test('product links have product-specific accessible names and WhatsApp avoids a
  });
 });
 
-test('slow mobile starts without photos, fetches the map once on demand and preserves the manual override',async()=>{
+test('slow mobile can load high quality on demand when a preview is missing and preserves the manual override',async()=>{
  await scenario(async({page,requests})=>{
   const maps=()=>requests.filter(r=>r.path==='/js/image-variants.js').length;
   const cards=page.locator('#productos-container');
@@ -86,7 +86,7 @@ test('slow mobile starts without photos, fetches the map once on demand and pres
 });
 
 // Hold the full application so these checks cannot pass on its later render.
-async function firstScreen(run, {seller=false, cached=false, priceFailure=false}={}) {
+async function firstScreen(run, {seller=false, cached=false, priceFailure=false, photos=false}={}) {
  const fixture=await startFixture();
  const browser=await chromium.launch({headless:true,executablePath:process.env.PTH_CHROMIUM});
  let release, releaseProducts;
@@ -98,6 +98,17 @@ async function firstScreen(run, {seller=false, cached=false, priceFailure=false}
   const page=await context.newPage();
   page.setDefaultTimeout(5000);
   const child='22222222-2222-4222-8222-222222222222';
+  const cover=require('../img_productos/optimized/mini/0.json');
+  if (photos) {
+    const [first,second]=Object.keys(cover.photos);
+    const last=Object.keys(cover.index)[0];
+    const rows=fixture.f.rows.productos;
+    rows[0].thumbnail=first;
+    rows[1].thumbnail=second;
+    if (last) {
+      for (let i=2;i<12;i++) rows.push({...rows[0],id:'item'+i,nombre:'Equipo Z'+i,thumbnail:i===11?last:first});
+    }
+  }
   if(seller) {
    const rows=fixture.f.rows;
    const parent=rows.gestores[0];
@@ -117,9 +128,13 @@ async function firstScreen(run, {seller=false, cached=false, priceFailure=false}
   },{cached,seller});
   await page.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
-   if (url.origin!==fixture.origin) return route.abort();
    requests.push(url.pathname);
+   if (url.origin!==fixture.origin) return route.abort();
    if (url.pathname==='/js/storefront.min.js') await gate;
+   if (/^\/img_productos\/optimized\/mini\/\d+\.json$/.test(url.pathname)) {
+     if (photos==='failure') return route.abort();
+     return route.fulfill({json:require('..'+url.pathname)});
+   }
    if (url.pathname==='/functions/v1/secure-data'&&req.method()==='POST') {
     const b=req.postDataJSON();
     if(cached&&b.table==='productos') await productsGate;
@@ -190,4 +205,49 @@ test('a recent public copy is labelled until fresh prices arrive, without replac
   assert.equal(await quick.locator('article').count(),2);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('pth_offline_public_catalog_v1')).products[0].id),'pC');
  },{cached:true});
+});
+
+test('first thumbnails decode before core, load once per visible group and survive the full shop',async()=>{
+ await firstScreen(async({page,quick,requests,release})=>{
+  const batches=()=>requests.filter(path=>path.includes('/mini/'));
+  await page.waitForFunction(()=>document.querySelectorAll('#pth-quick[data-confirmed] img').length>=2);
+  const image=quick.locator('article img').first();
+  assert.ok(await image.evaluate(img=>img.complete&&img.naturalWidth>0));
+  const cover=require('../img_productos/optimized/mini/0.json');
+  const first=Object.keys(cover.photos)[0];
+  const src='data:image/webp;base64,'+cover.photos[first];
+  const firstRow=quick.locator('article').filter({hasText:'Equipo A'});
+  assert.equal(await firstRow.locator('img').getAttribute('src'),src);
+  assert.deepEqual(batches(),['/img_productos/optimized/mini/0.json']);
+  if (Object.keys(cover.index).length) {
+   await quick.locator('input').fill('Equipo Z11');
+   await quick.locator('article img').waitFor();
+   assert.equal(batches().length,2);
+   assert.notEqual(await quick.locator('article img').getAttribute('src'),src);
+  }
+  await quick.locator('input').fill('Equipo A');
+  await firstRow.locator('img').waitFor();
+  release();
+  await quick.waitFor({state:'detached'});
+  const full=page.locator('#productos-container .pth-photo-button');
+  await full.scrollIntoViewIfNeeded();
+  await full.locator('img').waitFor();
+  assert.equal(await full.locator('img').getAttribute('src'),src);
+  assert.equal(batches().filter(p=>p.endsWith('/0.json')).length,1);
+  assert.ok(!requests.includes('/js/image-variants.js'));
+  await full.click();
+  await page.waitForFunction(()=>!!window.PTH_IMAGE_VARIANTS);
+  await full.waitFor({state:'detached'});
+ },{photos:true});
+});
+
+test('a failed preview cannot block search or prices and never triggers a full photo download',async()=>{
+ await firstScreen(async({quick,requests})=>{
+  await quick.locator('input').fill('Equipo A');
+  await quick.getByText('Sin miniatura').waitFor();
+  assert.match(await quick.locator('article strong').innerText(),/USD/);
+  assert.equal(await quick.locator('img').count(),0);
+  assert.deepEqual(requests.filter(path=>path!=='/assets/icon-logo-96.webp' &&
+    (path.includes('image-variants')||/\.(?:webp|png|avif|jpe?g)$/i.test(path))),[]);
+ },{photos:'failure'});
 });

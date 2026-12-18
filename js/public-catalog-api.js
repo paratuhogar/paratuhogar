@@ -23,7 +23,7 @@
   }
   root.PTHPublicCatalog={
     available:()=>download({
-      columns:'id,nombre,precio,categoria,disponible,precio_flexible,created_at,garantia,mensajeria',
+      columns:'id,nombre,precio,categoria,disponible,thumbnail,precio_flexible,created_at,garantia,mensajeria',
       filters:[{method:'eq',column:'disponible',value:'SI'}]
     }),
     lookup(table,columns,column,value){

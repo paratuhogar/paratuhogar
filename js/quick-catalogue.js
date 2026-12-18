@@ -30,6 +30,8 @@
       #pth-quick .qgrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,154px),1fr));gap:10px}
       @media(min-width:740px){#pth-quick .qgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
       #pth-quick article {min-width:0;background:white;border:1px solid #dae4f0;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:9px}
+      #pth-quick .qphoto {font-size:13px;color:#506380;height:106px;width:100%;display:flex;align-items:center;justify-content:center;border-radius:10px;overflow:hidden;background:#fff}
+      #pth-quick .qphoto:empty {background:#f6f8fc}
       #pth-quick h3 {font:700 15px/1.35 system-ui;margin:0;overflow-wrap:anywhere}
       #pth-quick strong {color:#1a4789;font-size:20px;margin-top:auto}
       #pth-quick small {color:#047953;font-weight:700}
@@ -62,6 +64,7 @@
     clearTimeout(timer);
     root.removeEventListener('storage', changed);
     doc.documentElement.removeAttribute('data-pth-quick');
+    root.PTHMiniPhotos.stop(grid);
     box.remove();
   }
   function current() {
@@ -105,6 +108,12 @@
     const fragment = doc.createDocumentFragment();
     for (const p of matches.slice(0,count)) {
       const row = doc.createElement('article');
+      if (p.thumbnail) {
+        const photo = doc.createElement('div');
+        photo.className = 'qphoto';
+        photo.dataset.photoUrl = p.thumbnail;
+        row.append(photo);
+      }
       const state = doc.createElement('small');
       state.textContent = cached ? 'Por confirmar' : 'Disponible';
       const title = doc.createElement('h3');
@@ -120,6 +129,7 @@
       fragment.append(row);
     }
     grid.replaceChildren(fragment);
+    root.PTHMiniPhotos.watch(grid);
     more.hidden = count >= matches.length;
     status.textContent = (cached ? 'Copia guardada · Comprobando precios' : 'Ahorro de datos') +
       ' · ' + (matches.length ? matches.length+' productos' : 'Sin resultados');
@@ -128,9 +138,8 @@
   function show(products, fromCache) {
     if (!current()) return close();
     cached = fromCache;
-    const wholesale = p => /MAYORISTA|B2B|MIPYME/i.test(p.categoria || '');
     items = products.filter(p => String(p.disponible).trim().toUpperCase() === 'SI')
-      .sort((a,b) => wholesale(a)-wholesale(b) || Date.parse(b.created_at)-Date.parse(a.created_at));
+      .sort(root.PTHMiniPhotos.order);
     render();
   }
   // No base price or cached public rows may flash on a referral. Only the

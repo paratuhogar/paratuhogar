@@ -243,7 +243,7 @@ async function checkShortLinks() {
         heading.append(title, state);
         const explanation = document.createElement('p'); explanation.id = 'pth-data-saving-description';
         explanation.textContent = dataSavingEnabled
-            ? 'Las fotos de los productos solo se cargan al tocarlas. Así consumes menos datos.'
+            ? 'Verás miniaturas ligeras. Las fotos en alta calidad solo se cargan al tocarlas.'
             : 'Las fotos de los productos se cargan automáticamente al recorrer el catálogo.';
         const toggle = document.createElement('button'); toggle.type = 'button'; toggle.id = 'pth-data-saving-toggle';
         toggle.className = 'pth-connectivity-action pth-data-saving-action';
@@ -2711,6 +2711,8 @@ function renderCatalogProducts(list) {
         </div>` : '';
 
     container.innerHTML = productCardsHtml + loadMoreHtml;
+    if (dataSavingEnabled) window.PTHMiniPhotos?.watch(container);
+    else window.PTHMiniPhotos?.stop(container);
 }
 
 const CATALOG_PAGE_SIZE = 24;

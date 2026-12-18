@@ -2,7 +2,7 @@ import { appendFileSync, readFileSync, readdirSync, writeFileSync } from 'node:f
 import { join } from 'node:path';
 
 const targets = [
-  ['catalogue', 'Sitespeed.io · Primera ficha con ahorro de datos', 'ms', 5000],
+  ['catalogue', 'Sitespeed.io · Fichas visibles con fotos y precios', 'ms', 5000],
   ['score', 'Lighthouse · Rendimiento móvil', '/100', 85],
   ['lcp', 'Lighthouse · Elemento principal (LCP)', 'ms', 2500],
   ['cls', 'Lighthouse · Cambios de diseño (CLS)', '', 0.1],

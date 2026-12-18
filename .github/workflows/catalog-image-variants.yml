@@ -34,6 +34,13 @@ jobs:
         run: python -m unittest discover -s scripts -p 'test*image*.py' -v
       - name: Actualizar solamente fotos públicas nuevas o modificadas
         run: python scripts/refresh_catalog_image_variants.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Comprimir la portada para ahorro de datos
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mini" --no-save --ignore-scripts --no-audit --no-fund sharp@0.35.5
+          NODE_PATH="$RUNNER_TEMP/mini/node_modules" node scripts/build-mini-photos.cjs
       - name: Guardar solamente derivados y pruebas de origen
         id: publish
         env:
