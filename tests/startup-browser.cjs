@@ -27,8 +27,9 @@ const sdk=`window.supabase={createClient(){return {from(table){let single=false;
   data.self.participates=role!=='admin';
   data.top=[{id:'99999999-9999-4999-8999-999999999999',alias:'Tienda ficticia <img src=x onerror=window.rankInjection=true>',count:4,rank:1}];
  }
- else if(b.action==='public_name'){
-  assert.deepEqual(Object.keys(b).sort(),['action','nombre_publico']);
+ else if(b.action==='seller_profile' && b.operation==='read') data={nombre_publico:profile.nombre_publico||'',greeting:'',hours:'',away:false,photo:null};
+ else if(b.action==='seller_profile' && b.operation==='save'){
+  assert.deepEqual(Object.keys(b).sort(),['action','away','greeting','hours','nombre_publico','operation','photo']);
   if(failAlias){failAlias=false;return route.fulfill({status:503,json:{data:null,error:{message:'No se pudo guardar. Vuelve a intentar.'}}});}
   profile.nombre_publico=b.nombre_publico;data={id:profile.id,nombre_publico:profile.nombre_publico};
  }
@@ -163,16 +164,18 @@ const sdk=`window.supabase={createClient(){return {from(table){let single=false;
   await page.evaluate(async()=>{PTHRanking.clear();releaseRanking({data:{period:{},self:{id:currentUserData.id}}});await pendingRanking;PTHSecureData.ranking=originalRanking;});
   assert.equal(await page.locator('#gestor-ranking').textContent(),'','late response cannot resurrect a cleared private ranking');
   await page.evaluate(()=>PTHRanking.load(true));await page.waitForFunction(()=>document.getElementById('gestor-ranking').dataset.rankingState==='ready');
-  const alias=page.locator('#gestor-public-name input[type="text"]'),save=page.getByRole('button',{name:'Guardar nombre público'});
+  await page.locator('#gestor-public-name button').click();
+  const alias=page.locator('#sp-public input[name=nombre_publico]'),save=page.getByRole('button',{name:'Guardar cambios',exact:true});
   await alias.fill('Mi tienda de prueba');await save.click();
-  await page.waitForFunction(()=>document.querySelector('#gestor-public-name [role="status"]')?.textContent.includes('Vuelve a intentar'));
+  await page.waitForFunction(()=>document.querySelector('#sp-public [role="status"]')?.textContent.includes('Vuelve a intentar'));
   assert.equal(await save.isEnabled(),true);
   await save.click();await page.waitForFunction(()=>currentUserData.nombre_publico==='Mi tienda de prueba');
-  assert.match(await page.locator('#gestor-public-name [role="status"]').textContent(),/Guardado.*Mi tienda/);
+  assert.match(await page.locator('#sp-public [role="status"]').textContent(),/Guardado.*Mi tienda/);
   assert.equal(await page.evaluate(()=>PTHAffiliate.read()?.id===currentUserData.id),false,'editing alias never reassigns referral ownership');
   assert.equal(await page.evaluate(()=>currentUserData.nombre),profile.nombre);
-  for(const width of [320,390,820]){await page.setViewportSize({width,height:844});assert.ok(await page.locator('#gestor-public-name').evaluate(node=>node.scrollWidth<=node.clientWidth),'alias editor fits mobile');}
+  for(const width of [320,390,820]){await page.setViewportSize({width,height:844});assert.ok(await page.locator('#seller-profile').evaluate(node=>node.scrollWidth<=node.clientWidth),'alias editor fits mobile');}
   await page.setViewportSize({width:390,height:844});
+  await page.locator('#seller-profile .sp-close').click();
   const storeLink=await page.evaluate(()=>verifiedGestorStoreLink());assert.doesNotMatch(storeLink,/Gestor|Sub|tienda|Prueba/);
   assert.ok(await page.evaluate(async link=>new URL((await PTHShortLinks.resolve(new URL(link).searchParams.get('s'))).url).searchParams.get('ref')===currentUserData.id,storeLink),'short link destination uses the stable ID');
   await page.evaluate(()=>showSection('catalogo'));

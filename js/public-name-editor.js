@@ -1,33 +1,279 @@
-/* Own-account display preference. No target IDs, roles or hierarchy are submitted. */
+/* The account comes only from the verified session. Keep the draft and
+   thumbnail in memory, never in the offline order store or local storage. */
 (function(root){
  'use strict';
- function mount(container, profile) {
-  if (!container || !profile?.id) return;
-  if (container.querySelector('form')?.dataset.owner === profile.id) return;
-  container.replaceChildren();
-  const form = document.createElement('form'); form.dataset.owner = profile.id; form.className = 'rounded-3xl border border-gray-200 bg-white p-5';
-  const label = document.createElement('label'); label.className = 'block text-xs font-bold text-primary'; label.textContent = 'Nombre que verán tus clientes';
-  const input = document.createElement('input'); input.type = 'text'; input.maxLength = 40; input.autocomplete = 'off'; input.value = profile.nombre_publico || '';
-  input.placeholder = root.PTHAffiliate.publicName({nombre:profile.nombre}); input.className = 'mt-2 block w-full rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm';
-  label.append(input);
-  const help = document.createElement('p'); help.className = 'mt-2 text-xs text-gray-500'; help.textContent = 'Escribe tu nombre corto o el nombre de tu tienda, hasta 40 caracteres. Si lo dejas vacío, mostramos tu primer nombre. Tus pedidos y tu nombre de cuenta se conservan.';
-  const button = document.createElement('button'); button.type = 'submit'; button.className = 'mt-3 rounded-xl bg-primary px-4 py-3 text-xs font-bold text-white'; button.textContent = 'Guardar nombre público';
-  const status = document.createElement('p'); status.setAttribute('role','status'); status.className = 'mt-2 text-xs text-gray-500';
-  form.append(label, help, button, status); container.append(form);
-  form.addEventListener('submit', async event => {
-   event.preventDefault(); if (button.disabled) return;
-   button.disabled = true; status.textContent = 'Guardando…';
-   const token = root.PTHSecureData.token();
-   try {
-    const result = await root.PTHSecureData.publicName(input.value.trim() || null);
-    if (token !== root.PTHSecureData.token() || profile.id !== root.currentUserData?.id || !form.isConnected) return;
-    if (result.error) throw Error(result.error.message);
-    root.currentUserData = {...root.currentUserData, nombre_publico:result.data.nombre_publico};
-    input.value = result.data.nombre_publico || '';
-    status.textContent = 'Guardado. Tus clientes verán: ' + root.PTHAffiliate.publicName(root.currentUserData);
-   } catch (error) { if (token === root.PTHSecureData.token() && form.isConnected) status.textContent = error.message || 'No se pudo guardar. Vuelve a intentar.'; }
-   finally { button.disabled = false; }
-  });
+ const api = root.PTHSecureData;
+ let account, dialog;
+ const current = owner => owner && owner === account && owner.token === api.token()
+     && owner.id === api.accountId() && owner.id === root.currentUserData?.id;
+ const firstName = owner => root.PTHAffiliate.publicName({nombre:owner.name},'Asesor');
+
+ function avatar(node, name, photo) {
+    const initial = Array.from(name)[0]?.toUpperCase() || '';
+    node.textContent = initial;
+    if (!photo) return;
+    const img = new Image();
+    img.alt = '';
+    img.onerror = () => { if (img.parentNode === node) node.textContent = initial; };
+    img.src = 'data:image/jpeg;base64,' + photo;
+    node.replaceChildren(img);
  }
- root.PTHPublicNameEditor = {mount};
+
+ async function thumbnail(file) {
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 10*1024*1024)
+        throw Error('Elige una foto JPG, PNG o WebP de hasta 10 MB.');
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    try {
+        img.src = url;
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        const side = Math.min(img.naturalWidth,img.naturalHeight);
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0,0,256,256);
+        ctx.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,256,256);
+        for (const quality of [.82,.65]) {
+            const base64 = canvas.toDataURL('image/jpeg',quality).split(',')[1];
+            if (base64?.startsWith('/9j/') && base64.length<=90000) return base64;
+        }
+        throw Error();
+    } catch {
+        throw Error('No pudimos leer la foto. Prueba con otra imagen.');
+    } finally { URL.revokeObjectURL(url); }
+ }
+
+ function paintHeader(owner) {
+    const name = owner.card?.nombre_publico || owner.name;
+    const label = document.getElementById('gestor-display-name');
+    label.textContent = name;
+    label.title = 'Mi perfil · ' + name;
+    avatar(document.getElementById('gestor-initial'), name, owner.card?.photo);
+ }
+ function load(owner) {
+    if (!owner.loading) {
+        owner.loading = api.sellerProfile({operation:'read'}).then(({data,error})=>{
+            if (!current(owner)) return;
+            if (error || !data || typeof data.away!=='boolean') throw Error(error?.message || 'No se pudo cargar tu perfil.');
+            owner.card = data;
+            paintHeader(owner);
+            return data;
+        }).finally(()=>{ owner.loading = null; });
+    }
+    return owner.loading;
+ }
+ function connect(user) {
+    if (user && current(account) && account.id===user.id) {
+        paintHeader(account);
+        return;
+    }
+    dialog?.close();
+    account = null;
+    if (!user) return;
+    const owner = account = {id:user.id,name:user.nombre,token:api.token()};
+    document.getElementById('gestor-profile-open').onclick = open;
+    load(owner).catch(()=>{}); // The dialog offers a retry if the network is down.
+ }
+ function mount(container,user) {
+    if (!container || !user?.id) return;
+    if (!current(account) || account.id!==user.id) {container.replaceChildren();return;}
+    container.innerHTML = '<button type="button" class="profile-link" aria-haspopup="dialog"><span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>Mi perfil<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>';
+    container.firstElementChild.onclick = open;
+ }
+
+ function open() {
+    const owner = account;
+    if (!current(owner) || dialog?.open) return;
+    const panel = dialog = document.createElement('dialog');
+    const find = selector => panel.querySelector(selector);
+    panel.id = 'seller-profile';
+    panel.setAttribute('aria-labelledby','profile-heading');
+    panel.innerHTML = `
+      <header><h2 id="profile-heading">Mi perfil</h2>
+        <button type="button" class="sp-close" aria-label="Cerrar perfil"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+      </header>
+      <nav aria-label="Secciones de Mi perfil">
+        <button type="button" aria-pressed="true" aria-controls="sp-public">Perfil público</button>
+        <button type="button" aria-pressed="false" aria-controls="sp-security">Seguridad</button>
+      </nav>
+      <form id="sp-public">
+        <p role="status">Cargando perfil…</p>
+        <button type="button" class="sp-retry" hidden>Volver a intentar</button>
+        <fieldset disabled hidden>
+          <div class="sp-edit">
+            <div class="sp-photo">
+              <span class="sp-avatar" aria-hidden="true"></span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Archivo de foto" hidden>
+              <button type="button" class="sp-pick"><span class="material-symbols-outlined" aria-hidden="true">photo_camera</span><span>Elegir foto</span></button>
+              <button type="button" class="sp-remove" hidden>Quitar</button>
+            </div>
+            <label>Nombre público<input type="text" name="nombre_publico" maxlength="40" autocomplete="off"></label>
+            <p>Tu nombre en pedidos y comisiones se conserva.</p>
+            <label>Saludo para el cliente<input type="text" name="greeting" maxlength="110" placeholder="¡Hola! ¿En qué puedo ayudarte?"></label>
+            <label>Horario de atención<input type="text" name="hours" maxlength="60" placeholder="Lunes a sábado · 9 a. m. a 6 p. m."></label>
+            <label>Estado en WhatsApp<select name="away"><option value="no">Disponible ahora</option><option value="yes">Respondo más tarde</option></select></label>
+          </div>
+          <aside>
+            <h3>Así te verá el cliente</h3>
+            <div class="sp-store">
+              <div>paratuhogar<span class="material-symbols-outlined" aria-hidden="true">menu</span></div>
+              <section>
+                <strong></strong><p class="sp-hours"></p>
+                <p class="sp-greeting"></p>
+                <div class="sp-whatsapp"><span class="sp-avatar" aria-hidden="true"></span><div><small></small><b></b></div></div>
+              </section>
+            </div>
+            <p>Tu foto se verá en el botón de WhatsApp de la tienda. Si la quitas, aparecerá tu inicial.</p>
+          </aside>
+        </fieldset>
+        <footer hidden><button type="submit">Guardar cambios</button></footer>
+      </form>
+      <form id="sp-security" hidden>
+        <fieldset>
+          <input type="text" autocomplete="username" name="username" hidden>
+          <label>Contraseña actual<input type="password" autocomplete="current-password" name="current" maxlength="512" required></label>
+          <label>Nueva contraseña<input type="password" autocomplete="new-password" name="next" required minlength="8" maxlength="72"></label>
+          <p>Usa al menos 8 caracteres y evita espacios al inicio o al final.</p>
+          <label>Confirmar nueva contraseña<input type="password" autocomplete="new-password" name="confirm" required minlength="8" maxlength="72"></label>
+          <label class="sp-show"><input type="checkbox">Mostrar contraseñas</label>
+          <p>Al cambiar la contraseña, se cerrarán las otras sesiones de tu cuenta.</p>
+        </fieldset>
+        <p role="status"></p>
+        <footer><button type="submit">Cambiar contraseña</button></footer>
+      </form>`;
+    const form = find('#sp-public'), security = find('#sp-security');
+    const fields = form.elements, passwords = security.elements;
+    const active = () => current(owner) && dialog === panel && panel.open;
+    const retry = find('.sp-retry'), picker = find('input[type="file"]');
+    const save = find('#sp-public [type="submit"]'), fieldset = find('#sp-public fieldset');
+    let photo = null, busy = false;
+    function report(target,message,failed=false) {
+        const status = target.querySelector('[role="status"]');
+        status.textContent = message;
+        status.classList.toggle('sp-error',failed);
+    }
+    function resetPasswords() {
+        security.reset();
+        for (const key of ['current','next','confirm']) passwords[key].type = 'password';
+        passwords.username.value = owner.name;
+    }
+    function preview() {
+        const name = fields.nombre_publico.value.trim() || firstName(owner);
+        const away = fields.away.value==='yes';
+        find('section strong').textContent = 'Te atiende ' + name;
+        find('.sp-hours').textContent = fields.hours.value.trim();
+        find('.sp-greeting').textContent = fields.greeting.value.trim() || '¿Tienes dudas? Chatea conmigo 👋';
+        find('small').textContent = fields.away.selectedOptions[0].textContent;
+        find('.sp-whatsapp b').textContent = 'WhatsApp · ' + name;
+        find('.sp-whatsapp').classList.toggle('sp-away',away);
+        find('.sp-remove').hidden = !photo;
+        find('.sp-pick span:last-child').textContent = photo ? 'Cambiar foto' : 'Elegir foto';
+        for (const node of panel.querySelectorAll('.sp-avatar')) avatar(node,name,photo);
+    }
+    function populate(data) {
+        for (const key of ['nombre_publico','hours','greeting']) fields[key].value = data[key] || '';
+        fields.nombre_publico.placeholder = firstName(owner);
+        fields.away.value = data.away ? 'yes' : 'no';
+        photo = data.photo;
+        fieldset.hidden = fieldset.disabled = find('#sp-public footer').hidden = false;
+        find('#sp-public footer').prepend(form.querySelector('[role="status"]'));
+        preview();
+    }
+    async function read() {
+        retry.hidden = true;
+        report(form,'Cargando perfil…');
+        try {
+            const card = await load(owner);
+            if (!active()) return;
+            report(form,'');
+            populate(card);
+        } catch (err) {
+            if (!active()) return;
+            report(form,err.message,true);
+            retry.hidden = false;
+        }
+    }
+    function lock(value) {
+        busy = value;
+        fieldset.disabled = fieldset.hidden || value;
+        save.disabled = find('.sp-close').disabled = value;
+        for (const el of panel.querySelectorAll('nav button,#sp-security fieldset,#sp-security [type="submit"]')) el.disabled = value;
+    }
+    panel.oncancel = event => { if (busy) event.preventDefault(); };
+    panel.onclose = () => {
+        resetPasswords();
+        panel.remove();
+        if (dialog===panel) dialog=null;
+    };
+    find('.sp-close').onclick = () => panel.close();
+    for (const button of panel.querySelectorAll('nav button')) button.onclick = () => {
+        if (busy || button.getAttribute('aria-pressed')==='true') return;
+        form.hidden = button.getAttribute('aria-controls')!==form.id;
+        security.hidden = !form.hidden;
+        for (const item of panel.querySelectorAll('nav button')) item.setAttribute('aria-pressed',String(item===button));
+        resetPasswords();
+        report(security,'');
+        panel.scrollTop = 0;
+    };
+    retry.onclick = read;
+    form.oninput = () => {report(form,'');preview();};
+    find('.sp-pick').onclick = () => picker.click();
+    find('.sp-remove').onclick = () => {photo=null; report(form,'');preview();};
+    picker.onchange = async () => {
+        const file = picker.files[0];
+        if (!file || busy) return;
+        picker.value = '';
+        lock(true);
+        report(form,'Preparando foto…');
+        try {
+            photo = await thumbnail(file);
+            if (active()) {preview();report(form,'');}
+        } catch (err) {report(form,err.message,true);}
+        finally {lock(false);}
+    };
+    form.onsubmit = async event => {
+        event.preventDefault();
+        if (!active() || busy || fieldset.disabled) return;
+        const draft = {nombre_publico:fields.nombre_publico.value.trim(),hours:fields.hours.value.trim(),
+            greeting:fields.greeting.value.trim(),away:fields.away.value==='yes',photo};
+        lock(true);
+        report(form,'Guardando…');
+        try {
+            const {data,error} = await api.sellerProfile({operation:'save',...draft});
+            if (!active()) return;
+            if (error) throw Error(error.message);
+            owner.card = {...draft,nombre_publico:data.nombre_publico};
+            root.currentUserData.nombre_publico = data.nombre_publico;
+            paintHeader(owner);
+            populate(owner.card);
+            report(form,'Guardado. Tus clientes verán ' + (data.nombre_publico || firstName(owner)) + '.');
+        } catch (err) {report(form,err.message,true);}
+        finally {lock(false);}
+    };
+    find('.sp-show input').onchange = event => {
+        for (const key of ['current','next','confirm']) passwords[key].type = event.target.checked ? 'text' : 'password';
+    };
+    security.onsubmit = async event => {
+        event.preventDefault();
+        if (!active() || busy) return;
+        const previous = passwords.current.value, next = passwords.next.value;
+        if (next !== passwords.confirm.value) return report(security,'Las contraseñas nuevas no coinciden.',true);
+        if (previous.trim()===next) return report(security,'Elige una contraseña diferente de la actual.',true);
+        if (Array.from(next).length<8 || next!==next.trim() || new TextEncoder().encode(next).length>72)
+            return report(security,'Usa al menos 8 caracteres, sin espacios en los extremos y hasta 72 bytes.',true);
+        lock(true);
+        report(security,'Actualizando…');
+        try {
+            const {error} = await api.sellerProfile({operation:'password',current:previous,next});
+            if (error) throw Error(error.message);
+            report(security,'Contraseña actualizada. Tu sesión sigue abierta.');
+        } catch (err) {report(security,err.message,true);}
+        finally {resetPasswords();lock(false);}
+    };
+    document.body.append(panel);
+    panel.showModal();
+    read();
+ }
+ root.PTHPublicNameEditor = {mount,connect,open};
 })(window);

@@ -34,7 +34,7 @@ export async function sessionFixture({child=false,courier=false}={}){
    return {data:structuredClone(this.single?result[0]||null:result),error:null};
   }).then(resolve,reject);}
  }
- const handler=createHandler({db:{from:table=>new Query(table),rpc:async()=>({data:true,error:null})}});
+ const handler=createHandler({db:{from:table=>new Query(table),rpc:async(name,args)=>({data:name==='pth_profile_login'?rows.gestores.filter(row=>row.password===args.p_password):true,error:null})}});
  const fetch=async(_url,options)=>{
   const body=JSON.parse(options.body);state.requests.push(body);
   if(state.network)throw Error('Synthetic offline');

@@ -987,7 +987,7 @@ A partir de este momento, ya puedes acceder y empezar a vender.
 
 📌 *TUS DATOS DE ACCESO:*
 👤 *Usuario:* ${nombre}
-🔑 *Contraseña:* ${password}
+🔑 *Contraseña:* ${password || 'Usa tu contraseña personal'}
 🌐 *Entra al panel aquí:* ${baseUrl}
 
 🚀 *TU LINK MÁGICO DE VENTAS:*
@@ -1025,7 +1025,7 @@ Cualquier duda que tengas sobre un equipo, precios de envío o el funcionamiento
 
             const baseUrl = window.location.origin + window.location.pathname.replace('subgestores.html', 'index.html');
 
-            const mensaje = `Hola *${nombre}* 👋, aquí tienes tus datos de acceso para entrar a vender en la tienda de ParaTuHogar:\n\n👤 *Usuario:* ${nombre}\n🔑 *Contraseña:* ${password}\n\n🌐 *Dirección de la tienda:* ${baseUrl}\n\n_Guarda este mensaje para que no pierdas tus claves. ¡Muchos éxitos en tus ventas!_ 🤝`;
+            const mensaje = `Hola *${nombre}* 👋, aquí tienes tus datos de acceso para entrar a vender en la tienda de ParaTuHogar:\n\n👤 *Usuario:* ${nombre}\n🔑 *Contraseña:* ${password || 'Usa tu contraseña personal'}\n\n🌐 *Dirección de la tienda:* ${baseUrl}\n\n_Guarda este mensaje para que no pierdas tus claves. ¡Muchos éxitos en tus ventas!_ 🤝`;
 
             const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
             const urlBase = isMobile ? "whatsapp://send" : "https://web.whatsapp.com/send";

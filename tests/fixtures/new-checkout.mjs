@@ -36,6 +36,7 @@ export async function fixture({ciRequiredFrom,houseNumberRequiredFrom,serverNow=
  }
  const counters=new Map(),clocks=new Map();
  const db={from:t=>new Query(t),rpc:async(name,args)=>{
+  if(name==='pth_profile_login')return {data:rows.gestores.filter(row=>row.password===args.p_password),error:null};
   if(name==='pth_checkout_clock'){
    trace.push({op:args.p_create?'clock-create':'select',name});
    if(args.p_create&&!clocks.has(args.p_nonce))clocks.set(args.p_nonce,serverNow());

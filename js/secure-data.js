@@ -167,6 +167,7 @@
   return offlineProfile();
  };
  root.PTHSecureData.publicName=publicName;
+ root.PTHSecureData.publicSeller=id=>send({action:'seller_profile',operation:'public',id},null);
  root.PTHSecureData.reviewSubgestor=async body=>{
   const token=storage.getItem(tokenKey);await restore();
   if(!token||token!==storage.getItem(tokenKey))return {data:null,error:{message:'La sesión cambió. Vuelve a abrir la lista.'}};
@@ -200,7 +201,7 @@
  root.PTHSecureData.expiredCheckoutOwner=()=>expiredCheckoutOwner;
  // Separate operations keep their original token/owner throughout asynchronous
  // restoration. A stale administrative form is never sent as another account.
- for(const [method,action] of [['servicePilot','service_pilot'],['coupons','coupons'],['customerBinding','customer_binding']])root.PTHSecureData[method]=async body=>{
+ for(const [method,action] of [['servicePilot','service_pilot'],['coupons','coupons'],['customerBinding','customer_binding'],['sellerProfile','seller_profile']])root.PTHSecureData[method]=async body=>{
   if(action==='service_pilot'&&['public_catalog','direct'].includes(body.operation))return send({...body,action},null);
   if(action==='coupons'&&body.operation==='settings')return send({action,operation:'settings'},null);
   const token=storage.getItem(tokenKey),owner=identity(profile);
@@ -209,6 +210,11 @@
   try{await restore();}catch(error){return {data:null,error:{message:error.message,code:'SESSION_UNAVAILABLE'}};}
   if(changed())return {data:null,error:{message:'La sesión cambió.',code:'SESSION_CHANGED'}};
   const result=await send({...body,action},token);
+  if(action==='seller_profile'&&body.operation==='save'&&!changed()&&!result.error){
+   const expiry=expiresAt();
+   saveSession({profile:{...profile,nombre_publico:result.data.nombre_publico},expiresAt:expiry?new Date(expiry).toISOString():undefined});
+   restoration=Promise.resolve(profile);
+  }
   return changed()?{data:null,error:{message:'La sesión cambió.',code:'SESSION_CHANGED'}}:result;
  };
  root.PTHSecureData.sessionExpired=sessionExpired;

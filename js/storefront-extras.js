@@ -518,7 +518,7 @@ Vimos que tienes tu cuenta de gestor activa, pero hace un tiempito no nos visita
 
 📌 *TUS DATOS DE ACCESO:*
 👤 *Usuario:* ${nombre}
-🔑 *Contraseña:* ${password || 'La que elegiste al registrarte'}
+🔑 *Contraseña:* ${password || 'Usa tu contraseña personal'}
 🌐 *Entra a la tienda aquí:* ${baseUrl}
 
 Tenemos muchísimos equipos nuevos en almacén a muy buenos precios. Además, recuerda que en tu Panel tienes el *Configurador de Precios*: ahí puedes subirle el precio a los equipos y toda esa diferencia es *ganancia extra 100% para ti*. 💸
@@ -561,7 +561,7 @@ function sendCredentialsWA(agentId) {
     const mensaje = `Hola *${gestor.nombre}* 👋, aquí tienes tus datos de acceso para la tienda ParaTuHogar:
 
 👤 *Usuario:* ${gestor.nombre}
-🔑 *Contraseña:* ${gestor.password}
+🔑 *Contraseña:* ${gestor.password || 'Usa tu contraseña personal'}
 
 🌐 *Entra aquí:* https://paratuhogar.org
 

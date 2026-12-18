@@ -1,0 +1,52 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {randomUUID,createHash}=require('node:crypto');
+const {startPointsPostgres}=require('./helpers/points-postgres.cjs');
+const digest=v=>createHash('sha256').update(v).digest('hex');
+
+test('seller profiles, legacy access, changed credentials and session isolation in PostgreSQL',async t=>{
+ const db=await startPointsPostgres();
+ t.after(()=>db.stop());
+ await db.query(`create schema if not exists extensions;
+ create extension if not exists pgcrypto with schema extensions;
+ alter extension pgcrypto set schema extensions;
+ grant usage on schema extensions to service_role;
+ alter table gestores add column nombre_publico text,add column password text,add column email text,add column telefono text;
+ create table pth_secure_sessions (gestor_id uuid,token_hash text primary key,credential_hash text,expires_at timestamptz default now()+interval '1 hour');
+ grant select,update on gestores to service_role;
+ grant select,update,delete on pth_secure_sessions to service_role;`);
+ await db.query(fs.readFileSync('supabase/migrations/20261218121103_seller_profile.sql','utf8'));
+ const [a,b]=[randomUUID(),randomUUID()];
+ await db.query("insert into gestores(id,nombre,password,telefono,email) values ($1,'José Pérez','old-account','+53 5000 0001','Jose@example.test'),($2,'Jose Pérez','second-account','50000002','other@example.test')",[a,b]);
+ await db.query("insert into pth_secure_sessions(gestor_id,token_hash,credential_hash) values($1,'a1',$3),($1,'a2',$3),($2,'b1',$4)",[a,b,digest('old-account'),digest('second-account')]);
+ const rpc=async(sql,args)=>(await db.service('select '+sql+' as result',args)).rows[0].result;
+ const login=async(password,identity='jose',phone='')=>(await db.service('select id from pth_profile_login($1,$2,$3)',[identity,phone,password])).rows.map(r=>r.id);
+ const change=(session,old,next)=>rpc('pth_change_seller_password($1,$2,$3,$4)',[a,session,old,next]);
+ assert.deepEqual(await login('old-account'),[a]);
+ assert.deepEqual(await login('old-account','jose perez'),[a]);
+ assert.deepEqual(await login('old-account','jose@example.test'),[a]);
+ assert.deepEqual(await login('old-account',a),[a]);
+ assert.equal(await change('b1','old-account','new-password'),false);
+ assert.equal(await change('a1','bad','new-password'),false);
+ assert.equal(await change('a1','old-account','new-password'),true);
+ const stored=(await db.query('select password from gestores where id=$1',[a])).rows[0].password;
+ assert.match(stored,/^pth:bcrypt:/);
+ assert.deepEqual(await login(stored),[]);
+ assert.deepEqual(await login('new-password','50000001','50000001'),[a]);
+ assert.deepEqual(await login('old-account'),[]);
+ assert.deepEqual(await login('second-account'),[b]);
+ assert.deepEqual((await db.query('select token_hash from pth_secure_sessions order by token_hash')).rows.map(s=>s.token_hash),['a1','b1']);
+ assert.equal((await db.query("select credential_hash from pth_secure_sessions where token_hash='a1'")).rows[0].credential_hash,digest(stored));
+ assert.equal(await change('a1','new-password','contraseña-última'),true);
+ assert.deepEqual(await login('contraseña-última'),[a]);
+ const save=(name,hours)=>rpc("pth_save_seller_profile($1,$2,'Hola',$3,true,null)",[a,name,hours]);
+ assert.equal(await save('Tienda','9 a 6'),true);
+ await assert.rejects(save('No guardar','h'.repeat(61)));
+ assert.equal((await db.query('select nombre_publico from gestores where id=$1',[a])).rows[0].nombre_publico,'Tienda');
+ assert.equal((await db.query('select nombre_publico from gestores where id=$1',[b])).rows[0].nombre_publico,null);
+ for(const role of ['anon','authenticated']) {
+   assert.equal((await db.query("select has_table_privilege($1,'pth_seller_profiles','SELECT,UPDATE,INSERT') as access",[role])).rows[0].access,false);
+   assert.equal((await db.query("select count(*)::int n from pg_proc where proname in ('pth_profile_login','pth_change_seller_password','pth_profile_password_matches','pth_save_seller_profile') and has_function_privilege($1,oid,'EXECUTE')",[role])).rows[0].n,0);
+ }
+});

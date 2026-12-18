@@ -3901,7 +3901,7 @@ async function initAgentFloatingButton() {
     if(window.PTHGestorInvitation?.current()){
         try{
             referrer=await window.PTHGestorInvitation.verify(supabaseClient);
-            if(referrer.telefono)renderFloatingWA(referrer.nombre_publico||referrer.nombre,referrer.telefono);
+            if(referrer.telefono)renderFloatingWA(window.PTHAffiliate.publicName(referrer),referrer.telefono,referrer.id);
         }catch(_){
             const advisor=document.getElementById('client-assigned-advisor-name');
             if(advisor)advisor.textContent='Invitación pendiente de comprobar';
@@ -3917,20 +3917,32 @@ async function initAgentFloatingButton() {
 
     // Renderizar Botón Flotante
     if (referrer.telefono) {
-        renderFloatingWA(window.PTHAffiliate.publicName(referrer), referrer.telefono);
+        renderFloatingWA(window.PTHAffiliate.publicName(referrer), referrer.telefono, referrer.id);
     }
 
 
 }
 
-// 2. Función para pintar el botón con el teléfono del gestor
-// 2. Función para pintar el botón con el teléfono del gestor
-function renderFloatingWA(nombre, telefono) {
+// Keep the contact usable while the public photo loads. Never apply a late
+// response to another advisor or pair a verified photo with a URL's phone.
+function renderFloatingWA(nombre, telefono, id) {
+    if (localStorage.getItem('pth_session')) return;
+    paintFloatingWA(nombre, telefono);
+    if (!id || !window.PTHSecureData?.publicSeller) return;
+    const link = document.querySelector('#floating-agent-contact a');
+    window.PTHSecureData.publicSeller(id).then(({data,error}) => {
+        if (error || !link?.isConnected || localStorage.getItem('pth_session')) return;
+        if (data?.telefono) paintFloatingWA(data.name, data.telefono, data);
+        else if (!data) paintFloatingWA('Atención al Cliente', '5356071095');
+    }).catch(() => {}); // A failed optional read must not block the contact.
+}
+
+function paintFloatingWA(nombre, telefono, card = {}) {
     const container = document.getElementById('floating-agent-contact');
     if (!container || !telefono) return;
 
     // 1. Limpiar caracteres raros (quitar espacios, +, paréntesis)
-    let telLimpio = telefono.replace(/\D/g, '');
+    let telLimpio = String(telefono).replace(/\D/g, '');
 
     // === CORRECCIÓN ANTI-ERROR DE PAÍS ===
     // Si el número tiene exactamente 8 dígitos (ej: 52087899),
@@ -3944,35 +3956,53 @@ function renderFloatingWA(nombre, telefono) {
     const advisorName = document.getElementById('client-assigned-advisor-name');
     const advisorStatus = document.getElementById('client-assigned-advisor-status');
     if (advisorName) {
+        advisorName.style.overflowWrap = 'anywhere';
+        const dot = advisorName.closest('.pth-home-advisor')?.querySelector('.bg-emerald-500');
+        if (dot) dot.style.background = card.away ? '#fbbf24' : '';
         advisorName.textContent = nombre === 'Atención al Cliente'
             ? 'Atención personalizada'
             : `Te atiende ${primerNombre}`;
     }
-    if (advisorStatus) advisorStatus.textContent = 'Disponible para ayudarte por WhatsApp';
+    const status = card.away ? 'Respondo más tarde' : 'Disponible ahora';
+    const greeting = card.greeting || '¿Tienes dudas? Chatea conmigo 👋';
+    if (advisorStatus) {
+        advisorStatus.textContent = [card.greeting,card.hours,card.away ? status : ''].filter(Boolean).join(' · ') || 'Disponible para ayudarte por WhatsApp';
+        advisorStatus.style.overflowWrap = 'anywhere';
+    }
 
     container.innerHTML = `
         <a href="https://wa.me/${telLimpio}?text=${encodeURIComponent('Hola ' + primerNombre + ', estoy viendo el catálogo y me interesa un equipo.')}"
-           target="_blank"
+           target="_blank" rel="noopener" style="max-width:calc(100vw - 48px)"
            class="fixed bottom-6 left-6 z-[60] flex items-center gap-3 bg-[#047857] text-white p-2 pr-5 rounded-full shadow-2xl hover:scale-105 transition-all active:scale-95 group pulse-wa">
 
-            <div class="relative">
-                <div class="h-12 w-12 bg-white rounded-full flex items-center justify-center text-[#25D366] border-2 border-white">
+            <div class="relative" style="flex:none">
+                <div data-wa-avatar class="h-12 w-12 bg-white rounded-full flex items-center justify-center border-2 border-white" style="font-size:18px;color:#065f46;font-weight:800">
                     <span class="material-symbols-outlined text-3xl">person</span>
                 </div>
-                <div class="absolute bottom-0 right-0 h-3.5 w-3.5 bg-emerald-400 border-2 border-white rounded-full"></div>
+                <div class="absolute bottom-0 right-0 h-3.5 w-3.5 bg-emerald-400 border-2 border-white rounded-full" style="background:${card.away ? '#fbbf24' : '#34d399'}"></div>
             </div>
-
-            <div class="flex flex-col">
-                <span class="text-[9px] font-black uppercase tracking-tighter leading-none mb-1">Comercial en línea</span>
-                <span class="text-sm font-black leading-none">${gestorSafeText(nombre.toUpperCase())}</span>
+            <div class="flex flex-col" style="min-width:0">
+                <span class="font-black leading-none mb-1" style="font-size:10px">${status}</span>
+                <span data-wa-label class="text-sm font-black leading-none" style="max-width:min(220px,48vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25"></span>
             </div>
-
-            <div class="absolute -top-12 left-0 bg-gray-900 text-white text-[10px] py-1.5 px-3 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-xl">
-                ¿Tienes dudas? Chatea conmigo 👋
+            <div class="absolute left-0 bg-gray-900 text-white text-[10px] py-1.5 px-3 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-xl" style="bottom:calc(100% + 10px);width:min(260px,78vw);overflow-wrap:anywhere">
+                <span data-wa-greeting></span>
                 <div class="absolute -bottom-1 left-4 w-2 h-2 bg-gray-900 rotate-45"></div>
             </div>
         </a>
     `;
+    container.querySelector('[data-wa-label]').textContent = 'WhatsApp · ' + nombre;
+    container.querySelector('[data-wa-greeting]').textContent = [greeting,card.hours].filter(Boolean).join(' · ');
+    const avatar = container.querySelector('[data-wa-avatar]');
+    avatar.setAttribute('aria-hidden','true');
+    if (card.name) avatar.textContent = Array.from(nombre)[0]?.toUpperCase() || '';
+    if (card.photo) {
+        const img = new Image();
+        img.alt = '';
+        img.style.cssText = 'border-radius:50%;width:100%;height:100%;object-fit:cover';
+        img.onload = () => avatar.replaceChildren(img);
+        img.src = 'data:image/jpeg;base64,' + card.photo;
+    }
     container.classList.remove('hidden');
 }
 
@@ -4497,6 +4527,7 @@ function setCommissionAccount(user) {
     document.getElementById('gestor-initial').textContent = name.slice(0, 1).toUpperCase();
     document.getElementById('gestor-account').hidden = !active;
     document.getElementById('store-header').classList.toggle('pth-sales-header', Boolean(active));
+    window.PTHPublicNameEditor?.connect(active ? user : null);
     renderCommissionCenter();
 }
 
@@ -10142,7 +10173,7 @@ async function initSmartReferral() {
         // Preserve legacy names with shared catalogue ownership; never resolve aliases.
         const profile = hierarchy?.agent;
         if (window.PTHAffiliate.incoming()?.nombre !== incoming.nombre) return;
-        const record = profile ? {...profile, telefono: incoming.telefono || profile.telefono || ''} : incoming;
+        const record = profile ? {...profile, telefono: profile.telefono || incoming.telefono || ''} : incoming;
         referrerData = window.PTHAffiliate.remember(record);
         registrarRastroIP(profile?.nombre || incoming.nombre);
     } catch (_) { /* A failed lookup does not replace attribution with another account. */ }
@@ -11472,13 +11503,13 @@ async function verificarDuenioAlEscribir(telefono) {
         // Buscamos el teléfono del gestor en la base de datos para pintar el botón flotante
         const { data } = await supabaseClient
             .from('gestores')
-            .select('telefono')
+            .select('id,telefono,nombre_publico')
             .eq('nombre', dueno)
             .maybeSingle();
 
         if (data && data.telefono) {
             // Pintamos el botón de WhatsApp con la cara/nombre del gestor dueño
-            renderFloatingWA(dueno, data.telefono);
+            renderFloatingWA(window.PTHAffiliate.publicName({...data,nombre:dueno}), data.telefono, data.id);
         }
     } else if (status) {
         status.className = 'mt-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-[10px] font-black leading-relaxed text-blue-700';

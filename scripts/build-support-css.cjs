@@ -6,6 +6,7 @@ const root = path.resolve(__dirname, '..');
 const workSources = [
   'client-followup',
   'work-navigation',
+  'seller-profile',
   'gestor-guide',
   'gestor-ranking',
   'work-welcome',

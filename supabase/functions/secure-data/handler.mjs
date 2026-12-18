@@ -4,6 +4,7 @@ import {announcement} from './announcement.mjs';
 import {feedback} from './feedback.mjs';
 import {pushSettings} from './push.mjs';
 import {createCheckoutService,deliveryHouseNumber,houseNumberMessage,isPickupAddress} from './checkout.mjs';
+import {sellerProfile} from './seller-profile.mjs';
 import {publicName} from './public-name.mjs';
 import {ranking} from './ranking.mjs';
 import {pointsWallet} from './points-wallet.mjs';
@@ -130,7 +131,9 @@ async function login(db,body,request) {
   if(rateError||allowed!==true) fail('Demasiados intentos. Espera unos minutos y vuelve a intentar.',429);
   const {data:ipAllowed,error:ipError}=await db.rpc('pth_check_login_rate',{p_key:await hash(`ip:${ip}`),p_limit:200});
   if(ipError||ipAllowed!==true)fail('Demasiados intentos. Espera unos minutos.',429);
-  const {data:rows,error}=await db.from('gestores').select('*').eq('password',password).limit(1000);
+  const {data:rows,error}=await db.rpc('pth_profile_login',{
+    p_identity:normalized(username),p_phone:phone,p_password:password
+  });
   if(error) fail('No se pudo verificar el acceso.',503);
   const identity=normalized(username);
   const exact=(rows||[]).filter(g=>g.id===username||normalized(g.nombre)===identity||normalized(g.email)===identity||(phone.length===8&&String(g.telefono||'').replace(/\D/g,'').replace(/^53(?=\d{8}$)/,'')===phone));
@@ -141,7 +144,7 @@ async function login(db,body,request) {
   const parent=await parentFor(db,profile);
   const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
   const expiresAt=new Date(Date.now()+(['gestor','subgestor'].includes(actorKind(profile))?SELLER_SESSION_AGE:7*DAY)).toISOString();
-  const {error:sessionError}=await db.from('pth_secure_sessions').insert({token_hash:await hash(token),gestor_id:profile.id,credential_hash:await hash(password),expires_at:expiresAt});
+  const {error:sessionError}=await db.from('pth_secure_sessions').insert({token_hash:await hash(token),gestor_id:profile.id,credential_hash:await hash(profile.password),expires_at:expiresAt});
   if(sessionError) fail('No se pudo iniciar la sesión.',503);
   return {token,expiresAt,profile:cleanProfile({...profile,parent_nombre:parent?.nombre,parent_telefono:parent?.telefono})};
 }
@@ -376,6 +379,7 @@ export function createHandler({db,pushEnv={},pushPilot,checkoutSecret,ciRequired
         result=await servicePilot(db,body,actor,body.operation==='direct'&&ip?await hash('service:'+new Date().toISOString().slice(0,10)+':'+ip):null);
       }
       else if(body.action==='announcement') result=await announcement(db,body,actor);
+      else if(body.action==='seller_profile') result=await sellerProfile(db,body,actor,bearer?await hash(bearer):null,hash);
       else if(body.action==='public_name') result=await publicName(db,body,actor);
       else if(body.action==='ranking') result=await ranking(db,body,actor);
       else if(body.action==='points_wallet') result=await pointsWallet(db,body,actor,pointsCashEnabled);
