@@ -1,6 +1,6 @@
 {
   "repository": "paratuhogar/paratuhogar-fotos",
-  "commit": "ac4d5297287c7950a40c0af3ca4381fe97710a6a",
+  "commit": "2080e33a1c66045c3aab85aadb25abb69f40d2b9",
   "tree": [
     {
       "path": "img_productos/1768935768726_0_cocina_dayton_4Q_jpg.jpg",
@@ -241,6 +241,14 @@
       "sha": "41712d1bec553ce6eba082aa7f7f70fb63638419",
       "size": 241042,
       "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/41712d1bec553ce6eba082aa7f7f70fb63638419"
+    },
+    {
+      "path": "img_productos/CocinalnduccionELFO.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0f22dd1eb7940a4dcf707a606ecad8cd09d909ca",
+      "size": 2001047,
+      "url": "https://api.github.com/repos/paratuhogar/paratuhogar-fotos/git/blobs/0f22dd1eb7940a4dcf707a606ecad8cd09d909ca"
     },
     {
       "path": "img_productos/ColchoncameroEKO.jpg",
