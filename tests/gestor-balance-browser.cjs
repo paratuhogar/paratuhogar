@@ -24,7 +24,10 @@ async function scenario(role, check) {
     }));
     for (const order of fixture.f.rows.pedidos) order.producto = 'Equipo de prueba';
     fixture.f.rows.pedidos.push(...orders);
-    const state = {reserved:['reservado'], calls:0};
+    let sequence = 0;
+    const state = {reserved:['reservado'], calls:0, current:actor, addCommission(amount) {
+        fixture.f.rows.pedidos.push({...orders[0],id:'new-'+(++sequence),comision_total:amount,comision_subgestor:amount/5});
+    }};
     const browser = await (process.env.PTH_WEBKIT ? webkit : chromium).launch({
         headless:true, executablePath:process.env.PTH_WEBKIT ? undefined : process.env.PTH_CHROMIUM
     });
@@ -44,7 +47,7 @@ async function scenario(role, check) {
             if (url.pathname === '/functions/v1/secure-data') {
                 const body = req.postDataJSON();
                 if (body.action === 'rpc' && ['mis_solicitudes_cobro','mis_pedidos_solicitudes_cobro'].includes(body.name)) {
-                    assert.equal(body.params.p_gestor_id, actor.id);
+                    assert.equal(body.params.p_gestor_id, state.current.id);
                     state.calls++;
                     if (state.hold) await state.hold;
                     const data=body.name==='mis_solicitudes_cobro' ? [] : state.reserved.map(pedido_id=>({pedido_id}));
@@ -53,7 +56,13 @@ async function scenario(role, check) {
             }
             return route.continue();
         });
-        await page.addInitScript(({actor,token,until,role})=>{
+        state.switchTo = async id => {
+            state.current = fixture.actors[id];
+            await page.evaluate(id => sessionStorage.setItem('testActor', id), id);
+            await reopen(page);
+        };
+        await page.addInitScript(({actors,tokens,until,role})=>{
+            const id=sessionStorage.getItem('testActor') || 'a', actor=actors[id], token=tokens[id];
             sessionStorage.setItem('pth_intro_vista','true');
             sessionStorage.setItem('pth_entry_logged','true');
             localStorage.setItem('sl_tutorial_completed_v1','true');
@@ -65,7 +74,7 @@ async function scenario(role, check) {
             localStorage.setItem('pth_secure_token_expires_at',String(until));
             localStorage.setItem('pth_session',JSON.stringify({name:actor.nombre,isAdmin:false,data:{...actor,password:'__session__'}}));
             if(role==='staff') localStorage.setItem('pth_work_view:'+actor.id,'gestor');
-        }, {actor,token:fixture.tokens.a,until:fixture.until,role});
+        }, {actors:fixture.actors,tokens:fixture.tokens,until:fixture.until,role});
         await page.goto(fixture.origin,{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-pth-work-loading') && typeof productosRaw!=='undefined' && productosRaw.length>0);
         const balance = page.locator('#gestor-balance');
@@ -164,4 +173,99 @@ test('extra staff controls fit and the private balance disappears in admin mode'
     await page.waitForFunction(()=>window.isAdmin);
     assert.equal(await balance.isVisible(),false);
     assert.equal(await page.locator('#btn-radar-secret, #btn-war-room').count(),0);
+}));
+
+// A reload uses the same browser storage but a newly verified account and freshly read orders.
+async function reopen(page) {
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-pth-work-loading')
+        && document.getElementById('gestor-balance-value').textContent !== '—');
+}
+
+test('returning seller sees the previous balance, the combined increase once, then the confirmed amount',()=>scenario('seller', async(page,balance,state)=>{
+    const value=page.locator('#gestor-balance-value');
+    state.addCommission(2.75);
+    state.addCommission(2.25);
+    await reopen(page);
+    assert.equal(await value.textContent(),'10,25');
+    assert.equal(await page.locator('#commission-center-pending').textContent(),'$15.25');
+    const name=await page.locator('#gestor-display-name').boundingBox();
+    await page.evaluate(()=>renderCommissionCenter());
+    await page.waitForTimeout(1150);
+    assert.equal(await value.textContent(),'10,25');
+    await page.locator('#gestor-balance.is-credit').waitFor();
+    assert.equal(await value.textContent(),'15,25');
+    assert.equal(await page.locator('#gestor-balance-gain').textContent(),'+5,00');
+    assert.deepEqual(await page.locator('#gestor-display-name').boundingBox(),name);
+    assert.ok(await page.locator('.balance-reel').count()>0);
+    if (process.env.PTH_BALANCE_SHOTS) {
+        await page.waitForTimeout(850);
+        await page.locator('#store-header').screenshot({path:path.join(process.env.PTH_BALANCE_SHOTS,'aumento.png')});
+    }
+    await page.locator('#gestor-balance.is-credit').waitFor({state:'detached'});
+    assert.equal(await value.textContent(),'15,25');
+    await reopen(page);
+    assert.equal(await value.textContent(),'15,25');
+    assert.equal(await balance.getAttribute('data-previous'),null);
+    state.addCommission(100.75);
+    await reopen(page);
+    assert.equal(await value.textContent(),'15,25');
+    await balance.click();
+    assert.ok(await page.locator('#sub-dash-comisiones').isVisible());
+    assert.equal(await page.locator('#commission-center-pending').textContent(),'$116.00');
+    assert.equal(await value.textContent(),'116,00');
+    await reopen(page);
+    assert.equal(await value.textContent(),'116,00');
+}));
+
+test('reconnection refreshes immediately, survives a failed read and respects reduced motion',()=>scenario('subgestor',async(page,balance,state)=>{
+    await page.emulateMedia({reducedMotion:'reduce'});
+    const value=page.locator('#gestor-balance-value');
+    state.addCommission(5);
+    state.error=true;
+    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+    await page.waitForFunction(()=>!commissionAccount.loading && !commissionPayoutDetailsLoaded);
+    assert.equal(await value.textContent(),'—');
+    state.error=false;
+    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+    await page.waitForFunction(()=>document.getElementById('commission-center-pending').textContent==='$3.05');
+    assert.equal(await value.textContent(),'2,05');
+    await page.locator('#gestor-balance.is-credit').waitFor();
+    assert.equal(await value.textContent(),'3,05');
+    assert.equal(await page.locator('#gestor-balance-gain').textContent(),'+1,00');
+    assert.equal(await balance.evaluate(b=>b.getAnimations({subtree:true}).length),0);
+}));
+
+test('hidden or interrupted returns cannot silently consume the increase or leak it after logout',()=>scenario('staff',async(page,balance,state)=>{
+    const value=page.locator('#gestor-balance-value');
+    await page.addInitScript(()=>Object.defineProperty(document,'hidden',{configurable:true,value:true}));
+    state.addCommission(100.50);
+    await reopen(page);
+    await page.waitForTimeout(2500);
+    assert.equal(await value.textContent(),'125,25');
+    await page.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));});
+    await page.waitForTimeout(550);
+    assert.equal(await value.textContent(),'125,25');
+    await page.evaluate(()=>PTHSecureData.clearSession());
+    await page.waitForTimeout(2400);
+    assert.equal(await balance.isVisible(),false);
+    assert.equal(await value.textContent(),'—');
+    assert.doesNotMatch(await balance.evaluate(b=>b.outerHTML),/125,25|225,75|100,50/);
+    await reopen(page);
+    assert.equal(await value.textContent(),'125,25');
+}));
+
+test('two sellers sharing a browser never see the other account’s previous amount',()=>scenario('seller',async(page,balance,state)=>{
+    const value=page.locator('#gestor-balance-value');
+    await state.switchTo('b');
+    assert.equal(await value.textContent(),'0,00');
+    state.addCommission(5);
+    await state.switchTo('a');
+    assert.equal(await value.textContent(),'10,25');
+    assert.equal(await page.locator('#commission-center-pending').textContent(),'$15.25');
+    await balance.click();
+    assert.equal(await value.textContent(),'15,25');
+    await state.switchTo('b');
+    assert.equal(await value.textContent(),'0,00');
+    assert.equal(await balance.getAttribute('data-previous'),null);
 }));

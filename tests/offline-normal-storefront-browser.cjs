@@ -9,7 +9,7 @@ const products=[{id:'nevera',nombre:'Nevera prueba',precio:520,comision:25,categ
 const tariffs=[{municipio:'Playa',localidad:'Santa Fe',precio_pequeno:6,precio_grande:10}];
 const clients=[{cliente:'Cliente propio',ci:'',telefono:'5350000000',direccion:'Dirección propia'}];
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jx1sAAAAASUVORK5CYII=','base64');
-(async()=>{const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});try{
+(async()=>{const browser=await chromium.launch({executablePath:process.env.PTH_CHROMIUM||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});try{
  for(const actor of [profile,child]){
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),page=await context.newPage(),errors=[];let disconnected=false;
  page.on('pageerror',error=>errors.push(error.message));
@@ -50,7 +50,9 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
  await page.evaluate(async({products,clients,tariffs,actor})=>{const copy=PTHOfflineCheckoutCopy.create(indexedDB);await copy.save(actor.id,{products,clients,tariffs},{consent:true,profile:actor,sessionUntil:PTHSecureData.expiresAt()});},{products,clients,tariffs,actor});
  disconnected=true;await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.PTHOfflineStorefront?.usingCopy());assert.equal(await page.evaluate(()=>navigator.onLine),true,'real server failure also uses saved copy');await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.PTHOfflineStorefront?.usingCopy()&&typeof productosRaw!=='undefined'&&productosRaw.length===2);
- assert.equal(new URL(page.url()).pathname,'/');assert.match(await page.locator('#pth-offline-storefront-status').innerText(),/Sin conexión.*Datos guardados/);
+ assert.equal(new URL(page.url()).pathname,'/');assert.match(await page.locator('#pth-offline-storefront-status').innerText(),/Sin conexión con la tienda.*Revisa tu copia de trabajo/);
+ assert.equal(await page.locator('#gestor-balance').isVisible(),false,'a saved copy is not a verified balance');
+ assert.equal(await page.locator('#gestor-balance-value').textContent(),'—');
  assert.equal(await page.evaluate(()=>PTHSecureData.accountId()),actor.id);
  await page.waitForFunction(()=>document.querySelectorAll('#productos-container article').length===2);
  assert.match(await page.locator('#productos-container').innerText(),/Disponible al conectar/);assert.equal(await page.locator('#sec-dashboard').isVisible(),false);

@@ -538,6 +538,9 @@ html.dark #admin-nav > :is(button, a):focus-visible { outline-color: #fbbf24; }
     min-width: 0;
 }
 #gestor-balance {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     flex: none;
     display: flex;
     align-items: center;
@@ -553,11 +556,77 @@ html.dark #admin-nav > :is(button, a):focus-visible { outline-color: #fbbf24; }
     touch-action: manipulation;
     margin-right: 9px;
 }
-#gestor-balance strong { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.25px; }
+#gestor-balance strong { display: flex; align-items: center; gap: 3px; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.25px; }
 #gestor-balance small { font-size: 12px; letter-spacing: 0; }
 #gestor-balance:hover { background: #ffea92; }
 #gestor-balance:active { background: #ffcf35; }
 #gestor-balance:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+/* Commission feedback stays inside the existing button. Reserve the final
+   amount's width even while an earlier, shorter figure is on screen. */
+.balance-number { position: relative; display: grid; justify-items: end; line-height: 1.4; }
+.balance-number::before { content: attr(data-target); visibility: hidden; grid-area: 1 / 1; }
+#gestor-balance-value { grid-area: 1 / 1; }
+#gestor-balance-counter { display: flex; position: absolute; right: 0; top: 0; }
+.balance-reel { display: block; height: 1.4em; overflow: hidden; text-align: center; }
+.balance-reel > span { display: block; white-space: pre; animation: pth-credit-roll .69s .08s cubic-bezier(.33,.06,.14,1) both; }
+.balance-tag, .balance-icon { display: grid; place-items: center; }
+.balance-tag > span, .balance-icon > svg { grid-area: 1 / 1; }
+#gestor-balance-gain, .balance-tick { opacity: 0; }
+#gestor-balance-gain {
+    margin-inline: -5px;
+    padding-inline: 4px;
+    line-height: 25px;
+    border-radius: 7px;
+    background: #00543f;
+    color: white;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: -.25px;
+}
+.balance-tick { transform: scale(1.18); }
+#gestor-balance.is-credit { background: #a2f5d9; }
+#gestor-balance.is-credit :is(#gestor-balance-gain, .balance-tick) { opacity: 1; }
+#gestor-balance.is-credit :is(.balance-caption, .balance-arrow) { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+    #gestor-balance:not(.is-credit) .balance-arrow { transition: transform .2s; }
+    #gestor-balance:not(.is-credit):hover .balance-arrow { transform: translateX(2px); }
+    #gestor-balance.is-credit { animation: pth-credit-color 2.25s both, pth-credit-pop .71s; }
+    #gestor-balance.is-credit::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background: linear-gradient(110deg, transparent 28%, #fff6 46%, #fffb 49%, #fff5 53%, transparent 68%);
+        animation: pth-credit-shine .82s .06s both;
+    }
+    #gestor-balance.is-credit :is(#gestor-balance-gain, .balance-tick) { animation: pth-credit-label 2.25s both; }
+    #gestor-balance.is-credit :is(.balance-caption, .balance-arrow) { animation: pth-credit-caption 2.25s both; }
+    #gestor-balance-counter:not(:empty) + #gestor-balance-value { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #gestor-balance-counter { display: none; }
+    .balance-reel > span { animation: none; }
+}
+@keyframes pth-credit-roll { from { transform: translateY(0); } to { transform: translateY(calc(1.4em - 100%)); } }
+@keyframes pth-credit-shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes pth-credit-pop {
+    0%, 100% { transform: scale(1); }
+    30% { transform: scale(1.025); box-shadow: 0 0 0 3px #84ffdc50; }
+    78% { transform: scale(.996); box-shadow: 0 0 0 7px #84ffdc00; }
+}
+@keyframes pth-credit-color {
+    0%, 100% { background-color: #ffdf63; }
+    14%, 85% { background-color: #a2f5d9; }
+}
+@keyframes pth-credit-label {
+    0%, 5%, 94%, 100% { opacity: 0; }
+    14%, 83% { opacity: 1; }
+}
+@keyframes pth-credit-caption {
+    0%, 100% { opacity: 1; }
+    6%, 92% { opacity: 0; }
+}
+
 #gestor-initial {
     flex: none;
     border-radius: 50%;
@@ -601,7 +670,10 @@ html.dark #admin-nav > :is(button, a):focus-visible { outline-color: #fbbf24; }
     .pth-sales-header #search-bar { padding-inline: 8px; }
     .pth-sales-header > div > button { order: 2; }
     .pth-sales-header .store-actions { gap: 6px; margin-left: auto; }
-    .pth-sales-header .store-actions button { width: 34px; height: 34px; margin: 0; }
+    .pth-sales-header .store-actions button {
+        width: 34px; height: 34px; margin: 0;
+        transition-property: color, background-color, box-shadow, transform;
+    }
     .pth-sales-header:has(#btn-master-vault) .store-brand-search > :last-child { order: 0; }
     .pth-sales-header:has(#btn-master-vault) .store-actions { order: 2; }
     #gestor-account:not([hidden]) {

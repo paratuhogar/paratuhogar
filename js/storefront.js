@@ -4338,7 +4338,137 @@ function isPayoutRequestWindowOpen() {
     return getHavanaWeekday() !== 2;
 }
 
-// Keep the balance in memory, scoped to the verified sales session.
+// Display only. A verified response always supplies the amount used for payouts.
+// Remember only the last shown total in cents for this account and hierarchy.
+const gestorBalanceView = (() => {
+    const button = document.getElementById('gestor-balance');
+    const value = document.getElementById('gestor-balance-value');
+    const gain = document.getElementById('gestor-balance-gain');
+    const counter = document.getElementById('gestor-balance-counter');
+    const format = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const money = cents => format.format(cents / 100);
+    let view = null;
+    let timer;
+
+    function previous(key) {
+        try {
+            const raw = localStorage.getItem(key);
+            if (/^\d+$/.test(raw) && Number.isSafeInteger(Number(raw))) return Number(raw);
+        } catch (_) { /* Optional on devices with restricted storage. */ }
+        return null;
+    }
+
+    function resetMotion() {
+        clearTimeout(timer);
+        button.classList.remove('is-credit');
+        button.removeAttribute('data-previous');
+        value.parentElement.removeAttribute('data-target');
+        gain.textContent = '';
+        counter.replaceChildren();
+    }
+
+    function showCurrent(animate = false) {
+        if (!view || !isCommissionAccountCurrent(view.account)) return;
+        const {key, cents, before} = view;
+        resetMotion();
+        const amount = money(cents);
+        value.textContent = amount;
+        button.setAttribute('aria-label', 'Saldo disponible ' + amount + ' USD. Ver mis comisiones');
+        view.account.seenBalance = cents;
+        try { localStorage.setItem(key, String(cents)); } catch (_) { /* Memory only. */ }
+        if (!animate) return;
+
+        gain.textContent = '+' + money(cents - before);
+        button.setAttribute('aria-label', 'El saldo subió ' + money(cents - before) + ' USD a ' + amount + ' USD. Ver mis comisiones');
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            rollDigits(money(before), amount);
+        }
+        button.classList.add('is-credit');
+        timer = setTimeout(() => {
+            resetMotion();
+            button.setAttribute('aria-label', 'Saldo disponible ' + amount + ' USD. Ver mis comisiones');
+        }, 2250);
+    }
+
+    // Roll only changing digits. Even large jumps need at most one turn per column.
+    function rollDigits(from, to) {
+        const start = from.padStart(to.length);
+        for (let i = 0; i < to.length; i++) {
+            if (start[i] === to[i] || !/\d/.test(to[i])) {
+                counter.append(to[i]);
+                continue;
+            }
+            const reel = document.createElement('span');
+            reel.className = 'balance-reel';
+            const track = document.createElement('span');
+            const fromDigit = Number(start[i]) || 0;
+            const steps = (Number(to[i]) - fromDigit + 10) % 10;
+            const digits = [start[i]];
+            for (let n = 1; n < steps; n++) digits.push((fromDigit + n) % 10);
+            digits.push(to[i]);
+            track.textContent = digits.join('\n');
+            reel.append(track);
+            counter.append(reel);
+        }
+    }
+
+    function waitForHeader() {
+        clearTimeout(timer);
+        if (!view || !button.hasAttribute('data-previous') || !isCommissionAccountCurrent(view.account)) return;
+        if (document.hidden) {
+            view.visibleSince = null;
+            return;
+        }
+        // Cold starts, the welcome dialog and other overlays can obscure the header.
+        const rect = button.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        if (!button.contains(hit)) view.visibleSince = null;
+        else {
+            view.visibleSince ??= performance.now();
+            if (performance.now() - view.visibleSince >= 2200) {
+                // Another visible tab may have already presented the same increase.
+                showCurrent(previous(view.key) !== view.cents);
+                return;
+            }
+        }
+        timer = setTimeout(waitForHeader, 250);
+    }
+
+    function render(account, total, status) {
+        const cents = Math.round(total * 100);
+        if (total === null || !Number.isSafeInteger(cents) || !isCommissionAccountCurrent(account)) {
+            resetMotion();
+            view = null;
+            value.textContent = '—';
+            button.setAttribute('aria-label', status + ' Ver mis comisiones');
+            return;
+        }
+        if (view?.account === account && view.cents === cents) return;
+        resetMotion();
+        const key = 'pth_balance_seen_v1:' + account.id + ':' + (window.currentUserData.parent_id || 'self');
+        const before = previous(key) ?? account.seenBalance;
+        view = { account, key, cents, before };
+        if (before == null || before >= cents) {
+            showCurrent();
+            return;
+        }
+        value.textContent = money(before);
+        value.parentElement.dataset.target = money(cents);
+        button.setAttribute('data-previous', '');
+        button.setAttribute('aria-label', 'Saldo anterior ' + money(before) + ' USD. Ver mis comisiones');
+        waitForHeader();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (button?.hasAttribute('data-previous')) waitForHeader();
+    });
+    function skip() {
+        if (button.hasAttribute('data-previous') || button.classList.contains('is-credit')) showCurrent();
+    }
+    return { render, skip };
+})();
+
+// Live data belongs only to the current verified sales session.
 let commissionAccount = null;
 
 function isCommissionAccountCurrent(account) {
@@ -4378,18 +4508,21 @@ window.addEventListener('storage', event => {
         && !isCommissionAccountCurrent(commissionAccount)) setCommissionAccount(null);
 });
 
-function refreshGestorBalance() {
+function refreshGestorBalance(event) {
     const account = commissionAccount;
     if (!isCommissionAccountCurrent(account) || account.loading || document.hidden || !navigator.onLine
         || !document.getElementById('commission-request-modal').classList.contains('hidden')) return;
-    if (!account.ordersReady || !commissionPayoutDetailsLoaded || Date.now() - account.updatedAt >= 60000)
+    if (event?.type === 'online' || event?.persisted || !account.ordersReady
+        || !commissionPayoutDetailsLoaded || Date.now() - account.updatedAt >= 60000)
         void loadMyPayoutRequests(true);
 }
 document.addEventListener('visibilitychange', refreshGestorBalance);
 window.addEventListener('online', refreshGestorBalance);
+window.addEventListener('pageshow', refreshGestorBalance);
 
 function openGestorCommissions() {
     if (!isCommissionAccountCurrent(commissionAccount)) return;
+    gestorBalanceView.skip();
     commissionCenterFilter = 'pending';
     showSection('dashboard');
     // Keep the sticky header relative to the viewport when jumping down the dashboard.
@@ -4516,13 +4649,8 @@ function renderCommissionCenter() {
     const contact = getCommissionSettlementContact();
     const requestWindowOpen = isPayoutRequestWindowOpen();
     const ready = commissionAccount?.ordersReady && commissionPayoutDetailsLoaded;
-    const amount = ready ? data.pendingTotal.toLocaleString('es-ES', {
-        minimumFractionDigits: 2, maximumFractionDigits: 2
-    }) : '—';
     const status = commissionAccount?.loading ? 'Actualizando saldo…' : 'Saldo sin confirmar. Pulsa Saldo para reintentar.';
-    const balance = document.getElementById('gestor-balance');
-    document.getElementById('gestor-balance-value').textContent = amount;
-    balance.setAttribute('aria-label', (ready ? `Saldo disponible ${amount} USD.` : status) + ' Ver mis comisiones');
+    gestorBalanceView.render(commissionAccount, ready ? data.pendingTotal : null, status);
     const available = ready ? `$${data.pendingTotal.toFixed(2)}` : '—';
     const amountValues = {
         'gestor-kpi-receivable': available,

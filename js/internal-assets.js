@@ -18,7 +18,7 @@
   const header=document.querySelector('header');if(header)header.insertAdjacentElement('afterend',notice);else document.body.prepend(notice);
  }
  const definitions={
-  workStyles:[['style','css/work-support.css?v=20261217-saldo2','pth-work-support-css']],
+  workStyles:[['style','css/work-support.css?v=20261217-saldo3','pth-work-support-css']],
   storefrontTools:[['script','js/storefront-tools.min.js?v=20261217-saldo1','pth-storefront-tools-js',30000]],
   privateWidgets:[['script','js/points-cash.js?v=20261128-fast3','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261128-fast3','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261128-fast3','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261128-fast3','pth-ranking-js',30000]],
   pointsStyles:[['style','css/points-wallet.css?v=20261122-workui1','pth-points-wallet-css'],['style','css/points-cash.css?v=20261122-cash1','pth-points-cash-css']],
