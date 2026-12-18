@@ -64,14 +64,19 @@ html.dark #admin-nav > :is(button, a):focus-visible { outline-color: #fbbf24; }
     #admin-nav > :is(button, a) { transition: none; }
 }
 
-/* The extra row is reserved for the signed-in sales view. */
+/* Reserve one line for the account. The search box takes the remaining space. */
 .pth-sales-header { padding-inline: 16px; }
-.pth-sales-header > div { flex-wrap: wrap; gap: 12px; }
+.pth-sales-header > div { flex-wrap: nowrap; gap: 12px; }
 .pth-sales-header .store-brand-search { display: contents; }
-.pth-sales-header .store-brand-search > :last-child { flex: 1 1 128px; min-width: 110px; margin: 0; }
-.pth-sales-header .store-brand-search label { min-width: 0; max-width: 310px; }
+.pth-sales-header .store-brand-search > :first-child,
+.pth-sales-header .store-actions,
+.pth-sales-header > div > button { flex: none; }
+.pth-sales-header .store-brand-search > :last-child { flex: 1 1 0; min-width: 110px; margin: 0; }
+.pth-sales-header .store-brand-search label { min-width: 0; }
+.pth-sales-header #search-bar { text-overflow: ellipsis; }
 .pth-sales-header > div > button { font-size: 13px; font-weight: 700; }
-.pth-sales-header .store-actions { flex-wrap: wrap; gap: 8px; }
+.pth-sales-header .store-actions { gap: 8px; }
+.pth-sales-header #btn-master-vault { margin-left: 0; }
 .pth-sales-header #gestor-label { display: none; }
 #gestor-account:not([hidden]) {
     display: flex;
@@ -80,10 +85,10 @@ html.dark #admin-nav > :is(button, a):focus-visible { outline-color: #fbbf24; }
     gap: 10px;
     border-left: 1px solid #ffffff40;
     padding-left: 18px;
-    margin-left: auto;
     min-width: 0;
 }
 #gestor-balance {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -127,31 +132,28 @@ html.dark #admin-nav > :is(button, a):focus-visible { outline-color: #fbbf24; }
     text-overflow: ellipsis;
     overflow: hidden;
 }
-@media (min-width: 651px) and (max-width: 1199px) {
-    .pth-sales-header:has(#btn-master-vault) > div {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-    }
-    .pth-sales-header:has(#btn-master-vault) .store-brand-search > :last-child { order: 0; }
-    .pth-sales-header:has(#btn-master-vault) .store-actions { grid-column: 1 / 3; justify-self: start; margin-left: 0; }
-    .pth-sales-header:has(#btn-master-vault) #gestor-account { grid-column: 3; }
-    .pth-sales-header:has(#btn-master-vault) > div > button { justify-self: end; }
-}
-@media (max-width: 1000px) {
-    .pth-sales-header .store-brand-search > :last-child, #gestor-account { order: 1; }
-    .pth-sales-header .store-actions { margin-left: auto; }
+@media (max-width: 1199px) {
+    .pth-sales-header > div { gap: 8px; }
     .pth-sales-header #btn-sales-to-admin span:last-child { display: none; }
     .pth-sales-header #btn-sales-to-admin { width: 40px; }
+    #gestor-account:not([hidden]) { padding-left: 10px; gap: 8px; }
+    #gestor-balance { margin-right: 3px; gap: 7px; }
+}
+@media (min-width: 651px) and (max-width: 1000px) {
+    .pth-sales-header > div { flex-wrap: wrap; }
+    .pth-sales-header .store-brand-search { display: flex; flex: 1 1 calc(100% - 110px); gap: 12px; }
+    #gestor-account:not([hidden]) { margin-left: auto; max-width: calc(100% - 240px); }
 }
 @media (max-width: 650px) {
-    .pth-sales-header > div { gap: 10px; }
+    .pth-sales-header > div { flex-wrap: wrap; gap: 10px; }
+    .pth-sales-header .store-brand-search > :last-child { order: 1; }
+    .pth-sales-header .pth-home-search > div { padding-left: 10px; }
+    .pth-sales-header #search-bar { padding-inline: 8px; }
     .pth-sales-header > div > button { order: 2; }
-    .pth-sales-header .store-brand-search label { max-width: none; }
-    .pth-sales-header .store-actions { gap: 6px; }
+    .pth-sales-header .store-actions { gap: 6px; margin-left: auto; }
+    .pth-sales-header .store-actions button { width: 34px; height: 34px; margin: 0; }
     .pth-sales-header:has(#btn-master-vault) .store-brand-search > :last-child { order: 0; }
     .pth-sales-header:has(#btn-master-vault) .store-actions { order: 2; }
-    .pth-sales-header:has(#btn-master-vault) > div > button { padding-inline: 0; }
-    .pth-sales-header .store-actions button { width: 34px; height: 34px; margin: 0; }
     #gestor-account:not([hidden]) {
         order: 3;
         width: 100%;
@@ -169,10 +171,4 @@ html.dark #admin-nav > :is(button, a):focus-visible { outline-color: #fbbf24; }
     #gestor-balance { font-size: 12px; gap: 6px; }
     #gestor-balance strong { font-size: 15px; }
     #gestor-display-name { font-size: 12px; }
-}
-
-@media (max-width: 384px) {
-    .pth-sales-header:has(#btn-master-vault) .store-brand-search > :last-child { order: 1; flex-basis: 100%; }
-    .pth-sales-header:has(#btn-master-vault) > div > button { order: 0; }
-    .pth-sales-header:has(#btn-master-vault) .store-actions { width: 100%; justify-content: space-between; }
 }

@@ -13,7 +13,7 @@ async function scenario(role, check) {
     if (child) actor.parent_id = fixture.actors.b.id;
     if (role === 'staff') Object.assign(actor, {nombre: 'Marcel Montano', rol:'superadmin'});
     const orders = [
-        ['libre', 'Entregado', 10.25, 'Pendiente'],
+        ['libre', 'Entregado', role==='staff' ? 125.25 : 10.25, 'Pendiente'],
         ['reservado', 'Entregado', 52, 'Pendiente'],
         ['pagado', 'Entregado', 70, 'Pagado'],
         ['activo', 'Pendiente', 15, 'Pendiente']
@@ -72,7 +72,7 @@ async function scenario(role, check) {
         if(role!=='visitor') {
             await page.waitForFunction(()=>document.getElementById('gestor-balance-value').textContent !== '—');
             await page.locator('#btn-logout').waitFor({state:'visible'});
-            const expected = child?'2,05':'10,25';
+            const expected = child?'2,05':role==='staff'?'125,25':'10,25';
             assert.equal(await page.locator('#gestor-balance-value').textContent(),expected);
             assert.equal(await page.locator('#commission-center-pending').textContent(),'$'+expected.replace(',','.'));
             assert.equal(await page.locator('#gestor-display-name').textContent(),actor.nombre);
@@ -84,7 +84,7 @@ async function scenario(role, check) {
 }
 
 async function checkWidths(page,role) {
-    for (const width of [320, 375, 390, 650, 768, 1024, 1280, 1440]) {
+    for (const width of [320, 375, 390, 650, 651, 768, 1000, 1001, 1024, 1199, 1200, 1280, 1306, 1440]) {
         await page.setViewportSize({width,height:844});
         const rects = await page.locator('#store-header button, #gestor-display-name, #search-bar').evaluateAll(nodes=>nodes.filter(n=>n.offsetWidth).map(n=>{
             const {left,right,top,bottom}=n.getBoundingClientRect();
@@ -94,7 +94,13 @@ async function checkWidths(page,role) {
         const button=rects.find(r=>r.id==='gestor-balance'), name=rects.find(r=>r.id==='gestor-display-name');
         assert.ok(button.right<name.left && button.top<=name.top && button.bottom>=name.bottom);
         assert.ok(button.bottom-button.top>=44);
-        if (process.env.PTH_BALANCE_SHOTS && [320,390,768,1024,1280,1440].includes(width))
+        if (width > 1000) {
+            const header = await page.locator('#store-header').boundingBox();
+            assert.ok(header.height <= 70, 'a three-digit balance must not wrap at '+width);
+            for (const r of rects) assert.ok(r.top < button.bottom && r.bottom > button.top, r.id+' on a separate line');
+            assert.ok(await page.locator('#gestor-display-name').evaluate(n=>n.scrollWidth<=n.clientWidth), 'name clipped at '+width);
+        }
+        if (process.env.PTH_BALANCE_SHOTS && [320,390,651,768,1024,1200,1280,1306,1440].includes(width))
             await page.locator('#store-header').screenshot({path:path.join(process.env.PTH_BALANCE_SHOTS,role+'-'+width+'.png')});
     }
 }
@@ -153,8 +159,9 @@ test('child sees only their assigned amount',()=>scenario('subgestor',async(page
 test('extra staff controls fit and the private balance disappears in admin mode',()=>scenario('staff',async(page,balance)=>{
     await checkWidths(page,'staff');
     assert.ok(await page.locator('#btn-master-vault').isVisible());
-    assert.ok(await page.locator('#btn-radar-secret').isVisible());
+    assert.equal(await page.locator('#btn-radar-secret, #btn-war-room').count(),0);
     await page.locator('#btn-sales-to-admin').click();
     await page.waitForFunction(()=>window.isAdmin);
     assert.equal(await balance.isVisible(),false);
+    assert.equal(await page.locator('#btn-radar-secret, #btn-war-room').count(),0);
 }));

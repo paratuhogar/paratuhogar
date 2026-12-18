@@ -667,7 +667,10 @@ async function processRegister() {
 
     // Forzar limpieza del buscador para eliminar el autocompletado del navegador
     const searchBar = document.getElementById('search-bar');
-    if (searchBar) searchBar.value = '';
+    if (searchBar) {
+        searchBar.value = '';
+        if (!adminMode) searchBar.placeholder = 'Buscar';
+    }
 
     setCommissionAccount(!adminMode && !localDisplay ? window.currentUserData : null);
     const label = document.getElementById('gestor-label');
@@ -811,32 +814,6 @@ async function processRegister() {
             btnMaster.onclick = () => window.location.href = 'master.html';
 
             headerContainer.insertBefore(btnMaster, btnLogout);
-        }
-    }
-
-    // Herramientas experimentales: acceso exclusivo del propietario/programador.
-    ['btn-radar-secret', 'btn-war-room'].forEach(id => document.getElementById(id)?.remove());
-    if (name === "Marcel Montano") {
-        const headerActions = document.querySelector('header .flex.items-center.gap-2.md\\:gap-4');
-
-        if (headerActions && !document.getElementById('btn-radar-secret')) {
-            const btnRadar = document.createElement('button');
-            btnRadar.id = 'btn-radar-secret';
-            btnRadar.title = "SISTEMA RADAR";
-            btnRadar.onclick = () => window.location.href = 'marcel-radar.html';
-            btnRadar.className = "flex items-center justify-center rounded-lg h-10 w-10 bg-purple-600/20 text-purple-400 border border-purple-500/40 hover:bg-purple-600 hover:text-white transition-all animate-pulse shadow-[0_0_15px_rgba(168,85,247,0.4)]";
-            btnRadar.innerHTML = '<span class="material-symbols-outlined">radar</span>';
-            headerActions.prepend(btnRadar);
-        }
-
-        if (headerActions && !document.getElementById('btn-war-room')) {
-            const btnWar = document.createElement('button');
-            btnWar.id = 'btn-war-room';
-            btnWar.onclick = () => window.open('shadow-marketer.html', '_blank');
-            btnWar.className = "flex items-center justify-center rounded-lg h-10 w-10 bg-purple-600 text-white hover:bg-purple-500 transition-all shadow-[0_0_15px_rgba(147,51,234,0.6)] animate-pulse border border-purple-400 ml-2";
-            btnWar.innerHTML = '<span class="material-symbols-outlined">smart_toy</span>';
-            btnWar.title = "SALA DE GUERRA AI";
-            headerActions.prepend(btnWar);
         }
     }
 
