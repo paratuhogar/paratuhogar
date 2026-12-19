@@ -1,0 +1,124 @@
+// Only local assets, two independent browser contexts and an isolated session gateway.
+const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),out=process.env.PTH_STUDIO_TEST_OUTPUT;
+const actor={id:'11111111-1111-4111-a111-111111111111',nombre:'Gestor',telefono:'55555555',rol:'gestor',estado:'activo'};
+const products=['Refrigerador Royal 7.3 pies','Ventilador EKO 12″','Lavadora secadora EKO'].map((nombre,i)=>({
+ id:'product-'+i,nombre,precio:[370,55,570][i],disponible:'SI',categoria:['Mundo frío','Ventiladores','Lavadoras'][i],
+ comision:50,costo_proveedor:99,thumbnail:i+'.jpg',image1:((i+1)%3)+'.jpg',descripcion:'Prueba. 110 V.',
+ garantia:'1 mes',mensajeria:'Mensajería por costo adicional',created_at:new Date().toISOString()
+}));
+const photos=['3cca6262fb70530c','252f738fdaf6e5ef','e3823336aebbdbd4'];
+(async()=>{
+ const {createHandler}=await import('../supabase/functions/studio-library/handler.mjs');
+ const browser=process.env.WEBKIT?await webkit.launch():await chromium.launch({executablePath:process.env.PTH_CHROMIUM});
+ const errors=[];let revision=0,items={},offline=false,conflicts=0;
+ const handler=createHandler({rpc:async(_,body)=>{
+  assert.equal(body.p_owner,actor.id);
+  if(body.p_items&&body.p_revision===revision){
+   items=structuredClone(body.p_items);return {data:{saved:true,revision:++revision}};
+  }
+  if(body.p_items)conflicts++;
+  return {data:{items,revision,saved:false}};
+ }},async auth=>auth==='Bearer test-studio-session'?actor.id:null);
+ async function create(width){
+  const p=await browser.newPage({isMobile:width<800,hasTouch:true,viewport:{width,height:844}});
+  p.setDefaultTimeout(7500);p.on('pageerror',e=>errors.push(e.message));
+  await p.addInitScript(actor=>{
+   localStorage.setItem('pth_secure_token','test-studio-session');
+   localStorage.setItem('pth_session',JSON.stringify({data:actor}));
+   Object.defineProperty(navigator,'clipboard',{value:{writeText:async txt=>window.pasted=txt}});
+  },actor);
+  await p.route('**/*',async route=>{
+   const req=route.request(),url=new URL(req.url()),resource=url.pathname;
+   if(resource.endsWith('/secure-data')){
+    const b=req.postDataJSON();
+    return route.fulfill({json:{data:b.action==='session'?{profile:actor}:b.table==='productos'?products:[],error:null}});
+   }
+   if(resource.endsWith('/studio-library')){
+    if(offline)return route.abort();
+    const r=await handler(new Request(url,{method:req.method(),headers:req.headers(),body:req.postData()}));
+    if(r.status===422)errors.push('Rejected design '+Object.keys(req.postDataJSON().items).join(','));
+    return route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),body:await r.text()});
+   }
+   if(resource.endsWith('/short_links'))return route.fulfill({status:201,body:''});
+   if(resource.endsWith('/studio-insights'))return route.fulfill({json:{rows:[]}});
+   if(url.hostname==='raw.githubusercontent.com'){
+    const i=Number(path.basename(resource,'.jpg'));
+    return route.fulfill({path:path.join(root,'img_productos/optimized/'+photos[i]+'-720.webp'),headers:{'access-control-allow-origin':'*'}});
+   }
+   if(url.origin!=='https://paratuhogar.org'||!fs.existsSync(path.join(root,resource)))return route.abort();
+   return route.fulfill({path:path.join(root,resource)});
+  });
+  await p.goto('https://paratuhogar.org/studio.html');
+  await sync(p);
+  return p;
+ }
+ const sync=async p=>p.locator('[data-ms=cloud][data-state=ok]').waitFor();
+ const rendered=p=>p.waitForFunction(()=>document.querySelector('[data-preview] canvas')?.regions?.length);
+ const click=(p,selector)=>p.locator(selector).first().click();
+ try{
+  const p=await create(390),tap=s=>click(p,s),ms=k=>'[data-ms="'+k+'"]';
+  async function shot(name){
+   if(!out)return;
+   fs.mkdirSync(out,{recursive:true});await p.waitForTimeout(160);
+   await p.screenshot({path:path.join(out,name+'.png')});
+  }
+  const layout=async()=>assert.deepEqual(await p.evaluate(()=>Array.from(document.querySelectorAll('body,#studio-app,.ms-mobile,.ms-scroll,.ms-edit,.ms-progress,.ms-bar,.pth-studio-actions')).filter(n=>n.clientWidth&&n.scrollWidth>n.clientWidth+2).map(n=>n.className)),[]);
+  const choose='.pth-studio-product-choice';
+  await tap(choose+' >> nth=1');await shot('pick');await tap('.ms-next');await rendered(p);
+  await tap('.ms-formats button:nth-child(2)');await rendered(p);await shot('design');
+  await tap('.ms-customize');await shot('appearance');await tap('.ms-tools button:nth-child(2)');
+  await p.locator('[data-edit=store]').fill('Mi firma');await tap(ms('brand'));await sync(p);
+  await p.locator('[data-edit=store]').fill('Prueba temporal');
+  await tap('.ms-customize');
+  await tap('.ms-fave');await sync(p);
+  assert.equal(await p.locator('[data-edit=store]').inputValue(),'Mi firma');
+  await tap('.ms-bar nav button:nth-child(2)');await p.locator(ms('name')).fill('Vertical');await tap(ms('save'));await sync(p);
+  assert.equal(items.favorite.key,'essential.portrait');assert.equal(items.favorite.brand.store,'Mi firma');
+  await shot('library');
+  const desktop=await create(1330);
+  assert.equal(await desktop.locator(ms('templates')+' option').innerText(),'Vertical');
+  assert.equal(await desktop.locator('[data-edit=store]').inputValue(),'Mi firma');
+  await click(desktop,ms('duplicate'));await sync(desktop);
+  await tap(ms('duplicate'));await sync(p);
+  assert.equal(conflicts,1);assert.equal(await p.locator(ms('templates')+' option').count(),3);
+  offline=true;await tap(ms('delete'));await p.locator('[data-ms=cloud][data-state=error]').waitFor();
+  await p.reload();await p.locator('[data-ms=cloud][data-state=error]').waitFor();
+  assert.equal(await p.locator(ms('templates')+' option').count(),2);
+  offline=false;await tap(ms('cloud'));await sync(p);await desktop.reload();await sync(desktop);
+  assert.equal(await desktop.locator(ms('templates')+' option').count(),2);
+  desktop.once('dialog',dialog=>dialog.accept());
+  await desktop.locator(ms('name')).fill('Copia revisada');
+  await click(desktop,ms('update'));await sync(desktop);await tap(ms('cloud'));await sync(p);
+  assert.equal(await p.locator(ms('templates')+' option').filter({hasText:'Copia revisada'}).count(),1);
+  await tap('.ms-kinds button:nth-child(2)');await tap(choose);await tap(choose+' >> nth=1');
+  await p.locator('[data-mode]').selectOption('carousel');await p.locator('.ms-choose').evaluate(n=>n.scrollTop=0);await shot('multi');
+  await tap('[aria-label^="Adelantar "]:enabled');await tap('.ms-next');await rendered(p);
+  await tap('.ms-customize');await tap('.ms-tools button:last-child');
+  await tap(ms('move2'));await rendered(p);await tap('.ms-customize');
+  await tap('[data-prepare]');await p.waitForFunction(()=>PTHStudioPage.batch.valid()||document.querySelector('[data-status]').dataset.error==='true',null,{timeout:15000});
+  assert.equal(await p.evaluate(()=>PTHStudioPage.batch.valid()),true,await p.locator('[data-status]').innerText());await rendered(p);
+  await sync(p);await shot('ready');await tap(ms('singleCopy'));assert.doesNotMatch(await p.evaluate(()=>window.pasted),/ganancia|comisi[oó]n|costo_proveedor/i);
+  await sync(p);await shot('send');
+  await tap('.ms-bar nav button:nth-child(3)');assert.equal(await p.locator('.ms-history article').count(),2);await tap('.ms-history article button');
+  assert.match(await p.evaluate(()=>window.pasted),/^https:\/\/paratuhogar.org\/\?s=[a-z0-9]{7}$/);
+  await tap('.ms-bar nav button:nth-child(4)');await p.locator('[data-ms=metrics] article').first().waitFor();
+  await tap('.ms-bar nav button');await tap('.ms-another');await tap('.ms-kinds button:nth-child(3)');
+  assert.equal(await p.locator('[data-picked=true]').count(),3);
+  for(const [width,height] of [[320,568],[360,740],[390,844],[768,900]]){
+   await p.setViewportSize({width,height});await layout();
+   await tap('.ms-next');await rendered(p);await layout();await tap('.ms-customize');
+   for(let i=1;i<=4;i++){await tap('.ms-tools button:nth-child('+i+')');await layout()}
+   await tap('.ms-progress button');
+  }
+  await p.setViewportSize({width:1280,height:900});await p.locator('[data-mode]').waitFor();
+  await p.setViewportSize({width:390,height:844});await p.locator('.ms-kinds').waitFor();
+  await p.evaluate(()=>window.dispatchEvent(new Event('pth:session-changed')));
+  await p.waitForFunction(()=>PTHStudioPage.expired);
+  assert.equal(await p.locator('.ms-mobile').isVisible(),false);
+  assert.deepEqual(errors,[]);
+  console.log('PASS mobile, desktop, offline, CAS, history, multiple selection, sharing, expiry.',revision);
+ }catch(error){console.log(errors.slice(0,2));throw error}
+ finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1});

@@ -29,23 +29,43 @@
     signal?.addEventListener('abort', abort, { once: true });
     const cleanup = () => { this.transactions.delete(tx); signal?.removeEventListener('abort', abort); };
     tx.oncomplete = () => { cleanup(); resolve(value); };
-    tx.onabort = tx.onerror = () => { cleanup(); reject(signal?.aborted ? abortError() : failure || tx.error || Error('No se pudo guardar la preparación.')); };
+    tx.onerror = event => { failure ||= event.target.error; };
+    tx.onabort = () => { cleanup(); reject(signal?.aborted ? abortError() : failure || tx.error || Error('No se pudo guardar la preparación.')); };
     run(tx, result => value = result, error => { failure = error; abort(); });
    });
   }
-  put(row, signal) {
+  async put(row, signal) {
+   // Some WebKit stores reject Blob values (notably private sessions).
+   // Retry a failed transaction as one binary record, retaining quota accounting.
+   if (!this.binary) {
+    try { return await this.write(row, row.blob.size, signal); }
+    catch (error) {
+     if (signal?.aborted || !['UnknownError','DataCloneError'].includes(error.name)) throw error;
+     this.binary = true;
+    }
+   }
+   const {blob, ...fields} = row;
+   const bytes = await J.wait(blob.arrayBuffer(), signal);
+   return this.write({...fields, bytes, mime:blob.type}, blob.size, signal);
+  }
+  write(row, size, signal) {
    return this.transaction('readwrite', (tx, done, fail) => {
     const usage = tx.objectStore('usage'), request = usage.get('bytes');
     request.onsuccess = () => {
-     const bytes = (request.result || 0) + row.blob.size;
+     const bytes = (request.result || 0) + size;
      if (bytes > MAX_CACHE_BYTES) { fail(Error('El almacenamiento temporal está lleno. Cierra otras preparaciones o reduce la selección.')); return; }
-     tx.objectStore('files').put(row); usage.put(bytes, 'bytes'); done(row.blob.size);
+     try { tx.objectStore('files').put(row); usage.put(bytes, 'bytes'); done(size); }
+     catch (error) { fail(error); }
     };
    }, signal);
   }
   get(job, index, signal) {
    return this.transaction('readonly', (tx, done) => {
-    const request = tx.objectStore('files').get([job, index]); request.onsuccess = () => done(request.result);
+    const request = tx.objectStore('files').get([job, index]); request.onsuccess = () => {
+     const row = request.result;
+     if (row?.bytes) { row.blob = new Blob([row.bytes], {type:row.mime}); delete row.bytes; }
+     done(row);
+    };
    }, signal);
   }
   remove(job) {
@@ -54,7 +74,7 @@
     const request = files.index('job').openCursor(root.IDBKeyRange.only(job));
     request.onsuccess = () => {
      const cursor = request.result;
-     if (cursor) { removed += cursor.value.blob.size; cursor.delete(); cursor.continue(); }
+     if (cursor) { removed += (cursor.value.blob?.size ?? cursor.value.bytes.byteLength); cursor.delete(); cursor.continue(); }
      else { const count = usage.get('bytes'); count.onsuccess = () => usage.put(Math.max(0, (count.result || 0) - removed), 'bytes'); done(removed); }
     };
    });
@@ -65,7 +85,7 @@
     const request = tx.objectStore('files').openCursor();
     request.onsuccess = () => {
      const cursor = request.result;
-     if (cursor) { if (cursor.value.at < Date.now() - 2 * 60 * 60 * 1000) cursor.delete(); else remaining += cursor.value.blob.size; cursor.continue(); }
+     if (cursor) { if (cursor.value.at < Date.now() - 2 * 60 * 60 * 1000) cursor.delete(); else remaining += (cursor.value.blob?.size ?? cursor.value.bytes.byteLength); cursor.continue(); }
      else { usage.put(remaining, 'bytes'); done(); }
     };
    });

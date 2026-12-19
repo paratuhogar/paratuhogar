@@ -33,12 +33,12 @@
     '<div class="ms-custom"><label>Logo personal · PNG, JPG o WebP<input data-ms="upload" type="file" accept="image/png,image/jpeg,image/webp"></label>'+button('unlogo','Quitar logo personal')+
     '<div class="ms-colors"><label>Franja<input type="color" data-edit="banner"></label><label>Fondo<input type="color" data-edit="paper"></label><label>Categoría<input type="color" data-edit="category"></label></div>'+
     '<label>Tipografía<select data-edit="font"><option value="manrope">Manrope</option><option value="system">Sistema</option><option value="arial">Arial</option><option value="courier">Courier New</option><option value="georgia">Georgia</option><option value="impact">Impact</option><option value="trebuchet">Trebuchet</option></select></label></div>'+
-    button('brand','Guardar mi firma y estilo')+'<p class="pth-studio-hint">Guarda este diseño favorito y tu firma para las variantes nuevas en este dispositivo.</p></section>'+
+    button('brand','Guardar mi firma y estilo')+button('favorite','Usar mi estilo')+'<p class="pth-studio-hint">Tu estilo favorito se abre al iniciar. Las variantes personalizadas conservan sus ajustes.</p></section>'+
     '<section class="ms-custom"><h3>Tamaño por variante</h3>'+Object.entries(ranges).map(([key,[label,min,max]])=>'<label>'+label+' <output data-value="'+key+'"></output><input type="range" min="'+min+'" max="'+max+'" data-edit="'+key+'"></label>').join('')+
     '<div class="ms-buttons">'+button('apply','Aplicar a todas')+button('reset','Restaurar variante')+button('undo','Deshacer')+'</div></section>'+
     '<section class="ms-advanced"><h3>Posición</h3><label>Elemento<select data-ms="part"></select></label><div class="ms-buttons">'+['←','↑','↓','→'].map((l,i)=>button('move'+i,l)).join('')+button('center','Restablecer posición')+'</div><p class="pth-studio-hint">Arrastra sobre la tarjeta o usa las flechas del teclado con la vista enfocada.</p></section>'+
     '<section><h3>Mis diseños</h3><label>Nombre<input maxlength="40" data-ms="name" placeholder="Ej. Promoción del viernes"></label>'+button('save','Guardar diseño')+
-    '<label>Diseños guardados<select data-ms="templates"></select></label><div class="ms-buttons">'+button('use','Usar')+button('delete','Eliminar')+'</div></section>');
+    '<label>Diseños guardados<select data-ms="templates"></select></label><div class="ms-buttons">'+button('use','Usar')+button('duplicate','Duplicar')+button('delete','Eliminar')+button('update','Actualizar diseño')+'</div></section>');
    controls.querySelector('fieldset').insertAdjacentHTML('afterend','<section><h3>Descarga</h3>'+toggle('png','PNG sin pérdida · más pesado')+toggle('folders','ZIP por categoría en Serie')+'<p class="pth-studio-hint">Se usa JPG por defecto. Cada carrusel se guarda en orden.</p></section>');
    $('[data-select-all]').insertAdjacentHTML('afterend',button('all','Generar mi catálogo'));
    $('[data-preview]').insertAdjacentHTML('beforebegin','<div data-ms="pick"><label>Tarjeta en pantalla<select data-ms="active"></select></label><div data-ms="photos" class="ms-photos"></div></div>');
@@ -51,6 +51,9 @@
    this.style=this.get();this.level(0);this.sync();
    this.bind();
    $('.pth-studio-actions').insertAdjacentHTML('afterbegin','<nav class="ms-jump" aria-label="Ir a una sección">'+button('design','Diseño')+button('choose','Productos')+button('preview','Vista previa')+'</nav>');
+   this.workspace=new root.PTHStudioWorkspace(this);
+   new MutationObserver(()=>{const s=$('[data-status]');s.classList.toggle('ms-hint-only',s.textContent==='Selecciona equipos y revisa el diseño.')})
+    .observe($('[data-status]'),{childList:true});
    this.ms('design').onclick=()=>{$('[data-controls-details]').open=true;$('.pth-studio-controls').scrollIntoView();};
    this.ms('choose').onclick=()=>$('.pth-studio-picker').scrollIntoView();
    this.ms('preview').onclick=()=>$('.pth-studio-review').scrollIntoView();
@@ -62,6 +65,7 @@
   load() {
    const key=this.app.storageKey+'_editor_v1';
    if(key===this.storage)return;
+   if(this.storage&&key!==this.storage){this.app.expire();return}
    this.storage=key;
    try {
     const data=JSON.parse(localStorage.getItem(key));
@@ -76,17 +80,20 @@
     if(style.offsets){delete style.offsets.brand;delete style.offsets.logo;}
    }
    this.style=this.get();this.sync();
+   this.library?.close();
+   this.library=new root.PTHStudioLibrary(this);
+   this.workspace.start();
    this.$('[data-contact]').textContent=this.app.profile.telefono?'WhatsApp verificado · '+this.app.profile.telefono:'Tu perfil no tiene un teléfono de contacto.';
   }
   expire() {
+   this.library?.close();this.workspace.expire();
    this.storage=null;this.data={variants:{},brand:{},templates:[],photos:{},history:[]};
    this.app.host.querySelector('.pth-studio-layout').hidden=true;
    this.ms('metrics').replaceChildren();this.previous=this.applied=this.drag=null;this.style=this.get();this.sync();
   }
   persist() {
    if(!this.storage||this.app.expired)return false;
-   try {localStorage.setItem(this.storage,JSON.stringify(this.data));return true;}
-   catch {this.app.message('No queda espacio para guardar el diseño en este dispositivo.',true);return false;}
+   return this.library.save();
   }
   level(n) {
    this.n=n;this.app.host.dataset.level=n;
@@ -102,9 +109,13 @@
     if(ranges[key])this.$('[data-value="'+key+'"]').value=input.value+(key==='photoSize'?'%':' px');
    }
    this.ms('unlogo').hidden=!this.style.logo;
+   this.ms('favorite').disabled=!this.data.favorite;
    this.ms('undo').disabled=!this.previous;
-   this.ms('templates').replaceChildren(...this.data.templates.map((t,i)=>new Option(t.name,i)));
-   for(const k of ['templates','use','delete'])this.ms(k).disabled=!this.data.templates.length;
+   const current=this.ms('templates').selectedOptions[0]?.dataset.id;
+   this.ms('templates').replaceChildren(...this.data.templates.map((t,i)=>{
+    const option=new Option(t.name,i);option.dataset.id=t.id||'';option.selected=!!current&&current===t.id;return option;
+   }));
+   for(const k of ['templates','use','delete','duplicate','update'])this.ms(k).disabled=!this.data.templates.length;
   }
   save(sync=true){
    this.data.variants[this.key()]=copy(this.style);
@@ -121,6 +132,7 @@
    const active=this.ms('active'),series=['series','single','carousel'].includes(o.mode);
    const current=products.find(p=>J.id(p)===this.current)||products[0];
    this.ms('pick').hidden=!current;this.ms('compare').hidden=!current;
+   this.workspace?.preview(current,this.original);
    this.ms('compare').textContent=this.original?'Volver a mi diseño':'Ver original';
    if(!current)return;
    this.current=J.id(current);
@@ -137,6 +149,7 @@
     });
    }
    this.publication=this.app.batch.ready?.publications?.[index];
+   this.workspace?.caption(this.publication);
    o.publication=this.publication||{index,count:products.length};
    return current;
   }
@@ -154,6 +167,7 @@
    this.app.message('Descarga iniciada del ZIP '+next+' de '+ready.archives.length+(next<ready.archives.length?'. Ya puedes descargar la parte siguiente.':'.'));
   }
   buttons(ready,busy){
+   this.workspace?.refresh(ready,busy);
    this.ms('volume').hidden=!ready||this.app.batch.ready.archives.length<2;
    this.ms('all').disabled=!!busy||!this.app.products.length;
    for(const key of ['link','singleCopy'])this.ms(key).hidden=!ready;
@@ -177,7 +191,7 @@
    this.ms('volume').replaceChildren(...result.archives.map((_,i)=>new Option('ZIP '+(i+1)+' de '+result.archives.length,i)));
    const entries=result.publications.map(({name,id,link})=>({name,id,link,at:Date.now()}));
    this.data.history=[...entries,...this.data.history].slice(0,2000);this.persist();
-   this.ms('metrics').replaceChildren();
+   this.ms('metrics').replaceChildren();this.workspace.prepared();
   }
   async metrics(){
    const result=this.ms('metrics'),key=this.storage;
@@ -239,6 +253,7 @@
    app.host.addEventListener('change',event=>{
     const input=event.target;
     if(input===this.theme||input===this.format){
+     if(this.library)this.library.touched=true;
      this.original=false;this.previous=null;this.style=this.get();this.sync();
     }else if(input.dataset.option){
      this.snapshot();this.style[input.dataset.option]=input.checked;this.data.variants[this.key()]=copy(this.style);this.original=false;this.persist();
@@ -254,15 +269,23 @@
    }
    on('all',()=>{
     if(!app.products.length||app.expired)return;
-    this.original=false;$('[data-mode]').value='series';app.modeUI();app.select(app.products);app.prepare(0);
+    this.original=false;this.workspace.generatingAll();$('[data-mode]').value='series';app.modeUI();app.select(app.products);app.prepare(0);
    });
    ms('active').onchange=e=>{this.current=e.target.value;app.preview();};
    ms('upload').onchange=e=>this.logo(e.target.files[0]);
    on('unlogo',()=>{this.snapshot();delete this.style.logo;this.style.logo='';this.save();});
    on('brand',()=>{
-    this.data.favorite=this.key();
+    this.data.variants[this.key()]=copy(this.style);
+    this.data.favorite=this.key();this.data.savedStyle=copy(this.style);
     this.data.brand=Object.fromEntries([...fields,'logo','showPhone'].map(k=>[k,this.style[k]]));
-    if(this.persist())app.message('Firma y diseño favorito guardados en este dispositivo.');
+    ms('favorite').disabled=false;
+    if(this.persist())app.message('Estilo favorito guardado en este dispositivo.');
+   });
+   on('favorite',()=>{
+    if(!this.data.favorite)return;
+    [this.theme.value,this.format.value]=this.data.favorite.split('.');
+    this.style=this.get();this.snapshot();this.style=copy(this.data.savedStyle||this.style);
+    this.save();app.message('Estilo favorito aplicado.');
    });
    on('reset',()=>{this.snapshot();this.style=defaults(this.theme.value,this.format.value);this.style.logo='';this.save();});
    on('undo',()=>{if(this.previous){this.style=this.previous;this.previous=null;this.save();}});
@@ -280,17 +303,30 @@
    on('save',()=>{
     const name=ms('name').value.trim();
     if(!name){ms('name').focus();return app.message('Escribe un nombre para guardar el diseño.',true);}
-    this.data.templates.unshift({name,key:this.key(),style:copy(this.style)});
-    if(this.persist()){ms('name').value='';app.message('Diseño guardado en este dispositivo.');}this.sync();
+    this.data.templates.unshift({id:crypto.randomUUID(),at:Date.now(),name,key:this.key(),style:copy(this.style)});
+    if(this.persist()){ms('name').value='';app.message('Diseño guardado en este dispositivo.');}this.sync();ms('templates').value='0';
    });
+   on('duplicate',()=>{
+    const t=this.data.templates[ms('templates').value];if(!t)return;
+    this.data.templates.unshift({...copy(t),id:crypto.randomUUID(),at:Date.now(),name:('Copia de '+t.name).slice(0,40)});
+    this.persist();this.sync();ms('templates').value='0';ms('name').value=this.data.templates[0].name;
+    app.message('Copia creada.');
+   });
+   on('update',()=>{
+    const t=this.data.templates[ms('templates').value];if(!t)return;
+    if(!root.confirm('¿Actualizar «'+t.name+'» con la variante actual?'))return;
+    t.style=copy(this.style);t.name=ms('name').value.trim()||t.name;t.key=this.key();t.at=Date.now();
+    this.persist();this.sync();ms('name').value='';app.message('Diseño actualizado.');
+   });
+   ms('templates').onchange=()=>{ms('name').value=''};
    on('use',()=>{
     const template=this.data.templates[ms('templates').value];if(!template)return;
     [this.theme.value,this.format.value]=template.key.split('.');
-    this.style=this.get();this.snapshot();this.style=copy(template.style);this.save();
+    this.style=this.get();this.snapshot();this.style=copy(template.style);this.save();ms('name').value=template.name;this.workspace.used();
    });
    on('delete',()=>{
     const index=ms('templates').value;if(index==='')return;
-    const [removed]=this.data.templates.splice(Number(index),1);
+    ms('name').value='';const [removed]=this.data.templates.splice(Number(index),1);
     this.persist();this.sync();app.message('Diseño eliminado.');
     ms('recover').hidden=false;on('recover',()=>{this.data.templates.unshift(removed);this.persist();this.sync();ms('recover').hidden=true;});
    });

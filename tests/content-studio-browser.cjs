@@ -44,6 +44,16 @@ const sdk = fs.readFileSync(path.join(root,'js/vendor/supabase-2.57.4.js'),'utf8
   });
   await page.goto('https://studio.test/studio.html');
   await page.waitForFunction(() => PTHStudioPage.products.length === 1003 && !PTHStudioPage.loading);
+  // These are the same controls as the wide editor, organized by step on mobile.
+  const productsStep=()=>page.locator('.ms-progress button').first().click();
+  const design=()=>page.locator('.ms-progress button').nth(1).click();
+  const prepare=async()=>{
+   if(!await page.locator('[data-prepare]').isVisible())await design();
+   await page.locator('[data-prepare]').click();
+  };
+  const changeTheme=theme=>page.locator('.ms-themes button').nth(['essential','premium','technical','editorial'].indexOf(theme)).click();
+  await page.locator('.ms-kinds button').nth(1).click();
+  await page.locator('.ms-bulk summary').click();
   assert.equal(await page.locator('[data-products] .pth-studio-product').count(), 40);
   await page.locator('[data-search]').fill('Royal'); await page.locator('[data-select-results]').click();
   assert.equal(await page.evaluate(() => PTHStudioPage.selected.size), 603, 'select matching results beyond loaded first 40');
@@ -52,11 +62,11 @@ const sdk = fs.readFileSync(path.join(root,'js/vendor/supabase-2.57.4.js'),'utf8
   await page.locator('[data-select-all]').click(); assert.equal(await page.evaluate(() => PTHStudioPage.selected.size), 1003);
   await page.locator('[data-only]').check(); assert.match(await page.locator('[data-count]').textContent(), /1003 seleccionados/);
   await page.locator('[data-search]').fill('');
-  await page.locator('[data-clear]').click(); await page.locator('[data-only]').uncheck();
+  await productsStep(); await page.locator('[data-clear]').click(); await page.locator('[data-only]').uncheck();
   for (let i = 0; i < 23; i++) await page.locator('[data-products] .pth-studio-product-choice').nth(i).click();
   assert.equal(await page.locator('[data-next]').count(), 0, 'Magic Studio never asks to prepare another batch');
   await page.evaluate(() => { window.shareCalls = []; window.capabilityCalls = []; navigator.canShare = data => { capabilityCalls.push(Object.keys(data)); return data.files.length > 0; }; navigator.share = data => { shareCalls.push({ count: data.files.length, activation: navigator.userActivation.isActive, keys: Object.keys(data) }); if (data.files.length > 10) return Promise.reject(new DOMException("Failed to execute 'share' on 'Navigator': Permission denied", 'NotAllowedError')); return Promise.resolve(); }; });
-  await page.locator('[data-prepare]').click(); await page.waitForFunction(() => PTHStudioPage.batch.valid());
+  await prepare(); await page.waitForFunction(() => PTHStudioPage.batch.valid());
   assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready.files.length), 10);
   assert.ok(await page.evaluate(() => PTHStudioPage.batch.ready.bytes <= PTHStudioJobs.MAX_BYTES));
   assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready.total), 23, 'one click prepares the entire selection');
@@ -83,7 +93,7 @@ const sdk = fs.readFileSync(path.join(root,'js/vendor/supabase-2.57.4.js'),'utf8
   assert.deepEqual(await page.evaluate(() => shareCalls.map(call => call.count)), [10, 10, 3], 'Chrome false-positive canShare still uses native-safe groups');
   assert.deepEqual(await page.evaluate(() => shareCalls.map(call => call.keys)), [['files'], ['files'], ['files']], 'no group carries an automatic caption');
   // Runtime denial/cancel preserves the full download and retries with a fresh explicit click.
-  await page.locator('[data-prepare]').click(); await page.waitForFunction(() => PTHStudioPage.batch.valid());
+  await prepare(); await page.waitForFunction(() => PTHStudioPage.batch.valid());
   assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready.files.length), 10);
   await page.evaluate(() => { window.savedCompleteArchive = PTHStudioPage.batch.ready.archive; window.shareCalls = []; navigator.share = data => { shareCalls.push({ count: data.files.length, activation: navigator.userActivation.isActive }); return Promise.reject(new DOMException("Failed to execute 'share' on 'Navigator': Permission denied", 'NotAllowedError')); }; });
   await page.locator('[data-share]').click(); await page.waitForFunction(() => !PTHStudioPage.sharing);
@@ -118,14 +128,14 @@ const sdk = fs.readFileSync(path.join(root,'js/vendor/supabase-2.57.4.js'),'utf8
    window.originalRender = PTHStudioDesigns.single; window.renderCounts = {}; window.failProduct = PTHStudioPage.selectedProducts()[5].id;
    PTHStudioDesigns.single = async function(canvas, product, ...args) { if (!canvas.closest('[data-preview]')) renderCounts[product.id] = (renderCounts[product.id] || 0) + 1; if (product.id === failProduct) throw Error('Interrupción de fotografía de prueba'); return originalRender.call(this, canvas, product, ...args); };
   });
-  await page.locator('[data-prepare]').click(); await page.waitForFunction(() => !PTHStudioPage.preparing);
+  await prepare(); await page.waitForFunction(() => !PTHStudioPage.preparing);
   assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready), null, 'an incomplete selection cannot be exported');
   assert.equal(await page.evaluate(() => PTHStudioPage.batch.job.entries.length), 5);
   assert.equal(await page.locator('[data-prepare]').textContent(), 'Continuar preparación');
   const firstSelectedId = await page.evaluate(() => PTHStudioPage.selectedProducts()[0].id);
   const firstRenderCount = await page.evaluate(id => renderCounts[id], firstSelectedId);
   await page.evaluate(() => { failProduct = ''; });
-  await page.locator('[data-prepare]').click(); await page.waitForFunction(() => PTHStudioPage.batch.valid());
+  await prepare(); await page.waitForFunction(() => PTHStudioPage.batch.valid());
   assert.equal(await page.evaluate(id => renderCounts[id], firstSelectedId), firstRenderCount, 'retry retains completed images');
   assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready.total), 23);
   assert.ok(await page.evaluate(() => PTHStudioPage.batch.ready.bytes > PTHStudioJobs.MAX_BYTES));
@@ -141,47 +151,46 @@ const sdk = fs.readFileSync(path.join(root,'js/vendor/supabase-2.57.4.js'),'utf8
    window.originalPut = PTHStudioPage.batch.cache.put.bind(PTHStudioPage.batch.cache);
    PTHStudioPage.batch.cache.put = async (...args) => { window.writeHeld = true; await new Promise(resolve => window.releaseWrite = resolve); return originalPut(...args); };
   });
-  await page.locator('[data-prepare]').click(); await page.waitForFunction(() => window.writeHeld);
+  await prepare(); await page.waitForFunction(() => window.writeHeld);
   await page.locator('[data-cancel]').click(); await page.evaluate(() => releaseWrite()); await page.waitForTimeout(150);
   assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready), null);
   assert.equal(await page.evaluate(() => PTHStudioPage.batch.job), null);
   await page.evaluate(() => { PTHStudioPage.batch.cache.put = originalPut; });
   // Failed storage blocks completion, then an explicit retry can recover without leaving the editor.
   await page.evaluate(() => { PTHStudioPage.batch.cache.put = () => Promise.reject(new DOMException('Storage fixture full', 'QuotaExceededError')); });
-  await page.locator('[data-prepare]').click(); await page.waitForFunction(() => !PTHStudioPage.preparing);
+  await prepare(); await page.waitForFunction(() => !PTHStudioPage.preparing);
   assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready), null); assert.match(await page.locator('[data-status]').textContent(), /espacio temporal/);
   await page.evaluate(() => { PTHStudioPage.batch.cache.put = originalPut; });
-  await page.locator('[data-prepare]').click(); await page.waitForFunction(() => PTHStudioPage.batch.valid());
+  await prepare(); await page.waitForFunction(() => PTHStudioPage.batch.valid());
   // Missing temporary data restarts cleanly instead of looping on a broken saved prefix.
-  await page.locator('[data-controls-details] summary').click(); await page.locator('[data-theme]').selectOption('technical'); await page.locator('[data-controls-details] summary').click();
+  await design(); await changeTheme('technical');
   await page.evaluate(() => { window.originalGet = PTHStudioPage.batch.cache.get.bind(PTHStudioPage.batch.cache); PTHStudioPage.batch.cache.get = () => Promise.resolve(undefined); });
-  await page.locator('[data-prepare]').click(); await page.waitForFunction(() => !PTHStudioPage.preparing);
+  await prepare(); await page.waitForFunction(() => !PTHStudioPage.preparing);
   assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready), null); assert.equal(await page.evaluate(() => PTHStudioPage.batch.job), null);
   await page.evaluate(() => { PTHStudioPage.batch.cache.get = originalGet; });
-  await page.locator('[data-prepare]').click(); await page.waitForFunction(() => PTHStudioPage.batch.valid());
-  await page.locator('[data-controls-details] summary').click(); await page.locator('[data-theme]').selectOption('premium');
+  await prepare(); await page.waitForFunction(() => PTHStudioPage.batch.valid());
+  await design(); await changeTheme('premium');
   assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready), null, 'changing design invalidates the complete archive');
-  await page.locator('[data-controls-details] summary').click();
   await page.evaluate(() => { navigator.canShare = data => data.files.length <= 10; });
   // Cancel/retry: selection remains intact, stale response cannot complete a job.
-  hold = true; await page.locator('[data-prepare]').click(); await page.locator('[data-cancel]').click();
+  hold = true; await prepare(); await page.locator('[data-cancel]').click();
   assert.equal(await page.evaluate(() => PTHStudioPage.preparing), false); await page.waitForTimeout(500); assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready), null); hold = false;
   // Price changes force review instead of exporting cached values.
-  version = 1; await page.locator('[data-prepare]').click(); await page.waitForFunction(() => !PTHStudioPage.preparing);
+  version = 1; await prepare(); await page.waitForFunction(() => !PTHStudioPage.preparing);
   assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready), null); assert.match(await page.locator('[data-status]').textContent(), /Cambi[oó]/);
   assert.equal(await page.evaluate(() => PTHStudioPage.products.find(p => p.id === 'p0000').precio), 891);
-  await page.locator('[data-clear]').click(); await page.locator('[data-only]').uncheck();
+  await productsStep(); await page.locator('[data-clear]').click(); await page.locator('[data-only]').uncheck();
   await page.evaluate(() => { PTHStudioPage.selected.add('p0000'); PTHStudioPage.render(); });
-  await page.locator('[data-prepare]').click(); await page.waitForFunction(() => PTHStudioPage.batch.valid());
+  await prepare(); await page.waitForFunction(() => PTHStudioPage.batch.valid());
   // Native cancellation preserves files, duplicate clicks cannot open two sheets.
   await page.evaluate(() => { navigator.share = () => Promise.reject(new DOMException('cancel', 'AbortError')); });
   await page.locator('[data-share]').click(); await page.waitForFunction(() => !PTHStudioPage.sharing); assert.equal(await page.evaluate(() => PTHStudioPage.batch.valid()), true);
   await page.evaluate(() => { window.pendingShares = 0; navigator.share = () => { pendingShares++; return new Promise(resolve => window.releaseShare = resolve); }; PTHStudioPage.share(); PTHStudioPage.share(); });
   assert.equal(await page.evaluate(() => pendingShares), 1); await page.evaluate(() => releaseShare()); await page.waitForFunction(() => !PTHStudioPage.sharing);
-  await page.locator('[data-controls-details] summary').click();
+  await design();
   // Eight deterministic templates; no horizontal scrolling at phone sizes.
   for (const format of ['story', 'square']) for (const theme of ['essential', 'premium', 'technical', 'editorial']) {
-   await page.locator('[data-format]').selectOption(format); await page.locator('[data-theme]').selectOption(theme);
+   await page.locator('.ms-formats button').nth(format==='story'?0:2).click();await changeTheme(theme);
    await page.waitForFunction(format => { const c = document.querySelector('[data-preview] canvas'); return c?.width === 1080 && c?.height === (format === 'story' ? 1920 : 1080); }, format);
    const data = await page.locator('[data-preview] canvas').evaluate(c => c.toDataURL('image/png').split(',')[1]); fs.writeFileSync(path.join(out, theme + '-' + format + '.png'), Buffer.from(data, 'base64'));
   }
@@ -191,10 +200,10 @@ const sdk = fs.readFileSync(path.join(root,'js/vendor/supabase-2.57.4.js'),'utf8
   await page.screenshot({ path: path.join(out, 'studio-mobile.png'), fullPage: true });
   // Multi/compare/bundle are still supported; approved price-discount guard remains.
   await page.evaluate(() => { PTHStudioPage.selected.add('p0001'); PTHStudioPage.render(); });
-  for (const mode of ['compare', 'bundle', 'multi']) { await page.locator('[data-mode]').selectOption(mode); await page.locator('[data-prepare]').click(); await page.waitForFunction(() => PTHStudioPage.batch.valid()); assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready.files.length), 1); }
-  await page.locator('[data-mode]').selectOption('bundle'); await page.locator('[data-promo]').fill('960'); await page.locator('[data-prepare]').click(); await page.waitForFunction(() => !PTHStudioPage.preparing); assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready), null);
+  for (const mode of ['compare', 'bundle', 'multi']) { await productsStep(); await page.locator('[data-mode]').selectOption(mode); await prepare(); await page.waitForFunction(() => PTHStudioPage.batch.valid()); assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready.files.length), 1); }
+  await productsStep(); await page.locator('[data-mode]').selectOption('bundle'); await page.locator('[data-promo]').fill('960'); await design(); assert.match(await page.locator('[data-status]').innerText(),/precio/i); await page.waitForFunction(() => !PTHStudioPage.preparing); assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready), null);
   // Image errors must fail generation rather than download incomplete artwork.
-  await page.locator('[data-promo]').fill(''); await page.locator('[data-mode]').selectOption('series'); imageFailure = true; await page.locator('[data-prepare]').click(); await page.waitForFunction(() => !PTHStudioPage.preparing); assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready), null); imageFailure = false;
+  await page.locator('[data-promo]').fill(''); await productsStep(); await page.locator('[data-mode]').selectOption('series'); imageFailure = true; await prepare(); await page.waitForFunction(() => !PTHStudioPage.preparing); assert.equal(await page.evaluate(() => PTHStudioPage.batch.ready), null); imageFailure = false;
   // Dialog shares the exact same implementation; focus returns and session clears previews.
   await page.evaluate(() => { const button = document.createElement('button'); button.id = 'story-opener'; button.textContent = 'Stories'; document.body.append(button); button.focus(); PTHContentStudio.openStory(PTHStudioPage.client, { productName: 'Refrigerador Royal Side by Side 20 pies' }); });
   await page.waitForFunction(() => document.querySelector('dialog [data-count]')?.textContent.includes('1 seleccionados'));
