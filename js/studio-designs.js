@@ -89,10 +89,27 @@
   }
   if (line && row < max) text(ctx, line, x, y + row * size * 1.2, size, width, color, weight);
  }
- function brand(ctx, x, y, color) {
-  ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(x + 4, y + 22); ctx.lineTo(x + 23, y + 7); ctx.lineTo(x + 42, y + 22); ctx.moveTo(x + 10, y + 19); ctx.lineTo(x + 10, y + 40); ctx.lineTo(x + 36, y + 40); ctx.lineTo(x + 36, y + 19); ctx.moveTo(x + 20, y + 40); ctx.lineTo(x + 20, y + 28); ctx.lineTo(x + 27, y + 28); ctx.lineTo(x + 27, y + 40); ctx.stroke();
-  text(ctx, 'paratuhogar', x + 56, y, 43, 360, color);
+ // Shared by Magic Studio and quick Stories. Never source the shop identity
+ // from an account, a saved template, or the optional seller signature.
+ const shopName = 'Para Tu Hogar';
+ let officialLogo;
+ function shopLogo() {
+  if (!officialLogo) officialLogo = photo('/icons/icon-192.png')
+   .catch(() => photo('/assets/icon-logo-96.webp'))
+   .catch(() => {
+    officialLogo = null;
+    throw Error('No se pudo cargar el logo de Para Tu Hogar. Revisa la conexión y vuelve a preparar la tarjeta.');
+   });
+  return officialLogo;
+ }
+ function drawLogo(ctx, logo, x, y, size) {
+  box(ctx, x, y, size, size, size * .17, '#fff');
+  const margin = Math.round(size * .05);
+  ctx.drawImage(logo, x + margin, y + margin, size - 2 * margin, size - 2 * margin);
+ }
+ function brand(ctx, logo, x, y, color) {
+  drawLogo(ctx, logo, x, y - 16, 82);
+  text(ctx, shopName, x + 101, y, 43, 392, color);
  }
  function image(ctx, img, x, y, w, h, radius = 28) {
   box(ctx, x, y, w, h, radius, '#fff'); ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, radius); ctx.clip();
@@ -113,7 +130,7 @@
   ctx.beginPath(); ctx.moveTo(x, y + size); ctx.lineTo(x + size, y); ctx.moveTo(x, y); ctx.lineTo(x + size, y); ctx.lineTo(x + size, y + size); ctx.stroke();
  }
  async function single(canvas, product, options = {}, signal) {
-  await font(); const img = await photo(imageURL(product.thumbnail), signal);
+  const [logo, img] = await Promise.all([shopLogo(), photo(imageURL(product.thumbnail), signal), font()]);
   if (signal?.aborted) throw new DOMException('Cancelado', 'AbortError');
   canvas.width = 1080; canvas.height = options.isStory === false ? 1080 : 1920;
   const ctx = canvas.getContext('2d'), theme = themes[aliases[options.theme] || options.theme] || themes.essential;
@@ -124,7 +141,7 @@
    const essential = theme === themes.essential;
    if (essential) { box(ctx, 0, 0, 1080, 725, 0, theme.accent); ctx.strokeStyle = '#315d96'; ctx.lineWidth = 85; ctx.beginPath(); ctx.arc(1060, 80, 405, 0, Math.PI * 2); ctx.stroke(); }
    if (theme === themes.technical) { ctx.strokeStyle = theme.accent; ctx.lineWidth = 12; ctx.strokeRect(6, 6, 1068, 1908); }
-   brand(ctx, 72, 160, essential ? '#fff' : theme.ink);
+   brand(ctx, logo, 72, 160, essential ? '#fff' : theme.ink);
    text(ctx, clean(product.categoria).toUpperCase(), 620, 171, 25, 380, essential ? '#d2e1f6' : theme.ink, 600);
    const name = clean(product.nombre), sideBySide = essential ? name.match(/side\s*by\s*side/i) : null;
    if (sideBySide && sideBySide.index > 0 && sideBySide.index < 30) {
@@ -146,7 +163,7 @@
    lines(ctx, legal, 715, 1418, 25, 293, theme.ink, 4, 600);
    contact(ctx, options, 72, 1571, 936, 133, theme);
   } else if (theme === themes.essential) {
-   brand(ctx, 64, 52, theme.ink); text(ctx, product.categoria, 650, 64, 25, 360, theme.ink, 600);
+   brand(ctx, logo, 64, 52, theme.ink); text(ctx, product.categoria, 650, 64, 25, 360, theme.ink, 600);
    lines(ctx, product.nombre, 64, 179, 61, 470, theme.ink, 3);
    rows.slice(0, 2).forEach((row, i) => { box(ctx, 64, 451 + i * 81, 465, 67, 16, '#e0eafa'); text(ctx, row[1], 84, 470 + i * 81, 27, 420, theme.ink); });
    image(ctx, img, 593, 151, 425, 630);
@@ -155,20 +172,20 @@
    text(ctx, 'Consulta este equipo', 665, 904, 28, 305, '#fff'); arrow(ctx, 987, 908, 24, '#fff'); text(ctx, 'paratuhogar.org', 665, 955, 26, 350, '#cfdff6', 600);
    if (options.showPhone !== false && options.gestorPhone) text(ctx, 'wa.me/' + String(options.gestorPhone).replace(/\D/g, ''), 64, 1005, 27, 920, '#fff', 600);
   } else if (theme === themes.premium) {
-   brand(ctx, 64, 56, theme.ink); text(ctx, product.categoria, 64, 156, 25, 450, theme.accent, 600);
+   brand(ctx, logo, 64, 56, theme.ink); text(ctx, product.categoria, 64, 156, 25, 450, theme.accent, 600);
    lines(ctx, product.nombre, 64, 207, 64, 451, theme.ink, 4);
    rows.slice(0, 2).forEach((row, i) => text(ctx, row[1], 64, 537 + i * 53, 27, 440, theme.accent, 600));
    image(ctx, img, 591, 176, 430, 652, [130, 30, 30, 30]); if (price) text(ctx, 'PRECIO DEL CATÁLOGO', 64, 673, 23, 430, theme.accent, 600); text(ctx, price, 64, 718, 69, 465, theme.ink);
    contact(ctx, options, 64, 864, 952, 120, theme); lines(ctx, legal, 64, 1008, 21, 940, theme.accent, 2, 600);
   } else if (theme === themes.technical) {
    ctx.strokeStyle = theme.accent; ctx.lineWidth = 14; ctx.strokeRect(7, 7, 1066, 1066);
-   brand(ctx, 48, 36, theme.ink); text(ctx, 'FICHA DEL EQUIPO', 672, 48, 24, 360, theme.ink, 600);
+   brand(ctx, logo, 48, 36, theme.ink); text(ctx, 'FICHA DEL EQUIPO', 672, 48, 24, 360, theme.ink, 600);
    lines(ctx, product.nombre, 48, 128, 57, 960, theme.ink, 2); image(ctx, img, 576, 290, 445, 500);
    rows.slice(0, 5).forEach((row, i) => { box(ctx, 48, 288 + i * 98, 470, 91, 7, i % 2 ? '#fff' : '#f0f5fc'); text(ctx, row[0].toUpperCase(), 65, 300 + i * 98, 21, 430, theme.ink, 600); text(ctx, row[1], 65, 333 + i * 98, 30, 430, theme.ink); });
    if (options.showDelivery !== false) text(ctx, clean(product.mensajeria), 48, 808, 23, 960, theme.ink, 600);
    box(ctx, 14, 865, 1052, 201, 0, theme.accent); text(ctx, price, 48, 901, 82, 600, '#fff'); text(ctx, 'Consulta este equipo', 668, 919, 28, 305, '#fff'); arrow(ctx, 990, 923, 24, '#fff'); text(ctx, options.showPhone !== false && options.gestorPhone ? 'wa.me/' + String(options.gestorPhone).replace(/\D/g, '') : 'paratuhogar.org', 668, 971, 25, 350, '#fff', 600);
   } else {
-   brand(ctx, 62, 42, theme.ink); text(ctx, 'EQUIPAR EL HOGAR', 690, 56, 23, 327, theme.ink, 600);
+   brand(ctx, logo, 62, 42, theme.ink); text(ctx, 'EQUIPAR EL HOGAR', 690, 56, 23, 327, theme.ink, 600);
    text(ctx, 'Para tu hogar.', 62, 157, 80, 956, theme.ink);
    image(ctx, img, 60, 330, 455, 601, [180, 180, 24, 24]);
    lines(ctx, product.nombre, 565, 333, 46, 455, theme.ink, 3);
@@ -180,12 +197,12 @@
   return canvas;
  }
  async function composition(canvas, products, options = {}, signal) {
-  await font(); const images = [];
+  const [logo] = await Promise.all([shopLogo(), font()]); const images = [];
   for (const product of products) images.push(await photo(imageURL(product.thumbnail), signal));
   canvas.width = 1080; canvas.height = options.isStory === false ? 1080 : 1920;
   const ctx = canvas.getContext('2d'), theme = themes[options.theme] || themes.essential, story = canvas.height === 1920;
   ctx.fillStyle = theme.paper; ctx.fillRect(0, 0, 1080, canvas.height);
-  const top = story ? 160 : 45; brand(ctx, 60, top, theme.ink);
+  const top = story ? 160 : 45; brand(ctx, logo, 60, top, theme.ink);
   const title = clean(options.compositionTitle) || (options.mode === 'compare' ? 'Compara estos equipos' : 'Equipos para tu hogar');
   lines(ctx, title, 60, top + 95, story ? 62 : 49, 960, theme.ink, 2);
   const cols = products.length > 1 ? 2 : 1, rowCount = Math.ceil(products.length / cols), start = top + 250;
@@ -203,5 +220,5 @@
   contact(ctx, options, 60, story ? 1571 : 942, 960, story ? 133 : 120, theme);
   return canvas;
  }
- root.PTHStudioDesigns = { themes, clean, money, facts, conditions, imageURL, photo, font, box, single, composition };
+ root.PTHStudioDesigns = { themes, clean, money, facts, conditions, imageURL, photo, font, box, shopName, shopLogo, drawLogo, single, composition };
 })(window);

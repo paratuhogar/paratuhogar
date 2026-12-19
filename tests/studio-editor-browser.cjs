@@ -17,12 +17,30 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="900"><rec
  fs.mkdirSync(out,{recursive:true});
  try {
   await page.addInitScript(()=>{
+   // Collect the actual text and image used by both preview and export.
+   const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage,write=proto.fillText;
+   proto.drawImage=function(img,...args){
+    if(img.src?.endsWith('/icons/icon-192.png'))this.canvas.shopMark=true;
+    return draw.call(this,img,...args);
+   };
+   proto.fillText=function(value,...args){
+    if(value==='Para Tu Hogar')this.canvas.shopTitle=true;
+    return write.call(this,value,...args);
+   };
+   const encode=HTMLCanvasElement.prototype.toBlob;
+   window.brandChecks=[];
+   HTMLCanvasElement.prototype.toBlob=function(...args){
+    if(this.width===1080)window.brandChecks.push(!!this.shopMark&&!!this.shopTitle);
+    return encode.apply(this,args);
+   };
    localStorage.setItem('pth_secure_token','fake-token-for-studio');
    localStorage.setItem('pth_session',JSON.stringify({data:{id:'11111111-1111-4111-a111-111111111111',nombre:'Private name',rol:'gestor'}}));
    Object.defineProperty(navigator,'clipboard',{value:{writeText:async txt=>window.pasted=txt}});
   });
+  let logoFailure=false;
   await page.route('**/*',route=>{
    const req=route.request(),url=new URL(req.url());
+   if(logoFailure&&['/icons/icon-192.png','/assets/icon-logo-96.webp'].includes(url.pathname))return route.abort();
    if(url.pathname.endsWith('/secure-data')){
     const b=req.postDataJSON();assert.ok(['session','query'].includes(b.action));
     return route.fulfill({json:{data:b.action==='session'?{profile:actor}:b.table==='productos'?products:[],error:null}});
@@ -48,14 +66,37 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="900"><rec
   await page.evaluate(()=>PTHStudioPage.select([PTHStudioPage.products.find(p=>p.id==='product-0')]));
   await ms('level1').click();await edit('store').fill('Casa Aurora');await edit('qr').check();await edit('png').check();
   await ms('name').fill('Azul de casa');await ms('save').click();
-  await choose('format','portrait');assert.equal(await edit('store').inputValue(),'paratuhogar');
+  await choose('format','portrait');assert.equal(await edit('store').inputValue(),'');
   await edit('store').fill('Vertical');await ms('use').click();assert.equal(await edit('store').inputValue(),'Casa Aurora');
   await ms('brand').click();await ms('delete').click();await ms('recover').click();
   await page.reload();await page.waitForFunction(()=>window.PTHStudioPage?.products.length===3);
   assert.equal(await edit('store').inputValue(),'Casa Aurora');assert.equal(await ms('templates').inputValue(),'0');
   await page.evaluate(()=>PTHStudioPage.select([PTHStudioPage.products.find(p=>p.id==='product-0')]));
   await rendered();await page.screenshot({path:path.join(out,'editor.png')});
-  await ms('level2').click();await ms('part').selectOption('photo');await ms('move2').click();
+  // A personal logo, previous coordinates or an overlapping photo cannot cover the official header.
+  const header=()=>page.evaluate(()=>{
+   const canvas=document.querySelector('[data-preview] canvas');
+   if(!canvas.shopMark||!canvas.shopTitle)throw Error('Missing fixed brand');
+   const sample=document.createElement('canvas');sample.width=636;sample.height=185;
+   sample.getContext('2d').drawImage(canvas,0,0);
+   return sample.toDataURL();
+  });
+  const before=await header();
+  await ms('level1').click();
+  await ms('upload').setInputFiles({name:'firma.png',mimeType:'image/png',buffer:PNG.sync.write({width:10,height:10,data:Buffer.alloc(400,255)})});
+  await ms('unlogo').waitFor();await rendered();
+  await page.evaluate(()=>{
+   const s=PTHStudioPage.editor.style;
+   s.offsets={brand:[100,400],logo:[-30,60],photo:[-40,-700],title:[-40,-700]};
+   PTHStudioPage.preview();
+  });
+  await rendered();assert.equal(await header(),before);
+  await ms('unlogo').click();await rendered();assert.equal(await header(),before);
+  await page.evaluate(()=>{PTHStudioPage.editor.style.offsets={};PTHStudioPage.preview();});
+  await rendered();
+  await ms('level2').click();
+  assert.equal(await ms('part').locator('option[value="brand"],option[value="logo"]').count(),0);
+  await ms('part').selectOption('photo');await ms('move2').click();
   assert.deepEqual(await page.evaluate(()=>PTHStudioPage.editor.style.offsets.photo),[8,0]);
   await ms('center').click();await rendered();
   const canvas=page.locator('[data-preview] canvas'),rect=await canvas.boundingBox();
@@ -80,6 +121,7 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="900"><rec
    const png=PNG.sync.read(Buffer.from(data.split(',')[1],'base64'));
    assert.equal(png.height,{story:1920,portrait:1350,square:1080}[format]);
    assert.equal(jsQR(new Uint8ClampedArray(png.data),png.width,png.height)?.data,link);
+   assert.match(text,/^Para Tu Hogar\n/);
    assert.ok(text.includes(link));assert.match(text,/wa.me\/5355555555/);assert.doesNotMatch(text,/Private name|comisi[oó]n/);
    samples.push(data);
   }
@@ -113,6 +155,26 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="900"><rec
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'overflow '+width);
    if(width===390)await page.screenshot({path:path.join(out,'phone.png'),fullPage:true});
   }
+  await edit('affiliate').uncheck();await edit('qr').uncheck();await edit('png').uncheck();
+  for(const mode of ['multi','bundle','compare']){
+   await choose('mode',mode);await page.locator('[data-prepare]').click();await ready();
+   assert.equal(await page.evaluate(()=>PTHStudioPage.batch.ready.archive.type),'image/jpeg');
+  }
+  const checks=await page.evaluate(()=>window.brandChecks);
+  assert.ok(checks.length>=21 && checks.every(Boolean),'Fixed logo and shop name on every card');
+  // If the official logo and its alternate cannot load, do not create
+  // a link, enable downloads, or silently keep an unbranded export.
+  const linkCount=links.length;
+  logoFailure=true;
+  await page.reload();await page.waitForFunction(()=>window.PTHStudioPage?.products.length===3);
+  await page.evaluate(()=>PTHStudioPage.select([PTHStudioPage.products[0]]));
+  await page.locator('[data-prepare]').click();await page.waitForFunction(()=>!PTHStudioPage.preparing);
+  assert.match(await page.locator('[data-status]').innerText(),/logo de Para Tu Hogar/);
+  assert.equal(await page.locator('[data-download]').isVisible(),false);
+  assert.equal(links.length,linkCount);
+  logoFailure=false;
+  await page.locator('[data-prepare]').click();await ready();
+  assert.equal(links.length,linkCount+1);
   assert.deepEqual(errors,[]);console.log('PASS 12 templates, actual PNG QR decoding, brand, persistence, positions, photos, ZIP folders, carousel, copy, responsive layout.');
  }catch(e){console.error(errors,await page.locator('[data-status]').textContent().catch(()=>''));throw e;}
  finally{await browser.close();}

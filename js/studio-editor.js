@@ -6,14 +6,14 @@
  const copy=value=>JSON.parse(JSON.stringify(value));
  const fields=['store','cta','font','banner','paper','category','png','folders','affiliate','qr','badges'];
  const ranges={photoSize:['Tamaño del producto',60,100],title:['Título',28,85],price:['Precio',40,129],phone:['Teléfono',18,40],action:['Llamada a la acción',21,48]};
- const parts={logo:'Logo',brand:'Tienda y enlace',qr:'Código QR',category:'Categoría o número',photo:'Fotografía',title:'Título',price:'Precio',cta:'Contacto',badge:'Etiqueta',conditions:'Condiciones',facts:'Características'};
+ const parts={qr:'Código QR',category:'Categoría o número',photo:'Fotografía',title:'Título',price:'Precio',cta:'Firma y contacto',badge:'Etiqueta',conditions:'Condiciones',facts:'Características'};
  const versions=['story','portrait','square'];
  const toggle=(key,label)=>'<label class="pth-studio-check"><input type="checkbox" data-edit="'+key+'">'+label+'</label>';
  const button=(key,label)=>'<button type="button" data-ms="'+key+'">'+label+'</button>';
  const metricURL='https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/studio-insights';
  function defaults(theme,format,brand) {
   const t=D.themes[theme];
-  return {store:'paratuhogar',cta:'Pídelo por WhatsApp',banner:t.accent,paper:t.paper,category:t.ink,font:'manrope',
+  return {store:'',cta:'Pídelo por WhatsApp',banner:t.accent,paper:t.paper,category:t.ink,font:'manrope',
    png:false,folders:true,affiliate:true,qr:false,badges:true,photoSize:100,title:format==='story'?70:format==='square'?48:57,
    price:100,phone:29,action:37,showPrice:true,showWarranty:true,showDelivery:true,showPhone:true,...brand,offsets:{}};
  }
@@ -27,12 +27,13 @@
     ['Básico','Personalizado','Avanzado'].map((label,i)=>button('level'+i,label)).join('')+'</div>');
    controls.querySelector('fieldset').insertAdjacentHTML('beforeend',toggle('affiliate','Enlace bajo la tienda')+toggle('qr','Código QR')+toggle('badges','Etiquetas verificadas'));
    controls.querySelector('fieldset').insertAdjacentHTML('beforebegin',
-    '<section class="ms-brand"><h3>Mi marca</h3><label>Tienda<input data-edit="store" maxlength="42" placeholder="Nombre comercial"></label>'+
+    '<section class="ms-brand"><div class="ms-official"><img src="/icons/icon-192.png" crossorigin="anonymous" width="48" height="48" alt=""><div><strong>Para Tu Hogar</strong><span>Nombre y logo fijos en todas las tarjetas</span></div></div>'+
+    '<h3>Mi firma</h3><label>Nombre del gestor o negocio (opcional)<input data-edit="store" maxlength="42" placeholder="Junto al contacto"></label>'+
     '<label>Mensaje<input data-edit="cta" maxlength="42" placeholder="Escríbeme"></label><p class="pth-studio-hint" data-contact></p>'+
-    '<div class="ms-custom"><label>Logo · PNG, JPG o WebP<input data-ms="upload" type="file" accept="image/png,image/jpeg,image/webp"></label>'+button('unlogo','Quitar logo')+
+    '<div class="ms-custom"><label>Logo personal · PNG, JPG o WebP<input data-ms="upload" type="file" accept="image/png,image/jpeg,image/webp"></label>'+button('unlogo','Quitar logo personal')+
     '<div class="ms-colors"><label>Franja<input type="color" data-edit="banner"></label><label>Fondo<input type="color" data-edit="paper"></label><label>Categoría<input type="color" data-edit="category"></label></div>'+
     '<label>Tipografía<select data-edit="font"><option value="manrope">Manrope</option><option value="system">Sistema</option><option value="arial">Arial</option><option value="courier">Courier New</option><option value="georgia">Georgia</option><option value="impact">Impact</option><option value="trebuchet">Trebuchet</option></select></label></div>'+
-    button('brand','Usar como mi marca')+'<p class="pth-studio-hint">Guarda este diseño favorito y tu marca para las variantes nuevas en este dispositivo.</p></section>'+
+    button('brand','Guardar mi firma y estilo')+'<p class="pth-studio-hint">Guarda este diseño favorito y tu firma para las variantes nuevas en este dispositivo.</p></section>'+
     '<section class="ms-custom"><h3>Tamaño por variante</h3>'+Object.entries(ranges).map(([key,[label,min,max]])=>'<label>'+label+' <output data-value="'+key+'"></output><input type="range" min="'+min+'" max="'+max+'" data-edit="'+key+'"></label>').join('')+
     '<div class="ms-buttons">'+button('apply','Aplicar a todas')+button('reset','Restaurar variante')+button('undo','Deshacer')+'</div></section>'+
     '<section class="ms-advanced"><h3>Posición</h3><label>Elemento<select data-ms="part"></select></label><div class="ms-buttons">'+['←','↑','↓','→'].map((l,i)=>button('move'+i,l)).join('')+button('center','Restablecer posición')+'</div><p class="pth-studio-hint">Arrastra sobre la tarjeta o usa las flechas del teclado con la vista enfocada.</p></section>'+
@@ -68,7 +69,12 @@
    } catch {}
    const [theme,format]=(this.data.favorite||'').split('.');
    if(Object.hasOwn(D.themes,theme)&&versions.includes(format)){this.theme.value=theme;this.format.value=format;}
-   if(!this.data.favorite&&!Object.keys(this.data.variants).length&&this.app.profile.nombre_publico)this.data.brand.store=D.clean(this.app.profile.nombre_publico).slice(0,42);
+   // Older designs stored the shop name and its position as editable fields.
+   for(const style of [this.data.brand,...Object.values(this.data.variants),...this.data.templates.map(t=>t.style)]){
+    if(!style)continue;
+    if(/^para\s*tu\s*hogar$/i.test(D.clean(style.store)))style.store='';
+    if(style.offsets){delete style.offsets.brand;delete style.offsets.logo;}
+   }
    this.style=this.get();this.sync();
    this.$('[data-contact]').textContent=this.app.profile.telefono?'WhatsApp verificado · '+this.app.profile.telefono:'Tu perfil no tiene un teléfono de contacto.';
   }
@@ -109,7 +115,7 @@
   extend(o){
    const style=this.original?defaults(o.theme,this.format.value):this.style;
    return {...o,...Object.fromEntries(['showPrice','showPhone','showWarranty','showDelivery'].map(k=>[k,style[k]])),
-    format:this.format.value,style:{...style,store:D.clean(style.store)||'paratuhogar',cta:D.clean(style.cta)||'Consulta este equipo'},photos:{...this.data.photos}};
+    format:this.format.value,style:{...style,store:D.clean(style.store),cta:D.clean(style.cta)||'Consulta este equipo'},photos:{...this.data.photos}};
   }
   focus(products,o){
    const active=this.ms('active'),series=['series','single','carousel'].includes(o.mode);
@@ -256,7 +262,7 @@
    on('brand',()=>{
     this.data.favorite=this.key();
     this.data.brand=Object.fromEntries([...fields,'logo','showPhone'].map(k=>[k,this.style[k]]));
-    if(this.persist())app.message('Marca y diseño favorito guardados en este dispositivo.');
+    if(this.persist())app.message('Firma y diseño favorito guardados en este dispositivo.');
    });
    on('reset',()=>{this.snapshot();this.style=defaults(this.theme.value,this.format.value);this.style.logo='';this.save();});
    on('undo',()=>{if(this.previous){this.style=this.previous;this.previous=null;this.save();}});

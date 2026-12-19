@@ -101,6 +101,7 @@ test('all artwork themes and sizes display the complete gestor link and respect 
   for (const method of ['single', 'composition']) {
    drawn.length = 0;
    await root.PTHStudioDesigns[method](canvas, method === 'single' ? { ...product, thumbnail: 'test.jpg' } : [{ ...product, thumbnail: 'test.jpg' }, { ...product, id: 'q', thumbnail: 'test.jpg' }], { theme, isStory, gestorPhone: '+53 5555 1234', mode: 'bundle' });
+   assert.ok(drawn.includes('Para Tu Hogar'));
    assert.ok(drawn.includes('wa.me/5355551234'), `${theme}/${isStory}/${method}: complete link missing`);
   }
  }

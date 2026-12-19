@@ -73,3 +73,7 @@
  #studio-app .pth-studio-actions {padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 }
 #studio-app select[data-ms=volume] {width:auto;flex:0 0 auto;padding-inline:6px;font-size:13px}
+#studio-app .ms-official {display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:10px;border-radius:12px;background:#f2f5fc;color:#193f74}
+#studio-app .ms-official img {border-radius:8px;flex:none}
+#studio-app .ms-official strong,#studio-app .ms-official span {display:block}
+#studio-app .ms-official span {font-size:12px;line-height:1.35;margin-top:2px}

@@ -107,13 +107,37 @@ function drawQR(ctx,link,x,y,size) {
  ctx.fillStyle='#081321';
  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(code.isDark(r,c))ctx.fillRect(x+pad+c*step,y+pad+r*step,step,step);
 }
+// Reserve the upper left for the store, including when applying old drag offsets.
+const shopWidth=636;
 function position(bounds,offset=[0,0]) {
- const {x,y,w,h,height}=bounds;
- return [Math.round(Math.min(1080-w-x,Math.max(-x,Number(offset[0])||0))),
-         Math.round(Math.min(height-h-y,Math.max(-y,Number(offset[1])||0)))];
+ const {x,y,w,h,height,header}=bounds;
+ const dx=Math.round(Math.min(1080-w-x,Math.max(-x,Number(offset[0])||0)));
+ const minY=x+dx<shopWidth?header:0;
+ const dy=Math.round(Math.min(height-h-y,Math.max(minY-y,Number(offset[1])||0)));
+ return [dx,dy];
+}
+function signature(style) {
+ const value=clean(style.store);
+ return /^para\s*tu\s*hogar$/i.test(value)?'':value;
+}
+function shopHeader(ctx,logo,o){
+ const {style:s,theme,publication}=o;
+ const top=ctx.header,bar=theme==='essential'||theme==='editorial';
+ const paper=bar?s.banner:s.paper,ink=contrast(paper,bar?'#ffffff':themes[theme].ink);
+ // Draw last on an opaque background. No editor handles, user logos or saved
+ // positions can cover or remove the official mark, even in group layouts.
+ ctx.save();
+ const start=theme==='technical'?12:0;
+ box(ctx,0,start,shopWidth,top-start,0,paper);
+ const cy=Math.round((top+start)/2);
+ D.drawLogo(ctx,logo,29,cy-54,108);
+ ctx.look={...s,font:'manrope'};
+ centered(ctx,D.shopName,157,cy-(s.affiliate?20:0),48,462,ink);
+ if(s.affiliate)centered(ctx,publication?.link?.slice(8)||'Enlace de afiliado al preparar',157,cy+30,29,462,ink,600);
+ ctx.look=s;ctx.restore();
 }
 function layer(ctx,id,x,y,w,h,draw) {
- const bounds={id,x,y,w,h,height:ctx.canvas.height};
+ const bounds={id,x,y,w,h,height:ctx.canvas.height,header:ctx.header};
  const [dx,dy]=position(bounds,ctx.look.offsets?.[id]);
  ctx.canvas.regions.push({...bounds,dx,dy});
  ctx.save();ctx.translate(dx,dy);draw();ctx.restore();
@@ -124,20 +148,13 @@ function card(ctx,products,imgs,logo,o) {
  const editorial=key==='editorial', tech=key==='technical', dark=key==='premium';
  const ink=contrast(s.paper,t.ink),fg=contrast(s.banner,'#ffffff'), category=contrast(s.paper,s.category);
  const radius=tech?8:editorial?0:34,top= s.qr ? 185 : 136;
- const head=key==='essential'||editorial, headColor=head?fg:ink,brandX=logo?155:52;
+ const head=key==='essential'||editorial;
  const barY=H-(tall?205:166),link=pub?.link;
+ ctx.header=top;
  ctx.look=s;ctx.canvas.regions=[];
  box(ctx,0,0,1080,H,0,s.paper);
  if(head)box(ctx,0,0,1080,top,0,s.banner);
  if(tech)box(ctx,0,0,1080,12,0,s.banner);
- if(logo)layer(ctx,'logo',40,top/2-48,96,96,()=>{
-  const ratio=Math.min(96/logo.width,96/logo.height);
-  ctx.drawImage(logo,88-logo.width*ratio/2,(top-logo.height*ratio)/2,logo.width*ratio,logo.height*ratio);
- });
- layer(ctx,'brand',brandX,top/2-54,560,108,()=>{
-  centered(ctx,s.store,brandX,top/2-(s.affiliate?20:0),46,550,headColor);
-  if(s.affiliate)centered(ctx,link?link.slice(8):'Enlace de afiliado al preparar',brandX,top/2+30,29,560,headColor,600);
- });
  if(s.qr)layer(ctx,'qr',882,9,166,166,()=>drawQR(ctx,link,882,9,166));
  const label=multi?({compare:'Comparativa',bundle:'Paquete',multi:'Selección'})[o.mode]:clean(p.categoria);
  const stamps=!multi && s.badges?badges(p,o):[];
@@ -158,10 +175,18 @@ function card(ctx,products,imgs,logo,o) {
   if(multi)centered(ctx,'TOTAL', 60,mid-43,21,460,fg);
   centered(ctx,price,60,mid+(multi?12:0),Math.min(s.price,multi?86:125),483,fg);
  });
- const cx=total?596:62,cw=1080-cx-61,contact=o.showPhone&&phone;
- layer(ctx,'cta',cx,mid-58,cw,116,()=>{
-  centered(ctx,s.cta,cx,mid-(contact?23:0),s.action,cw,fg);
-  if(contact)centered(ctx,'WhatsApp  '+phone,cx,mid+30,s.phone,cw,fg,600);
+ const cx=total?578:62,cw=1080-cx-56,contact=o.showPhone&&phone,alias=signature(s);
+ layer(ctx,'cta',cx,mid-65,cw,130,()=>{
+  const x=cx+(logo?94:0),space=cw-(x-cx);
+  if(logo){
+   const scale=Math.min(78/logo.width,78/logo.height);
+   ctx.drawImage(logo,cx+39-logo.width*scale/2,mid-logo.height*scale/2,logo.width*scale,logo.height*scale);
+  }
+  const spacing=alias&&contact?42:48;
+  const y=mid+(alias?spacing/2:0)-(contact?spacing/2:0);
+  if(alias)centered(ctx,alias,x,y-spacing,26,space,fg,600);
+  centered(ctx,s.cta,x,y,s.action,space,fg);
+  if(contact)centered(ctx,'WhatsApp  '+phone,x,y+spacing,s.phone,space,fg,600);
  });
  if(multi) {
   const name=o.compositionTitle||({compare:'Compara y elige',bundle:'Equipa tu hogar',multi:'Nuestra selección'})[o.mode];
@@ -222,15 +247,17 @@ function card(ctx,products,imgs,logo,o) {
 }
 async function paint(canvas,products,o,signal) {
  const preview=!!canvas.closest('[data-preview]'),logo=o.style.logo;
- const [imgs,mark]=await Promise.all([
+ const [imgs,mark,official]=await Promise.all([
   Promise.all(products.map(p=>{
    const list=photos(p),choice=o.photos[p.id];
    return load(D.imageURL(list.includes(choice)?choice:list[0]),signal,preview);
-  })), logo?load(logo,signal,true):null,o.style.font==='manrope'?D.font():null
+  })), logo?load(logo,signal,true):null,D.shopLogo(),D.font()
  ]);
  if(signal?.aborted)throw new DOMException('Cancelado','AbortError');
  canvas.width=1080;canvas.height={story:1920,portrait:1350,square:1080}[o.format];
- card(canvas.getContext('2d'),products,imgs,mark,o);
+ const ctx=canvas.getContext('2d');
+ card(ctx,products,imgs,mark,o);
+ shopHeader(ctx,official,o);
 }
 // A new short code per publication also serves as its analytics identifier.
 // The destination is built from the verified account and the refreshed catalogue.
@@ -251,6 +278,7 @@ async function publish(products,o,index,count) {
  if(!/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(o.gestorId))throw Error('Vuelve a iniciar sesión para confirmar tu enlace de afiliado.');
  const params=new URLSearchParams({ref:o.gestorId});
  if(products.length===1)params.set('search',products[0].nombre);
+ await D.shopLogo();
  const id=await register(params,o),link='https://paratuhogar.org/?s='+id;
  const base=J.copy(products,{...o,compositionTitle:products.length>1?o.compositionTitle:'',showPhone:false});
  const number=String(o.gestorPhone||'').replace(/\D/g,'');
@@ -259,7 +287,7 @@ async function publish(products,o,index,count) {
   (o.showPrice||!/(?:\$|usd|precio)/i.test(line)) && (o.showWarranty||!/garant[ií]a/i.test(line)) &&
   (o.showDelivery||!/(?:mensajer[ií]a|env[ií]o|entrega)/i.test(line)) && !/(?:https?:|whatsapp|tel[eé]fono)/i.test(line)).join(' '):'';
  const extra=description && !/comisi[oó]n|costo[_ ]proveedor|ganancia privada/i.test(description)?description.slice(0,320):'';
- const text=[clean(o.style.store),base.trim(),extra,clean(o.style.cta),contact,link].filter(Boolean).join('\n');
+ const text=[D.shopName,base.trim(),extra,clean(o.style.cta),signature(o.style),contact,link].filter(Boolean).join('\n');
  return {id,index,count,link,text,name:products.length===1?products[0].nombre:(o.compositionTitle||products.map(p=>p.nombre).join(' + ')).slice(0,110)};
 }
 for(const method of ['single','composition']) {
