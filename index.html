@@ -192,7 +192,7 @@
     <script src="js/storefront-support.min.js?v=20261218-gestores1" defer></script>
     <script src="js/internal-assets.js?v=20261218-speed1" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
-    <script src="js/storefront.min.js?v=20261219-pedido1" defer></script>
+    <script src="js/storefront.min.js?v=20261219-pedido2" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -585,6 +585,16 @@
     </style>
 
     <style>
+        /* Reserve the seller toolbar footprint while optional controls arrive. */
+        .qo-pending #gestor-command-center {padding:54px 14px 10px}
+        .qo-pending #gestor-command-center>:not(.pth-sales-shortcuts),
+        .qo-pending #pth-low-data-panel:has(>.pth-connectivity-status:only-child:empty) {display:none}
+        .qo-pending .pth-sales-shortcuts {margin:0 auto}
+        @media(max-width:540px){
+            #admin-nav:has(#tab-cat[aria-pressed=true]) {margin-top:6px;padding:4px;gap:5px}
+            #admin-nav:has(#tab-cat[aria-pressed=true])>:is(a,button) {min-height:44px;padding:4px 6px;font-size:12px}
+            .qo-pending #category-list button {padding-block:10px}
+        }
         .pth-sales-shortcuts {display:grid;grid-template-columns: 1fr 1.25fr;gap:9px;margin:0 auto 16px;max-width:640px}
         .pth-sales-shortcuts > button {position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:48px;height:auto!important;padding:9px 4px!important;border:1px solid transparent;border-radius:14px;color:white;line-height:1.25}
         .pth-sales-shortcuts > button span:nth-child(2) {display:inline!important;font-size:clamp(12px,3.4vw,15px);font-weight:800}
@@ -3542,7 +3552,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261219-pedido1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261219-pedido2" defer></script>
 
 
 

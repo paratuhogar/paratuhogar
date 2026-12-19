@@ -57,6 +57,27 @@ test('remembered seller has a stable, non-authorizing pending view during slow v
   assert.equal(await page.evaluate(()=>PTHSecureData.token()),fixture.tokens.a);
  },{account:true});
 });
+test('slow optional seller controls leave the first product in place',async()=>{
+ await scenario(async({page,context,fixture,release})=>{
+  let send;
+  const assets=new Promise(resolve=>{send=resolve});
+  await context.route('**/gestor-order.*',async route=>{await assets;await route.continue()});
+  try {
+   await page.goto(fixture.origin,{waitUntil:'domcontentloaded'});
+   release();
+   const first=page.locator('#productos-container article').first();
+   await first.waitFor({state:'visible',timeout:5000});
+   const top=(await first.boundingBox()).y;
+   await page.waitForTimeout(200);
+   send();
+   await page.locator('.qo-card').first().waitFor({state:'visible',timeout:4000});
+   await page.waitForTimeout(300);
+   const shift=await page.evaluate(()=>layoutAudit.reduce((sum,e)=>sum+e.value,0));
+   assert.ok(shift<=0.1,'layout shift while waiting for quick order: '+shift);
+   assert.ok(Math.abs(top-(await first.boundingBox()).y)<35,'the first product stays in place');
+  } finally {send()}
+ },{account:true});
+});
 test('public sections keep their initial order and position when slow images finish',async()=>{
  await scenario(async({page,fixture,release})=>{
   await page.goto(fixture.origin,{waitUntil:'domcontentloaded'});

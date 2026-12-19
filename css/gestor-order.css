@@ -85,8 +85,6 @@
  .qo-details,.qo-meta {font-size:11px}
 }
 @media(max-width:540px) {
- #admin-nav:has(#tab-cat[aria-pressed=true]) {margin-top:6px;padding:4px;gap:5px}
- #admin-nav:has(#tab-cat[aria-pressed=true])>:is(a,button) {min-height:44px;padding:4px 6px;font-size:12px}
  .qo-active #gestor-command-center .pth-sales-shortcuts button {font-size:12px;min-height:44px;padding:4px}
  .qo-active .qo-tools svg {display:none}
  .qo-active .qo-tabs button {font-size:13px;gap:4px}

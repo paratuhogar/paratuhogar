@@ -398,13 +398,15 @@ async function checkShortLinks() {
     if (await checkShortLinks()) { window.PTHStartupView?.finish(); return; }
     if (navigator.onLine !== false) await initSmartReferral();
 
+    // The early cart and identity checks never wait for optional presentation files.
+    if (document.documentElement?.hasAttribute('data-pth-work-loading') && !window.PTHSalesStart?.hasItems()) {
+        requestAnimationFrame(loadGestorOrder);
+    }
+
     try {
         if (navigator.onLine === false || !window.PTHSecureData.token() && window.PTHSecureData.offlineProfile?.()) {
             if (!await offlineStorefront.fallback()) throw Object.assign(Error('Conecta una vez para guardar el catálogo de esta cuenta. Si ya lo guardaste, comprueba que tu sesión sigue vigente.'), {code:'OFFLINE_COPY_MISSING'});
         } else {
-            // Prepare only presentation assets while the session is verified.
-            // The early cart and identity checks never wait for this enhancement.
-            if (window.PTHSalesStart && !window.PTHSalesStart.hasItems()) loadGestorOrder();
             const early = await window.PTHSalesStart?.session;
             if (early?.error) throw early.error;
             await window.PTHSecureData.restore();
@@ -2641,14 +2643,22 @@ let gestorOrderLoading = false;
 function loadGestorOrder() {
     if (gestorOrderLoading || window.PTHGestorOrder) return;
     gestorOrderLoading = true;
+    const section = document.getElementById('sec-catalogo');
+    section.classList.add('qo-pending');
+    // Keep the ordinary filters accessible if either optional asset fails.
+    const fallback = () => section.classList.remove('qo-pending');
+    const timer = setTimeout(fallback, 5000);
     const css = document.createElement('link'), script = document.createElement('script');
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
-    css.href = '/css/gestor-order.css?v=20261219-pedido1';
-    script.src = '/js/gestor-order.js?v=20261219-pedido1';
+    css.href = '/css/gestor-order.css?v=20261219-pedido2';
+    script.src = '/js/gestor-order.js?v=20261219-pedido2';
     let loaded = 0;
+    css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
         if (++loaded !== 2 || !window.PTHGestorOrder) return;
+        clearTimeout(timer);
+        fallback();
         window.PTHGestorOrder.loaded = true;
         if (isGestorCatalogMode() && productosRaw.length) applySort();
     };
