@@ -33,6 +33,7 @@
  function publicProduct(product) {
   const result = {};
   for (const field of ['id', 'nombre', 'precio', 'thumbnail', 'categoria', 'descripcion', 'garantia', 'mensajeria', 'disponible']) result[field] = product[field];
+  for (const field of ['image1', 'image2', 'image3', 'created_at']) if (product[field]) result[field] = product[field];
   return result;
  }
  async function catalogue(client, signal) {
@@ -67,7 +68,7 @@
   for (const product of products) {
    if (!product.id || !product.nombre || !Number.isFinite(Number(product.precio)) || Number(product.precio) <= 0 || String(product.disponible).toUpperCase() !== 'SI') throw Error('Hay un producto sin precio válido o que ya no está disponible. Actualiza la selección.');
   }
-  const rules = { individual: [1, Infinity], single: [1, 1], series: [1, Infinity], bundle: [2, 4], compare: [2, 3], multi: [2, 6] };
+  const rules = { carousel:[2, 10], individual: [1, Infinity], single: [1, 1], series: [1, Infinity], bundle: [2, 4], compare: [2, 3], multi: [2, 6] };
   const rule = rules[options.mode];
   if (!rule || products.length < rule[0] || products.length > rule[1]) throw Error('Este formato requiere ' + (rule?.[0] || 1) + ' a ' + (rule?.[1] || 1) + ' productos. Puedes usar Serie para compartir más equipos.');
   const total = products.reduce((sum, p) => sum + Number(p.precio), 0), requested = Number(options.promoPrice);

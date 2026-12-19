@@ -1,0 +1,75 @@
+/* Private workspace only. Keep the shared Stories dialog independent. */
+#studio-app {--studio:#5639bd;--lavender:#efecff;--line:#e2e2ef;background:#f5f5fb;color:#20213e}
+#studio-app .pth-studio-heading {background:#fff;color:inherit;border-bottom:1px solid var(--line);padding-block:16px}
+#studio-app .pth-studio-brand {color:var(--studio);font-size:17px}
+#studio-app .pth-studio-heading h1 {display:inline-block;font-size:24px;letter-spacing:-1px;margin:0 0 0 18px}
+#studio-app .pth-studio-heading p {color:#64687f;font-size:13px}
+#studio-app h3 {margin:0 0 12px;font-size:15px}
+#studio-app .pth-studio-hint {color:#62677e}
+#studio-app button {color:#38375a;border-color:var(--line);font-size:13px}
+#studio-app button:hover {background:#f5f3fe}
+#studio-app [aria-pressed=true],#studio-app [data-ms=all] {color:var(--studio);border-color:#beb3fc;background:var(--lavender)}
+#studio-app button.pth-studio-primary {background:var(--studio);color:white;border-color:var(--studio)}
+#studio-app input,#studio-app select {min-width:0;accent-color:var(--studio);color:inherit;border-color:var(--line)}
+#studio-app .pth-studio-controls-body section,#studio-app .ms-stats {border-top:1px solid var(--line);padding:16px 0 8px;grid-column:1/-1}
+#studio-app .ms-tabs {display:flex;gap:2px;padding:4px;background:#f4f3fa;grid-column:1/-1;border-radius:12px;margin-bottom:16px}
+#studio-app .ms-tabs button {flex:auto;padding:5px;border:0;background:transparent;min-height:35px;font-size:12px}
+#studio-app .ms-tabs [aria-pressed=true] {background:white;box-shadow:0 1px 4px #21114119;border-radius:9px}
+#studio-app .ms-colors {display:flex;gap:12px;margin-top:12px}
+#studio-app input[type=color] {padding:3px;cursor:pointer}
+#studio-app input[type=range] {min-height:22px;padding:0}
+#studio-app output {float:right;color:var(--studio);font-weight:800}
+#studio-app .ms-buttons,#studio-app .ms-photos {display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
+#studio-app .ms-photos button {padding:4px}
+#studio-app .ms-photos img {width:52px;height:52px;object-fit:contain;background:white;display:block;border-radius:7px}
+#studio-app [data-ms=metrics] {max-height:310px;overflow:auto;font-size:13px}
+#studio-app [data-ms=metrics] article {padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#studio-app [data-ms=metrics] small {display:block;color:#636884}
+#studio-app .pth-studio-review>div,#studio-app .pth-studio-controls,#studio-app fieldset,#studio-app label {min-width:0}
+#studio-app .pth-studio-preview {background:#f4f3fa;padding:12px;border-radius:16px;max-width:none}
+#studio-app .pth-studio-preview:empty {min-height:158px;display:grid;place-items:center}
+#studio-app .pth-studio-preview:empty::after {content:"Elige un producto para empezar";color:#71728c;font-size:13px}
+#studio-app .pth-studio-preview canvas {width:auto;max-width:100%;max-height:60vh;margin:auto;border-radius:6px}
+#studio-app[data-level="0"] .ms-custom,#studio-app:not([data-level="2"]) .ms-advanced {display:none}
+#studio-app[data-level="2"] .pth-studio-preview canvas {cursor:move;touch-action:none}
+#studio-app [data-ms=save] {margin-bottom:12px}
+#studio-app .pth-studio-actions>div {flex-wrap:nowrap;overflow:auto}
+#studio-app .pth-studio-actions button {flex:none}
+#studio-app .pth-studio-actions .pth-studio-hint {margin-bottom:0}
+#studio-app .pth-studio-selection {gap:6px}
+#studio-app .pth-studio-selection button {padding:8px;font-size:12px}
+@media(min-width:1040px) {
+ #studio-app .pth-studio-layout {grid-template-columns:318px minmax(0,1fr);gap:18px;padding:18px}
+ #studio-app .pth-studio-workspace {display:grid;grid-template-columns:minmax(0,1fr) minmax(345px,1.04fr);gap:18px;align-items:start}
+ #studio-app .pth-studio-review {display:flex;flex-direction:column;gap:16px;position:sticky;top:12px;max-height:calc(100vh - 146px);overflow:auto}
+ #studio-app .pth-studio-controls,#studio-app .pth-studio-picker {max-height:calc(100vh - 230px);overflow:auto;position:sticky;top:12px}
+ #studio-app .pth-studio-products {grid-template-columns:1fr;max-height:none;overflow:visible}
+ #studio-app .pth-studio-filter {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #studio-app .pth-studio-filter label:first-child {grid-column:1/-1}
+ #studio-app .pth-studio-preview canvas {max-height:49vh}
+ #studio-app .pth-studio-review-list>div {max-height:290px}
+}
+@media(max-width:640px) {
+ #studio-app .pth-studio-heading h1 {display:block;margin:0;font-size:19px}
+ #studio-app .pth-studio-heading p,#studio-app .pth-studio-actions .pth-studio-hint {display:none}
+ #studio-app .pth-studio-controls-body {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #studio-app .pth-studio-controls-body>label:has([data-mode]) {grid-column:1/-1}
+ #studio-app .pth-studio-products {max-height:226px}
+ #studio-app .pth-studio-actions>div {flex-wrap:wrap}
+ #studio-app .pth-studio-actions button {flex:1 1 42%;font-size:12px;padding:6px}
+ #studio-app .pth-studio-actions>p:first-child {font-size:12px}
+ #studio-app .ms-tabs button {font-size:11px;padding:3px}
+}
+#studio-app .ms-jump {display:none}
+#studio-app .pth-studio-actions {padding-block:10px}
+@media(max-width:1039px) {
+ #studio-app .ms-jump {display:flex;justify-content:space-around;margin-bottom:8px}
+ #studio-app .ms-jump button {flex:1;border:0;color:var(--studio);font-size:12px;min-height:26px;padding:4px}
+ #studio-app .pth-studio-actions .pth-studio-hint {display:none}
+}
+@media(max-width:640px) {
+ #studio-app .pth-studio-selection button {flex:1 1 46%;min-height:44px}
+ #studio-app .pth-studio-controls-body>label {grid-column:1/-1}
+ #studio-app .pth-studio-actions {padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+}
+#studio-app select[data-ms=volume] {width:auto;flex:0 0 auto;padding-inline:6px;font-size:13px}

@@ -89,20 +89,33 @@
   else { view.setUint16(4, 20, true); view.setUint16(6, 0x0800, true); view.setUint16(12, 33, true); view.setUint32(14, checksum, true); view.setUint32(18, size, true); view.setUint32(22, size, true); view.setUint16(26, encoded.length, true); }
   bytes.set(encoded, central ? 46 : 30); return bytes;
  }
- async function archive(cache, job, text, token, signal, progress) {
+ async function archive(cache, job, text, token, signal, progress, first, last, filename) {
   const parts = [], directory = []; let offset = 0;
-  for (let index = 0; index <= job.entries.length; index++) {
+  for (let index = first; index <= last; index++) {
    J.assertScope(token, signal);
-   const row = index < job.entries.length ? await cache.get(job.id, index, signal) : { name: 'Texto_para_compartir.txt', blob: new Blob([text], { type: 'text/plain;charset=utf-8' }) };
+   const row = index < last ? await cache.get(job.id, index, signal) : { name: 'Texto_para_compartir.txt', blob: new Blob([text], { type: 'text/plain;charset=utf-8' }) };
    if (!row?.blob) throw missingError();
-   const checksum = await crc(row.blob, token, signal), local = header(row.name, row.blob.size, checksum, 0, false);
-   directory.push(header(row.name, row.blob.size, checksum, offset, true)); parts.push(local, row.blob); offset += local.length + row.blob.size;
+   const checksum = await crc(row.blob, token, signal), local = header(row.path || row.name, row.blob.size, checksum, 0, false);
+   directory.push(header(row.path || row.name, row.blob.size, checksum, offset, true)); parts.push(local, row.blob); offset += local.length + row.blob.size;
    progress(index + 1, job.entries.length + 1, 'Creando ZIP completo');
   }
   const directorySize = directory.reduce((sum, part) => sum + part.length, 0), end = new Uint8Array(22), view = new DataView(end.buffer);
   if (offset + directorySize + end.length > MAX_OUTPUT_BYTES) throw Error('El ZIP supera 128 MB. Reduce la selección para cuidar los recursos del dispositivo.');
   view.setUint32(0, 0x06054b50, true); view.setUint16(8, directory.length, true); view.setUint16(10, directory.length, true); view.setUint32(12, directorySize, true); view.setUint32(16, offset, true);
-  J.assertScope(token, signal); return new File([...parts, ...directory, end], 'paratuhogar_seleccion_completa.zip', { type: 'application/zip' });
+  J.assertScope(token, signal); return new File([...parts, ...directory, end], filename, { type: 'application/zip' });
+ }
+ // Keep individual ZIPs below the mobile download budget, including paths,
+ // text and directory records. Each part can be extracted independently.
+ function volumes(job) {
+  const groups = []; let bytes = 128, first = 0;
+  for (const [index, entry] of job.entries.entries()) {
+   const size = entry.size + 1024 + new TextEncoder().encode(job.publications[index]?.text || '').length;
+   if (bytes + size > MAX_OUTPUT_BYTES && index > first) {
+    groups.push([first, index]); first = index; bytes = 128;
+   }
+   bytes += size;
+  }
+  groups.push([first, job.entries.length]); return groups;
  }
  class Collection {
   constructor() { this.cache = new ArtworkCache(); this.epoch = 0; this.busy = false; this.ready = null; this.cleanup = Promise.resolve(); }
@@ -119,30 +132,47 @@
    this.ready = null; this.busy = true; const epoch = this.epoch, controller = this.controller = new AbortController(), signal = controller.signal;
    try {
     await this.cleanup; J.assertScope(token, signal);
-    if (!this.job) { await this.cache.sweep(); J.assertScope(token, signal); this.job = { id: root.crypto.randomUUID(), fingerprint, entries: [], bytes: 0 }; }
-    const job = this.job, series = ['single', 'individual', 'series'].includes(options.mode), count = series ? products.length : 1;
+    if (!this.job) { await this.cache.sweep(); J.assertScope(token, signal); this.job = { id: root.crypto.randomUUID(), fingerprint, entries: [], publications: [], bytes: 0 }; }
+    const job = this.job, series = ['single', 'individual', 'series', 'carousel'].includes(options.mode), count = series ? products.length : 1;
     for (let index = job.entries.length; index < count; index++) {
      J.assertScope(token, signal); progress(index, count, 'Preparando todas las imágenes');
      const group = series ? [products[index]] : products, canvas = document.createElement('canvas');
      try {
       const safe = group.map(J.publicProduct);
-      await (series ? root.PTHStudioDesigns.single(canvas, safe[0], options, signal) : root.PTHStudioDesigns.composition(canvas, safe, options, signal));
+      const publication = options.style ? job.publications[index] ||= await J.wait(root.PTHStudioArt.publish(safe, options, index, count), signal) : null;
       J.assertScope(token, signal);
-      const blob = await J.wait(new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(Error('No se pudo guardar la imagen.')), 'image/jpeg', .91)), signal);
+      const settings = publication ? { ...options, publication } : options;
+      await (series ? root.PTHStudioDesigns.single(canvas, safe[0], settings, signal) : root.PTHStudioDesigns.composition(canvas, safe, settings, signal));
+      J.assertScope(token, signal);
+      const blob = await J.wait(new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(Error('No se pudo guardar la imagen.')), options.style?.png ? 'image/png' : 'image/jpeg', .91)), signal);
       if (blob.size > J.MAX_BYTES) throw Error('Una imagen supera 12 MB. Prueba el formato cuadrado.');
-      if (job.bytes + blob.size > MAX_OUTPUT_BYTES) throw Error('La selección supera 128 MB. Reduce la selección para cuidar los recursos del dispositivo.');
-      const name = String(index + 1).padStart(3, '0') + '_' + root.PTHStudioDesigns.clean(series ? group[0].nombre : options.mode).replace(/[^a-z0-9áéíóúñ_-]/gi, '_').slice(0, 65) + '.jpg';
-      await this.cache.put({ job: job.id, index, name, blob, at: Date.now() }, signal); J.assertScope(token, signal);
+      if (!options.style && job.bytes + blob.size > MAX_OUTPUT_BYTES) throw Error('La selección supera 128 MB. Reduce la selección para cuidar los recursos del dispositivo.');
+      const name = String(index + 1).padStart(3, '0') + '_' + root.PTHStudioDesigns.clean(series ? group[0].nombre : options.mode).replace(/[^a-z0-9áéíóúñ_-]/gi, '_').slice(0, 65) + (options.style?.png ? '.png' : '.jpg');
+      const folder = series && options.style?.folders && options.mode !== 'carousel' && root.PTHStudioDesigns.clean(group[0].categoria).replace(/[^a-z0-9áéíóúñ _-]/gi, '_').slice(0, 65).trim();
+      await this.cache.put({ job: job.id, index, name, path:folder ? folder + '/' + name : name, blob, at: Date.now() }, signal); J.assertScope(token, signal);
       job.entries.push({ name, size: blob.size }); job.bytes += blob.size;
      } finally { canvas.width = canvas.height = 1; }
      progress(index + 1, count, 'Preparando todas las imágenes'); await tick();
     }
     let text, copyError = false;
-    try { text = await J.wait(J.prepareCopy(products, options), signal); }
+    if (options.style) text = job.publications.map(p => p.text).join('\n\n');
+    else try { text = await J.wait(J.prepareCopy(products, options), signal); }
     catch (error) { J.assertScope(token, signal); text = J.copy(products, options); copyError = true; }
-    const file = count === 1 ? await this.cache.get(job.id, 0, signal).then(row => { if (!row?.blob) throw missingError(); return new File([row.blob], row.name, { type: 'image/jpeg' }); }) : await archive(this.cache, job, text, token, signal, progress);
+    const archives = [];
+    if (count === 1) {
+     const row = await this.cache.get(job.id, 0, signal);
+     if (!row?.blob) throw missingError();
+     archives.push(new File([row.blob], row.name, { type:row.blob.type || 'image/jpeg' }));
+    } else {
+     const groups = volumes(job);
+     for (const [part, [first, last]] of groups.entries()) {
+      const filename = groups.length === 1 ? 'paratuhogar_seleccion_completa.zip' : 'paratuhogar_' + (part + 1) + '_de_' + groups.length + '.zip';
+      const caption = groups.length === 1 ? text : job.publications.slice(first, last).map(p => p.text).join('\n\n');
+      archives.push(await archive(this.cache, job, caption, token, signal, progress, first, last, filename));
+     }
+    }
     J.assertScope(token, signal); if (epoch !== this.epoch) throw abortError();
-    this.ready = { archive: file, files: [], text, copyError, copyOptions:{ ...options }, products: products.map(J.publicProduct), token, at: Date.now(), bytes: job.bytes, total: count, shareStart: 0, shareNext: 0 };
+    this.ready = { archive: archives[0], archives, publications:job.publications, files: [], text, copyError, copyOptions:{ ...options }, products: products.map(J.publicProduct), token, at: Date.now(), bytes: job.bytes, total: count, shareStart: 0, shareNext: 0 };
     await this.loadShare(0, signal);
     this.expiryTimer = setTimeout(() => { this.cancel(); this.onExpire?.(); }, J.MAX_AGE);
     progress(count, count, 'Selección completa preparada'); return this.ready;
@@ -163,7 +193,7 @@
     const entry = job.entries[index]; if (ready.files.length && bytes + entry.size > J.MAX_BYTES) break;
     J.assertScope(ready.token, signal); const row = await this.cache.get(job.id, index, signal); J.assertScope(ready.token, signal);
     if (!row?.blob) throw missingError();
-    ready.files.push(new File([row.blob], row.name, { type: 'image/jpeg' })); bytes += entry.size;
+    ready.files.push(new File([row.blob], row.name, { type: row.blob.type || 'image/jpeg' })); bytes += entry.size;
    }
    const supports = count => { try { return !!root.navigator.canShare({ files: ready.files.slice(0, count) }); } catch (_) { return false; } };
    if (!supports(ready.files.length)) {

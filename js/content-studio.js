@@ -13,6 +13,7 @@
    this.products = []; this.selected = new Set(); this.favorites = new Set(); this.recent = []; this.limit = 40;
    this.token = J.scope(); this.batch = this.story ? new J.Batch() : new J.Collection(); this.next = 0; this.previewEpoch = 0; this.queueEpoch = 0; this.downloadURLs = new Set();
    this.build(query, category);
+   if (!story && root.PTHStudioEditor) this.editor = new root.PTHStudioEditor(this);
    this.sessionListener = () => { if (this.token && (this.token !== J.scope() || this.profile)) this.expire(); };
    root.addEventListener('pth:session-changed', this.sessionListener);
    this.storageListener = event => { if (['pth_secure_token', 'pth_session'].includes(event.key) || event.key === null) this.sessionListener(); };
@@ -54,7 +55,7 @@
    click('share', () => this.share()); click('download', () => this.download()); click('copy', () => this.copy());
    click('cancel', () => { this.changed(); this.message('Preparación cancelada. Puedes volver a preparar.'); });
    for (const attribute of ['search', 'category', 'collection', 'only']) this.node('[data-' + attribute + ']').addEventListener(attribute === 'search' ? 'input' : 'change', () => { this.limit = 40; this.renderProducts(); });
-   for (const attribute of ['theme', 'format', 'mode', 'title', 'promo', 'discount']) this.node('[data-' + attribute + ']').addEventListener(['title', 'promo'].includes(attribute) ? 'input' : 'change', () => { this.changed(); this.modeUI(); this.preview(); });
+   for (const attribute of ['theme', 'format', 'mode', 'title', 'promo', 'discount']) this.node('[data-' + attribute + ']').addEventListener(['title', 'promo'].includes(attribute) ? 'input' : 'change', () => { this.changed(); this.modeUI(); if (attribute === 'mode') this.renderSelected(); this.preview(); });
    this.host.querySelectorAll('[data-option]').forEach(node => node.addEventListener('change', () => { this.changed(); this.preview(); }));
    const extraCollections = { recommended: 'Sugerencias para hoy', budget: 'Menos de $100', delivery: 'Entrega rápida confirmada' };
    if (!this.story) extraCollections.commission = 'Alta ganancia · privado';
@@ -65,11 +66,11 @@
    const options = { theme: this.node('[data-theme]').value, isStory: this.node('[data-format]').value === 'story', mode: this.node('[data-mode]').value, compositionTitle: this.node('[data-title]').value.trim(), promoPrice: this.node('[data-promo]').value, allowCommissionDiscount: !this.story && this.node('[data-discount]').checked, gestorName: this.profile?.nombre || '', gestorId: this.profile?.id || '', gestorPhone: this.profile?.telefono || '' };
    this.host.querySelectorAll('[data-option]').forEach(node => { options[node.dataset.option] = node.checked; });
    if (!['bundle', 'multi'].includes(options.mode)) { options.promoPrice = ''; options.allowCommissionDiscount = false; }
-   return options;
+   return this.editor?.extend(options) || options;
   }
-  modeUI() { const mode = this.options().mode; this.node('[data-composition]').hidden = ['series', 'single'].includes(mode); this.node('[data-price-wrap]').hidden = !['bundle', 'multi'].includes(mode); this.node('[data-discount-wrap]').hidden = this.story; }
+  modeUI() { const mode = this.options().mode; this.node('[data-composition]').hidden = ['series', 'single', 'carousel'].includes(mode); this.node('[data-price-wrap]').hidden = !['bundle', 'multi'].includes(mode); this.node('[data-discount-wrap]').hidden = this.story; }
   expire() {
-   this.expired = true; this.changed(); this.loadController?.abort(); this.previewController?.abort();
+   this.expired = true; this.editor?.expire(); this.changed(); this.loadController?.abort(); this.previewController?.abort();
    this.products = []; this.selected.clear(); this.profile = null; this.node('[data-products]').replaceChildren(); this.node('[data-selected]').replaceChildren(); this.node('[data-preview]').replaceChildren();
    this.node('[data-count]').textContent = ''; this.node('[data-verified]').textContent = ''; this.message('La sesión cambió. Cierra esta herramienta e inicia sesión de nuevo.', true); this.buttons();
   }
@@ -83,6 +84,7 @@
     if (this.expired) return;
     this.products = loaded.products.sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')); this.profile = loaded.profile; this.token = loaded.token;
     this.storageKey = 'pth_content_studio_' + this.profile.id;
+    this.editor?.load();
     this.favorites = new Set(stored(this.storageKey + '_favorites', [])); this.recent = stored(this.storageKey + '_recent', []);
     const legacyOwner = D.clean(this.profile.nombre).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_');
     if (!this.favorites.size) this.favorites = new Set(stored('pth_studio_' + legacyOwner + '_favorites', []));
@@ -116,7 +118,7 @@
    if (!products.length || this.expired) return;
    if (this.options().mode === 'single' && products.length === 1) this.selected.clear();
    for (const product of products) this.selected.add(byId(product));
-   if (({ single: 1, bundle: 4, compare: 3, multi: 6 }[this.options().mode] || Infinity) < this.selected.size) { this.node('[data-mode]').value = 'series'; this.modeUI(); this.message('Selección conservada. Usamos Serie para crear una imagen por equipo.'); }
+   if (({ single: 1, carousel: 10, bundle: 4, compare: 3, multi: 6 }[this.options().mode] || Infinity) < this.selected.size) { this.node('[data-mode]').value = 'series'; this.modeUI(); this.message('Selección conservada. Usamos Serie para crear una imagen por equipo.'); }
    this.changed(); this.render();
   }
   toggle(product) { const id = byId(product); if (this.selected.has(id)) this.selected.delete(id); else { this.select([product]); return; } this.changed(); this.render(); }
@@ -138,41 +140,49 @@
    }
    if (!products.length) container.append(el('p', 'No hay equipos con estos filtros.', 'pth-studio-hint'));
   }
-  selectedProducts() { return this.products.filter(p => this.selected.has(byId(p))); }
+  selectedProducts() {
+   const rows = this.products.filter(p => this.selected.has(byId(p)));
+   if (this.node('[data-mode]').value !== 'carousel') return rows;
+   const order = new Map([...this.selected].map((id, i) => [id, i]));
+   return rows.sort((a, b) => order.get(byId(a)) - order.get(byId(b)));
+  }
   renderSelected() {
    const container = this.node('[data-selected]'); container.replaceChildren();
    for (const product of this.selectedProducts()) { const row = el('div', null, 'pth-studio-selected-row'); const label = el('div'); label.append(el('strong', product.nombre), el('span', D.money(product.precio) + ' USD'));
     if (!this.story) label.append(el('small', 'Tu ganancia privada: ' + D.money(product._studioPrivateCommission) + ' USD'));
-    const remove = el('button', 'Quitar'); remove.type = 'button'; remove.setAttribute('aria-label', 'Quitar ' + product.nombre); remove.addEventListener('click', () => this.toggle(product)); row.append(label, remove); container.append(row); }
+    const remove = el('button', 'Quitar'); remove.type = 'button'; remove.setAttribute('aria-label', 'Quitar ' + product.nombre); remove.addEventListener('click', () => this.toggle(product)); this.editor?.order(label, product); row.append(label, remove); container.append(row); }
    if (!this.selected.size) container.append(el('p', 'Aún no has seleccionado equipos.', 'pth-studio-hint'));
   }
   async preview() {
    this.previewController?.abort(); this.previewController = new AbortController(); const signal = this.previewController.signal, epoch = ++this.previewEpoch;
    const holder = this.node('[data-preview]'), products = this.selectedProducts(), options = this.options(); holder.replaceChildren();
    const caption = this.node('[data-preview-caption]');
+   const current = this.editor?.focus(products, options) || products[0];
    if (!products.length || this.expired) { caption.textContent = 'Selecciona un equipo para ver tu diseño.'; return; }
-   const series = ['series', 'single'].includes(options.mode); caption.textContent = series ? 'Vista del primer equipo. Cada seleccionado tendrá su propia imagen.' : 'Los equipos seleccionados se reúnen en una imagen.';
+   const series = ['series', 'single', 'carousel'].includes(options.mode); caption.textContent = series ? 'Vista del primer equipo. Cada seleccionado tendrá su propia imagen.' : 'Los equipos seleccionados se reúnen en una imagen.';
    try {
-    J.validate(products, options); const canvas = el('canvas'); canvas.setAttribute('aria-label', 'Vista previa: ' + products[0].nombre); holder.append(canvas);
-    if (series) await D.single(canvas, J.publicProduct(products[0]), options, signal); else await D.composition(canvas, products.map(J.publicProduct), options, signal);
+    J.validate(products, options); this.editor?.describe(caption, options); const canvas = el('canvas'); canvas.setAttribute('aria-label', 'Vista previa: ' + current.nombre); holder.append(canvas);
+    if (series) await D.single(canvas, J.publicProduct(current), options, signal); else await D.composition(canvas, products.map(J.publicProduct), options, signal);
     if (epoch !== this.previewEpoch || this.expired) canvas.width = canvas.height = 1;
+    else this.editor?.updateParts();
    } catch (error) { if (epoch === this.previewEpoch && error.name !== 'AbortError') { holder.replaceChildren(el('p', error.message, 'pth-studio-error')); } }
   }
   buttons() {
    const preparing = this.batch.busy || this.preparing || this.sharing, ready = this.batch.valid(), disabled = this.expired || this.loading;
    this.node('[data-prepare]').disabled = !!(disabled || preparing || !this.selected.size); this.node('[data-refresh]').disabled = !!(disabled || preparing);
    this.node('[data-share]').hidden = !ready || !this.batch.canShare(); this.node('[data-download]').hidden = !ready; this.node('[data-copy]').hidden = !ready;
+   this.editor?.buttons(ready, disabled || preparing || this.downloading);
    if (this.story) this.node('[data-next]').hidden = !ready || this.batch.ready.next >= this.batch.ready.total || !this.completed;
    if (!this.story) {
     this.node('[data-prepare]').textContent = !ready && this.batch.job?.entries.length ? 'Continuar preparación' : 'Preparar todas';
-    this.node('[data-download]').textContent = ready && this.batch.ready.total === 1 ? 'Descargar imagen' : 'Descargar ZIP completo';
+    this.node('[data-download]').textContent = ready && this.batch.ready.total === 1 ? 'Descargar imagen' : ready && this.batch.ready.archives?.length > 1 ? 'Descargar parte' : 'Descargar ZIP completo';
     this.node('[data-share]').textContent = ready && this.batch.ready.files.length === 1 ? `Compartir imagen${this.batch.ready.total > 1 ? ' ' + (this.batch.ready.shareStart + 1) + ' de ' + this.batch.ready.total : ''}` : ready && this.batch.ready.files.length < this.batch.ready.total ? `Compartir ${this.batch.ready.shareStart + 1}–${this.batch.ready.shareNext} de ${this.batch.ready.total}` : 'Compartir imágenes';
    }
    this.node('[data-cancel]').hidden = !preparing || !!this.sharing;
    for (const attr of ['share', 'download', 'copy', ...(this.story ? ['next'] : [])]) this.node('[data-' + attr + ']').disabled = !!(disabled || preparing || this.downloading);
   }
   async prepare(start) {
-   if (this.preparing || this.batch.busy || this.sharing || this.loading || this.expired) return;
+   if (this.preparing || this.batch.busy || this.sharing || this.loading || this.expired || this.editor?.original) return;
    const epoch = ++this.queueEpoch, controller = this.loadController = new AbortController();
    if (this.story || this.batch.ready) this.batch.cancel(); this.completed = false; this.preparing = true; this.buttons(); this.message('Comprobando precios y disponibilidad antes de generar…');
    try {
@@ -181,13 +191,16 @@
     if (epoch !== this.queueEpoch || this.expired) return;
     const current = fresh.products.filter(p => ids.has(byId(p))), currentById = new Map(current.map(p => [byId(p), p])), changed = before.length !== current.length || before.some(p => J.signature(p) !== J.signature(currentById.get(byId(p)) || {}) || (options.allowCommissionDiscount && p._studioPrivateCommission !== currentById.get(byId(p))?._studioPrivateCommission));
     this.products = fresh.products.sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')); this.profile = fresh.profile; this.token = fresh.token; this.pruneSelection(); this.categories(); this.verified(fresh.verifiedAt); this.render();
+    if (options.gestorId !== fresh.profile.id) { this.expire(); return; }
     if (changed || options.gestorPhone !== this.profile.telefono) { this.next = 0; this.batch.cancel(); throw Error('Cambió el precio, la disponibilidad, los datos del equipo o tu contacto. Revisa la selección actualizada y vuelve a preparar.'); }
     // Snapshot immutable for this batch, independently of filters/list ordering.
     const ordered = before.map(p => currentById.get(byId(p)));
     const result = await this.batch.prepare({ products: ordered, options, token: fresh.token, start, progress: (done, total, label) => { if (epoch !== this.queueEpoch) return; const progress = this.node('[data-progress]'); progress.hidden = false; progress.max = Math.max(1, total); progress.value = done; this.message(label + ' · ' + done + '/' + total); } });
     if (epoch !== this.queueEpoch || this.expired) { this.batch.cancel(); return; }
     this.next = result.next;
-    this.message(this.story ? result.files.length + ' imagen(es) preparadas · equipos ' + (start + 1) + '–' + result.next + ' de ' + result.total + (this.batch.canShare() ? '. Toca Compartir y elige el destino.' : '. Descarga la tanda para adjuntarla en WhatsApp.') : result.total + ' imagen(es) listas. Descarga la selección completa' + (this.batch.canShare() ? ' o toca Compartir y elige el destino.' : ' y adjunta las imágenes en WhatsApp.'));
+    if (this.editor) { this.editor.record(result); this.preview(); }
+    if (result.archives?.length > 1) this.message(result.total + ' imágenes listas en ' + result.archives.length + ' ZIP independientes. Descarga cada parte.');
+    else this.message(this.story ? result.files.length + ' imagen(es) preparadas · equipos ' + (start + 1) + '–' + result.next + ' de ' + result.total + (this.batch.canShare() ? '. Toca Compartir y elige el destino.' : '. Descarga la tanda para adjuntarla en WhatsApp.') : result.total + ' imagen(es) listas. Descarga la selección completa' + (this.batch.canShare() ? ' o toca Compartir y elige el destino.' : ' y adjunta las imágenes en WhatsApp.'));
    } catch (error) { if (epoch === this.queueEpoch && !this.expired) { if ([401, 403].includes(error.status)) this.expire(); else this.message(error.name === 'AbortError' ? 'Preparación cancelada.' : error.message + (!this.story && this.batch.job?.entries.length ? ' Conservamos ' + this.batch.job.entries.length + ' imágenes; toca Continuar preparación para reintentar.' : ''), error.name !== 'AbortError'); } }
    finally { if (epoch === this.queueEpoch) { this.preparing = false; this.buttons(); } }
   }
@@ -204,12 +217,13 @@
    this.downloading = true; const ready = this.batch.ready, epoch = this.queueEpoch; this.buttons();
    try {
     let blob, filename;
-    if (!this.story) { blob = ready.archive; filename = blob.name; }
+    if (!this.story) { blob = this.editor?.archive(ready) || ready.archive; filename = blob.name; }
     else if (ready.files.length === 1) { blob = ready.files[0]; filename = blob.name; }
     else { await root.PTHAssets.load('zip'); if (epoch !== this.queueEpoch || !this.batch.valid()) return; const zip = new root.JSZip(); for (const file of ready.files) zip.file(file.name, file); zip.file('Texto_para_compartir.txt', ready.text); blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' }); filename = 'paratuhogar_tanda_' + (ready.start + 1) + '_' + ready.next + '.zip'; }
     if (epoch !== this.queueEpoch || !this.batch.valid()) return;
     const url = URL.createObjectURL(blob), link = el('a'); this.downloadURLs.add(url); link.href = url; link.download = filename; document.body.append(link); link.click(); link.remove(); setTimeout(() => { URL.revokeObjectURL(url); this.downloadURLs.delete(url); }, 30000);
     this.completed = true; this.remember(ready.products); this.onUsage('descargar', this.story ? ready.files.length : ready.total); this.message('Descarga iniciada. Si descargaste un ZIP, extrae las imágenes antes de adjuntarlas en WhatsApp.');
+    this.editor?.advance(ready);
    } catch (error) { if (epoch === this.queueEpoch) this.message('No se pudo descargar. ' + error.message + ' Puedes reintentar con la tanda preparada.', true); }
    finally { this.downloading = false; this.buttons(); }
   }

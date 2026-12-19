@@ -203,5 +203,5 @@
   contact(ctx, options, 60, story ? 1571 : 942, 960, story ? 133 : 120, theme);
   return canvas;
  }
- root.PTHStudioDesigns = { themes, clean, money, facts, conditions, imageURL, single, composition };
+ root.PTHStudioDesigns = { themes, clean, money, facts, conditions, imageURL, photo, font, box, single, composition };
 })(window);
