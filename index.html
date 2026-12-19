@@ -585,6 +585,34 @@
     </style>
 
     <style>
+        /* Royal 8.5 / 11: fit the product bounds inside the card, leaving the
+           original files, detail view, zoom and downloads untouched. */
+        :is(#productos-container article > a, #pth-quick .qphoto, #pth-sales-start .qphoto):is(
+            [data-photo-url$="exhibidoraroyal8.5.png" i],
+            :has([data-original$="/exhibidoraroyal8.5.png" i], [data-mini-url$="/exhibidoraroyal8.5.png" i], [data-photo-url$="/exhibidoraroyal8.5.png" i])
+        ) {
+            --royal-width: 254%; --royal-height: 119%;
+            --royal-center: translate(-49%, -52.5%);
+            position: relative;
+        }
+        :is(#productos-container article > a, #pth-quick .qphoto, #pth-sales-start .qphoto):is(
+            [data-photo-url$="heladera11.png" i],
+            :has([data-original$="/heladera11.png" i], [data-mini-url$="/heladera11.png" i], [data-photo-url$="/heladera11.png" i])
+        ) {
+            --royal-width: 215%; --royal-height: 127%;
+            --royal-center: translate(-50%, -51%);
+            position: relative;
+        }
+        :is(#productos-container article > a, #pth-quick .qphoto, #pth-sales-start .qphoto)
+        :is(img[data-original$="/exhibidoraroyal8.5.png" i], img[data-original$="/heladera11.png" i],
+            img[data-mini-url$="/exhibidoraroyal8.5.png" i], img[data-mini-url$="/heladera11.png" i],
+            [data-photo-url$="exhibidoraroyal8.5.png" i] > img, [data-photo-url$="heladera11.png" i] > img):not([src$="product-placeholder.svg"]) {
+            position: absolute; inset: 50% auto auto 50%; padding: 0;
+            max-width: none; max-height: none;
+            width: var(--royal-width) !important;
+            height: var(--royal-height) !important;
+            object-fit: contain; transform: var(--royal-center);
+        }
         /* Reserve the seller toolbar footprint while optional controls arrive. */
         .qo-pending #gestor-command-center {padding:54px 14px 10px}
         .qo-pending #gestor-command-center>:not(.pth-sales-shortcuts),
@@ -3558,7 +3586,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261219-filtros1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261219-royal1" defer></script>
 
 
 
