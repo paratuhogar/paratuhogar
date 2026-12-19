@@ -20,6 +20,7 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
   assert.equal(await page.evaluate(()=>tarifasMensajeria['Centro Habana'].Centro.pq),6,'the checkout tariff remains ready without its administrative table');
   assert.equal(await page.locator('#check-municipio option[value="Centro Habana"]').count(),1);
   await page.evaluate(()=>addProductFromCard('Equipo A'));
+ await page.evaluate(()=>document.querySelector('#cart-modal[data-page="1"] #sf-full')?.click());
   await page.locator('#check-municipio').selectOption('Centro Habana');
   await page.locator('#check-localidad').selectOption('Centro');
   assert.match(await page.locator('#resumen-envio').innerText(),/6/);

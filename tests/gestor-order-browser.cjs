@@ -152,6 +152,7 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
    await p.locator('[data-option="close"]').click();
    await cartButton.click();await p.locator('#cart-modal').waitFor({state:'visible'});
    assert.deepEqual(await units(),[[names[0],1,370,50],[names[2],1,570,77]]);
+   if(await p.locator('#sf-edit[aria-expanded="false"]').isVisible()) await p.locator('#sf-edit').click();
    await p.locator('#cart-items button[onclick*="changeQty(0, 1)"]').first().click();
    await p.evaluate(()=>toggleCartModal(false));
    assert.equal(await fridge.locator('.qo-step b').innerText(),'2');

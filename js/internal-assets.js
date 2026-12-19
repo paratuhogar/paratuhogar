@@ -84,7 +84,13 @@
   const owner=session();if(!owner.token){clearRetry();return;}
   if(retryOwner&&!same(retryOwner))clearRetry();
   const run=()=>{if(same(owner)){load('session').catch(error=>console.warn(error.message));Promise.all([load('workStyles'),load('privateWidgets')]).then(()=>clearRetry(owner)).catch(()=>offerRetry(owner));}};
-  if(root.requestIdleCallback)root.requestIdleCallback(run,{timeout:2500});else setTimeout(run,250);
+  // On slow links give signed product and price reads priority over optional
+  // reports. The account guard in run still applies if the session changes.
+  if(root.PTHSalesStart && !root.PTHStoreReady && document.documentElement.hasAttribute('data-pth-light')){
+   const finish=()=>{clearTimeout(timer);root.removeEventListener('pth:catalogue-ready',finish);run();};
+   const timer=setTimeout(finish,6000);
+   root.addEventListener('pth:catalogue-ready',finish,{once:true});
+  }else if(root.requestIdleCallback)root.requestIdleCallback(run,{timeout:2500});else setTimeout(run,250);
  }
  root.addEventListener('pth:session-changed',scheduleSession);
  root.PTHAssets={load,ensure,invoke,scheduleSession};

@@ -97,7 +97,7 @@ async function build(check = false) {
   emit('quick-catalogue', (await minify(isolated, { ...options, mangle:true })).code+'\n', check);
   // The fast sales view shares the signed gateway and the existing cart
   // draft and thumbnail helpers. The deferred gateway attaches the SDK later.
-  const sales = ['low-connectivity','mini-photos','sales-start']
+  const sales = ['low-connectivity','mini-photos','catalog-stock-dates','sales-start']
     .map(name => fs.readFileSync(path.join(root,'js',name+'.js'),'utf8')).join(';\n');
   const boot = '(function(){if(!window.PTHSecureData || window.PTHStoreReady)return;'+sales+'\n})();';
   emit('sales-start', (await minify(boot, { ...options, mangle:true })).code+'\n', check);
@@ -114,7 +114,8 @@ async function build(check = false) {
     let source = fs.readFileSync(path.join(root, `js/${entry}.js`), 'utf8');
     if (entry === 'storefront') {
       const split = await splitStorefront(source);
-      source = split.core;
+      // Share one download with core so the customer cards mount only once.
+      source = fs.readFileSync(path.join(root,'js/catalog-stock-dates.js'),'utf8') + ';\n' + split.core + ';\n' + fs.readFileSync(path.join(root,'js/shop-flow.js'),'utf8');
       emit('storefront-tools', (await minify(split.tools, options)).code + '\n', check);
     }
     const settings = entry === 'storefront'

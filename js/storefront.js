@@ -21,7 +21,7 @@
         localStorage.removeItem('pth_referrer');
         localStorage.removeItem('pth_referrer_smart');
         localStorage.removeItem('pth_session');
-        alert("✅ MEMORIA RESETEADA: Se ha borrado el rastro del gestor anterior (Frank). Ahora la web está limpia.");
+        alert("✅ MEMORIA RESETEADA: Se ha borrado el rastro del comercial anterior. Ahora la web está limpia.");
         // Recargar la página limpia
         window.location.href = window.location.origin + window.location.pathname;
     }
@@ -98,7 +98,7 @@ async function checkShortLinks() {
         panel.id = 'pth-short-link-error'; panel.setAttribute('role', 'alert');
         panel.style.cssText = 'position:fixed;inset:0;z-index:20000;background:#f8fafc;display:grid;place-content:center;padding:24px;text-align:center;color:#102b4e';
         const title = document.createElement('h1'); title.textContent = 'No pudimos abrir este enlace';
-        const detail = document.createElement('p'); detail.textContent = 'Comprueba la conexión y reintenta. No se cambiará el gestor de este enlace.';
+        const detail = document.createElement('p'); detail.textContent = 'Comprueba la conexión y reintenta. No se cambiará el comercial de este enlace.';
         const retry = document.createElement('button'); retry.textContent = 'Reintentar'; retry.onclick = () => window.location.reload();
         panel.append(title, detail, retry); document.body.append(panel);
     }
@@ -572,7 +572,7 @@ window.addEventListener('pth:session-changed', event => {
 }
 
 async function processRecovery() {
-    alert("Para proteger tu cuenta, contacta con tu gestor principal o un administrador para verificar y restablecer tu acceso.");
+    alert("Para proteger tu cuenta, contacta con tu comercial o un administrador para verificar y restablecer tu acceso.");
 }
 
     // REGISTRO DE NUEVO GESTOR
@@ -831,7 +831,10 @@ async function processRegister() {
         if (!stillCurrent()) return;
         showSection('catalogo');
         if (!localDisplay) {
-            if (window.PTHSalesStart) resumeSalesStart(window.PTHSalesStart.take());
+            if (window.PTHSalesStart) {
+                resumeSalesStart(window.PTHSalesStart.take());
+                window.dispatchEvent(new Event('pth:catalogue-ready'));
+            }
             void Promise.resolve(loadProDashboard(name)).then(() => {
                 if (stillCurrent() && typeof loadAnalyticsPro === 'function') return loadAnalyticsPro(name);
             }).catch(error => console.warn('No se pudo actualizar el panel', error));
@@ -1477,7 +1480,9 @@ function showCatalogLoadError(error, reload = false) {
         <button type="button" data-catalog-retry class="mt-4 px-4 py-2 bg-primary text-white rounded-xl">Reintentar catálogo</button>
     </div>`;
     // Server messages are text, never executable HTML.
-    container.querySelector('[data-catalog-error-message]').textContent = error?.message || 'Comprueba tu conexión y vuelve a intentar.';
+    const notice = error?.message || 'Comprueba tu conexión y vuelve a intentar.';
+    container.querySelector('[data-catalog-error-message]').textContent = window.gestorName ? notice
+        : String(notice).replace(/\b(?:sub)?gestor(?:es|as)\b/gi,'comerciales').replace(/\b(?:sub)?gestora?\b/gi,'comercial');
     const invalidSession = error?.code === 'SESSION_INVALID' || error?.status === 401;
     const button = container.querySelector('[data-catalog-retry]');
     if (invalidSession) button.textContent = 'Volver a entrar';
@@ -1532,7 +1537,7 @@ async function resolveSalesHierarchy(agentName, catalogOnly = false) {
             .maybeSingle();
         if (parentError) throw Object.assign(new Error(parentError.message), parentError);
         if (!parentData) {
-            throw new Error(`El subgestor ${agent.nombre} no tiene un gestor principal válido.`);
+            throw new Error('Este enlace no tiene un comercial principal válido.');
         }
         parent = parentData;
     }
@@ -1815,7 +1820,7 @@ async function loadProducts() {
         renderCategories();
         renderProducts();
         completeCatalogueRestore();
-        if (quickView?.focus) sharedSearchInput?.focus({preventScroll:true});
+        if (quickView?.focus) (document.getElementById('sf-search') || sharedSearchInput)?.focus({preventScroll:true});
         if (quickView?.selected) {
             const confirmed = productosRaw.find(p => p.id === quickView.selected.id && p.nombre === quickView.selected.nombre);
             if (confirmed && isProductCurrentlyAvailable(confirmed)) {
@@ -2175,6 +2180,7 @@ function setGestorCatalogFilter(filter) {
 
 function showAllAvailableCatalogProducts() {
     window.PTHGestorOrder?.reset();
+    window.PTHShop?.reset();
     const search = document.getElementById('search-bar');
     const commission = document.getElementById('filter-high-comm');
     if (search) search.value = '';
@@ -2671,7 +2677,7 @@ function loadGestorOrder() {
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
     css.href = '/css/gestor-order.css?v=20261219-filtros1';
-    script.src = '/js/gestor-order.js?v=20261219-filtros1';
+    script.src = '/js/gestor-order.js?v=20261219-compra1';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
@@ -2698,6 +2704,7 @@ function renderCatalogProducts(list) {
     }
     const quick = window.PTHGestorOrder?.ready && window.PTHGestorOrder;
     if (quick) list = quick.prepare(list, seller);
+    if (window.PTHShop?.ready) list = window.PTHShop.prepare(list, seller);
     const isList = seller && gestorCatalogView === 'list';
     container.className = isList
         ? 'px-4 md:px-6 py-6 grid grid-cols-1 gap-3'
@@ -2732,6 +2739,7 @@ function renderCatalogProducts(list) {
         let priceDisplay = getPublicProductPrice(product);
 
         if (!seller) {
+            if (window.PTHShop?.ready) return window.PTHShop.card(product, priceDisplay);
             return `
                 <article class="group flex flex-col overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm transition hover:shadow-xl">
                     <a href="${getPermanentProductUrl(product)}" onclick="openProductCard(event, decodeURIComponent(decodeURIComponent('${safeName}')))" class="aspect-square w-full overflow-hidden bg-slate-50 p-4">
@@ -2939,6 +2947,7 @@ function openSharedProduct(product, params) {
 
 function consultSelectedProduct() {
     if (!selectedProduct) return;
+    if (window.PTHShop?.ready && !isGestorCatalogMode()) return window.PTHShop.ask(selectedProduct);
     const message = `Hola, estoy viendo *${selectedProduct.nombre}* en ParaTuHogar y quisiera confirmar disponibilidad, entrega y garantía.`;
     contactarGestorAtribuido(message);
 }
@@ -3002,7 +3011,7 @@ function consultSelectedProduct() {
 
     setTimeout(() => {
         const crmSearch = document.getElementById('crm-search');
-        if(crmSearch) crmSearch.focus();
+        if(crmSearch && !window.PTHShop?.ready) crmSearch.focus();
     }, 100);
 }
 
@@ -4078,6 +4087,11 @@ function paintFloatingWA(nombre, telefono, card = {}) {
     }
     // ======================================
 
+    // Only public copy changes. Keep the account key and attribution intact.
+    const publicCopy = text => String(text || '').replace(/\b(?:sub)?gestor(?:a|as|es)?\b/gi, word =>
+        (/s$/i.test(word) ? 'comerciales' : 'comercial'));
+    nombre = publicCopy(nombre);
+    card = {...card, greeting: publicCopy(card.greeting), hours: publicCopy(card.hours)};
     const primerNombre = nombre;
     const advisorName = document.getElementById('client-assigned-advisor-name');
     const advisorStatus = document.getElementById('client-assigned-advisor-status');
@@ -4147,6 +4161,7 @@ function toggleCartModal(show) {
 
     // 1. Abre o cierra el modal
     cartModal.classList.toggle('hidden', !show);
+    if (!show) window.PTHShop?.checkout(false);
 
     if(show) {
         if (!document.getElementById('pth-cart-draft-note')) {
@@ -4157,6 +4172,7 @@ function toggleCartModal(show) {
         // 2. Dibuja los productos del carrito
         renderCart();
 
+        window.PTHShop?.checkout(true);
         // 3. LÓGICA DE VISIBILIDAD DE HERRAMIENTAS GESTOR (Pegar y CRM)
         const session = localStorage.getItem('pth_session');
         const gestorTools = document.getElementById('gestor-checkout-tools');
@@ -8209,7 +8225,7 @@ async function getOrGenerateShortLink(gestor, longLink) {
     const ref = target.searchParams.get('ref') || target.searchParams.get('gestor');
     if (ref && !window.PTHAffiliate.uuid(ref)) {
         const hierarchy = await resolveSalesHierarchy(ref);
-        if (!hierarchy?.agent?.id) throw Error('No se pudo comprobar el gestor del enlace. Vuelve a intentarlo.');
+        if (!hierarchy?.agent?.id) throw Error('No se pudo comprobar el comercial del enlace. Vuelve a intentarlo.');
         return window.PTHShortLinks.shorten(window.PTHAffiliate.link(target, hierarchy.agent), {
             gestor: hierarchy.agent.nombre, expectedRef: hierarchy.agent.id
         });
@@ -8277,7 +8293,7 @@ function applySort() {
 
     // 2. Reutilizar los mismos filtros de búsqueda, categoría e inventario.
     let listaProcesada = getFilteredCatalogProducts();
-    const byRelevance = isGestor && criteria === 'defecto';
+    const byRelevance = criteria === 'defecto';
     const phrase = byRelevance && catalogSearchText(document.getElementById('search-bar')?.value);
     const relevance = new Map();
     if (phrase) {
@@ -9604,7 +9620,7 @@ async function loadClientCRM() {
 
 function renderCheckoutClientChoices() {
     if (!document.getElementById('crm-search')) return;
-    if (!checkoutClientChoices) checkoutClientChoices = window.PTHCheckoutForm.bindClients(document);
+    if (!checkoutClientChoices) checkoutClientChoices = window.PTHCheckoutForm.bindClients(document,{onChange:()=>window.PTHShop?.chosen()});
     checkoutClientChoices.update(crmClients);
 }
 
@@ -11674,7 +11690,7 @@ async function verificarDuenioAlEscribir(telefono) {
             } else if (isInternal && hasOtherOwner) {
                 status.textContent = `ℹ️ Cliente atendido anteriormente por ${binding.agent_name}. Si tú realizas el cierre completo, esta venta, la comisión y la nueva protección serán tuyas.`;
             } else {
-                status.textContent = `🤝 Esta compra será atendida por ${dueno}.`;
+                status.textContent = 'Tu comercial coordinará contigo los detalles de la compra.';
             }
             status.classList.remove('hidden');
         }
@@ -11694,7 +11710,7 @@ async function verificarDuenioAlEscribir(telefono) {
         status.className = 'mt-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-[10px] font-black leading-relaxed text-blue-700';
         status.textContent = window.gestorName
             ? 'Nuevo cliente: quedará protegido para ti cuando registres su primer pedido.'
-            : 'Cliente nuevo: su asesor quedará asociado cuando complete el pedido.';
+            : 'Tu comercial quedará asociado al completar el pedido.';
         status.classList.remove('hidden');
     }
 }

@@ -1,0 +1,610 @@
+// Optional, progressively enhanced views over the existing catalogue and checkout.
+// Pricing, identity, attribution, persistence and order submission stay in core.
+(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const text = escapeDetailText;
+  const paths = {
+  "search": "M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0",
+  "down": "M6 9l6 6 6-6",
+  "forward": "M4 12h16m-6-6 6 6-6 6",
+  "check": "M5 12l4 4L19 6",
+  "close": "M6 6l12 12M18 6L6 18",
+  "cart": "M2 3h3l3 13h11l3-9H6m5 13a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 1 1 2.4 0m9 0a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 1 1 2.4 0",
+  "filter": "M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z",
+  "plus": "M5 12h14M12 5v14",
+  "shield": "M3 5l9-3 9 3v6q-1 7-9 11-8-4-9-11zM8 11l3 3 5-6",
+  "truck": "M2 17V5h12v12H8m-6 0h2M14 9h5l3 5v3h-2m-4 0h-2M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  "wa": "M3 21l1.4-4.6a9.3 9.3 0 1 1 3.3 3.5L3 21zM8 7l1.4 3-1 1c.8 2 2.2 3.4 4.4 4.3l1.1-1.2 3 1.4q.2 2.2-2.5 2.2c-3.5 0-8-4.7-8-8Q6.4 7.5 8 7z",
+  "heart": "M12 21S2 14.6 2 8.5a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3C22 14.6 12 21 12 21Z",
+  "minus": "M5 12h14",
+  "back": "m14.5 5-7 7 7 7",
+  "user": "M12 3a4 4 0 1 0 .01 8A4 4 0 0 0 12 3M4 21v-1a8 6 0 0 1 16 0v1",
+  "id": "M3 4h18a1 1 0 0 1 1 1v14H2V5a1 1 0 0 1 1-1M7.5 8a1.75 1.75 0 1 1 0 3.5A1.75 1.75 0 0 1 7.5 8M5 15q2.5-4 5 0M14 9h5M14 13h3",
+  "pin": "M12 22S4 15 4 9a8 8 0 1 1 16 0c0 6-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+  "shop": "M4 10v11h16V10M4 3h16l2 5a3.3 3.3 0 0 1-6.6 0 3.4 3.4 0 0 1-6.8 0A3.3 3.3 0 0 1 2 8l2-5M9 21v-6h6v6",
+  "edit": "M14 5l5 5m-3-7 5 5-12 12-6 1 1-6z"
+};
+  const icon = key => `<svg class="sf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
+  const brand = '<img src="/assets/icon-logo-96.webp" alt="" width="34" height="34"><strong>Para Tu Hogar</strong>';
+  const money = n => '$' + Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+  const count = () => cart.reduce((n,p) => n+p.qty,0);
+  const subtotal = () => cart.reduce((n,p) => n+p.precio_venta*p.qty,0);
+  const units = n => n + (n===1?' equipo':' equipos');
+  const grid = byId('productos-container'), form = byId('checkout-form'), modal = byId('cart-modal');
+  const favKey = 'pth_customer_favorites_v1';
+  let saved = new Set(), favorites = false, budget = '', client = false;
+  try { saved = new Set(JSON.parse(localStorage.getItem(favKey)||'[]')); } catch {}
+  const key = p => String(p.id || p.nombre);
+  const label = p => text(p.nombre);
+  const item = name => productosRaw.find(p => p.nombre===name);
+  function favoriteButton(p) {
+    return `<button type="button" class="sf-heart" data-shop="heart" aria-label="Guardar ${label(p)} en favoritos" aria-pressed="${saved.has(key(p))}">${icon('heart')}</button>`;
+  }
+  function quantity(p) {
+    const qty = cart.find(line=>line.nombre===p.nombre)?.qty || 0;
+    return qty
+      ? `<button data-shop="minus" aria-label="Restar una unidad de ${label(p)}">${icon('minus')}</button><b>${qty}</b><button data-shop="add" aria-label="Sumar una unidad de ${label(p)}">${icon('plus')}</button>`
+      : `<button data-shop="add" class="sf-add" aria-label="Añadir ${label(p)} al pedido">${icon('plus')} Añadir</button>`;
+  }
+  function card(p, price) {
+    return `<article class="sf-card" data-name="${label(p)}">
+      <a href="${text(getPermanentProductUrl(p))}" data-shop="detail" aria-label="Ver detalles de ${label(p)}"><span class="sr-only">Ver detalles</span>
+        ${window.PTHProductImages.render(fixDriveUrl(p.thumbnail), p.nombre, 'h-full w-full object-contain')}
+      </a>
+      ${favoriteButton(p)}
+      <small>Disponible</small>
+      <h3><button data-shop="detail">${label(p)}</button></h3>
+      <strong>${text(price).replace(' USD',' <small>USD</small>')}</strong>
+      <div class="sf-row"><div class="sf-qty">${quantity(p)}</div>
+      <button class="sf-green" data-shop="ask" aria-label="Consultar por WhatsApp sobre ${label(p)}">${icon('wa')}</button></div>
+    </article>`;
+  }
+  function updateCard(node,p) {
+    const control = node.querySelector('.sf-qty');
+    const action = document.activeElement?.dataset.shop;
+    control.innerHTML = quantity(p);
+    if (action==='add'||action==='minus') (control.querySelector('[data-shop="'+action+'"]')||control.firstElementChild).focus({preventScroll:true});
+  }
+  function changeFavorite(p) {
+    const id = key(p);
+    if (saved.has(id)) saved.delete(id); else saved.add(id);
+    try { localStorage.setItem(favKey, JSON.stringify([...saved])); } catch {}
+    if (favorites) applySort();
+    else for(const node of grid.querySelectorAll('.sf-card')) {
+      if(node.dataset.name===p.nombre) node.querySelector('.sf-heart').setAttribute('aria-pressed',String(saved.has(id)));
+    }
+    detailFavorite();
+  }
+  function detailFavorite() {
+    const host=byId('sf-favorite-detail');
+    if(client && selectedProduct && !byId('detail-modal').classList.contains('hidden')) host.innerHTML=favoriteButton(selectedProduct);
+  }
+  function bar() {
+    const strip=byId('sf-cart'), n=count();
+    strip.hidden=!client || !n;
+    if(!strip.hidden){
+      strip.querySelector('small').textContent='Subtotal · '+units(n);
+      strip.querySelector('strong').textContent=money(subtotal())+' USD';
+    }
+    document.body.classList.toggle('sf-has-cart',!strip.hidden);
+    if(client) for(const node of grid.querySelectorAll('.sf-card')) {
+      const p=item(node.dataset.name);
+      if (p && Number(node.querySelector('.sf-qty b')?.textContent||0)!==(cart.find(c=>c.nombre===p.nombre)?.qty||0)) updateCard(node,p);
+    }
+    if(!modal.classList.contains('hidden')) refreshCheckout();
+  }
+  function prepare(list,seller) {
+    client=!seller;
+    document.body.classList.toggle('sf-customer', client);
+    const affiliate=window.PTHAffiliate?.checkoutReference?.() || window.PTHAffiliate?.read?.();
+    document.body.classList.toggle('sf-affiliate',client && Boolean(affiliate));
+    if(client) {
+      byId('sf-saved').setAttribute('aria-pressed',String(favorites));
+      byId('sf-filter').setAttribute('aria-expanded',String(!byId('sf-options').hidden));
+      byId('sf-filter').classList.toggle('sf-applied',Boolean(budget));
+      byId('sf-max').value=budget;
+      byId('sf-search').value=byId('search-bar').value;
+      if(favorites) list=list.filter(p=>saved.has(key(p)));
+      if(budget) list=list.filter(p=>Number(p.precio)<=Number(budget));
+      byId('sf-count').textContent=favorites ? 'Favoritos · '+list.length : units(list.length);
+    }
+    queueMicrotask(bar);
+    return list;
+  }
+  function reset() {
+    budget=''; favorites=false;
+    byId('sf-options').hidden=true;
+  }
+  function advisor() {
+    const name=byId('client-assigned-advisor-name').textContent.replace(/^Te atiende /,'');
+    const fallback=name==='Atención personalizada';
+    const initials=fallback?'PH':name.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+    const status=byId('client-assigned-advisor-status').textContent;
+    return `<div class="sf-person"><b>${text(initials)}</b><div><strong>${text(fallback?'Para Tu Hogar':name)}</strong><small>${fallback?'Atención comercial':'Tu comercial en Para Tu Hogar'}${status.includes('Respondo más tarde')?' · Respondo más tarde':''}</small></div></div>`;
+  }
+  function showAdvisor() {
+    byId('sf-person').innerHTML=advisor();
+    if(byId('sf-dialog').open) byId('sf-contact').innerHTML=advisor();
+  }
+  function ask(product) {
+    if (!client) return;
+    const dialog=byId('sf-dialog');
+    const about=product?[product]:cart;
+    const topic=about.map(p=>p.nombre).join(', ');
+    const questions=['¿Sigue disponible?','¿Cuánto cuesta el envío y cuándo podría recibirlo?', '¿Qué cubre la garantía y cuánto dura?'];
+    dialog.innerHTML=`<form method="dialog">
+      <div class="sf-row"><h2 id="sf-ask-title">Consultar por WhatsApp</h2><button aria-label="Cerrar consulta" formnovalidate>${icon('close')}</button></div>
+      <div id="sf-contact">${advisor()}</div>
+      ${product?`<div class="sf-brief">${photo(product)}<div><b>${label(product)}</b><small>${text(getPublicProductPrice(product))}</small></div></div>`:''}
+      <div class="sf-row">${['Disponibilidad','Envío','Garantía'].map((s,i)=>`<button type="button" data-question="${i}">${s}</button>`).join('')}</div>
+      <label for="sf-message">Mensaje editable</label><textarea id="sf-message" rows="4" required maxlength="3000"></textarea>
+      <small>Tu selección se conserva al volver.</small>
+      <button value="open" class="sf-primary">${icon('wa')} Abrir WhatsApp</button>
+    </form>`;
+    const input=byId('sf-message'), options=dialog.querySelectorAll('[data-question]');
+    function suggest(i) {
+      options.forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)));
+      const question=i===0&&about.length>1?'¿Siguen disponibles?':questions[i];
+      input.value='Hola, estoy viendo '+(topic||'el catálogo')+' en Para Tu Hogar. '+question;
+    }
+    options.forEach((b,i)=>b.onclick=()=>suggest(i));
+    suggest(0);
+    dialog.querySelector('form').onsubmit=e=>{
+      if(e.submitter?.value!=='open') return;
+      if(!input.value.trim()) {e.preventDefault(); input.focus();return;}
+      // The live, verified contact can change after customer recognition.
+      const contact=byId('floating-agent-contact').querySelector('a');
+      if(contact && /^https:\/\/wa\.me\/\d{8,15}\?/.test(contact.href)) {
+        const url=new URL(contact.href);
+        url.searchParams.set('text',input.value.trim());
+        window.open(url.href,'_blank','noopener');
+      } else contactarGestorAtribuido(input.value.trim());
+    };
+    dialog.showModal();
+  }
+  function photo(p) {
+    return window.PTHProductImages.render(fixDriveUrl(p.thumbnail), p.nombre,'object-contain','list');
+  }
+  function buildStore() {
+    const header=byId('cart-count').parentElement;
+    document.querySelector('.store-brand-search p').insertAdjacentHTML('afterend','<strong id="sf-brand">Para Tu Hogar</strong>');
+    header.setAttribute('aria-label','Ver pedido');
+    header.insertAdjacentHTML('beforebegin',`<button id="sf-saved" aria-label="Mis favoritos" title="Mis favoritos">${icon('heart')}</button>`);
+    byId('catalog-toolbar-shell').insertAdjacentHTML('afterbegin',`<div id="sf-tools">
+      <div class="sf-row"><div id="sf-person"></div><button class="sf-green" id="sf-ask">${icon('wa')} Consultar</button></div>
+      <div class="sf-row"><label>${icon('search')}<input type="search" id="sf-search" aria-label="Buscar equipos y modelos" placeholder="Buscar equipos y modelos"></label>
+      <button id="sf-filter" aria-controls="sf-options" aria-label="Filtrar por precio">${icon('filter')}</button></div>
+      <div id="sf-options" hidden><label>Precio máximo en USD<input type="number" min="0" id="sf-max" inputmode="decimal" placeholder="Sin límite"></label><button id="sf-reset">Limpiar filtros</button></div>
+    </div>`);
+    const sort=byId('sort-selector-public');
+    const service=byId('customer-services-link');
+    if(service){
+      const link=document.createElement('a');
+      link.id='sf-services';
+      link.href=service.href;
+      link.textContent='Solicitar servicios';
+      grid.after(link);
+    }
+    sort.parentElement.before(Object.assign(document.createElement('span'),{id:'sf-count'}));
+    const titles={nuevo:'Más recientes',demandados:'Más populares',precio_asc:'Menor precio',precio_desc:'Mayor precio'};
+    for(const opt of sort.options) opt.textContent=titles[opt.value]||opt.textContent;
+    sort.prepend(new Option('Relevancia','defecto'));
+    const oldSearch=byId('search-bar');
+    byId('sf-search').oninput=e=>{oldSearch.value=e.target.value;filterProducts();};
+    byId('sf-filter').onclick=()=>{
+      const options=byId('sf-options');
+      options.hidden=!options.hidden;
+      byId('sf-filter').setAttribute('aria-expanded',String(!options.hidden));
+      if(!options.hidden) byId('sf-max').focus();
+    };
+    byId('sf-max').oninput=e=>{budget=e.target.valueAsNumber>=0?e.target.value:'';applySort();};
+    byId('sf-reset').onclick=showAllAvailableCatalogProducts;
+    byId('sf-saved').onclick=()=>{
+      favorites=!favorites; applySort();
+      byId('catalog-toolbar-shell').scrollIntoView({block:'start'});
+    };
+    byId('sf-ask').onclick=()=>ask();
+    byId('detail-main-img').parentElement.insertAdjacentHTML('beforeend','<div id="sf-favorite-detail"></div>');
+    byId('sf-favorite-detail').onclick=()=>{if(selectedProduct)changeFavorite(selectedProduct);};
+    new MutationObserver(detailFavorite).observe(byId('detail-name'),{childList:true,subtree:true});
+    new MutationObserver(detailFavorite).observe(byId('detail-modal'),{attributes:true,attributeFilter:['class']});
+    document.body.insertAdjacentHTML('beforeend',`<dialog id="sf-dialog" aria-labelledby="sf-ask-title"></dialog>
+      <aside id="sf-cart" hidden><div aria-live="polite"><small></small><strong></strong></div><button class="sf-primary">Ver pedido ${icon('forward')}</button></aside>`);
+    byId('sf-cart').querySelector('button').onclick=()=>toggleCartModal(true);
+    const observer=new MutationObserver(showAdvisor);
+    for(const part of ['name','status']) observer.observe(byId('client-assigned-advisor-'+part),{childList:true,subtree:true});
+    showAdvisor();
+    new MutationObserver(bar).observe(byId('cart-count'),{childList:true,subtree:true});
+    grid.addEventListener('click',event=>{
+      const button=event.target.closest('[data-shop]');
+      if (!client || !button || event.ctrlKey || event.metaKey) return;
+      const article=button.closest('article'), p=item(article.dataset.name);
+      if(!p) return;
+      switch(button.dataset.shop){
+        case 'detail': openProductCard(event,p.nombre);break;
+        case 'ask': ask(p);break;
+        case 'heart': changeFavorite(p);break;
+        case 'add': selectedProduct=p;addItemToCart(false,true);break;
+        case 'minus': {
+          const index=cart.findIndex(c=>c.nombre===p.nombre);
+          if(index>=0) changeQty(index,-1,true);
+          break;
+        }
+      }
+    });
+  }
+
+  const field = name=>byId('check-'+name);
+  const value = name=>field(name).value.trim();
+  const stepOf = input=>Number(input.closest('[data-stage]')?.dataset.stage||3);
+  const pickup = ()=>field('recogida').checked;
+  const seller = ()=>isGestorCatalogMode();
+  const panel = modal.firstElementChild;
+  const submit = byId('final-submit-btn');
+  let stage=1, full=false, address=null, useSaved=false, editing=false;
+  const legend='<p class="sf-legend">Los campos con <em>*</em> son obligatorios.</p>';
+  function mark(node,step) {
+    node.dataset.stage=String(step);
+    return node;
+  }
+  function nameField(id,title,step,tag='div') {
+    const input=field(id);
+    const group=mark(input.parentElement.closest(tag),step);
+    const label=group.querySelector('label');
+    label.htmlFor=input.id;
+    label.innerHTML=title+' <em aria-hidden="true">*</em>';
+    group.classList.add('sf-field');
+
+    return group;
+  }
+  function extra(group,title) {
+    const disclosure=document.createElement('details');
+    disclosure.className='sf-extra';
+    disclosure.innerHTML='<summary>＋ '+title+'</summary>';
+    group.before(disclosure);
+    disclosure.append(group);
+    return disclosure;
+  }
+  function buildCheckout(){
+    const items=byId('cart-items'), tools=byId('gestor-checkout-tools');
+    const oldSteps=byId('checkout-last-step').parentElement;
+    const heading=oldSteps.previousElementSibling;
+    oldSteps.hidden=true;
+    heading.className='sf-head';
+    heading.innerHTML=`<button aria-label="Volver" id="sf-back">${icon('back')}</button>${brand}
+      <button id="sf-consult">${icon('wa')} Consultar</button><span id="sf-work">Venta</span>`;
+    heading.insertAdjacentHTML('afterend',`<div class="sf-intro">
+      <div class="sf-row"><h2>Completa tu pedido</h2><button id="sf-full" type="button">Vista completa</button></div>
+      <nav aria-label="Pasos del pedido">${['Datos','Entrega','Revisar'].map((t,i)=>`<button type="button" data-step="${i+1}"><b>${i+1}</b>${t}</button>`).join('')}</nav></div>`);
+    modal.setAttribute('role','dialog');
+    modal.setAttribute('aria-label','Completa tu pedido');
+    items.insertAdjacentHTML('beforebegin','<button id="sf-edit" class="sf-brief" type="button" aria-controls="cart-items"></button>');
+    const info=byId('checkout-confirmation-help').parentElement.parentElement.parentElement;
+    mark(info,3);
+    const fields=field('nombre').parentElement.parentElement;
+    fields.className='sf-fields';
+    fields.before(tools);
+    mark(tools,1);
+    tools.firstElementChild.innerHTML=icon('wa')+' Pegar datos';
+    tools.insertAdjacentHTML('afterbegin',`<button type="button" id="sf-find" aria-controls="sf-clients">${icon('search')} Buscar cliente</button>`);
+    tools.lastElementChild.id='sf-clients';
+    byId('crm-search').placeholder='Nombre o teléfono';
+    tools.insertAdjacentHTML('beforebegin',`<div data-stage="1"><div class="sf-row"><h3 id="sf-customer"></h3><button type="button" id="sf-new">Nuevo cliente</button></div>${legend}</div>`);
+    const name=nameField('nombre','Nombre y apellidos',1);
+    const tel=nameField('tel','Teléfono',1);
+    const ci=nameField('ci','Carnet de identidad',1);
+    const pair=ci.parentElement;
+    name.after(tel,ci);
+    pair.remove();
+    field('nombre').placeholder='Ej. Laura Pérez';
+    field('tel').placeholder='Ej. 5XXX XXXX';
+    field('ci').placeholder='11 dígitos';
+    ci.insertAdjacentHTML('afterend',`<div data-stage="1" class="sf-info" id="sf-privacy"></div>
+      <div data-stage="2" id="sf-delivery"><h3>¿Cómo lo quieres recibir?</h3>
+      <div class="sf-row"><button type="button" data-pick="0">${icon('truck')} A domicilio<small></small></button>
+      <button type="button" data-pick="1">${icon('shop')} En almacén<small>Recogida gratis</small></button></div>
+      <p hidden>Recogida en almacén para pedidos mayoristas.</p>${legend}</div>`);
+    mark(field('recogida').parentElement,2).id='sf-original-pick';
+    mark(byId('btn-coordinar-almacen'),2);
+    const zone=mark(field('municipio').parentElement.parentElement.parentElement,2);
+    zone.id='sf-zone';
+    for(const [id,title] of [['municipio','Municipio'],['localidad','Localidad']]){
+      const wrap=field(id).parentElement.parentElement;
+      wrap.classList.add('sf-field');
+      wrap.querySelector('label').htmlFor=field(id).id;
+      wrap.querySelector('label').innerHTML=title+' <em aria-hidden="true">*</em>';
+    }
+    const dir=nameField('dir','Dirección exacta',2);
+    dir.id='sf-dir';
+    zone.after(dir);
+    nameField('houseNumber','Número de casa o vivienda',2);
+    mark(byId('check-express-panel'),2).classList.add('sf-field');
+    const note=field('notas').parentElement;
+    note.querySelector('label').htmlFor='check-notas';
+    mark(extra(note,'Añadir una nota'),2).id='sf-notes';
+    const pay=mark(field('moneda-pago').parentElement.parentElement,3);
+    pay.classList.add('sf-field');
+    pay.querySelector('label').textContent='Forma de pago';
+    pay.querySelector('label').htmlFor='check-moneda-pago';
+    pay.insertAdjacentHTML('beforebegin','<div data-stage="3" id="sf-recap"></div>');
+    field('vuelto').parentElement.querySelector('label').htmlFor='check-vuelto';
+    mark(extra(field('vuelto').parentElement.parentElement,'Necesito vuelto'),3).id='sf-change';
+    function coupon() {
+      const entry=byId('pth-coupon-entry');
+      if(entry&&!entry.dataset.stage) pay.after(mark(entry,3));
+    }
+    coupon();
+    if(!byId('pth-coupon-entry')){
+      const listener=new MutationObserver(()=>{if(byId('pth-coupon-entry')){listener.disconnect();coupon();}});
+      listener.observe(form,{childList:true,subtree:true});
+    }
+    const total=mark(byId('resumen-equipos').parentElement.parentElement,3);
+    total.id='sf-amounts';
+    total.after(info);
+    info.insertAdjacentHTML('beforebegin',`<button id="sf-share" type="button" data-stage="3" class="sf-green">${icon('wa')} Compartir resumen con el cliente</button>`);
+    const actions=submit.parentElement;
+    actions.id='sf-actions';
+    submit.insertAdjacentHTML('beforebegin',`<footer id="sf-footer"><div><small></small><strong></strong></div><button id="sf-next" type="button" class="sf-primary"></button></footer>`);
+    const footer=byId('sf-footer');
+    submit.classList.add('sf-primary');
+    form.append(footer);
+    footer.append(submit);
+    const validation=byId('checkout-validation-summary');
+    if(validation) byId('sf-edit').before(validation);
+    for(const id of ['resumen-envio','total-convertido','resumen-equipos']) {
+      new MutationObserver(refreshCheckout).observe(byId(id),{childList:true,subtree:true,characterData:true});
+    }
+    byId('sf-back').onclick=()=>stage===1||full?toggleCartModal(false):go(stage-1);
+    byId('sf-consult').onclick=()=>ask();
+    byId('sf-next').onclick=next;
+    byId('sf-share').onclick=share;
+    byId('sf-full').onclick=()=>{full=!full;go(stage);};
+    byId('sf-edit').onclick=()=>{editing=!editing;refreshCheckout();};
+    byId('sf-find').onclick=()=>searchClients(byId('sf-clients').hidden);
+    byId('sf-new').onclick=newCustomer;
+    modal.addEventListener('click',event=>{
+      const button=event.target.closest('[data-step],[data-pick]');
+      if(!button)return;
+      if(button.hasAttribute('data-pick')){
+        const box=field('recogida');
+        if(box.disabled||box.checked===Boolean(+button.dataset.pick))return;
+        if(!pickup()) address=['municipio','localidad','dir','houseNumber'].map(value);
+        box.click();
+        if(!pickup() && address){
+          const [area,place,street,number]=address;
+          setZone(area,place);
+          field('dir').value=street;
+          field('houseNumber').value=number;
+          address=null;
+        }
+        refreshCheckout();
+      }else {
+        const n=Number(button.dataset.step);
+        if(n<=stage || validate(n-1)) {full=false;go(n);}
+      }
+    });
+    // Keep the original browser constraints and the single submission handler.
+    // Implicit submission from a keyboard must never bypass the review.
+    form.addEventListener('keydown',event=>{
+      if (!full && stage<3 && event.key==='Enter' && event.target.matches('input:not([type=checkbox])')){
+        event.preventDefault();
+        if(event.target.id!=='crm-search') next();
+      }
+    });
+    form.addEventListener('submit',event=>{
+      if (!full && stage<3 && event.isTrusted && event.submitter===submit){
+        event.preventDefault();event.stopImmediatePropagation();next();
+      }
+    },true);
+    form.addEventListener('invalid',event=>{
+      const target=event.target;
+      const details=target.closest('details');
+      if(details)details.open=true;
+      if(!full) {
+        const first=Array.from(form.elements).find(el=>el.willValidate&&!el.validity.valid);
+        if(first===target && stepOf(first)!==stage) go(stepOf(first));
+      }
+    },true);
+    form.addEventListener('input',event=>{
+      if(event.target.id==='check-tel'&&useSaved){useSaved=false;refreshCheckout();}
+      if(event.target.hasAttribute('data-sf-error')) clearError(event.target);
+    },true);
+    form.addEventListener('change',e=>{
+      if (e.target===field('recogida')) refreshCheckout();
+    });
+    form.addEventListener('reset',clearPrivate);
+    window.addEventListener('pth:session-changed',clearPrivate);
+    modal.classList.add('sf-checkout');
+  }
+
+  function searchClients(open) {
+    byId('sf-clients').hidden=!open;
+    byId('sf-find').setAttribute('aria-expanded',String(open));
+    if(open && !full) byId('crm-search').focus();
+  }
+  function clearPrivate(){
+    for(const el of form.querySelectorAll('[data-sf-error]'))clearError(el);
+    address=null;useSaved=false;
+    byId('sf-recap')?.replaceChildren();
+    byId('sf-privacy')?.replaceChildren();
+    byId('sf-dialog')?.close();
+  }
+  function newCustomer(){
+    if(!seller() || window.PTHPendingCheckoutUI?.cartLocked())return;
+    if(['nombre','tel','ci','dir','notas'].some(value) && !confirm('¿Borrar los datos de este cliente y conservar los equipos?'))return;
+    clearAutoSave();
+    form.reset();
+    renderCart();
+    if(!pickup()) toggleRecogidaEnAlmacen();
+    byId('crm-search').dispatchEvent(new Event('input',{bubbles:true}));
+    byId('customer-owner-status').classList.add('hidden');
+    field('tel').dispatchEvent(new Event('input',{bubbles:true}));
+    searchClients(false);go(1);field('nombre').focus();
+  }
+  function setZone(area,place){
+    field('municipio').value=area;
+    actualizarLocalidades();
+    field('localidad').value=place;
+    recalcularTotalFinal();
+  }
+  function chosen(){
+    if(!seller() || !byId('sf-clients'))return;
+    searchClients(false);
+    address=null;
+    // A previous delivery note or change request never belongs to a new sale.
+    for(const id of ['notas','vuelto']) {
+      field(id).value='';
+      field(id).dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    byId('assisted-sale-checkbox').checked=false;
+    if(!pickup()){
+      const raw=value('dir').split(/\s*\[NOTA:/i)[0];
+      const match=raw.match(/\s+\(([^()]+)\)$/);
+      const place=match?.[1]||'';
+      const areas=Object.keys(tarifasMensajeria).filter(area=>Object.hasOwn(tarifasMensajeria[area],place));
+      field('dir').value=/^Recogida (presencial )?en almacén/i.test(raw)?'':raw.slice(0,match?.index);
+      field('dir').dispatchEvent(new Event('input',{bubbles:true}));
+      setZone(areas.length===1?areas[0]:'',place);
+      useSaved=Boolean(value('localidad') && value('dir') && value('houseNumber'));
+    }
+    verificarDuenioAlEscribir(value('tel'));
+    refreshCheckout();
+  }
+  function clearError(el){
+    byId('sf-error-'+el.id)?.remove();
+    el.removeAttribute('data-sf-error');
+    el.removeAttribute('aria-errormessage');
+    el.removeAttribute('aria-invalid');
+    el.setCustomValidity('');
+  }
+  function validate(through) {
+    for(const el of form.elements) {
+      if(!el.willValidate || stepOf(el)>through) continue;
+      if(el.id==='check-tel' && el.value && (!/^\+?[\d .()-]+$/.test(el.value.trim()) || !/^\d{8,15}$/.test(el.value.replace(/\D/g,'')))) el.setCustomValidity('Revisa el teléfono.');
+      if(el.id==='check-houseNumber' && el.required) {
+        try {window.PTHCheckoutForm.validateHouseNumber(el.value);}catch{el.setCustomValidity('Escribe el número de casa o S/N.');}
+      }
+      if(el.required && !el.value.trim()) el.setCustomValidity('Completa este campo.');
+      if(!el.validity.valid) {
+        if(stepOf(el)!==stage)go(stepOf(el));
+        const error=document.createElement('p');
+        error.className='pth-checkout-field-error';
+        error.id='sf-error-'+el.id;
+        error.setAttribute('role','alert');
+        error.textContent=el.id==='check-ci'?'Escribe los 11 dígitos del carnet.':el.validity.customError?el.validationMessage:'Completa este campo.';
+        clearError(el);
+        el.after(error);
+        el.dataset.sfError='true';
+        el.setAttribute('aria-invalid','true');
+        el.setAttribute('aria-errormessage',error.id);
+        el.focus();
+        el.scrollIntoView({block:'center'});
+        return false;
+      }
+    }
+    return true;
+  }
+  function next(){
+    if(!count()){toggleCartModal(false);return;}
+    const n=stage===1 && useSaved?3:stage+1;
+    if(validate(n-1))go(n);
+  }
+  function go(step) {
+    stage=step;
+    modal.dataset.page=full?'all':String(stage);
+    byId('sf-full').textContent=full?'Paso a paso':'Vista completa';
+    for(const b of modal.querySelectorAll('nav [data-step]')){
+      const i=Number(b.dataset.step);
+      b.setAttribute('aria-current',i===stage?'step':'false');
+      b.classList.toggle('sf-done',!full&&stage>i);
+      b.firstElementChild.innerHTML=!full&&stage>i?icon('check'):String(i);
+    }
+    searchClients(full && seller());
+    editing=full;
+    refreshCheckout();
+    panel.scrollTop=0;
+  }
+  function recap(){
+    const line=(i,key,title,description)=>`<div class="sf-row">${icon(key)}<div><b>${text(title)}</b><small>${text(description)}</small></div><button type="button" data-step="${i}">Editar</button></div>`;
+    const identity=value('tel')+(value('ci')?' · CI •••••••'+value('ci').slice(-4):'');
+    const street=value('dir')+', '+value('houseNumber');
+    const delivery=pickup()?'Recogida en almacén':value('localidad')+' · '+value('municipio');
+    const service=field('shipping-service').value==='express'?'Exprés':'Ordinaria';
+    byId('sf-recap').innerHTML='<h3>Revisa tu pedido</h3><section>'+line(1,'user',value('nombre'),identity)
+      +line(2,pickup()?'shop':'pin',delivery,pickup()?'Sin costo de envío':street+' · '+service)+'</section>';
+  }
+  function share(){
+    if(!seller() || !cart.length || !validate(2))return;
+    let phone=value('tel').replace(/\D/g,'');
+    if(phone.length===8)phone='53'+phone;
+    const total=byId('total-convertido').textContent;
+    if(!total.startsWith('$'))return alert('Revisa la mensajería antes de compartir.');
+    const lines=cart.map(p=>p.qty+' × '+p.nombre+' · '+money(p.precio_venta*p.qty));
+    const message=['Para Tu Hogar',...lines,pickup()?'Recogida en almacén':'Mensajería '+byId('resumen-envio').textContent,'Total '+total+' USD','¿Confirmamos tu pedido?'].join('\n');
+    window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank','noopener');
+  }
+  function refreshCheckout(){
+    if(modal.classList.contains('hidden')||!modal.classList.contains('sf-checkout'))return;
+    const review=stage===3||full, work=seller();
+    const ship=byId('resumen-envio').textContent, total=byId('total-convertido').textContent;
+    const brief=byId('sf-edit'), first=cart[0], n=count();
+    const signature=JSON.stringify(cart.map(p=>[p.nombre,p.qty,p.precio_venta]))+editing;
+    if(brief.dataset.summary!==signature) {
+      brief.dataset.summary=signature;
+      brief.innerHTML=first?`${photo(first)}<div><b>${cart.length===1?label(first):units(n)}</b><small>${n} ${n===1?'unidad':'unidades'} · ${money(subtotal())} USD</small></div><span>${editing?'Listo':'Editar'} ${icon('edit')}</span>`:'Tu pedido está vacío';
+      if(first)window.PTHMiniPhotos?.watch(brief);
+    }
+    brief.hidden=stage===2&&!full;
+    brief.setAttribute('aria-expanded',String(editing));
+    byId('cart-items').hidden=!editing;
+    byId('sf-consult').hidden=work;
+    byId('sf-work').hidden=!work;
+    byId('sf-customer').textContent=work?'Datos del cliente':'Tus datos';
+    byId('sf-new').hidden=!work || Boolean(window.PTHPendingCheckoutUI?.localForm());
+    byId('sf-share').hidden=!work||full||!n;
+    byId('sf-privacy').innerHTML=work
+      ? useSaved?`${icon('pin')}<div>${text(value('localidad'))} · ${text(value('municipio'))}<small>${text(value('dir'))}, ${text(value('houseNumber'))}</small></div><button type="button" data-step="2">Cambiar</button>`
+        : icon('shield')+'Los datos del cliente no se incluyen al compartir un resumen.'
+      : icon('shield')+'<div><b>Sin pago por adelantado</b><small>Tu comercial confirmará la disponibilidad y la entrega por WhatsApp.</small></div>';
+    const forced=field('recogida').parentElement.style.display==='none';
+    modal.classList.toggle('sf-pickup',pickup());
+    modal.querySelector('#sf-delivery .sf-row').hidden=forced;
+    modal.querySelector('#sf-delivery p').hidden=!forced;
+    for(const b of modal.querySelectorAll('[data-pick]')){
+      b.setAttribute('aria-pressed',String(pickup()===Boolean(+b.dataset.pick)));
+      b.disabled=field('recogida').disabled;
+    }
+    modal.querySelector('[data-pick="0"] small').textContent=pickup()||!value('localidad')?'Según la zona':ship;
+    if(review && !full)recap();
+    else byId('sf-recap').replaceChildren();
+    const footer=byId('sf-footer'), withShipping=(review||stage===2||useSaved) && total.startsWith('$');
+    footer.querySelector('small').textContent=withShipping?(review?'Total':pickup()?'Recogida':'Total con envío'):'Subtotal';
+    footer.querySelector('strong').textContent=(withShipping?total:money(subtotal()))+' USD';
+    const next=byId('sf-next');
+    next.hidden=review&&n>0;
+    const title=n?(stage===1&&!useSaved?'Elegir entrega':'Revisar pedido'):'Ver catálogo';
+    if(next.textContent!==title)next.innerHTML=title+icon('forward');
+    submit.hidden=!review||!n;
+  }
+  function checkout(show){
+    if(!window.PTHShop.ready)return;
+    if(!show){ clearPrivate();return;}
+    if(!byId('sf-footer')) buildCheckout();
+    modal.classList.add('sf-checkout');
+    full=Boolean(window.PTHPendingCheckoutUI?.localForm()||readNewCheckoutOutcome()?.attempt);
+    byId('sf-notes').open=Boolean(value('notas'));
+    byId('sf-change').open=Boolean(value('vuelto'));
+    go(1);
+  }
+  function start(){
+    buildStore();
+    window.PTHShop.ready=true;
+    if (!isGestorCatalogMode() && productosRaw.length) applySort();
+    else bar();
+  }
+  window.PTHShop={start,prepare,reset,card,ask,checkout,chosen};
+  const style=byId('shop-style');
+  if(style?.sheet) start();
+  else style?.addEventListener('load',start,{once:true});
+})();

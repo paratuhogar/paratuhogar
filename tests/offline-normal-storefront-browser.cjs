@@ -20,7 +20,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    const rel=url.pathname==='/'||url.pathname.startsWith('/producto/')?'index.html':url.pathname.slice(1);
    if(!/^(index\.html|log\.jpeg|js\/[\w./-]+\.(?:js|mjs)|css\/[\w.-]+\.css|icons\/[\w.-]+\.(?:svg|png))$/.test(rel)||!fs.existsSync(path.join(root,rel)))return route.fulfill({status:404,body:''});
    let body=fs.readFileSync(path.join(root,rel));
-   if(rel==='index.html')body=String(body).replace('<head>','<head><base href="/">').replace(/<script src="js\/storefront\.min\.js[^>]*>/,'<link rel="stylesheet" href="/css/offline-storefront.css"><script src="/js/checkout-form-shared.js" defer></script><script src="/js/offline-checkout-copy.js" defer></script><script src="/js/offline-storefront-adapter.js" defer></script><script src="/js/storefront.js" defer>');
+   if(rel==='index.html')body=String(body).replace('<head>','<head><base href="/">').replace(/<script src="js\/storefront\.min\.js[^>]*>/,'<link rel="stylesheet" href="/css/offline-storefront.css"><script src="/js/checkout-form-shared.js" defer></script><script src="/js/offline-checkout-copy.js" defer></script><script src="/js/offline-storefront-adapter.js" defer></script><script src="/js/catalog-stock-dates.js" defer></script><script src="/js/storefront.js" defer></script><script src="/js/shop-flow.js" defer>');
    return route.fulfill({body,contentType:rel.endsWith('.html')?'text/html; charset=utf-8':/\.(js|mjs)$/.test(rel)?'application/javascript':rel.endsWith('.css')?'text/css':'image/png'});
  }
  if(disconnected)return route.abort();
@@ -64,6 +64,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.getElementById('detail-name')?.textContent==='Nevera prueba'&&!document.getElementById('detail-modal').classList.contains('hidden'));
  await page.evaluate(()=>{closeDetail();addProductFromCard('Nevera prueba');});
  await page.waitForFunction(()=>document.querySelectorAll('#crm-datalist option').length===1);
+ await page.evaluate(()=>document.querySelector('#cart-modal[data-page="1"] #sf-full')?.click());
  await page.locator('#crm-search').fill('Cliente propio | 5350000000');await page.locator('#crm-search').dispatchEvent('change');assert.equal(await page.locator('#check-nombre').inputValue(),'Cliente propio');assert.equal(await page.locator('#check-dir').inputValue(),'Dirección propia');
  await page.locator('#check-municipio').selectOption('Playa');await page.locator('#check-localidad').selectOption('Santa Fe');assert.match(await page.locator('#resumen-envio').innerText(),/10/);assert.match(await page.locator('#total-convertido').innerText(),/530/);
  // Unknown delivery remains an incomplete choice, never an invented municipality.

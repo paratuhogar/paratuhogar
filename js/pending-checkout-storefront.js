@@ -32,7 +32,7 @@
   let active = null, busy = false, panel = null, receiptsLink = null;
   let renderGeneration = 0, reviewing = null, preparing = false, saveIntent = null;
   let latestTariffs = [], copying = false, preparedToken = null;
-  const shellVersion = 'pth-public-static-2026-12-19-royal1';
+  const shellVersion = 'pth-public-static-2026-12-19-compra1';
   let readinessGeneration=0, copyGeneration=0, copyOutcome=null;
   function readiness(text) {
     const account=localAccount();
@@ -215,7 +215,7 @@
       houseHidden:document.getElementById('check-house-number-field')?.hidden,
       controls: [...form.querySelectorAll('input,select,textarea,button')].map(node => ({
         node, value: node.value, checked: node.checked, disabled: node.disabled,
-        readOnly: node.readOnly, required: node.required, text: node.tagName === 'BUTTON' ? node.textContent : null,
+        readOnly: node.readOnly, required: node.required, text: node.tagName === 'BUTTON' && !node.childElementCount ? node.textContent : null,
         options: node.tagName === 'SELECT' ? [...node.children].map(option => option.cloneNode(true)) : null
       }))
     };

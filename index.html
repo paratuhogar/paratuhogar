@@ -24,7 +24,7 @@
                 // reuses this gateway when the full SDK arrives.
                 for (const file of ['secure-data.js','sales-start.min.js']) {
                     const start = document.createElement('script');
-                    start.src = '/js/'+file+'?v=20261218-venta1';
+                    start.src = '/js/'+file+'?v='+(file==='secure-data.js'?'20261218-venta1':'20261219-compra1');
                     start.fetchPriority = 'high';
                     start.async = false;
                     document.head.append(start);
@@ -190,9 +190,10 @@
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
     <script src="js/storefront-support.min.js?v=20261218-gestores1" defer></script>
-    <script src="js/internal-assets.js?v=20261219-filtros1" defer></script>
+    <script src="js/internal-assets.js?v=20261219-compra1" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
-    <script src="js/storefront.min.js?v=20261219-filtros1" defer></script>
+    <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261219-compra1" media="print" fetchpriority="low" onload="this.media='all'">
+    <script src="js/storefront.min.js?v=20261219-compra1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -1007,7 +1008,7 @@
                                 <option value="defecto">Relevancia</option>
                                 <option value="comision_desc">💰 Mayor Ganancia</option>
                                 <option value="precio_asc">💲 Precio: Bajo</option>
-                                <option value="nuevo">🆕 Lo Nuevo</option>
+                                <option value="nuevo" selected>Nuevos y reactivados</option>
                             </select>
                         </div>
 
@@ -2128,7 +2129,7 @@
                     </div>
                     <div class="px-2">
                         <span class="material-symbols-outlined text-lg text-violet-600">support_agent</span>
-                        <p class="text-[8px] font-black uppercase leading-tight text-slate-600">Asesor personal</p>
+                        <p class="text-[8px] font-black uppercase leading-tight text-slate-600">Comercial personal</p>
                     </div>
                 </div>
 
@@ -2296,7 +2297,7 @@
             <span class="material-symbols-outlined text-emerald-600">verified_user</span>
             <div>
                 <p class="text-xs font-black text-emerald-900">Tu pedido se confirma personalmente</p>
-                <p id="checkout-confirmation-help" class="mt-1 text-[10px] font-medium leading-relaxed text-emerald-700">Al finalizar abriremos WhatsApp con todos los datos. Un asesor confirmará disponibilidad, mensajería y horario antes de la entrega.</p>
+                <p id="checkout-confirmation-help" class="mt-1 text-[10px] font-medium leading-relaxed text-emerald-700">Al finalizar abriremos WhatsApp con todos los datos. Tu comercial confirmará disponibilidad, mensajería y horario antes de la entrega.</p>
             </div>
         </div>
     </div>
@@ -3586,7 +3587,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261219-royal1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261219-compra1" defer></script>
 
 
 

@@ -8,7 +8,7 @@
   const session = auth.restore().then(profile => ({profile}), error => ({error}));
   const drafts = root.PTHLowConnectivity.create(localStorage);
   const lines = new Map();
-  let profile, grid, search, panel, timer, revision, closed = false, checkout = false;
+  let profile, grid, search, panel, timer, photoTimer, revision, closed = false, checkout = false;
   const adminRoles = ['admin','administrador','superadmin','logistica'];
   function current() {
     if (closed || !profile || token !== auth.token() || profile.id !== auth.accountId()
@@ -21,6 +21,7 @@
   function close() {
     closed = true;
     clearTimeout(timer);
+    clearTimeout(photoTimer);
     root.removeEventListener('storage', check);
     root.removeEventListener('pth:session-changed', check);
     root.removeEventListener('pageshow', check);
@@ -61,9 +62,11 @@
     root.addEventListener('pth:session-changed',check);
     root.addEventListener('pageshow',check);
     const client = auth.install({from(){},rpc(){}});
+    const {dates}=root.PTHStockDates.read(profile.id);
+    const withRestocks=Object.keys(dates).length>0;
     const [stock, pricing] = await Promise.all([
-      client.from('productos').select('id,nombre,precio,comision,precio_flexible,disponible,categoria,thumbnail')
-        .eq('disponible','SI').order('nombre',{ascending:true}).forSession(token),
+      client.from('productos').select('id,nombre,precio,comision,precio_flexible,disponible,categoria,thumbnail'+(withRestocks?',created_at':''))
+        .eq('disponible','SI').order('created_at',{ascending:false}).order('nombre',{ascending:true}).forSession(token),
       client.from('precios_personalizados').select('producto_id,nuevo_precio,comision_subgestor,visible_subgestor')
         .eq('gestor',owner).forSession(token)
     ]);
@@ -87,7 +90,7 @@
         products.push({...p,amount,gain:Number(gain.toFixed(2))});
     }
     if (!products.length || !unchanged()) return;
-    products.sort((a,b)=>b.gain-a.gain);
+    if(withRestocks)root.PTHStockDates.newest(products,dates);
     show(products);
   }
   function show(products) {
@@ -183,7 +186,13 @@
       }
       grid.replaceChildren(fragment);
       more.hidden=limit>=results.length;
-      root.PTHMiniPhotos.watch(grid,2);
+      // Filter text immediately. Avoid fetching batches for half-typed
+      // searches or a catalogue already handing the cart to checkout.
+      clearTimeout(photoTimer);
+      if (q && document.documentElement.hasAttribute('data-pth-light')) {
+        root.PTHMiniPhotos.stop(grid);
+        photoTimer=setTimeout(()=>{if(!closed)root.PTHMiniPhotos.watch(grid,2);},160);
+      } else root.PTHMiniPhotos.watch(grid,2);
     }
     search.oninput=()=>{limit=16;render();};
     more.onclick=()=>{limit+=16;render();};
@@ -191,6 +200,8 @@
       if (!check()) return;
       if (!lines.size) {status.textContent='Añade un producto para empezar.';return;}
       checkout=true;summary();
+      clearTimeout(photoTimer);
+      root.PTHMiniPhotos.stop(grid);
     };
     (document.body||document.documentElement).append(panel);
     document.documentElement.setAttribute('data-sales-start','');

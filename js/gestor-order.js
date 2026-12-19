@@ -24,10 +24,48 @@
         if (!owner || owner !== currentOwner()) return;
         try { localStorage.setItem(storageName(suffix), JSON.stringify([...ids])); } catch (_) {}
     }
+    let stock = {dates:{}}, stockVersion, request = 0;
+    function refreshRestocks() {
+        const revision = catalogLastSyncAt, scope = owner;
+        if (!scope || stockVersion === revision || offlineStorefront.usingCopy()) return;
+        stockVersion = revision;
+        if (revision && stock.revision === revision) return;
+        const generation = ++request;
+        const current = () => generation === request && scope === currentOwner() && revision === catalogLastSyncAt;
+        // Start after the first render. Neither browsing nor submitting waits for
+        // the history. Keep manual sorting, selection and the current page intact.
+        requestAnimationFrame(async () => {
+            try {
+                const dates = Object.create(null);
+                const ids = new Set(productosRaw.map(key));
+                for (let offset = 0; current(); offset += 500) {
+                    const query = supabaseClient.from('inventario_eventos')
+                        .select('producto_id,ocurrido_en')
+                        .eq('tipo','reposicion').eq('confiable',true)
+                        .order('ocurrido_en',{ascending:false}).order('id',{ascending:false});
+                    const {data,error} = await (offset ? query.range(offset,offset+499) : query.limit(500));
+                    if (error || !current() || !Array.isArray(data)) return;
+                    for (const row of data) {
+                        const id = String(row.producto_id), at = Date.parse(row.ocurrido_en);
+                        if (ids.has(id) && at > (dates[id] || 0)) dates[id] = at;
+                    }
+                    if (data.length < 500 || Object.keys(dates).length === ids.size) break;
+                }
+                if (!current()) return;
+                const changed = [...ids].some(id => dates[id] !== stock.dates[id]);
+                stock = {revision,dates};
+                try { localStorage.setItem(root.PTHStockDates.storageKey(scope), JSON.stringify(stock)); } catch {}
+                if (changed && settings().sort === 'nuevo' && !grid.contains(document.activeElement)) applySort();
+            } catch { /* Keep creation dates and any previously confirmed restocks. */ }
+        });
+    }
     function reset() { view = 'all'; }
     function bind(next) {
         if (owner === next) return;
         owner = next;
+        request++;
+        stockVersion = undefined;
+        stock = owner ? root.PTHStockDates.read(owner) : {dates:{}};
         reset();
         menu.close();
         sheet.close();
@@ -66,7 +104,7 @@
         wifi: 'M2 8q10-9 20 0M5 12q7-6 14 0m-11 4q4-3 8 0m-4 4h.1'
     };
     const glyph = name => icon(paths[name]);
-    const sorts = {defecto:'Relevancia', comision_desc:'Mayor ganancia', precio_asc:'Menor precio', nuevo:'Más recientes'};
+    const sorts = {defecto:'Relevancia', comision_desc:'Mayor ganancia', precio_asc:'Menor precio', nuevo:'Nuevos y reactivados'};
     const smallScreen = root.matchMedia('(max-width:767px)');
     const section = byId('sec-catalogo');
     let sheet, nav, searchHome, searchPlaceholder, shortcuts, more, draft, mobile = false;
@@ -79,7 +117,7 @@
         if (view !== 'recent') return list;
         const rank = new Map(recent.map((id,i) => [id,i]));
         const selected = list.filter(p => rank.has(key(p)));
-        if (sort === 'defecto') selected.sort((a,b) => rank.get(key(a))-rank.get(key(b)));
+        if (sort === 'defecto' || sort === 'nuevo') selected.sort((a,b) => rank.get(key(a))-rank.get(key(b)));
         return selected;
     }
     function settings() {
@@ -98,7 +136,9 @@
         section.classList.toggle('qo-active', seller);
         updateLayout();
         if (!seller) return list;
+        refreshRestocks();
         const applied = settings();
+        if (applied.sort === 'nuevo' && view !== 'recent') root.PTHStockDates.newest(list, stock.dates);
         list = collection(list, applied.sort);
         toolbar.querySelectorAll('[data-collection]').forEach(button =>
             button.setAttribute('aria-pressed', String(button.dataset.collection === view)));
@@ -211,7 +251,7 @@
             return;
         }
         const {field,value,target,category} = button.dataset;
-        if (button.hasAttribute('data-reset')) return filters({filter:'disponibles',high:false,sort:'defecto',layout:'grid'});
+        if (button.hasAttribute('data-reset')) return filters({filter:'disponibles',high:false,sort:'nuevo',layout:'grid'});
         if (field) {
             draft[field] = value;
             button.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
@@ -225,6 +265,11 @@
     function card(p, name, price, review, unavailable) {
         const id = key(p), url = html(getPermanentProductUrl(p));
         controls.set(id, p);
+        const restocked = Number(stock.dates[id]);
+        const returned = restocked > (Date.parse(p.created_at || p.fecha) || 0)
+            && restocked >= Date.now()-7*86400000 && restocked <= Date.now();
+        let badges = getCatalogProductBadges(p).replace('Precio flexible','Flexible');
+        if (returned && !unavailable) badges = badges.replace('Disponible','Reactivado').replace(/<span[^>]*>Nuevo<\/span>/,'');
         const gain = offlineStorefront.usingCopy() ? 'Disponible al conectar' : '$' + (Number(p.comision) || 0);
         const warranty = p.garantia || 'Garantía por confirmar';
         const delivery = String(p.mensajeria || 'Mensajería por confirmar').replace(/^Mensajer[ií]a por costo adicional$/i,'Envío con costo extra');
@@ -234,7 +279,7 @@
                 ${icon('M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5')}
             </a>
             <div class="qo-info">
-                <div class="qo-tags">${getCatalogProductBadges(p).replace('Precio flexible','Flexible')}</div>
+                <div class="qo-tags">${badges}</div>
                 <button class="qo-fav" data-qa="favorite" type="button" aria-pressed="${favorites.has(id)}" aria-label="Favorito · ${name}">${star}</button>
                 <h3>${name}</h3>
                 <p class="qo-category">${html(p.categoria)}</p>

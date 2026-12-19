@@ -193,7 +193,7 @@ test('fast public search is usable before core and carries the query into the fu
   assert.equal(await page.locator('#search-bar').inputValue(),'Equipo B');
   assert.equal(await page.locator('#productos-container article h3').innerText(),'Equipo B');
   assert.equal(await page.locator('.pth-home-intro').isVisible(),false);
-  await page.locator('#productos-container button[onclick*="addProductFromCard"]').click();
+  await page.locator('#productos-container button[data-shop="add"],#productos-container button[onclick*="addProductFromCard"]').click();
   await page.waitForFunction(()=>cart.length===1&&cart[0].id==='pB');
  });
 });

@@ -50,7 +50,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   async function main(c,defaultDashboard=false,reference='',direct=false){const p=await c.newPage();await p.goto(origin+'/'+(reference?'?ref='+reference:''),{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof productosRaw!=='undefined'&&productosRaw.length===2);await p.evaluate(({dashboard,reference,direct})=>{document.getElementById('feedback-announcement')?.remove();showSection(dashboard?'dashboard':'catalogo');window.checkoutAlerts=[];window.alert=message=>checkoutAlerts.push(message);window.confirm=()=>true;if(!reference&&!direct)obtenerDuenoReal=async()=> 'Shared Seller';},{dashboard:defaultDashboard,reference,direct});if(defaultDashboard)await p.locator('#sec-dashboard').waitFor({state:'visible'});return p;}
   async function row(p,account='actor-a'){return p.evaluate(async account=>PTHPendingCheckout.create(PTHPendingCheckout.indexedStore(indexedDB)).read(account),account);}
   async function waitState(p,state){const deadline=Date.now()+45000;while(Date.now()<deadline){const current=await row(p);if(current?.state===state)return;await p.waitForTimeout(200);}const current=await row(p);throw Error('Expected '+state+', got '+current?.state+' code='+current?.code+' message='+current?.message);}
-  async function fillCart(p){await p.evaluate(()=>{addProductFromCard('Equipo A');addProductFromCard('Equipo B');toggleCartModal(true);document.getElementById('check-recogida').checked=true;toggleRecogidaEnAlmacen();document.getElementById('check-nombre').value='Synthetic Customer';document.getElementById('check-tel').value='synthetic-phone';document.getElementById('check-ci').value='00123456789';document.getElementById('check-notas').value='<script>untrusted submitted text</script>';});}
+  async function fillCart(p){await p.evaluate(()=>{addProductFromCard('Equipo A');addProductFromCard('Equipo B');toggleCartModal(true);document.querySelector('#cart-modal[data-page="1"] #sf-full')?.click();document.getElementById('check-recogida').checked=true;toggleRecogidaEnAlmacen();document.getElementById('check-nombre').value='Synthetic Customer';document.getElementById('check-tel').value='synthetic-phone';document.getElementById('check-ci').value='00123456789';document.getElementById('check-notas').value='<script>untrusted submitted text</script>';});}
 
 
   if(process.env.PTH_VALIDATION_FEEDBACK==='1'){
@@ -136,13 +136,13 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
         assert.equal(await p.evaluate(()=>document.getElementById('check-ci').required),false);
         assert.equal(await p.locator('#check-ci').getAttribute('aria-invalid'),null,'a valid legacy CI cannot inherit a new draft error');
         assert.equal(await summary.isVisible(),false);
-        await p.locator('#pth-leave-pending-review').click();await p.evaluate(()=>toggleCartModal(true));
+        await p.locator('#pth-leave-pending-review').click();await p.evaluate(()=>{toggleCartModal(true);document.querySelector('#cart-modal[data-page="1"] #sf-full')?.click();});
         await p.locator('#check-ci').fill('00123456789');await openReview();
         await p.locator('#check-nombre').fill('');await p.locator('#final-submit-btn').tap();
         assert.match(await summary.innerText(),/nombre/i);await p.locator('#pth-leave-pending-review').click();
         assert.equal(await p.locator('#check-nombre').inputValue(),'Synthetic Customer');
         assert.equal(await p.locator('#check-nombre').getAttribute('aria-invalid'),null,'restoring the valid live cart clears a different pending-row error');
-        assert.equal(await summary.isVisible(),false);assert.equal(f.writes,0);await p.evaluate(()=>toggleCartModal(true));
+        assert.equal(await summary.isVisible(),false);assert.equal(f.writes,0);await p.evaluate(()=>{toggleCartModal(true);document.querySelector('#cart-modal[data-page="1"] #sf-full')?.click();});
       }
       await p.locator('#final-submit-btn').tap();await p.waitForFunction(()=>document.getElementById('pth-checkout-confirmations'));
       assert.equal(f.writes,1);assert.equal(await p.evaluate(()=>validationSubmits),1);
