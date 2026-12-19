@@ -30,6 +30,7 @@
         owner = next;
         reset();
         menu.close();
+        sheet.close();
         menu.querySelector('h2').textContent = '';
         menu.querySelector('a').removeAttribute('href');
         activeProduct = null;
@@ -37,20 +38,189 @@
         favorites = new Set(owner ? read('favorites') : []);
         recent = owner ? read('recent').slice(0, 50) : [];
     }
+    const paths = {
+        search: 'M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0',
+        grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+        recent: 'M3 5v6h6m-6 0a9 9 0 1 1 2 7m7-11v5l4 2',
+        down: 'M6 9l6 6 6-6',
+        right: 'M9 6l6 6-6 6',
+        check: 'M5 12l4 4L19 6',
+        close: 'M6 6l12 12M18 6L6 18',
+        refs: 'M4 4h7l2 3h8v13H3V4zM7 12h10m-10 4h6',
+        eye: 'M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+        hide: 'M3 3l18 18M5 7l-3 5q5 8 13 6m5-3 2-3q-4-7-12-6',
+        filter: 'M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z',
+        sort: 'M6 20V4M2 8l4-4 4 4m8-4v16m-4-4 4 4 4-4',
+        spark: 'M9 4q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8M19 2v6m-3-3h6m-2 11v5m-2.5-2.5h5',
+        bell: 'M5 14V9a7 7 0 0 1 14 0v5l2 4H3zM10 21q2 2 4 0',
+        more: 'M5 12h.1m6.9 0h.1m6.9 0h.1',
+        lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+        shield: 'M3 5l9-3 9 3v6q-1 7-9 11-8-4-9-11zM8 11l3 3 5-6',
+        list: 'M3 6h.2M8 6h13M3 12h.2M8 12h13M3 18h.2M8 18h13',
+        photo: 'M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M17 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
+        flash: 'M14 2 4 14h7l-1 8 10-12h-7z',
+        msg: 'M4 3h16v15H9l-5 4zM8 8h8m-8 5h6',
+        file: 'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 5h6',
+        stats: 'M3 3v18h18M8 16v-5m5 5V5m5 11V8',
+        tools: 'M14 4a6 6 0 0 0-4 7l-7 7 3 3 7-7a6 6 0 0 0 7-8l-4 4-3-3 3-4z',
+        wifi: 'M2 8q10-9 20 0M5 12q7-6 14 0m-11 4q4-3 8 0m-4 4h.1'
+    };
+    const glyph = name => icon(paths[name]);
+    const sorts = {defecto:'Relevancia', comision_desc:'Mayor ganancia', precio_asc:'Menor precio', nuevo:'Más recientes'};
+    const smallScreen = root.matchMedia('(max-width:767px)');
+    const section = byId('sec-catalogo');
+    let sheet, nav, searchHome, searchPlaceholder, shortcuts, more, draft, mobile = false;
+    const equipment = n => n + (n === 1 ? ' equipo' : ' equipos');
+    const categoryName = cat => cat === 'TODOS' ? 'Categorías' : cat === 'MUNDO FRIO' ? 'Mundo frío'
+        : cat.slice(0,1) + cat.slice(1).toLowerCase().replace(/\bb2b\b/g,'B2B');
+
+    function collection(list, sort) {
+        if (view === 'favorites') return list.filter(p => favorites.has(key(p)));
+        if (view !== 'recent') return list;
+        const rank = new Map(recent.map((id,i) => [id,i]));
+        const selected = list.filter(p => rank.has(key(p)));
+        if (sort === 'defecto') selected.sort((a,b) => rank.get(key(a))-rank.get(key(b)));
+        return selected;
+    }
+    function settings() {
+        const online = !offlineStorefront.usingCopy();
+        const sort = byId('sort-selector').value;
+        return {
+            filter:gestorCatalogFilter === 'nuevos' ? 'nuevos' : 'disponibles',
+            high:online && (byId('filter-high-comm').checked || gestorCatalogFilter === 'comision'),
+            sort:!online && sort === 'comision_desc' ? 'defecto' : sort,
+            layout:gestorCatalogView
+        };
+    }
     function prepare(list, seller) {
         controls.clear();
         bind(seller ? currentOwner() : '');
-        byId('sec-catalogo').classList.toggle('qo-active', seller);
+        section.classList.toggle('qo-active', seller);
+        updateLayout();
         if (!seller) return list;
+        const applied = settings();
+        list = collection(list, applied.sort);
         toolbar.querySelectorAll('[data-collection]').forEach(button =>
             button.setAttribute('aria-pressed', String(button.dataset.collection === view)));
-        if (view === 'favorites') list = list.filter(p => favorites.has(key(p)));
-        if (view === 'recent') {
-            const rank = new Map(recent.map((id,i) => [id,i]));
-            list = list.filter(p => rank.has(key(p))).sort((a,b) => rank.get(key(a))-rank.get(key(b)));
+        byId('qo-category').textContent = categoryName(activeCategory);
+        const count = Number(applied.high) + Number(applied.filter === 'nuevos');
+        byId('qo-filter-count').textContent = count || '';
+        byId('qo-sort').textContent = sorts[applied.sort];
+        byId('qo-total').textContent = equipment(list.length) + (list.length === 1 ? ' disponible' : ' disponibles');
+        byId('qo-chips').innerHTML = (applied.filter === 'nuevos' ? chip('news','Nuevos · 7 días') : '')
+            + (applied.high ? chip('high','Ganancia > $10') : '');
+        if (sheet.open && draft) {
+            if (offlineStorefront.usingCopy() !== sheet.querySelector('[name=high]').disabled) filters();
+            else preview();
         }
         if (!list.length) sync();
         return list;
+    }
+    function chip(field, label) {
+        return `<button type="button" data-clear="${field}" aria-label="Quitar filtro ${label}">${label}${glyph('close')}</button>`;
+    }
+    function apply(next) {
+        gestorCatalogFilter = next.filter;
+        byId('filter-high-comm').checked = next.high && !offlineStorefront.usingCopy();
+        byId('sort-selector').value = offlineStorefront.usingCopy() && next.sort === 'comision_desc' ? 'defecto' : next.sort;
+        catalogVisibleCount = CATALOG_PAGE_SIZE;
+        setGestorCatalogView(next.layout);
+        firstResults();
+    }
+    function firstResults() {
+        if (!mobile) return;
+        const offset = byId('qo-results').getBoundingClientRect().top - toolbar.offsetHeight;
+        if (offset < 0) root.scrollBy({top:offset,behavior:'instant'});
+    }
+    function preview() {
+        const count = collection(getFilteredCatalogProducts(draft)).length;
+        byId('qo-apply').textContent = 'Ver ' + equipment(count);
+    }
+    function showSheet(title, body, footer = '') {
+        if (!footer) draft = null;
+        sheet.innerHTML = `<header><h2 id="qo-title">${html(title)}</h2><button type="button" aria-label="Cerrar" data-close>${glyph('close')}</button></header>
+            <div class="qo-body">${body}</div>${footer}`;
+        if (!sheet.open) sheet.showModal();
+    }
+    function filters(next = settings()) {
+        draft = next;
+        const offline = offlineStorefront.usingCopy();
+        const choice = (field,value,label,disabled=false) => `<button type="button" data-field="${field}" data-value="${value}" aria-pressed="${draft[field] === value}" ${disabled?'disabled':''}>${label}${field === 'sort' ? glyph('check') : ''}</button>`;
+        showSheet('Filtros', `
+            <label>Nuevos en los últimos 7 días<input type="checkbox" role="switch" name="news" ${draft.filter === 'nuevos'?'checked':''}></label>
+            <label>Ganancia mayor de $10<input type="checkbox" role="switch" name="high" ${draft.high?'checked':''} ${offline?'disabled':''}></label>
+            ${offline ? '<p>Conéctate para filtrar y ordenar por ganancia.</p>' : ''}
+            <h3>Ordenar por</h3>
+            <div class="qo-sorts">${Object.entries(sorts).map(([value,label])=> choice('sort',value,label,offline && value==='comision_desc')).join('')}</div>
+            <h3>Vista del catálogo</h3>
+            <div class="qo-pair">${choice('layout','grid',glyph('grid')+'Tarjetas')}${choice('layout','list',glyph('list')+'Lista')}</div>`,
+            '<footer><button type="button" data-reset>Limpiar</button><button type="button" id="qo-apply" aria-live="polite">Ver equipos</button></footer>');
+        preview();
+    }
+    function categories() {
+        const counts = new Map([['TODOS',0]]);
+        for (const btn of byId('category-list').querySelectorAll('[data-category]')) counts.set(btn.dataset.category,0);
+        const matches = collection(getFilteredCatalogProducts({categoryFilter:'TODOS'}));
+        counts.set('TODOS',matches.length);
+        for (const product of matches) {
+            const cat = String(product.categoria || '').trim().toUpperCase() || 'VARIOS';
+            counts.set(cat,(counts.get(cat)||0)+1);
+        }
+        showSheet('Categorías', [...counts]
+            .map(([cat,n])=>`<button type="button" class="qo-row" data-category="${html(cat)}" aria-pressed="${cat===activeCategory}">${cat==='TODOS'?'Todas las categorías':html(categoryName(cat))}<span>${n}</span></button>`).join(''));
+    }
+
+    // Reuse the authorized controls and their handlers, including locked tools.
+    const targets = {
+        flash:()=>byId('container-flash-btn').querySelector('button'),
+        connection:()=>byId('store-header').querySelector('button[onclick*="dashboard"]')
+    };
+    function available(id) {
+        const el = targets[id] ? targets[id]() : byId(id);
+        if (!el || el.hidden || el.classList.contains('hidden') || el.style.display === 'none') return null;
+        return el;
+    }
+    function moreOptions() {
+        function option(id, name, symbol, short = false) {
+            const el = available(id);
+            if (!el) return '';
+            const locked = el.querySelector('.material-symbols-outlined')?.textContent.trim() === 'lock';
+            return `<button type="button" data-target="${id}" class="${short?'':'qo-row'}" ${el.disabled?'disabled':''}>${glyph(locked?'lock':symbol)}${html(name)}${short?'':glyph('right')}</button>`;
+        }
+        const tools = option('btn-copy-bulk','Crear mensaje','msg',true) + option('flash','Respuesta Flash','flash',true)
+            + option('btn-zip-bulk','Pack de fotos','photo',true) + option('btn-pdf-bulk','Catálogo PDF','file',true);
+        const management = (mobile ? option('tab-dash','Mi dashboard','stats')
+            + option('gestor-services-link',byId('gestor-services-link').textContent.trim().replace(/\s+/g,' '),'tools')
+            + option('pth-saved-receipts-link','Recibos guardados','refs') : '')
+            + option('btn-radar-riesgos','Radar de riesgos','shield')
+            + (mobile ? option('work-feedback-link','Problemas y mejoras','msg') : '');
+        const account = mobile ? option('connection','Conexión y ahorro de datos','wifi')
+            + option('btn-open-gen','Configuración','tools') + option('btn-sales-to-admin','Volver al panel administrativo','shield')
+            + option('btn-master-vault','Bóveda','lock') + option('btn-logout','Cerrar sesión','right') : '';
+        showSheet('Más opciones', (tools ? `<h3>Difusión · ${activeCategory === 'TODOS'?'Todo el catálogo':html(categoryName(activeCategory))}</h3><div class="qo-pair">${tools}</div>` : '')
+            + (management?'<h3>Gestión</h3>'+management:'') + (account?'<h3>Cuenta</h3>'+account:''));
+    }
+    function handleSheet(event) {
+        if (!owner || owner !== currentOwner()) return sheet.close();
+        const button = event.target.closest('button');
+        if (!button) {
+            if (event.target === sheet) {
+                const rect = sheet.getBoundingClientRect();
+                if (event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right || event.clientY > rect.bottom) sheet.close();
+            }
+            return;
+        }
+        const {field,value,target,category} = button.dataset;
+        if (button.hasAttribute('data-reset')) return filters({filter:'disponibles',high:false,sort:'defecto',layout:'grid'});
+        if (field) {
+            draft[field] = value;
+            button.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+            return;
+        }
+        sheet.close();
+        if (button.id === 'qo-apply') apply(draft);
+        if (target) available(target)?.click();
+        if (category) { filterByCategory(category); firstResults(); }
     }
     function card(p, name, price, review, unavailable) {
         const id = key(p), url = html(getPermanentProductUrl(p));
@@ -164,28 +334,110 @@
             } catch (_) { alert('No se pudo copiar el enlace. Comprueba tu conexión y el permiso del portapapeles.'); }
         }
     }
+    function restoreScroll() {
+        if (!mobile || document.body.style.overflowY !== 'auto') return;
+        if (document.body.style.overflowX === 'auto') document.body.style.overflowX = '';
+        document.body.style.overflowY = '';
+    }
+    function updateLayout() {
+        const active = section.classList.contains('qo-active') && section.style.display !== 'none'
+            && isGestorCatalogMode() && !nav.classList.contains('hidden');
+        const compact = active && smallScreen.matches;
+        if (!active) { sheet.close(); menu.close(); }
+        if (compact === mobile) return;
+        mobile = compact;
+        restoreScroll();
+        sheet.close();
+        document.body.classList.toggle('qo-mobile',mobile);
+        const input = byId('search-bar');
+        const focused = input === document.activeElement;
+        const studio = byId('btn-magic-studio'), follow = byId('btn-client-followup');
+        if (mobile) {
+            searchPlaceholder = input.placeholder;
+            input.placeholder = 'Buscar producto o modelo';
+            byId('qo-search').append(input);
+            nav.append(studio,follow,more);
+        } else {
+            searchHome.append(input);
+            input.placeholder = searchPlaceholder;
+            shortcuts.append(studio,follow,more);
+        }
+        if (focused) input.focus({preventScroll:true});
+    }
+
     function start() {
-        const center = byId('gestor-command-center');
         grid = byId('productos-container');
+        nav = byId('admin-nav');
+        shortcuts = section.querySelector('.pth-sales-shortcuts');
+        const input = byId('search-bar');
+        searchHome = input.parentNode;
+        input.addEventListener('input',firstResults);
+        byId('store-header').querySelector('.store-brand-search img').insertAdjacentHTML('afterend','<span class="qo-brand">Para Tu Hogar</span>');
+        more = document.createElement('button');
+        more.type = 'button';
+        more.id = 'qo-more';
+        more.setAttribute('aria-haspopup','dialog');
+        more.innerHTML = glyph('more')+'<span>Más</span>';
+        more.onclick = moreOptions;
+        shortcuts.append(more);
+        const privacy = document.createElement('button');
+        privacy.type = 'button';
+        privacy.id = 'qo-privacy';
+        function balanceVisibility(hide) {
+            byId('gestor-balance').classList.toggle('qo-private',hide);
+            privacy.setAttribute('aria-label',hide?'Mostrar saldo':'Ocultar saldo');
+            privacy.innerHTML = glyph(hide?'hide':'eye');
+        }
+        balanceVisibility(false);
+        privacy.onclick = () => balanceVisibility(!byId('gestor-balance').classList.contains('qo-private'));
+        byId('gestor-balance').after(privacy);
         toolbar = document.createElement('div');
-        toolbar.className = 'qo-tabs';
-        toolbar.innerHTML = `<button type="button" data-collection="all">${icon('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z')}Todos</button>
+        toolbar.id = 'qo-toolbar';
+        toolbar.innerHTML = `<div class="qo-tabs">
+            <button type="button" data-categories aria-haspopup="dialog"><span id="qo-category">Categorías</span>${glyph('down')}</button>
             <button type="button" data-collection="favorites">${star}Favoritos</button>
-            <button type="button" data-collection="recent">${icon('M3 5v6h6m-6 0a9 9 0 1 1 2 7m7-11v5l4 2')}Recientes</button>`;
-        center.prepend(toolbar);
-        const tools = document.createElement('button');
-        tools.type = 'button';
-        tools.className = 'qo-tools';
-        tools.setAttribute('aria-expanded','false');
-        tools.innerHTML = icon('M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z') + 'Filtros y herramientas';
-        tools.onclick = () => tools.setAttribute('aria-expanded',String(center.classList.toggle('qo-open')));
-        center.querySelector('[role=group]').append(tools);
-        toolbar.onclick = event => {
-            const collection = event.target.closest('button')?.dataset.collection;
-            if (!collection) return;
-            view = collection;
-            renderProducts();
+            <button type="button" data-collection="recent">${glyph('recent')}Recientes</button></div>
+            <div class="qo-search-line"><label id="qo-search">${glyph('search')}</label>
+                <button type="button" class="qo-tools" data-filters aria-haspopup="dialog">${glyph('filter')}Filtros<b id="qo-filter-count"></b></button>
+            </div>`;
+        const result = document.createElement('div');
+        result.id = 'qo-results';
+        result.innerHTML = `<div id="qo-chips"></div><div><span id="qo-total" role="status"></span>
+            <button type="button" data-filters aria-haspopup="dialog">${glyph('sort')}<span id="qo-sort"></span>${glyph('down')}</button></div>`;
+        byId('catalog-toolbar-shell').after(toolbar,result);
+        if (byId('pth-low-data-panel')) toolbar.before(byId('pth-low-data-panel'));
+        sheet = document.createElement('dialog');
+        sheet.id = 'qo-sheet';
+        sheet.setAttribute('aria-labelledby','qo-title');
+        document.body.append(sheet);
+        sheet.onclick = handleSheet;
+        sheet.onchange = event => {
+            const {name,checked} = event.target;
+            if (name === 'news') draft.filter = checked?'nuevos':'disponibles';
+            if (name === 'high') draft.high = checked;
+            preview();
         };
+        sheet.onclose = () => { if (!sheet.open) draft = null; };
+        toolbar.onclick = result.onclick = event => {
+            const button = event.target.closest('button');
+            if (!button || owner !== currentOwner()) return;
+            const {collection,clear} = button.dataset;
+            if (button.hasAttribute('data-categories')) return categories();
+            if (button.hasAttribute('data-filters')) return filters();
+            if (clear) return apply({...settings(),...(clear==='high'?{high:false}:{filter:'disponibles'})});
+            if (collection) {
+                view = view === collection ? 'all' : collection;
+                renderProducts();
+                firstResults();
+            }
+        };
+        // Some legacy views restore scrolling with overflow:auto on the body.
+        // Keep a single viewport scroll container so the search stays sticky.
+        new MutationObserver(restoreScroll).observe(document.body,{attributes:true,attributeFilter:['style']});
+        const layoutObserver = new MutationObserver(updateLayout);
+        layoutObserver.observe(section,{attributes:true,attributeFilter:['style']});
+        layoutObserver.observe(nav,{attributes:true,attributeFilter:['class']});
+        smallScreen.addEventListener('change',updateLayout);
         summary = document.createElement('div');
         summary.id = 'qo-summary';
         summary.hidden = true;
@@ -238,8 +490,8 @@
             change(p,action);
         });
         new MutationObserver(sync).observe(byId('cart-count'),{childList:true,subtree:true,characterData:true});
-        root.addEventListener('pth:session-changed', () => bind(currentOwner()));
+        root.addEventListener('pth:session-changed', () => { bind(currentOwner()); updateLayout(); });
         root.PTHGestorOrder.ready = true;
     }
-    root.PTHGestorOrder = {start, prepare, card, sync, reset};
+    root.PTHGestorOrder = {start, prepare, card, sync, reset, collection};
 })(window);

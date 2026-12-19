@@ -38,7 +38,11 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
    };
    await p.goto(fixture.origin+'/__storage');
    await p.goto(fixture.origin,{waitUntil:'domcontentloaded'});await ready();
-   await p.locator('#category-list button').filter({hasText:'ENERGIA'}).click();
+   await p.locator('.qo-card').first().waitFor();
+   if (width < 768) {
+    await p.locator('[data-categories]').click();
+    await p.locator('#qo-sheet [data-category="ENERGIA"]').click();
+   } else await p.locator('#category-list button').filter({hasText:'ENERGIA'}).click();
    await open();const y=await p.evaluate(()=>scrollY);
    // Regression: Back must close the zoom, not leave it covering the catalogue.
    await p.goBack();

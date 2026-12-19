@@ -80,7 +80,8 @@ async function scenario(role, check) {
         const balance = page.locator('#gestor-balance');
         if(role!=='visitor') {
             await page.waitForFunction(()=>document.getElementById('gestor-balance-value').textContent !== '—');
-            await page.locator('#btn-logout').waitFor({state:'visible'});
+            await page.locator('#gestor-profile-open').waitFor({state:'visible'});
+            await page.locator('#btn-logout:not(.hidden)').waitFor({state:'attached'});
             const expected = child?'2,05':role==='staff'?'125,25':'10,25';
             assert.equal(await page.locator('#gestor-balance-value').textContent(),expected);
             assert.equal(await page.locator('#commission-center-pending').textContent(),'$'+expected.replace(',','.'));
@@ -95,12 +96,13 @@ async function scenario(role, check) {
 async function checkWidths(page,role) {
     for (const width of [320, 375, 390, 650, 651, 768, 1000, 1001, 1024, 1199, 1200, 1280, 1306, 1440]) {
         await page.setViewportSize({width,height:844});
+        await page.waitForFunction(()=>!window.PTHGestorOrder?.ready || document.body.classList.contains('qo-mobile') === (innerWidth<768 && document.getElementById('tab-cat').getAttribute('aria-pressed')==='true'));
         const rects = await page.locator('#store-header button, #gestor-display-name, #search-bar').evaluateAll(nodes=>nodes.filter(n=>n.offsetWidth).map(n=>{
             const {left,right,top,bottom}=n.getBoundingClientRect();
             return {left,right,top,bottom,id:n.id};
         }));
         for(const rect of rects) assert.ok(rect.left>=0 && rect.right<=width+0.5, width+' '+JSON.stringify(rect));
-        const button=rects.find(r=>r.id==='gestor-balance'), name=rects.find(r=>r.id==='gestor-display-name');
+        const button=rects.find(r=>r.id==='gestor-balance'), name=rects.find(r=>r.id==='gestor-display-name') || rects.find(r=>r.id==='gestor-profile-open' && width<768);
         assert.ok(button.right<name.left && button.top<=name.top && button.bottom>=name.bottom);
         assert.ok(button.bottom-button.top>=44);
         if (width > 1000) {
@@ -189,14 +191,14 @@ test('returning seller sees the previous balance, the combined increase once, th
     await reopen(page);
     assert.equal(await value.textContent(),'10,25');
     assert.equal(await page.locator('#commission-center-pending').textContent(),'$15.25');
-    const name=await page.locator('#gestor-display-name').boundingBox();
+    const name=await page.locator('#gestor-profile-open').boundingBox();
     await page.evaluate(()=>renderCommissionCenter());
     await page.waitForTimeout(1150);
     assert.equal(await value.textContent(),'10,25');
     await page.locator('#gestor-balance.is-credit').waitFor();
     assert.equal(await value.textContent(),'15,25');
     assert.equal(await page.locator('#gestor-balance-gain').textContent(),'+5,00');
-    assert.deepEqual(await page.locator('#gestor-display-name').boundingBox(),name);
+    assert.deepEqual(await page.locator('#gestor-profile-open').boundingBox(),name);
     assert.ok(await page.locator('.balance-reel').count()>0);
     if (process.env.PTH_BALANCE_SHOTS) {
         await page.waitForTimeout(850);

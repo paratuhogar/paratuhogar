@@ -85,15 +85,22 @@ const sdk = `window.supabase={createClient(){return {from(table){let single=fals
                 await page.evaluate(() => PTHWorkView.switchView('gestor'));
             }
             await page.waitForFunction(() => typeof productosRaw !== 'undefined' && productosRaw.length === 8);
-            await page.locator('#btn-logout').waitFor({ state: 'visible' });
+            await page.locator('#btn-logout:not(.hidden)').waitFor({ state: 'attached' });
             await page.evaluate(() => { showSection('catalogo'); const label = document.createElement('p'); label.textContent = 'DEMOSTRACIÓN LOCAL · DATOS FICTICIOS · SIN ENVÍOS'; label.style = 'padding:12px;background:#0b2550;color:white;text-align:center;font-weight:bold'; document.getElementById('gestor-command-center').prepend(label); });
             const names = async () => (await page.locator('#productos-container article h3').allTextContents()).sort();
-            await page.locator('[data-gestor-catalog-filter="nuevos"]').first().click();
+            const selectFilter = async name => {
+                if (baseline) return page.locator('[data-gestor-catalog-filter="'+name+'"]').first().click();
+                await page.locator('.qo-tools').click();
+                await page.locator('[data-reset]').click();
+                await page.locator('#qo-sheet [name="'+(name==='nuevos'?'news':'high')+'"]').click();
+                await page.locator('#qo-apply').click();
+            };
+            await selectFilter('nuevos');
             assert.deepEqual(await names(), baseline ? ['Above10', 'Exact10', 'Future11', 'Low9.99'] : ['Above10', 'Exact10', 'Low9.99']);
             assert.equal(await page.locator('#gestor-catalog-new').innerText(), baseline ? '4' : '3');
-            await page.locator('#gestor-command-center').scrollIntoViewIfNeeded();
+            await page.locator(baseline?'#gestor-command-center':'#qo-toolbar').scrollIntoViewIfNeeded();
             await page.screenshot({ path: path.join(out, `${baseline ? 'before' : 'after'}-${role}-${width}-new.png`), fullPage: true });
-            await page.locator('[data-gestor-catalog-filter="comision"]').first().click();
+            await selectFilter('comision');
             assert.deepEqual(await names(), role === 'subgestor' ? ['Exact10', 'Future11', 'Low9.99', 'Stale11'] : baseline ? ['Above10', 'Future11', 'Infinite', 'Invalid11', 'Missing11', 'Stale11'] : ['Above10', 'Future11', 'Invalid11', 'Missing11', 'Stale11']);
             // Empty high-commission result, with the independent switch off.
             await page.locator('#search-bar').fill(role === 'subgestor' ? 'Above10' : 'Low9.99');
@@ -101,16 +108,17 @@ const sdk = `window.supabase={createClient(){return {from(table){let single=fals
             const fallback = await page.evaluate(() => getProductsVisibleOnScreen().map(p => p.nombre));
             assert.deepEqual(fallback, baseline ? ['Low9.99'] : []);
             if (!baseline) {
-                await page.locator('#btn-copy-bulk').click();
+                await page.locator('#qo-more').click();
+                await page.locator('#qo-sheet [data-target="btn-copy-bulk"]').click();
                 await page.waitForFunction(() => window.PTHSalesTools);
                 assert.match(dialogs.at(-1), /No hay productos visibles/);
                 assert.equal(await page.locator('#sales-composer-modal').count(), 0);
             }
             await page.locator('#search-bar').fill('Stale11');
-            await page.locator('[data-gestor-catalog-filter="nuevos"]').first().click();
+            await selectFilter('nuevos');
             assert.deepEqual(await names(), []);
             assert.deepEqual(await page.evaluate(() => getProductsVisibleOnScreen().map(p => p.nombre)), baseline ? ['Stale11'] : []);
-            await page.locator('#gestor-command-center').scrollIntoViewIfNeeded();
+            await page.locator(baseline?'#gestor-command-center':'#qo-toolbar').scrollIntoViewIfNeeded();
             await page.screenshot({ path: path.join(out, `${baseline ? 'before' : 'after'}-${role}-${width}-empty.png`), fullPage: true });
             // Category + query + switch retain an empty result; switching to a qualifying category restores only matches.
             await page.evaluate(() => { document.getElementById('search-bar').value = 'Low9.99'; document.getElementById('filter-high-comm').checked = true; filterByCategory('COCINA'); });

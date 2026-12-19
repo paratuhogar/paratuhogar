@@ -342,8 +342,11 @@ async function checkShortLinks() {
                 panel.appendChild(check);
             }
         }
-        if (!cart.length && lowConnectivity.readDraft(newCartOwner)) {
-            const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Recuperar mi carrito'; button.onclick = recoverNewCartDraft; panel.appendChild(button);
+        const savedDraft = !cart.length && lowConnectivity.readDraft(newCartOwner);
+        if (savedDraft) {
+            const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Recuperar mi carrito'; button.onclick = recoverNewCartDraft;
+            button.dataset.draftUnits = String(savedDraft.lines.reduce((n, line) => n + Number(line.qty), 0));
+            panel.appendChild(button);
         }
         if (focusId) document.getElementById(focusId)?.focus({preventScroll:true});
     }
@@ -2066,7 +2069,7 @@ async function renderCategories() {
 
             return `
             <div class="py-2 px-1 flex items-center"> <!-- Contenedor para alinear con el resto -->
-                <button onclick="filterByCategory(decodeURIComponent('${encodedCategory}'))" class="relative group flex items-center gap-2 px-4 py-2 rounded-xl font-black text-xs md:text-sm transition-all transform hover:scale-105 active:scale-95 ${bgClass}">
+                <button data-category="${categoryLabel}" onclick="filterByCategory(decodeURIComponent('${encodedCategory}'))" class="relative group flex items-center gap-2 px-4 py-2 rounded-xl font-black text-xs md:text-sm transition-all transform hover:scale-105 active:scale-95 ${bgClass}">
                     <span class="material-symbols-outlined ${iconColor} text-lg">local_shipping</span>
                     ${categoryLabel}
                     <!-- Etiqueta flotante HOT que rebota -->
@@ -2080,7 +2083,7 @@ async function renderCategories() {
             ? "category-tab active py-4 text-sm font-black border-b-4 border-primary text-primary transition-all px-2"
             : "category-tab py-4 text-sm font-bold text-gray-400 hover:text-primary transition-all px-2 border-b-4 border-transparent hover:border-gray-200";
 
-        return `<button onclick="filterByCategory(decodeURIComponent('${encodedCategory}'))" class="${styleClass}">${categoryLabel}</button>`;
+        return `<button data-category="${categoryLabel}" onclick="filterByCategory(decodeURIComponent('${encodedCategory}'))" class="${styleClass}">${categoryLabel}</button>`;
     }).join('');
 }
 
@@ -2102,24 +2105,40 @@ function hasHighCatalogCommission(product) {
     return Number.isFinite(commission) && commission > 10;
 }
 
-function matchesGestorCatalogFilter(product) {
+function matchesGestorCatalogFilter(product, filter = gestorCatalogFilter, seller = isGestorCatalogMode()) {
     if (!isProductCurrentlyAvailable(product)) return false;
-    if (!isGestorCatalogMode() || gestorCatalogFilter === 'todos') return true;
-    if (gestorCatalogFilter === 'nuevos') return isRecentCatalogProduct(product);
-    if (gestorCatalogFilter === 'comision' && !offlineStorefront.usingCopy()) return hasHighCatalogCommission(product);
+    if (!seller || filter === 'todos') return true;
+    if (filter === 'nuevos') return isRecentCatalogProduct(product);
+    if (filter === 'comision' && !offlineStorefront.usingCopy()) return hasHighCatalogCommission(product);
     return true;
 }
 
-function getFilteredCatalogProducts() {
+function catalogSearchText(value) {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+}
+
+// The sheet previews the same collection used for rendering, before pagination.
+function getFilteredCatalogProducts({
+    filter = gestorCatalogFilter, categoryFilter = activeCategory,
+    high = document.getElementById('filter-high-comm')?.checked
+} = {}) {
+    const seller = isGestorCatalogMode();
     const query = (document.getElementById('search-bar')?.value || '').trim().toLowerCase();
-    const filterHighComm = !offlineStorefront.usingCopy() && Boolean(document.getElementById('filter-high-comm')?.checked);
+    const terms = seller && query ? catalogSearchText(query).split(/\s+/) : [];
+    const filterHighComm = seller && high && !offlineStorefront.usingCopy();
     return productosRaw.filter(product => {
-        const name = String(product.nombre || '').toLowerCase();
         const category = String(product.categoria || '');
-        const matchSearch = !query || name.includes(query) || category.toLowerCase().includes(query);
-        const matchCategory = activeCategory === 'TODOS' || category.toUpperCase().includes(activeCategory);
-        const matchCommission = !filterHighComm || hasHighCatalogCommission(product);
-        return matchSearch && matchCategory && matchCommission && matchesGestorCatalogFilter(product);
+        if (categoryFilter !== 'TODOS' && (seller
+            ? (category.trim().toUpperCase() || 'VARIOS') !== categoryFilter
+            : !category.toUpperCase().includes(categoryFilter))) return false;
+        if (query) {
+            const name = String(product.nombre || '');
+            if (seller) {
+                const text = catalogSearchText(name + ' ' + category);
+                if (!terms.every(term => text.includes(term))) return false;
+            } else if (!name.toLowerCase().includes(query) && !category.toLowerCase().includes(query)) return false;
+        }
+        return (!filterHighComm || hasHighCatalogCommission(product)) && matchesGestorCatalogFilter(product, filter, seller);
     });
 }
 
@@ -2651,8 +2670,8 @@ function loadGestorOrder() {
     const css = document.createElement('link'), script = document.createElement('script');
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
-    css.href = '/css/gestor-order.css?v=20261219-pedido2';
-    script.src = '/js/gestor-order.js?v=20261219-pedido2';
+    css.href = '/css/gestor-order.css?v=20261219-filtros1';
+    script.src = '/js/gestor-order.js?v=20261219-filtros1';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
@@ -6548,8 +6567,8 @@ function showSection(section) {
 
     if (isCat && catalogueReturnView) restoreCatalogueScroll();
     else window.scrollTo(0,0);
-    if (isCat) document.getElementById('search-bar')?.focus({preventScroll:true});
-    else document.getElementById('pth-offline-work-title')?.focus({preventScroll:true});
+    if (!isCat) document.getElementById('pth-offline-work-title')?.focus({preventScroll:true});
+    else if (window.innerWidth >= 768) document.getElementById('search-bar')?.focus({preventScroll:true});
 }
 
     // GESTORES
@@ -8258,6 +8277,15 @@ function applySort() {
 
     // 2. Reutilizar los mismos filtros de búsqueda, categoría e inventario.
     let listaProcesada = getFilteredCatalogProducts();
+    const byRelevance = isGestor && criteria === 'defecto';
+    const phrase = byRelevance && catalogSearchText(document.getElementById('search-bar')?.value);
+    const relevance = new Map();
+    if (phrase) {
+        for (const item of listaProcesada) {
+            const name = catalogSearchText(item.nombre);
+            relevance.set(item, name === phrase ? 3 : name.startsWith(phrase) ? 2 : name.includes(phrase) ? 1 : 0);
+        }
+    }
 
     // 4. APLICAR EL ORDENAMIENTO (NÚCLEO DEL CAMBIO)
     listaProcesada.sort((a, b) => {
@@ -8267,12 +8295,12 @@ function applySort() {
         const isB2bA = catA.includes('MAYORISTA') || catA.includes('B2B') || catA.includes('MIPYME');
         const isB2bB = catB.includes('MAYORISTA') || catB.includes('B2B') || catB.includes('MIPYME');
 
-        if (activeCategory === 'TODOS') {
+        if (activeCategory === 'TODOS' && (!isGestor || byRelevance)) {
             if (isB2bA && !isB2bB) return 1;   // Envía A al final
             if (!isB2bA && isB2bB) return -1;  // Envía B al final
         }
 
-        // Si pasan la regla del mayorista, ordenamos según lo que eligió el usuario
+        if (byRelevance) return phrase ? relevance.get(b) - relevance.get(a) : 0;
         if (criteria === 'comision_desc') {
             return (parseFloat(b.comision) || 0) - (parseFloat(a.comision) || 0);
         } else if (criteria === 'precio_asc') {
@@ -8284,8 +8312,8 @@ function applySort() {
             return (parseFloat(b.vistas) || 0) - (parseFloat(a.vistas) || 0);
         } else {
             // 'nuevo' o defecto -> Más reciente primero (Fechas más nuevas)
-            const dateA = new Date(a.created_at || 0).getTime();
-            const dateB = new Date(b.created_at || 0).getTime();
+            const dateA = new Date(a.created_at || a.fecha || 0).getTime() || 0;
+            const dateB = new Date(b.created_at || b.fecha || 0).getTime() || 0;
             return dateB - dateA;
         }
     });
@@ -11581,7 +11609,7 @@ function getProductsVisibleOnScreen() {
         .map(name => productosRaw.find(product => product.nombre === name))
         .filter(Boolean);
 
-    if (ordered.length) return ordered;
+    if (ordered.length || (window.PTHGestorOrder?.ready && isGestorCatalogMode())) return ordered;
 
     return getFilteredCatalogProducts();
 }
@@ -13312,10 +13340,7 @@ const loadProductsOriginal = loadProducts;
 loadProducts = async function() {
     await loadProductsOriginal(); // Carga todos los productos
 
-    if (window.gestorName && !offlineStorefront.usingCopy()) {
-        // Si es GESTOR: Forzar que vea los equipos con Mayor Ganancia por defecto
-        document.querySelectorAll('#sort-selector').forEach(sel => sel.value = 'comision_desc');
-    } else {
+    if (!window.gestorName) {
         // Si es CLIENTE: Forzar que vea "Lo Más Nuevo" por defecto
         const publicSel = document.getElementById('sort-selector-public');
         if(publicSel) publicSel.value = 'nuevo';

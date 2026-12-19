@@ -1,18 +1,66 @@
 /* Only the authenticated seller catalogue uses this layout. */
 #sec-catalogo.qo-active {--qo-blue:#174d97;--qo-ink:#12213b;--qo-line:#dce4f0;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-.qo-active #gestor-command-center {padding:5px 14px 10px}
-.qo-active #gestor-command-center:not(.qo-open)>:not(.pth-sales-shortcuts,.qo-tabs) {display:none}
-.qo-active #gestor-command-center .pth-sales-shortcuts {display:flex;align-items:center;justify-content:center;gap:7px;margin:7px auto 0;padding:0;max-width:680px}
-.qo-active #gestor-command-center .pth-sales-shortcuts button {display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-width:0;width:auto;max-width:none;border:0;border-radius:11px;min-height:40px;height:auto;padding:6px;box-shadow:none;font-size:12px;font-weight:800;line-height:1.2;white-space:normal}
-.qo-active #gestor-command-center .pth-sales-shortcuts button span:nth-child(2) {font-size:inherit}
+#sec-catalogo:not(.qo-active) :is(#qo-toolbar,#qo-results,#qo-more),#qo-privacy,#qo-search,.qo-brand {display:none}
+.qo-active #gestor-command-center {padding:8px 14px}
+.qo-active #gestor-command-center>:not(.pth-sales-shortcuts) {display:none}
+.qo-active .pth-sales-shortcuts {display:flex;align-items:center;justify-content:center;gap:7px;margin:auto;max-width:680px}
+.qo-active #gestor-command-center .pth-sales-shortcuts button {flex:1;min-width:0;border:0;border-radius:11px;min-height:44px;box-shadow:none;font-size:13px;font-weight:800;line-height:1.2;white-space:normal;background:#eaf1ff;color:#204783}
 .qo-active #gestor-command-center .pth-sales-shortcuts #btn-magic-studio {background:#f2edff;color:#6435b5}
-.qo-active #gestor-command-center .pth-sales-shortcuts #btn-client-followup {background:#eaf1ff;color:#204783}
-.qo-active .qo-open .pth-sales-shortcuts {margin-bottom:12px!important}
-.qo-active #gestor-command-center .qo-tools {color:var(--qo-blue);background:#f1f5f9}
-.qo-tools[aria-expanded=true] {box-shadow:inset 0 0 0 2px var(--qo-blue)!important}
-.qo-tabs {display:flex;gap:6px;max-width:680px;margin:auto}
-.qo-tabs button {flex:1;min-height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;color:#55647e;font-size:14px}
-.qo-tabs button[aria-pressed=true] {color:var(--qo-blue);background:#e7f0ff}
+:is(#qo-toolbar,#qo-results,#qo-sheet,#qo-more,#qo-privacy) svg {width:18px;height:18px;flex:none}
+#qo-toolbar,#qo-results {font-weight:750;font-size:13px;color:#536786}
+:is(#qo-toolbar,#qo-results,#qo-sheet) button {display:flex;justify-content:center;align-items:center;gap:6px;min-height:42px;border-radius:11px}
+.qo-tabs {display:flex;gap:6px}
+.qo-tabs button {flex:1;min-width:0}
+.qo-tabs button[aria-pressed=true],.qo-tabs [data-categories],#qo-chips button {color:var(--qo-blue);background:#e9f1ff}
+#qo-category {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.qo-search-line {display:flex;gap:8px}
+#qo-toolbar .qo-tools {color:#153f7a;background:white;border:1px solid #c8daef;padding:0 12px}
+#qo-filter-count:not(:empty) {color:white;background:#194f9c;border-radius:20px;padding:2px 6px;font-size:11px}
+#qo-results>div {display:flex;align-items:center;justify-content:space-between}
+#qo-results {margin:0 17px}
+#qo-results button {color:#2d527f;gap:5px}
+#qo-results svg {width:16px;height:16px}
+#qo-results #qo-chips:not(:empty) {justify-content:flex-start;gap:6px;flex-wrap:wrap;padding-top:9px}
+#qo-chips button {padding:2px 9px;font-size:12px;min-height:34px}
+@media(min-width:768px) {
+ #qo-toolbar {display:flex;gap:10px;max-width:680px;margin:auto;padding-top:8px}
+ .qo-tabs {flex:1}
+ #qo-toolbar [data-categories] {display:none}
+ #qo-toolbar .qo-tools {min-width:140px}
+ #qo-results {margin:5px 16px -10px}
+}
+/* Dialog actions stay in reach while the list scrolls on short screens. */
+html:has(:is(#qo-sheet,#qo-menu)[open]) {overflow:hidden!important}
+html:has(body.qo-mobile) {scroll-padding-block:65px 135px}
+#qo-sheet {position:fixed;padding:10px 18px max(16px,env(safe-area-inset-bottom));width:min(100%,480px);max-width:100%;max-height:90vh;max-height:90dvh;margin:auto auto 0;border:none;border-radius:24px 24px 0 0;background:white;color:#102345;box-shadow:0 -10px 42px #0c1e3812;overflow:hidden;font-size:14px;font-weight:750;color-scheme:light}
+#qo-sheet[open] {display:flex;flex-direction:column}
+#qo-sheet::backdrop {background:#102345a1}
+#qo-sheet::before {content:"";display:block;margin:0 auto 4px;width:38px;height:4px;border-radius:8px;background:#dae3ee}
+#qo-sheet header,#qo-sheet label {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;flex:none}
+#qo-sheet h2 {font-size:21px;font-weight:850;letter-spacing:-.65px}
+#qo-sheet h3 {color:#526782;font-size:13px;font-weight:800;margin:14px 0 8px;padding-top:14px;border-top:1px solid #dce4f0}
+#qo-sheet h3:first-child {border:none;padding:0}
+#qo-sheet header button {width:42px;background:#f1f5fa;border-radius:50%}
+.qo-body {min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 0 2px}
+#qo-sheet label,#qo-sheet .qo-row {border-bottom:1px solid #e9eff7;cursor:pointer}
+#qo-sheet input {appearance:none;flex:none;width:40px;height:24px;background:#dce4ef;border:0;border-radius:24px;padding:3px;margin:0;cursor:pointer}
+#qo-sheet input::before {content:"";display:block;width:18px;height:18px;background:white;border-radius:50%;box-shadow:0 2px 4px #0e1c4030}
+#qo-sheet input:checked {background:#1655ac}
+#qo-sheet input:checked::before {transform:translateX(16px)}
+#qo-sheet :disabled,#qo-sheet label:has(:disabled) {opacity:.55;cursor:default}
+#qo-sheet .qo-sorts button {justify-content:space-between;width:100%;padding:0 12px}
+.qo-sorts [aria-pressed=false] svg {visibility:hidden}
+#qo-sheet .qo-pair,#qo-sheet footer {display:grid;gap:9px;grid-template-columns:1fr 1fr}
+#qo-sheet .qo-pair button {min-height:45px;background:#f4f7fb;gap:9px;font-size:13px}
+#qo-sheet .qo-pair [data-target] {justify-content:flex-start;padding:6px 9px;text-align:left;min-height:55px}
+#qo-sheet [data-target] svg {color:#19529f}
+#qo-sheet button[aria-pressed=true] {background:#e9f1ff;color:#104d99}
+#qo-sheet footer {grid-template-columns:1fr 2fr;padding-top:13px}
+#qo-sheet footer button {background:#eef3fa;color:#174b91;min-height:48px}
+#qo-sheet #qo-apply {background:#164d9b;color:white}
+#qo-sheet .qo-row {width:100%;border-radius:0;min-height:48px;text-align:left;justify-content:flex-start;gap:12px;padding-inline:5px}
+#qo-sheet .qo-row :last-child {margin-left:auto;color:#657e9e}
+@media(min-width:768px){#qo-sheet{margin:auto;border-radius:22px}#qo-sheet::before{display:none}}
 .qo-active #pth-low-data-panel:empty,.qo-active #pth-low-data-panel:has(>.pth-connectivity-status:only-child:empty) {display:none}
 .qo-active #productos-container {padding:14px;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
 .qo-active #productos-container.grid-cols-1 {grid-template-columns:1fr}
@@ -84,16 +132,85 @@
  .qo-actions svg {width:16px;height:16px}
  .qo-details,.qo-meta {font-size:11px}
 }
-@media(max-width:540px) {
- .qo-active #gestor-command-center .pth-sales-shortcuts button {font-size:12px;min-height:44px;padding:4px}
- .qo-active .qo-tools svg {display:none}
- .qo-active .qo-tabs button {font-size:13px;gap:4px}
- .qo-active .qo-tabs svg {width:16px;height:16px}
- .qo-active #productos-container {padding:11px;gap:12px}
- .qo-card {padding:11px;column-gap:11px;row-gap:9px}
- .qo-active #category-list button {padding-block:10px}
+/* The mobile header retains the actual account, balance and cart controls. */
+body.qo-mobile {--qo-nav-height:calc(64px + env(safe-area-inset-bottom))}
+body.qo-mobile #store-header {position:relative;top:auto;height:61px;padding:0 10px;display:flex;align-items:center;box-shadow:none}
+.qo-mobile #store-header>div {width:100%;flex-wrap:nowrap;gap:0}
+.qo-mobile #store-header .store-brand-search {display:contents}
+.qo-mobile #store-header .store-brand-search>:first-child {min-width:0;flex:1;gap:6px}
+.qo-mobile #store-header .store-brand-search img {width:34px;height:34px;flex:none;border-radius:10px;background:white}
+.qo-mobile #store-header .qo-brand {display:block;line-height:1.05;color:white;font-size:clamp(14px,4.25vw,18px);font-weight:850;letter-spacing:-.6px}
+.qo-mobile #store-header .store-brand-search :is(p),.qo-mobile #store-header .store-brand-search>:last-child,
+.qo-mobile #store-header>div>button,.qo-mobile #store-header .store-actions>:not(:first-child),
+.qo-mobile #store-header .gestor-identity,.qo-mobile #store-header .balance-icon {display:none!important}
+.qo-mobile #gestor-account:not([hidden]) {display:contents!important}
+.qo-mobile #gestor-balance {order:1;min-height:46px;flex-direction:column;justify-content:center;align-items:flex-end;gap:0;padding:0 3px;margin:0;font-size:11px;line-height:1.2}
+.qo-mobile #gestor-balance:not(.is-credit) {background:transparent;color:white}
+.qo-mobile #gestor-balance strong {font-size:13px}
+.qo-mobile #gestor-balance:not(.is-credit) strong {color:#ffe278}
+.qo-mobile #gestor-balance small {font-size:11px}
+.qo-mobile #gestor-balance.qo-private :is(strong,.balance-tag) {visibility:hidden}
+.qo-mobile #gestor-balance.qo-private::after {content:"Saldo •••";position:absolute;inset:0;display:grid;place-items:center}
+.qo-mobile #qo-privacy {order:2;display:grid;place-items:center;color:white;width:30px;height:44px}
+.qo-mobile #qo-privacy svg {width:16px}
+.qo-mobile #store-header .store-actions {order:3!important;margin:0}
+.qo-mobile #store-header .store-actions>button:first-child {width:42px;height:44px;background:none}
+.qo-mobile #store-header #cart-count {right:0;top:0}
+.qo-mobile #gestor-profile-open {order:4;min-width:40px;min-height:44px;justify-content:center;padding:0}
+.qo-mobile #gestor-initial {display:block;width:32px;line-height:32px;font-size:15px}
+.qo-mobile #catalog-toolbar-shell,.qo-mobile #pth-saved-receipts-link {display:none!important}
+.qo-mobile #qo-toolbar {position:sticky;top:-55px;z-index:41;padding:10px 13px 12px;background:white;border-bottom:1px solid #dae5f3}
+.qo-mobile .qo-tabs {margin-bottom:10px}
+.qo-mobile .qo-tabs button {padding:0 5px}
+.qo-mobile #qo-search {display:flex;align-items:center;flex:1;min-width:0;border:1px solid #d0dff2;background:#f5f8fc;border-radius:12px;gap:9px;height:46px;padding:0 10px}
+.qo-mobile #qo-search:focus-within {outline:2px solid #2663ac}
+.qo-mobile #qo-search #search-bar {height:100%;font-size:16px;color:#142f54;outline:none;box-shadow:none;padding:0;border:none}
+.qo-mobile #qo-search #search-bar::placeholder {font-size:14px;color:#637895;font-weight:650;opacity:1}
+.qo-mobile #qo-results {font-size:12px}
+.qo-mobile #sec-catalogo.qo-active {padding-bottom:calc(94px + var(--qo-nav-height))}
+.qo-mobile #productos-container {padding:0 13px 12px;gap:12px}
+.qo-mobile .qo-card {padding:12px;column-gap:12px;row-gap:8px}
+.qo-mobile .grid-cols-1 .qo-card {grid-template-columns:22% minmax(0,1fr);padding:9px;row-gap:5px}
+.qo-mobile .grid-cols-1 .qo-photo {min-height:92px}
+.qo-mobile .grid-cols-1 .qo-category {display:none}
+.qo-mobile .grid-cols-1 .qo-price {font-size:21px;display:inline-block;margin:4px 6px 0 0}
+.qo-mobile .grid-cols-1 .qo-gain {display:inline-flex;font-size:11px;gap:3px}
+.qo-mobile .grid-cols-1 .qo-gain b {font-size:13px}
+.qo-mobile .grid-cols-1 .qo-info h3 {font-size:15px}
+.qo-mobile #qo-summary {bottom:var(--qo-nav-height);padding-block:7px;box-shadow:0 -4px 12px #142f540c}
+.qo-mobile #pth-low-data-panel:has(>button[data-draft-units]):has(.pth-connectivity-status:empty):not(:has(>button:not([data-draft-units]))) {margin:0;padding:0;border:0;min-height:0}
+.qo-mobile #pth-low-data-panel button[data-draft-units] {position:fixed;z-index:47;bottom:var(--qo-nav-height);left:0;margin:0;width:100%;display:flex;align-items:center;justify-content:space-between;padding:8px 13px;min-height:55px;background:white;color:#16345f;border:1px solid #dce5f2;border-radius:0;font-size:0;font-weight:800}
+.qo-mobile [data-draft-units]::before {content:"Carrito guardado · " attr(data-draft-units) " uds.";font-size:13px}
+.qo-mobile [data-draft-units]::after {content:"Recuperar  ›";font-size:13px;color:#164d97;padding:10px 13px;background:#e9f1ff;border-radius:11px}
+.qo-mobile #sec-catalogo:has(#qo-summary:not([hidden])) [data-draft-units] {display:none!important}
+body.qo-mobile #admin-nav:not(.hidden) {position:fixed;z-index:47;inset:auto 0 0;display:grid;grid-template-columns:1fr 1.1fr 1.35fr .85fr;gap:0;width:100%;max-width:none;height:var(--qo-nav-height);margin:0;padding:0 0 env(safe-area-inset-bottom);border:0;border-top:1px solid #dbe4f2;border-radius:0;background:white}
+body.qo-mobile #admin-nav>:is(a,#tab-dash) {display:none!important}
+body.qo-mobile #admin-nav>button {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:0;min-width:0;min-height:0;height:100%;padding:0;border:none;border-radius:0;box-shadow:none;background:white;color:#4e6485;font-size:11px;line-height:1.1;font-weight:800;text-transform:none;white-space:nowrap}
+body.qo-mobile #admin-nav button #pth-followup-launcher-badge {position:absolute;top:3px;right:15%;min-width:18px;font-size:10px;padding:2px 4px}
+body.qo-mobile #admin-nav button :is(svg,.material-symbols-outlined) {display:block;font-size:22px;line-height:24px}
+body.qo-mobile #admin-nav #tab-cat {color:#144b98;background:white}
+body.qo-mobile #admin-nav #tab-cat svg {box-sizing:content-box;padding:3px 14px;border-radius:14px;background:#eaf2ff}
+body.qo-mobile #admin-nav #btn-magic-studio span:first-child {color:#7842d7}
+body.qo-mobile #admin-nav #btn-magic-studio span:nth-child(2) {display:block!important;font-size:inherit}
+body.qo-mobile #admin-nav #btn-client-followup span:nth-child(2) {font-size:0}
+body.qo-mobile #admin-nav #btn-client-followup span:nth-child(2)::after {content:"Oportunidades";font-size:11px}
+@media(max-width:365px) {
+ #qo-sheet .qo-pair [data-target] {font-size:12px;gap:5px}
+ .qo-mobile #store-header {padding-inline:6px}
+ .qo-mobile #store-header .qo-brand {max-width:53px}
+ .qo-mobile #gestor-balance strong {font-size:12px}
+ .qo-mobile #qo-toolbar {padding-inline:9px}
+ .qo-mobile #qo-toolbar .qo-tools {padding:0 8px;gap:4px}
+ .qo-mobile #qo-search #search-bar::placeholder {font-size:12px}
+ .qo-mobile #qo-search {padding-inline:6px;gap:4px}
+ .qo-mobile #qo-toolbar .qo-tabs button {font-size:12px;gap:4px}
+ .qo-mobile #qo-toolbar .qo-tabs svg {width:15px}
+ .qo-mobile #qo-results {font-size:11px;margin:0 10px}
+ .qo-mobile #productos-container {padding-inline:9px}
+ .qo-mobile .qo-card {padding:9px;column-gap:9px}
+ body.qo-mobile #admin-nav>button,body.qo-mobile #admin-nav #btn-client-followup span:nth-child(2)::after {font-size:10px}
 }
-@media(min-width:740px) {
+@media(min-width:768px) {
  #qo-menu {margin:auto;border-radius:22px}
  .qo-active #productos-container.grid-cols-1 .qo-card {grid-template-columns:160px 1fr 35%;grid-template-rows:1fr auto;column-gap:18px}
  .grid-cols-1 .qo-photo {grid-row:span 2}

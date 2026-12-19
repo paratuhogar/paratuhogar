@@ -365,10 +365,8 @@ async function downloadCategoryPhotos() {
 
     try {
         const zip = new JSZip();
-        const products = productosRaw.filter(p => {
-            const matchCat = activeCategory === 'TODOS' || (p.categoria && p.categoria.toUpperCase().includes(activeCategory));
-            return matchCat && p.disponible === 'SI';
-        });
+        const matches = getFilteredCatalogProducts();
+        const products = window.PTHGestorOrder?.ready ? window.PTHGestorOrder.collection(matches) : matches;
 
         if (products.length === 0) throw new Error("No hay productos para descargar.");
         if (products.length > 50) {

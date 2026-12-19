@@ -190,9 +190,9 @@
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
     <script src="js/storefront-support.min.js?v=20261218-gestores1" defer></script>
-    <script src="js/internal-assets.js?v=20261218-speed1" defer></script>
+    <script src="js/internal-assets.js?v=20261219-filtros1" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
-    <script src="js/storefront.min.js?v=20261219-pedido2" defer></script>
+    <script src="js/storefront.min.js?v=20261219-filtros1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -590,6 +590,12 @@
         .qo-pending #gestor-command-center>:not(.pth-sales-shortcuts),
         .qo-pending #pth-low-data-panel:has(>.pth-connectivity-status:only-child:empty) {display:none}
         .qo-pending .pth-sales-shortcuts {margin:0 auto}
+        @media(max-width:767px){
+            body:has(#sec-catalogo.qo-pending):has(#tab-cat[aria-pressed=true]) #store-header {height:61px;overflow:hidden}
+            body:has(#sec-catalogo.qo-pending):has(#tab-cat[aria-pressed=true]) :is(#admin-nav,#pth-saved-receipts-link) {display:none!important}
+            #sec-catalogo.qo-pending #catalog-toolbar-shell {height:140px;overflow:hidden}
+            #sec-catalogo.qo-pending #catalog-toolbar-shell>* {visibility:hidden}
+        }
         @media(max-width:540px){
             #admin-nav:has(#tab-cat[aria-pressed=true]) {margin-top:6px;padding:4px;gap:5px}
             #admin-nav:has(#tab-cat[aria-pressed=true])>:is(a,button) {min-height:44px;padding:4px 6px;font-size:12px}
@@ -3552,7 +3558,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261219-pedido2" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261219-filtros1" defer></script>
 
 
 

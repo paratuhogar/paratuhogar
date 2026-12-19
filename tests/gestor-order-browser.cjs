@@ -46,10 +46,80 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('inicio');
    assert.ok(await p.locator('.qo-tools').isVisible());
    assert.ok(!await cartButton.isVisible());
-   await p.locator('.qo-tools').click();await p.locator('#gestor-view-list').click();
-   await p.locator('.qo-tools').click();await checkWidth();await shot('lista');
-   await p.locator('.qo-tools').click();await p.locator('#gestor-view-grid').click();await p.locator('.qo-tools').click();
+   const press=async selector=>p.locator(selector).click();
+   const sheet=p.locator('#qo-sheet'), apply=()=>press('#qo-apply'), filters=()=>press('.qo-tools');
+   const choose=async value=>press('#qo-sheet [data-value="'+value+'"]');
+   const expectPreview=async n=>assert.equal(await sheet.locator('#qo-apply').textContent(),'Ver '+n+(n===1?' equipo':' equipos'));
+   const category=async value=>{
+    if(width<768)await press('[data-categories]');
+    await press((width<768?'#qo-sheet':'#category-list')+' [data-category="'+value+'"]');
+   };
+   const total=async n=>assert.equal(await p.locator('#qo-total').innerText(),n+(n===1?' equipo disponible':' equipos disponibles'));
+   await total(60);
+   if(width<768){
+    assert.ok(await p.locator('#gestor-initial').isVisible());
+    await p.evaluate(()=>scrollTo(0,580));await p.waitForTimeout(400);
+    const rect=await search.boundingBox();assert.ok(rect.y>=0 && rect.y<65,JSON.stringify(rect));
+    await search.fill('energia');await total(59);
+    assert.ok((await p.locator('.qo-card').first().boundingBox()).y>=0,'shows the first matching card');
+    await search.fill('');await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(400);
+    assert.ok(await p.locator('.qo-brand').isVisible());
+    assert.ok(await p.locator('#qo-search #search-bar').isVisible());
+    assert.ok(await p.locator('#admin-nav #btn-magic-studio').isVisible());
+    assert.ok(await p.locator('#admin-nav #btn-client-followup').isVisible());
+    await press('#qo-privacy'); assert.ok(!await p.locator('#gestor-balance strong').isVisible());
+    await press('#qo-privacy'); assert.ok(await p.locator('#gestor-balance strong').isVisible());
+    await press('#qo-more');await shot('mas');
+    for(const id of ['btn-copy-bulk','btn-pdf-bulk','btn-zip-bulk','tab-dash','btn-logout','work-feedback-link'])
+      assert.ok(await sheet.locator('[data-target="'+id+'"]').isVisible(),id);
+    await press('[data-close]');
+   }
+   const normalHeight=(await fridge.boundingBox()).height;
+   await filters();await expectPreview(60);await shot('filtros');await choose('list');await apply();
+   assert.ok(await p.locator('#productos-container.grid-cols-1').isVisible());
+   if(width<768)assert.ok((await fridge.boundingBox()).height<normalHeight);
+   await checkWidth();await shot('lista');
+   await filters();await choose('grid');await apply();
+   // Test all predicates against a controlled inventory, including overlapping category names.
+   await p.evaluate(()=>{
+    window.startRows=productosRaw;
+    const dates=[-1,-2,-8,1,-3,-3,-3,-3],gains=[10,10.01,60,45,12,17,70,NaN];
+    productosRaw=dates.map((days,i)=>({...startRows[0],id:'q'+i,nombre:'Modelo eléctrico '+i,
+     created_at:new Date(Date.now()+days*86400000).toISOString(),categoria:i===5?'COCINA B2B':'COCINA',
+     precio:[40,25,10,35,45,15,50,99][i],disponible:i===6?'NO':'SI',comision:gains[i]}));
+    renderCategories();renderProducts();
+   });
+   await category('COCINA');await total(6);await search.fill('electrico MODELO');await total(6);
+   await filters();await press('[name=news]');await expectPreview(4);await press('[name=high]');await expectPreview(2);
+   await press('[data-close]');await total(6);assert.equal(await p.locator('#qo-chips button').count(),0);
+   await press('#qo-results [data-filters]');await press('[name=high]');await expectPreview(4);
+   await press('[name=news]');await expectPreview(2);await choose('comision_desc');await apply();
+   const filtered=async()=>p.locator('.qo-card h3').allTextContents();
+   await total(2);assert.deepEqual(await filtered(),['Modelo eléctrico 4','Modelo eléctrico 1']);
+   if(width<768){
+    await press('[data-categories]');
+    assert.equal(await sheet.locator('[data-category="COCINA"] span').textContent(),'2');
+    assert.equal(await sheet.locator('[data-category="COCINA B2B"] span').textContent(),'1');
+    assert.equal(await sheet.locator('[data-category="TODOS"] span').textContent(),'3');
+    await press('[data-close]');
+   }
+   await filters();await choose('precio_asc');await apply();
+   assert.deepEqual(await filtered(),['Modelo eléctrico 1','Modelo eléctrico 4']);
+   await press('[data-clear=high]');await total(4);await filters();await choose('nuevo');await apply();
+   assert.equal((await filtered())[0],'Modelo eléctrico 0');
+   await search.fill('electrico 2');await total(0);
+   assert.deepEqual(await p.evaluate(()=>getProductsVisibleOnScreen()),[]);
+   await filters();await expectPreview(0);await press('[data-reset]');await expectPreview(1);await apply();await total(1);
+   assert.equal(await search.inputValue(),'electrico 2');assert.equal(await p.evaluate(()=>activeCategory),'COCINA');
+   await search.fill('');await category('TODOS');await total(7);
+   await p.evaluate(()=>{productosRaw=startRows;renderCategories();renderProducts()});
+   await total(60);assert.equal(await p.locator('.qo-card').count(),24);
+   await p.getByRole('button',{name:/Cargar más productos/}).click();
+   assert.equal(await p.locator('.qo-card').count(),48);
+   await filters();await expectPreview(60);await apply();assert.equal(await p.locator('.qo-card').count(),24);
    await search.fill('ROYAL');await tap(fridge,'favorite');
+   await press('[data-collection="favorites"]');await filters();await expectPreview(1);await press('[name=high]');await expectPreview(1);
+   await press('[data-close]');await press('[data-collection="favorites"]');
    await tap(fridge,'add');
    await cartButton.waitFor();
    assert.equal(await p.locator('#cart-modal').isVisible(),false);
@@ -69,7 +139,7 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
    await search.fill('');
    await p.locator('[data-collection="favorites"]').click();
    assert.equal(await p.locator('.qo-card').count(),1);assert.equal(await fridge.locator('.qo-step b').innerText(),'1');
-   await p.locator('[data-collection="all"]').click();
+   await p.locator('[data-collection="favorites"]').click();
    await tap(dryer,'add');assert.deepEqual(await units(),[[names[0],1,370,50],[names[2],1,570,77]]);
    await checkWidth();await p.locator('[data-collection="recent"]').click();
    assert.equal(await p.locator('.qo-card').count(),2);
@@ -90,7 +160,7 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
    assert.equal(await p.evaluate(()=>lowConnectivity.readDraft(newCartOwner).lines.length),1);
    await p.reload();await ready();await fridge.waitFor();
    assert.equal(await cartButton.isVisible(),false);
-   await p.getByRole('button',{name:'Recuperar mi carrito'}).click();
+   await shot('recuperar');await p.locator('button[data-draft-units="2"]').click();
    await p.locator('#cart-modal').waitFor({state:'visible'});
    await p.evaluate(()=>toggleCartModal(false));
    assert.equal(await fridge.locator('.qo-step b').innerText(),'2');
@@ -108,7 +178,10 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
    assert.doesNotMatch(message,/ganancia|comisi[oó]n|\$50\b|proveedor/i);
    await tap(fridge,'more');await p.locator('[data-option="link"]').click();
    await p.waitForFunction(()=>window.copied==='https://paratuhogar.org/?s=abc1234');
-   await p.locator('#tab-dash').click();assert.equal(await cartButton.isVisible(),false);
+   if(width<768){await press('#qo-more');await press('[data-target="tab-dash"]');}
+   else await p.locator('#tab-dash').click();
+   await p.locator('#store-header #search-bar').waitFor();
+   assert.equal(await cartButton.isVisible(),false);
    console.log('PASS catálogo rápido',width,'selección, filtros, subtotal, borrador, WhatsApp y afiliado');
    assert.deepEqual(errors,[]);
    await context.close();
