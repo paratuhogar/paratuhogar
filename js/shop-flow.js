@@ -139,8 +139,12 @@
     return `<div class="sf-person"><b>${text(initials)}</b><div><strong>${text(fallback?'Para Tu Hogar':name)}</strong><small>${fallback?'Atención comercial':'Tu comercial en Para Tu Hogar'}${status.includes('Respondo más tarde')?' · Respondo más tarde':''}</small></div></div>`;
   }
   function showAdvisor() {
-    byId('sf-person').innerHTML=advisor();
-    if(byId('sf-dialog').open) byId('sf-contact').innerHTML=advisor();
+    const photo=byId('floating-agent-contact').querySelector('[data-wa-avatar] img');
+    for(const id of ['sf-person','sf-contact']){
+      const slot=byId(id);if(!slot)continue;
+      slot.innerHTML=advisor();
+      if(photo)slot.querySelector('.sf-person>b').replaceChildren(photo.cloneNode());
+    }
   }
   function ask(product,other,area='') {
     if (!client) return;
@@ -177,7 +181,7 @@
         window.open(url.href,'_blank','noopener');
       } else contactarGestorAtribuido(input.value.trim());
     };
-    dialog.showModal();
+    showAdvisor();dialog.showModal();
   }
   function photo(p) {
     return window.PTHProductImages.render(fixDriveUrl(p.thumbnail), p.nombre,'object-contain','list');
@@ -329,6 +333,7 @@
     byId('sf-cart').querySelector('.sf-green').onclick=()=>ask();
     byId('sf-cart').querySelector('button').onclick=()=>toggleCartModal(true);
     const observer=new MutationObserver(showAdvisor);
+    observer.observe(byId('floating-agent-contact'),{childList:true,subtree:true});
     for(const part of ['name','status']) observer.observe(byId('client-assigned-advisor-'+part),{childList:true,subtree:true});
     showAdvisor();
     new MutationObserver(bar).observe(byId('cart-count'),{childList:true,subtree:true});

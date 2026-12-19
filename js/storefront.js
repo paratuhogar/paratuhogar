@@ -4305,7 +4305,7 @@ async function shareGestorStoreLink(network) {
     try {
         const link = await verifiedGestorStoreLink();
         const destination = network === 'fb' ? 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link)
-            : 'https://wa.me/?text=' + encodeURIComponent('Catálogo: ' + link);
+            : 'https://wa.me/?text=' + encodeURIComponent(await signSellerOffer('Catálogo de Para Tu Hogar\n'+link));
         if (tab) tab.location.replace(destination); else window.location.href = destination;
     } catch (error) { tab?.close(); alert(error.message); }
 }
@@ -8146,6 +8146,7 @@ async function getOrGenerateShortLink(gestor, longLink) {
     // Función para copiar texto de venta profesional con enlace de afiliado
  async function copySmartOffer(btnElement) {
     if(!selectedProduct) return;
+    if(isGestorCatalogMode()) return copyProductOffer(selectedProduct.nombre,btnElement);
     trackSpy('COPIO_OFERTA', selectedProduct.nombre);
 
     const gestor = window.gestorName || 'Ventas';
@@ -8337,7 +8338,7 @@ async function buildProductOfferText(product, linkOnly = false) {
     const longProductUrl = permanentUrl.toString();
     const productUrl = await getOrGenerateShortLink(window.gestorName || 'ParaTuHogar', longProductUrl);
     if (linkOnly) return productUrl;
-    return `🔥 *OFERTA DISPONIBLE*
+    const message = `🔥 *OFERTA DISPONIBLE*
 
 📦 *${product.nombre}*
 💰 *Precio:* $${product.precio} USD
@@ -8348,6 +8349,16 @@ async function buildProductOfferText(product, linkOnly = false) {
 ${productUrl}
 
 📲 Atendido por ${agent}`;
+    if (!isGestorCatalogMode() || !window.currentUserData?.id || !window.PTHSecureData?.token()) return message;
+    return signSellerOffer(message, `${product.nombre} · $${product.precio} USD\n${productUrl}`);
+}
+
+async function signSellerOffer(message,brief) {
+    const id = window.currentUserData?.id, token = window.PTHSecureData?.token();
+    if(!id || !token) return message;
+    await window.PTHAssets.load('offers');
+    const {preferences} = await window.PTHOffers.request(id,'preferences',{},token);
+    return window.PTHOffers.sign(preferences.tone==='short' && brief ? brief : message,preferences);
 }
 
 async function copyProductOffer(name, button) {
@@ -8383,6 +8394,7 @@ async function shareProductWhatsApp(name) {
         updateGestorSalesPulse();
         return alert('Este producto está agotado. Su enlace fue retirado de las ofertas compartibles.');
     }
+    if (isGestorCatalogMode() && window.PTHSecureData?.token()) return openStoryComposer(name, true);
     trackSpy('COMPARTIO_WHATSAPP', product.nombre);
     const shareWindow = window.open('about:blank', '_blank');
     let offerText;
@@ -8470,18 +8482,23 @@ function loadStoryProductImage(url) {
     });
 }
 
-// Story uses the verified renderer/files with its own quick, single-product interface.
+// The composer checks the selected products and loads artwork only on request.
 let storyToolOpening = false;
-async function openStoryComposer(name = '') {
+async function openStoryComposer(name = '', whatsapp = false) {
     if (storyToolOpening) return;
     storyToolOpening = true;
     try {
-        if (!await window.PTHAssets.ensure('story')) return;
+        const session = window.PTHSecureData?.token();
+        if (!await window.PTHAssets.ensure('story') || session !== window.PTHSecureData?.token()) return;
         const product = name ? getProductForQuickAction(name) : null;
         window.PTHQuickStory.open(supabaseClient, {
-            productId: product?.id || '',
+            whatsapp, productId: product?.id || '',
             productName: product?.nombre || '',
-            onUsage: (action, count) => trackSpy('USO_HERRAMIENTA', `Story ${action}: ${count} imágenes`)
+            onUsage: (action, count, selection) => {
+                if (session !== window.PTHSecureData?.token()) return;
+                if (action !== 'descargar') selection.forEach(rememberSharedProduct);
+                trackSpy('USO_HERRAMIENTA', `Oferta ${action}: ${count} equipos`);
+            }
         });
     } finally { storyToolOpening = false; }
 }
@@ -8752,6 +8769,7 @@ window.doLogout = function() {
 
     // 2. COMPARTIR REDES SOCIALES
     async function shareProductSocial(name, network) {
+    if (network === 'wa' && isGestorCatalogMode()) return shareProductWhatsApp(name);
     const p = productosRaw.find(prod => prod.nombre === name);
     if(!p) return;
 

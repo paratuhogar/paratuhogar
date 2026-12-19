@@ -18,7 +18,7 @@ const photos=['3cca6262fb70530c','252f738fdaf6e5ef','e3823336aebbdbd4'];
   if(body.p_items&&body.p_revision===revision){
    items=structuredClone(body.p_items);return {data:{saved:true,revision:++revision}};
   }
-  if(body.p_items)conflicts++;
+
   return {data:{items,revision,saved:false}};
  }},async auth=>auth==='Bearer test-studio-session'?actor.id:null);
  async function create(width,catalog=products){
@@ -38,11 +38,16 @@ const photos=['3cca6262fb70530c','252f738fdaf6e5ef','e3823336aebbdbd4'];
    if(resource.endsWith('/studio-library')){
     if(offline)return route.abort();
     const r=await handler(new Request(url,{method:req.method(),headers:req.headers(),body:req.postData()}));
+    if(r.status===409)conflicts++;
     if(r.status===422)errors.push('Rejected design '+Object.keys(req.postDataJSON().items).join(','));
     return route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),body:await r.text()});
    }
    if(resource.endsWith('/short_links'))return route.fulfill({status:201,body:''});
-   if(resource.endsWith('/studio-insights'))return route.fulfill({json:{rows:[]}});
+   if(resource.endsWith('/studio-insights'))return route.fulfill({json:{rows:[
+    {name:'Lavadora',publication:'aaaaaa1',visits:5,orders:0,conversions:0},
+    {name:'Lavadora',publication:'aaaaaa2',visits:4,orders:1,conversions:1},
+    {name:'Nevera',publication:'aaaaaa3',visits:7,orders:3,conversions:3}
+   ].map(row=>({...row,slug:row.publication,created_at:new Date().toISOString()}))}});
    if(url.hostname==='raw.githubusercontent.com'){
     const i=Number(path.basename(resource,'.jpg'));
     return route.fulfill({path:path.join(root,'img_productos/optimized/'+photos[i]+'-720.webp'),headers:{'access-control-allow-origin':'*'}});
@@ -110,7 +115,7 @@ const photos=['3cca6262fb70530c','252f738fdaf6e5ef','e3823336aebbdbd4'];
   assert.equal(await p.locator('[data-edit=store]').inputValue(),'Mi firma');
   await tap('.ms-more');await shot('menu');await tap('.ms-sheet [aria-label="Cerrar"]');
   await tap('.ms-bar nav button:nth-child(2)');await p.locator(ms('name')).fill('Vertical');await tap(ms('save'));await sync(p);
-  assert.equal(items.favorite.key,'essential.portrait');assert.equal(items.favorite.brand.store,'Mi firma');
+  assert.equal(items.favorite.key,'essential.portrait');assert.equal(items['preset:card'].key,items.favorite.key);assert.equal(items.favorite.brand.store,'Mi firma');
   await shot('library');
   const desktop=await create(1330);
   assert.equal(await desktop.locator(ms('templates')+' option').innerText(),'Vertical');
@@ -127,6 +132,8 @@ const photos=['3cca6262fb70530c','252f738fdaf6e5ef','e3823336aebbdbd4'];
   await desktop.locator(ms('name')).fill('Copia revisada');
   await click(desktop,ms('update'));await sync(desktop);await tap(ms('cloud'));await sync(p);
   assert.equal(await p.locator(ms('templates')+' option').filter({hasText:'Copia revisada'}).count(),1);
+  items.wa={group:'https://chat.whatsapp.com/GrupoDePrueba',channel:'',signature:'Firma en ofertas',invite:'group',format:'card',tone:'detail'};
+  revision++;await tap(ms('cloud'));await sync(p);
   await tap(choose);await tap(choose+' >> nth=1');
   await p.locator('[data-mode]').selectOption('carousel');await p.locator('.ms-choose').evaluate(n=>n.scrollTop=0);await shot('multi');
   await tap('.ms-review');await tap('[aria-label^="Adelantar "]:enabled');await tap('.ms-sheet>button.pth-studio-primary');await tap('.ms-next');await rendered(p);
@@ -135,10 +142,16 @@ const photos=['3cca6262fb70530c','252f738fdaf6e5ef','e3823336aebbdbd4'];
   await tap('[data-prepare]');await p.waitForFunction(()=>PTHStudioPage.batch.valid()||document.querySelector('[data-status]').dataset.error==='true',null,{timeout:15000});
   assert.equal(await p.evaluate(()=>PTHStudioPage.batch.valid()),true,await p.locator('[data-status]').innerText());await rendered(p);
   await sync(p);await shot('ready');await tap(ms('singleCopy'));assert.doesNotMatch(await p.evaluate(()=>window.pasted),/ganancia|comisi[oó]n|costo_proveedor/i);
+  assert.match(await p.evaluate(()=>window.pasted),/Firma en ofertas[\s\S]+GrupoDePrueba/);
+  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage).includes('GrupoDePrueba')),false);
   await sync(p);await shot('send');
   await tap('.ms-bar nav button:nth-child(3)');assert.equal(await p.locator('.ms-history article').count(),2);await tap('.ms-history article button');
   assert.match(await p.evaluate(()=>window.pasted),/^https:\/\/paratuhogar.org\/\?s=[a-z0-9]{7}$/);
   await tap('.ms-bar nav button:nth-child(4)');await p.locator('[data-ms=metrics] article').first().waitFor();
+  const ranking=p.locator('[data-ms=metrics] article').first();
+  assert.match(await ranking.innerText(),/Lavadora[\s\S]+9 visitas/);
+  await p.locator('[data-ms=metrics] select').selectOption('orders');
+  assert.match(await ranking.innerText(),/Nevera[\s\S]+3 pedidos/);
   await tap('.ms-bar nav button');await tap('.ms-another');await tap('[data-select-all]');
   assert.equal(await p.locator('[data-picked=true]').count(),3);
   for(const [width,height] of [[320,568],[360,740],[390,844],[768,900]]){

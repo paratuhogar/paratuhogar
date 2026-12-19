@@ -1,162 +1,378 @@
-/* One verified product, one vertical image. The full editor stays in Magic Studio. */
-(function (root) {
+/* One seller, one verified selection. No catalogue or checkout state is changed. */
+(function(root){
  'use strict';
- const D = root.PTHStudioDesigns, J = root.PTHStudioJobs;
- const el = (tag, text, className) => { const node = document.createElement(tag); if (text != null) node.textContent = text; if (className) node.className = className; return node; };
+ const D=root.PTHStudioDesigns,J=root.PTHStudioJobs,A=root.PTHStudioArt,F=root.PTHOffers;
+ const el=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
+ const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  let active;
  class QuickStory {
-  constructor(dialog, client, { productId = '', productName = '', onUsage = () => {} } = {}) {
-   this.dialog = dialog; this.client = client; this.onUsage = onUsage;
-   this.requestedId = String(productId || ''); this.requestedName = productName;
-   this.products = []; this.selectedId = ''; this.theme = 'essential'; this.limit = 40;
-   this.token = J.scope(); this.batch = new J.Batch(); this.epoch = 0; this.downloadURLs = new Set();
+  constructor(dialog,client,{productId='',productName='',onUsage=()=>{},whatsapp=false}={}){
+   this.dialog=dialog;this.client=client;this.onUsage=onUsage;
+   this.ids=productId?[String(productId)]:[];this.requestedName=productName;
+   this.whatsapp=whatsapp;this.kind=whatsapp?'card':'story';
+   this.products=[];this.selection=[];this.limit=40;this.links=new Map();
+   this.token=J.scope();this.batch=new J.Batch();this.epoch=0;this.downloadURLs=new Set();
    this.build();
-   this.sessionListener = () => { if (this.token && (this.token !== J.scope() || this.profile)) this.expire(); };
-   this.storageListener = event => { if (['pth_secure_token', 'pth_session'].includes(event.key) || event.key === null) this.sessionListener(); };
-   root.addEventListener('pth:session-changed', this.sessionListener); root.addEventListener('storage', this.storageListener);
+   this.sessionListener=()=>{if(this.token&&(this.token!==J.scope()||this.profile))this.expire()};
+   this.storageListener=event=>{if(['pth_secure_token','pth_session'].includes(event.key)||event.key===null)this.sessionListener()};
+   root.addEventListener('pth:session-changed',this.sessionListener);root.addEventListener('storage',this.storageListener);
    this.prepare();
   }
-  node(selector) { return this.dialog.querySelector(selector); }
-  build() {
-   // Constant markup only. Product, contact and server text never becomes HTML.
-   this.dialog.innerHTML = `<div class="pth-content-studio pth-quick-story"><header class="pth-studio-heading"><div><span class="pth-studio-brand">paratuhogar</span><h1 id="pth-quick-story-title">Story rápida</h1><p>Una imagen lista para responder a tu cliente.</p></div><button type="button" data-close>Cerrar</button></header>
-    <main class="pth-quick-story-body"><section class="pth-quick-story-product"><h2 data-name>Comprobando el producto…</h2><p data-price></p></section>
-     <div class="pth-quick-story-layout"><section class="pth-quick-story-design"><fieldset><legend>Elige un diseño</legend><div data-themes class="pth-quick-story-themes"></div></fieldset>
-      <details data-picker><summary>Cambiar producto</summary><label>Buscar un equipo<input data-search type="search" placeholder="Nombre o modelo"></label><div data-products class="pth-quick-story-products"></div><button type="button" data-more hidden>Mostrar más equipos</button></details>
-     </section><div data-preview class="pth-quick-story-preview" aria-label="Vista previa de la Story"><p>La imagen aparecerá aquí.</p></div></div>
-    </main><footer class="pth-studio-actions"><p data-status role="status" aria-live="polite">Comprobando precio y disponibilidad…</p><div><button type="button" data-share class="pth-studio-primary" disabled>Compartir imagen</button><button type="button" data-download disabled>Descargar imagen</button><button type="button" data-retry hidden>Reintentar</button><button type="button" data-copy disabled>Copiar información</button></div><p class="pth-studio-hint">Elige WhatsApp y el destinatario en el menú de tu dispositivo.</p></footer></div>`;
-   this.dialog.setAttribute('aria-labelledby', 'pth-quick-story-title');
-   for (const [key, theme] of Object.entries(D.themes)) {
-    const button = el('button', theme.name); button.type = 'button'; button.dataset.theme = key;
-    button.addEventListener('click', () => { if (this.theme === key || this.sharing || this.downloading || this.expired) return; this.theme = key; this.prepare(); });
-    this.node('[data-themes]').append(button);
+  node(selector){return this.dialog.querySelector(selector)}
+  build(){
+   this.dialog.innerHTML=`<header><div><small>Para Tu Hogar</small><h1 id="qs-title">${this.whatsapp?'Compartir por WhatsApp':'Story rápida'}</h1></div><button data-close aria-label="Cerrar">✕</button></header>
+   <div class="qs-scroll">
+    <div class="qs-format" role="group" aria-label="Formato"><button data-kind="card">Tarjeta + texto</button><button data-kind="text">Solo texto</button><button data-kind="story">Story rápida</button></div>
+    <section class="qs-selector"><div class="qs-line"><h2 data-name>Comprobando el equipo…</h2><b data-price></b></div>
+    <details data-picker><summary>Cambiar o añadir equipos</summary>
+     <div class="qs-line"><input data-search aria-label="Buscar equipo" placeholder="Nombre o modelo" type="search"><button data-multi aria-pressed="false">Varios</button></div>
+     <div data-products></div><button data-more hidden>Ver más equipos</button><button data-apply hidden>Usar selección</button>
+    </details></section>
+    <div class="qs-grid"><section class="qs-visual">
+     <div data-preview></div>
+     <div class="qs-line qs-style"><div><strong data-style></strong><small data-source></small></div><button data-design aria-expanded="false">Cambiar</button></div>
+     <div data-styles hidden>
+      <label>Mis diseños<select data-templates></select></label><div data-themes></div>
+      <label class="qs-box"><input type="checkbox" data-qr> Incluir código QR</label>
+      <button data-pin>Usar siempre en este formato</button><p data-saved role="status"></p>
+     </div>
+    </section>
+    <section class="qs-message">
+     <div class="qs-line"><label for="qs-caption">Mensaje para el cliente</label><button data-edit>Editar</button></div>
+     <div class="qs-bubble"><div class="qs-snippet"><p data-caption></p><textarea id="qs-caption" rows="6" hidden></textarea><p data-invitation></p></div></div>
+     <button data-expand aria-expanded="false" hidden>Ver mensaje completo</button>
+     <label class="qs-line" data-invites>Invitación<select data-invite></select></label>
+     <label class="qs-line">Redacción<select data-tone><option value="short">Breve</option><option value="detail">Detallada</option><option value="promo">Promocional</option></select></label>
+     <label class="qs-box" data-with><input type="checkbox" data-include> Compartir también el texto</label>
+    </section></div>
+   </div>
+   <footer><p data-status aria-live="polite" role="status"></p><button data-share></button><button data-retry hidden>Reintentar</button>
+    <div class="qs-actions"><button data-copy>Copiar texto</button><button data-download>Descargar imagen</button></div></footer>`;
+   this.dialog.setAttribute('aria-labelledby','qs-title');
+   const $=sel=>this.node(sel);
+   $('[data-include]').checked=this.whatsapp;
+   $('[data-close]').onclick=()=>this.close();
+   this.dialog.oncancel=e=>{e.preventDefault();this.close()};
+   for(const [key,theme] of Object.entries(D.themes)){
+    const b=el('button',theme.name);b.dataset.theme=key;
+    b.onclick=()=>{this.setStyle({key:key+'.'+this.format});this.prepare()};
+    $('[data-themes]').append(b);
    }
-   this.node('[data-close]').addEventListener('click', () => this.close());
-   this.node('[data-search]').addEventListener('input', () => { this.limit = 40; this.renderPicker(); });
-   this.node('[data-more]').addEventListener('click', () => { this.limit += 40; this.renderPicker(); });
-   this.node('[data-retry]').addEventListener('click', () => this.prepare());
-   this.node('[data-share]').addEventListener('click', () => this.share());
-   this.node('[data-download]').addEventListener('click', () => this.download());
-   this.node('[data-copy]').addEventListener('click', () => this.copy());
-   this.dialog.addEventListener('cancel', event => { event.preventDefault(); this.close(); });
+   for(const b of this.dialog.querySelectorAll('[data-kind]'))b.onclick=()=>{
+    if(!this.library||b.dataset.kind===this.kind)return;
+    this.kind=b.dataset.kind;
+    if(this.kind==='card')$('[data-include]').checked=true;
+    this.chooseDefault();this.prepare(true);
+   };
+   $('[data-templates]').onchange=e=>{this.setStyle(this.designs[e.target.value]);this.prepare()};
+   $('[data-qr]').onchange=e=>{this.style.qr=e.target.checked;this.custom=true;this.prepare(true)};
+   $('[data-pin]').onclick=()=>this.pin();
+   $('[data-design]').onclick=e=>{
+    const panel=$('[data-styles]');panel.hidden=!panel.hidden;
+    e.currentTarget.setAttribute('aria-expanded',String(!panel.hidden));e.currentTarget.textContent=panel.hidden?'Cambiar':'Listo';
+    if(!panel.hidden)panel.scrollIntoView({block:'nearest'});
+   };
+   $('[data-search]').oninput=()=>{this.limit=40;this.renderPicker()};
+   $('[data-more]').onclick=()=>{this.limit+=40;this.renderPicker()};
+   $('[data-multi]').onclick=()=>{this.multiple=!this.multiple;this.draft=new Set(this.ids);this.renderPicker()};
+   $('[data-picker]').ontoggle=e=>{
+    if(e.target.open){this.draft=new Set(this.ids);this.multiple=this.ids.length>1;this.renderPicker()}
+   };
+   $('[data-apply]').onclick=()=>this.select([...this.draft]);
+   $('[data-retry]').onclick=()=>this.prepare();
+   $('[data-share]').onclick=()=>this.share();
+   $('[data-download]').onclick=()=>this.download();
+   $('[data-copy]').onclick=()=>this.copy();
+   $('[data-expand]').onclick=()=>{
+    const expanded=$('.qs-bubble').classList.toggle('full');
+    $('[data-expand]').textContent=expanded?'Ver menos':'Ver mensaje completo';
+    $('[data-expand]').setAttribute('aria-expanded',String(expanded));
+   };
+   $('[data-edit]').onclick=()=>{
+    const input=$('#qs-caption');input.hidden=!input.hidden;$('[data-caption]').hidden=!input.hidden;
+    $('[data-edit]').textContent=input.hidden?'Editar':'Listo';
+    if(!input.hidden)input.focus();this.updateCaption();
+   };
+   $('#qs-caption').oninput=()=>{this.edited=true;this.updateCaption()};
+   $('[data-invite]').onchange=()=>this.updateCaption();
+   $('[data-include]').onchange=()=>this.buttons();
+   $('[data-tone]').onchange=()=>{
+    if(this.edited&&!root.confirm('¿Reemplazar tu texto editado por esta redacción?')){
+     $('[data-tone]').value=this.batch.ready.copyOptions.preferences.tone;return;
+    }
+    this.edited=false;this.prepare(true);
+   };
    this.buttons();
   }
-  message(text, error = false) { const node = this.node('[data-status]'); node.textContent = text; node.dataset.error = String(error); }
-  options() { return { theme: this.theme, isStory: true, mode: 'single', showPrice: true, showWarranty: true, showDelivery: true, showPhone: true, gestorName: this.profile?.nombre || '', gestorId: this.profile?.id || '', gestorPhone: this.profile?.telefono || '', allowCommissionDiscount: false }; }
-  releasePreview() { clearTimeout(this.expiryTimer); if (this.previewURL) URL.revokeObjectURL(this.previewURL); this.previewURL = null; this.node('[data-preview]').replaceChildren(); }
-  renderPicker() {
-   const term = this.node('[data-search]').value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-   const rows = this.products.filter(p => (p.nombre + ' ' + p.categoria).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(term));
-   const host = this.node('[data-products]'); host.replaceChildren();
-   for (const product of rows.slice(0, this.limit)) {
-    const button = el('button'); button.type = 'button'; button.dataset.productId = J.id(product);
-    button.setAttribute('aria-pressed', String(J.id(product) === this.selectedId));
-    button.append(el('span', product.nombre), el('strong', D.money(product.precio) + ' USD'));
-    button.disabled = !!(this.sharing || this.downloading || this.expired);
-    button.addEventListener('click', () => { if (this.sharing || this.downloading || this.expired) return; this.selectedId = J.id(product); this.requestedId = ''; this.requestedName = ''; this.product = null; this.node('[data-picker]').open = false; this.prepare(); });
-    host.append(button);
+  message(msg,error=false){const n=this.node('[data-status]');n.textContent=msg;n.dataset.error=String(error)}
+  select(ids){
+   this.ids=ids;this.requestedName='';this.selection=[];this.edited=false;
+   this.node('[data-picker]').open=false;this.prepare();
+  }
+  renderPicker(){
+   const $=sel=>this.node(sel),term=normalize($('[data-search]').value.trim());
+   const rows=this.products.filter(p=>normalize(p.nombre+' '+p.categoria).includes(term)),host=$('[data-products]');
+   const selected=this.multiple?this.draft:new Set(this.ids);
+   host.replaceChildren();
+   for(const p of rows.slice(0,this.limit)){
+    const id=J.id(p),b=el('button',''),picked=selected.has(id);
+    b.dataset.productId=id;b.setAttribute('aria-pressed',String(picked));
+    b.append(el('span',(picked?'✓ ':'')+p.nombre),el('b',D.money(p.precio)));
+    b.disabled=!!(this.multiple&&!picked&&selected.size>=J.MAX_FILES);
+    b.onclick=()=>{
+     if(this.sharing||this.expired)return;
+     if(!this.multiple)return this.select([id]);
+     picked?this.draft.delete(id):this.draft.add(id);
+     this.renderPicker();
+    };
+    host.append(b);
    }
-   if (!rows.length) host.append(el('p', 'No hay equipos con esta búsqueda.', 'pth-studio-hint'));
-   this.node('[data-more]').hidden = rows.length <= this.limit;
+   if(!rows.length)host.append(el('p','No hay equipos con esta búsqueda.'));
+   $('[data-more]').hidden=rows.length<=this.limit;
+   $('[data-multi]').setAttribute('aria-pressed',String(!!this.multiple));
+   $('[data-apply]').hidden=!this.multiple;
+   $('[data-apply]').disabled=!selected.size;
+   $('[data-apply]').textContent='Usar selección · '+selected.size+' de '+J.MAX_FILES;
   }
-  buttons() {
-   const ready = !!this.batch.valid() && !!this.previewURL, sharing = this.sharing || this.downloading;
-   const blocked = this.loading || this.expired || this.disposed || sharing, canShare = ready && this.batch.canShare();
-   this.node('[data-share]').hidden = ready && !canShare; this.node('[data-share]').disabled = !!(blocked || !canShare);
-   this.node('[data-download]').disabled = !!(blocked || !ready); this.node('[data-download]').classList.toggle('pth-studio-primary', ready && !canShare);
-   this.node('[data-copy]').disabled = !!(blocked || !ready);
-   this.node('[data-retry]').hidden = !!(ready || this.loading || this.expired || (!this.product && !this.failed));
-   this.node('[data-retry]').disabled = !!sharing; this.node('[data-retry]').textContent = this.product ? 'Actualizar imagen' : 'Reintentar';
-   this.dialog.querySelectorAll('[data-theme]').forEach(button => { button.setAttribute('aria-pressed', String(button.dataset.theme === this.theme)); button.disabled = !!(this.expired || sharing); });
-   this.dialog.querySelectorAll('[data-product-id]').forEach(button => { button.disabled = !!(this.expired || sharing); });
+  async account(fresh,signal){
+   if(this.library)return;
+   let result;
+   try{result=await J.wait(F.request(fresh.profile.id,'quick',{},fresh.token),signal)}
+   catch(err){
+    if(err.name==='AbortError'||[401,403].includes(err.status))throw err;
+    result={items:{},preferences:{...F.empty}};
+    this.noLibrary=true;
+   }
+   J.assertScope(fresh.token,signal);
+   this.library=result.items;this.revision=result.revision;this.prefs=result.preferences;
+   this.kind=this.whatsapp?this.prefs.format:'story';
+   this.node('[data-tone]').value=this.prefs.tone;
+   F.choices(this.node('[data-invite]'),this.prefs);
+   this.node('[data-invites]').hidden=!this.prefs.group&&!this.prefs.channel;
+   this.chooseDefault();
   }
-  async prepare() {
-   if (this.expired || this.disposed || this.sharing || this.downloading) return;
-   const epoch = ++this.epoch; this.controller?.abort(); this.batch.cancel(); this.releasePreview();
-   const controller = this.controller = new AbortController(); this.loading = true; this.failed = false; this.buttons(); this.message('Comprobando precio y disponibilidad…');
-   try {
-    const before = this.product && J.signature(this.product), oldContact = this.profile && JSON.stringify([this.profile.nombre, this.profile.telefono]);
-    const fresh = await J.catalogue(this.client, controller.signal);
-    if (epoch !== this.epoch || this.disposed || this.expired) return;
-    this.products = fresh.products; this.profile = fresh.profile; this.token = fresh.token;
-    const wanted = this.selectedId || this.requestedId, requested = !!(wanted || this.requestedName);
-    const product = wanted ? this.products.find(p => J.id(p) === wanted) : this.products.find(p => this.requestedName && p.nombre === this.requestedName);
-    this.requestedId = ''; this.requestedName = '';
-    if (!product) {
-     this.selectedId = ''; this.product = null; this.node('[data-name]').textContent = 'Elige un equipo'; this.node('[data-price]').textContent = '';
-     this.renderPicker(); this.node('[data-picker]').open = true;
-    this.node('[data-picker] summary').textContent = 'Elegir producto';
-    this.message(requested ? 'Este equipo ya no está disponible para tu cuenta. Elige otro para crear su Story.' : 'Elige un equipo. Prepararemos su Story automáticamente.', requested); return;
+  chooseDefault(){
+   const type=this.kind==='story'?'story':'card',items=this.library;
+   const preferred=items['preset:'+type]||items.favorite||{key:'essential.'+(type==='card'?'square':'story')};
+   const adapt=entry=>{
+    const [theme,format]=entry.key.split('.');
+    if((format==='story')===(type==='story'))return entry;
+    const key=theme+'.'+(type==='story'?'story':'square');
+    return {key,style:items['v:'+key]||{...entry.style,offsets:{}}};
+   };
+   this.designs=[{...adapt(preferred),name:'Mi estilo predeterminado'},
+    ...Object.entries(items).filter(([k,v])=>k.startsWith('t:')&&v.key.endsWith('.story')===(type==='story')).map(([,v])=>v)];
+   const select=this.node('[data-templates]');
+   select.replaceChildren(...this.designs.map((v,i)=>new Option(v.name,i)));
+   this.node('[data-styles]').hidden=true;this.node('[data-design]').textContent='Cambiar';
+   this.node('[data-design]').setAttribute('aria-expanded','false');
+   this.setStyle(this.designs[0]);
+  }
+  setStyle(entry){
+   const [theme,format]=entry.key.split('.');
+   this.theme=theme;this.format=format;
+   this.style={...A.defaults(theme,format,this.library.favorite?.brand),...(entry.style||this.library['v:'+entry.key])};
+   this.custom=entry!==this.designs[0];this.node('[data-templates]').selectedIndex=this.designs.indexOf(entry);
+   this.node('[data-qr]').checked=this.style.qr;
+   this.node('[data-saved]').textContent='';
+  }
+  async pin(){
+   if(this.saving||!this.ready()||this.noLibrary)return;
+   this.saving=true;this.buttons();
+   const status=this.node('[data-saved]'),value={key:this.theme+'.'+this.format,style:structuredClone(this.style)},key='preset:'+this.kind;
+   status.textContent='Guardando…';
+   try{
+    const res=await F.request(this.profile.id,'savePreset',{value,key,revision:this.revision},this.token);
+    if(!res.saved||this.expired||this.disposed)return;
+    this.revision=res.revision;this.library[key]=value;
+    this.designs[0]=value;this.custom=false;this.node('[data-templates]').selectedIndex=0;
+    status.textContent='Diseño guardado en tu cuenta.';
+   }catch(err){if(!this.expired)status.textContent=err.status===409?'Tu cuenta cambió. Cierra y abre de nuevo antes de guardar.':'No se pudo guardar. Inténtalo de nuevo.'}
+   finally{this.saving=false;if(!this.disposed&&!this.expired)this.buttons()}
+  }
+  options(){
+   const style={...this.style,store:D.clean(this.style.store)||this.profile.nombre_publico||'',cta:D.clean(this.style.cta)||'Consulta este equipo'};
+   const photos=Object.fromEntries(this.selection.map(p=>[p.id,this.library['p:'+p.id]]));
+   return {theme:this.theme,format:this.format,isStory:this.kind==='story',textOnly:this.kind==='text',mode:this.ids.length>1?'series':'single',
+    ...Object.fromEntries(['showPrice','showWarranty','showDelivery','showPhone'].map(k=>[k,style[k]])),
+    gestorId:this.profile.id,gestorName:this.profile.nombre,gestorPhone:this.profile.telefono,allowCommissionDiscount:false,
+    style,photos,quick:true,preferences:{tone:this.node('[data-tone]').value}};
+  }
+  releasePreview(){
+   clearTimeout(this.expiryTimer);
+   for(const url of this.urls||[])URL.revokeObjectURL(url);
+   this.urls=[];this.node('[data-preview]').replaceChildren();
+  }
+  buttons(){
+   const $=sel=>this.node(sel),text=this.kind==='text',ready=!!this.batch.valid()&&!this.expired;
+   const blocked=!!(this.expired||this.sharing||this.saving||this.disposed),canShare=ready&&(text||this.batch.canShare());
+   for(const b of this.dialog.querySelectorAll('[data-kind],[data-theme],[data-templates],[data-edit],[data-tone],[data-invite],[data-include],[data-qr],[data-design]'))b.disabled=blocked||!this.library;
+   for(const b of this.dialog.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===this.kind));
+   for(const b of this.dialog.querySelectorAll('[data-theme]'))b.setAttribute('aria-pressed',String(this.theme===b.dataset.theme));
+   this.dialog.dataset.kind=this.kind;
+   $('#qs-title').textContent=this.kind==='story'?'Story rápida':'Compartir por WhatsApp';
+   $('.qs-visual').hidden=text||!this.library;
+   $('.qs-message').hidden=!ready;
+   $('[data-with]').hidden=text;
+   $('[data-pin]').disabled=blocked||!ready||this.noLibrary;
+   $('[data-style]').textContent=D.themes[this.theme]?.name||'';
+   $('[data-source]').textContent=this.noLibrary?'Estilo básico · sin sincronizar':this.custom?'Solo esta vez':(this.library?.favorite||this.library?.['preset:'+this.kind])?'Mi diseño guardado':'Diseño inicial';
+   const fileOnly=!text&&(!$('[data-include]').checked||!this.batch.canShare(this.caption));
+   $('[data-share]').hidden=!canShare;
+   $('[data-share]').disabled=blocked||!canShare||(text&&!this.caption);
+   $('[data-share]').textContent=text?'Abrir WhatsApp':this.kind==='story'?'Compartir Story':fileOnly?'Compartir imagen':this.ids.length>1?'Compartir tarjetas y texto':'Compartir tarjeta y texto';
+   $('[data-download]').hidden=text||!ready;
+   $('[data-download]').textContent=this.ids.length>1?'Descargar imágenes':'Descargar imagen';
+   $('[data-copy]').disabled=blocked||!ready||!this.caption;
+   $('[data-download]').disabled=blocked||!ready;
+   $('[data-retry]').hidden=!!(this.loading||blocked||ready||!this.failed);
+   $('[data-retry]').disabled=blocked;
+   $('.qs-actions').hidden=!ready;
+   $('.qs-scroll').inert=blocked;
+  }
+  updateCaption(){
+   const $=sel=>this.node(sel),text=$('#qs-caption').value.trim(),extra=F.sign('',this.prefs,$('[data-invite]').value);
+   $('[data-caption]').textContent=text;$('[data-invitation]').textContent=extra;
+   this.caption=F.sign(text,this.prefs,$('[data-invite]').value);
+   $('.qs-bubble').classList.toggle('editing',!$('#qs-caption').hidden);
+   this.buttons();
+   requestAnimationFrame(()=>{
+    if(this.expired||this.disposed)return;
+    const snippet=$('.qs-snippet');
+    $('[data-expand]').hidden=!$('#qs-caption').hidden||(!$('.qs-bubble').classList.contains('full')&&snippet.scrollHeight<=snippet.clientHeight+1);
+   });
+  }
+  async prepare(reuse=false){
+   if(this.disposed||this.expired||this.sharing||this.saving)return;
+   const epoch=++this.epoch;
+   this.controller?.abort();this.batch.cancel();this.releasePreview();
+   const controller=this.controller=new AbortController(),signal=controller.signal;
+   this.loading=true;this.failed=false;this.buttons();this.message('Comprobando precio y disponibilidad…');
+   try{
+    // A format change within this dialog may reuse the same recent price check.
+    const fresh=reuse&&this.profile&&Date.now()-this.checkedAt<30000
+     ?{profile:this.profile,products:this.products,token:this.token,verifiedAt:this.checkedAt}
+     :await J.catalogue(this.client,signal);
+    this.checkedAt=fresh.verifiedAt;
+    if(this.token&&this.token!==fresh.token||this.profile&&this.profile.id!==fresh.profile.id)return this.expire();
+    J.assertScope(fresh.token,signal);
+    const contact=this.profile&&JSON.stringify(this.profile);
+    this.products=fresh.products;this.profile=fresh.profile;this.token=fresh.token;
+    await this.account(fresh,signal);J.assertScope(fresh.token,signal);
+    const requested=!!(this.ids.length||this.requestedName);
+    if(!this.ids.length&&this.requestedName){
+     const p=this.products.find(p=>p.nombre===this.requestedName);if(p)this.ids=[J.id(p)];
     }
-    this.product = J.publicProduct(product); this.selectedId = J.id(product);
-    this.node('[data-name]').textContent = product.nombre; this.node('[data-price]').textContent = D.money(product.precio) + ' USD'; this.node('[data-picker] summary').textContent = 'Cambiar producto'; this.renderPicker();
-    if (before && (before !== J.signature(product) || oldContact !== JSON.stringify([this.profile.nombre, this.profile.telefono]))) {
-     this.message('Cambió el precio, la disponibilidad, los datos del equipo o tu contacto. Revisa los datos y toca Actualizar imagen.', true); return;
+    this.requestedName='';
+    const products=this.ids.map(id=>this.products.find(p=>J.id(p)===id)).filter(Boolean);
+    const $=sel=>this.node(sel);
+    if(!products.length||products.length!==this.ids.length){
+     this.selection=[];this.ids=products.map(J.id);this.draft=new Set(this.ids);this.multiple=!!this.ids.length;this.edited=false;
+     $('[data-picker]').open=true;this.renderPicker();
+     $('[data-name]').textContent='Elige equipos';$('[data-price]').textContent='';
+     this.message(requested?'Un equipo ya no está disponible para tu cuenta. Revisa la selección.':'Elige un equipo para comenzar.',requested);return;
     }
-    this.message('Preparando tu Story…');
-    const ready = await this.batch.prepare({ products: [product], options: this.options(), token: fresh.token });
-    if (epoch !== this.epoch || this.disposed || this.expired) return;
-    this.previewURL = URL.createObjectURL(ready.files[0]);
-    const image = el('img'); image.src = this.previewURL; image.alt = 'Story de ' + product.nombre; image.width = 1080; image.height = 1920;
-    this.node('[data-preview]').append(image);
-    this.message(this.batch.canShare() ? 'Tu Story está lista. Toca Compartir imagen y elige el destinatario.' : 'Tu Story está lista. Descarga la imagen y adjúntala en WhatsApp.');
-    this.expiryTimer = setTimeout(() => { if (epoch !== this.epoch || this.disposed) return; this.batch.cancel(); this.releasePreview(); this.message('Actualiza la imagen antes de compartir para comprobar los datos otra vez.'); this.buttons(); }, Math.max(1, ready.at + J.MAX_AGE - Date.now() + 1));
-   } catch (error) {
-    if (epoch === this.epoch && !this.disposed && !this.expired && error.name !== 'AbortError') {
-     if ([401, 403].includes(error.status)) this.expire();
-     else { this.failed = true; this.message(error.message + ' Puedes reintentar sin salir de aquí.', true); }
+    const before=this.selection.map(J.signature).join(),after=products.map(J.signature).join();
+    this.selection=products.map(J.publicProduct);this.product=this.selection[0];
+    $('[data-name]').textContent=products.length===1?this.product.nombre:products.length+' equipos seleccionados';
+    $('[data-price]').textContent=products.length===1?D.money(this.product.precio)+' USD':'';
+    this.renderPicker();
+    if(before&&(before!==after||contact!==JSON.stringify(this.profile))){
+     this.edited=false;this.links.clear();this.failed=true;this.message('Cambió el precio, el equipo o tu contacto. Revisa los datos y vuelve a preparar.',true);return;
     }
-   } finally { if (epoch === this.epoch && !this.disposed) { this.loading = false; this.buttons(); } }
+    this.buttons();this.message('Preparando tu oferta…');
+    const options=this.options();
+    if(!options.textOnly&&options.style.qr&&!root.qrcode)await J.wait(root.PTHAssets.load('offerQR'),signal);
+    const publish=async(safe,i,n,renderSignal)=>{
+     const id=J.id(safe[0])+'|'+safe[0].nombre;
+     const publication=await A.publish(safe,{...options,client:this.client,slug:this.links.get(id)},i,n);
+     J.assertScope(fresh.token,renderSignal);this.links.set(id,publication.id);
+     return publication;
+    };
+    const ready=await this.batch.prepare({products:this.selection,options:{...options,publish},token:this.token,
+     progress:(i,n)=>{if(n>1)this.message('Preparando la selección · '+i+' de '+n)}});
+    if(epoch!==this.epoch||this.expired||this.disposed)return;
+    for(const [i,file] of ready.files.entries()){
+     const image=el('img',''),url=URL.createObjectURL(file);this.urls.push(url);
+     image.src=url;image.alt='Diseño de '+products[i].nombre;
+     image.onclick=()=>this.dialog.classList.toggle('qs-zoom');
+     $('[data-preview]').append(image);
+    }
+    if(!this.edited)$('#qs-caption').value=ready.text;
+    this.updateCaption();
+    this.message(this.noLibrary?'No se recuperaron tus preferencias. Revisa la oferta antes de compartir.':options.textOnly?'Revisa el mensaje antes de enviarlo.':
+     !this.batch.canShare()?'Descarga la imagen y adjúntala en WhatsApp.':products.length>1?'Desliza para ver los equipos y elige WhatsApp al compartir.':'Elige WhatsApp al compartir. Si falta el texto, puedes copiarlo.',this.noLibrary);
+    this.expiryTimer=setTimeout(()=>{
+     if(epoch!==this.epoch||this.disposed)return;
+     this.batch.cancel();this.releasePreview();this.failed=true;this.message('Vuelve a comprobar el precio y la disponibilidad.');this.buttons();
+    },Math.max(1,ready.at+J.MAX_AGE-Date.now()+1));
+   }catch(error){
+    if(epoch!==this.epoch||this.disposed||this.expired||error.name==='AbortError')return;
+    if([401,403].includes(error.status))return this.expire();
+    this.failed=true;this.message(error.message+' Puedes reintentar.',true);
+   }finally{if(epoch===this.epoch&&!this.disposed&&!this.expired){this.loading=false;this.buttons()}}
   }
-  ready() {
-   if (this.disposed || this.expired || !this.batch.valid() || !this.previewURL) { if (!this.disposed) { this.message('Actualiza la imagen antes de compartir.', true); this.buttons(); } return false; }
-   return true;
+  ready(){return !this.expired&&!this.disposed&&this.batch.valid()&&!this.loading}
+  share(){
+   if(this.sharing||!this.ready())return;
+   if(this.kind==='text'){
+    if(!this.caption)return;
+    root.open('https://wa.me/?text='+encodeURIComponent(this.caption),'_blank','noopener,noreferrer');
+    this.onUsage('compartir',this.ids.length,this.selection);return;
+   }
+   const text=this.node('[data-include]').checked&&this.batch.canShare(this.caption)?this.caption:'';
+   this.sharing=true;
+   // Use the current click, before any asynchronous operation.
+   const operation=this.batch.share(text);this.buttons();
+   operation.then(()=>{
+    if(this.disposed||this.expired)return;
+    this.onUsage('compartir',this.ids.length,this.selection);
+    this.message('Comprueba el envío en la aplicación. Si falta el texto, pulsa Copiar texto.');
+   }).catch(error=>{
+    if(!this.disposed&&!this.expired){
+     if(text&&error.name!=='AbortError')this.node('[data-include]').checked=false;
+     this.message(J.shareErrorMessage(error,{single:this.ids.length===1})+(text&&error.name!=='AbortError'?' Prueba solo la imagen y copia el texto.':''),error.name!=='AbortError');
+    }
+   }).finally(()=>{this.sharing=false;if(!this.disposed&&!this.expired)this.buttons()});
   }
-  share() {
-   if (this.sharing || this.downloading || !this.ready()) return;
-   const epoch = this.epoch; this.sharing = true;
-   // Native sharing must run directly in the click, before any await or clipboard.
-   const operation = this.batch.share(); this.buttons();
-   operation.then(() => { if (epoch !== this.epoch || this.disposed) return; this.onUsage('compartir', 1); this.message('Imagen entregada al menú de compartir. Comprueba el envío en la aplicación elegida.'); })
-    .catch(error => { if (epoch === this.epoch && !this.disposed && !this.expired) this.message(J.shareErrorMessage(error, { single: true }), error.name !== 'AbortError'); })
-    .finally(() => { this.sharing = false; if (!this.disposed) this.buttons(); });
+  download(){
+   if(!this.ready())return;
+   for(const file of this.batch.ready.files){
+    const url=URL.createObjectURL(file);this.downloadURLs.add(url);
+    const a=el('a','');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>{URL.revokeObjectURL(url);this.downloadURLs.delete(url)},30000);
+   }
+   this.onUsage('descargar',this.ids.length,this.selection);this.message('Descarga iniciada. Adjunta los archivos en WhatsApp.');
   }
-  download() {
-   if (this.sharing || this.downloading || !this.ready()) return;
-   this.downloading = true; this.buttons(); let url;
-   try {
-    const file = this.batch.ready.files[0]; url = URL.createObjectURL(file); this.downloadURLs.add(url);
-    const link = el('a'); link.href = url; link.download = file.name; document.body.append(link); link.click(); link.remove();
-    setTimeout(() => { URL.revokeObjectURL(url); this.downloadURLs.delete(url); }, 30000);
-    this.onUsage('descargar', 1); this.message('Descarga iniciada. Adjunta la imagen en el chat que elijas.');
-   } catch (_) { if (url) { URL.revokeObjectURL(url); this.downloadURLs.delete(url); } this.message('No se pudo descargar. Puedes volver a intentarlo.', true); }
-   finally { this.downloading = false; this.buttons(); }
+  async copy(){
+   if(!this.ready())return;
+   try{await navigator.clipboard.writeText(this.caption);if(this.ready()){this.onUsage('copiar',this.ids.length,this.selection);this.message('Texto copiado. Pégalo en WhatsApp.')}}
+   catch{
+    if(!this.ready())return;
+    const area=el('textarea','');area.value=this.caption;area.readOnly=true;area.setAttribute('aria-label','Texto para copiar');
+    this.node('.qs-bubble [readonly]')?.remove();this.node('.qs-bubble').append(area);this.node('.qs-bubble').classList.add('full');area.select();
+    area.onblur=()=>area.remove();this.message('Selecciona y copia el mensaje.');
+   }
   }
-  async copy() {
-   if (!this.ready()) return; const epoch = this.epoch; let text;
-   try { text = await J.readyCopy(this.batch.ready); }
-   catch (_) { if (epoch === this.epoch && !this.disposed) this.message('No se pudo preparar el enlace corto. Tu imagen sigue lista. Comprueba la conexión y pulsa Copiar de nuevo.', true); return; }
-   if (epoch !== this.epoch || this.disposed || !this.ready()) return;
-   try { await root.navigator.clipboard.writeText(text); if (epoch === this.epoch && !this.disposed) this.message('Información copiada. Pégala junto a la imagen.'); }
-   catch (_) { if (epoch !== this.epoch || this.disposed) return; this.node('[data-preview] textarea')?.remove(); const textarea = el('textarea'); textarea.value = text; textarea.setAttribute('aria-label', 'Información para copiar'); this.node('[data-preview]').append(textarea); textarea.select(); this.message('Selecciona y copia la información que aparece debajo de la imagen.'); }
+  expire(){
+   if(this.disposed||this.expired)return;
+   this.expired=true;this.loading=false;this.epoch++;this.controller?.abort();this.batch.cancel();this.releasePreview();
+   this.products=[];this.ids=[];this.selection=[];this.links.clear();
+   this.product=this.profile=this.library=this.prefs=this.style=this.designs=this.caption=null;
+   this.node('.qs-scroll').replaceChildren();this.node('.qs-actions').hidden=true;
+   this.node('[data-share]').hidden=true;this.node('[data-retry]').hidden=true;
+   this.message('La sesión cambió. Cierra y vuelve a entrar.',true);
+   for(const url of this.downloadURLs)URL.revokeObjectURL(url);this.downloadURLs.clear();
   }
-  expire() {
-   if (this.disposed) return; this.expired = true; this.loading = false; this.epoch++; this.controller?.abort(); this.batch.cancel(); this.releasePreview();
-   this.products = []; this.product = null; this.profile = null; this.selectedId = ''; this.requestedId = ''; this.requestedName = '';
-   this.node('[data-name]').textContent = 'La sesión cambió'; this.node('[data-price]').textContent = ''; this.node('[data-products]').replaceChildren(); this.node('[data-picker]').hidden = true;
-   this.message('Cierra Story e inicia sesión de nuevo para continuar.', true); this.buttons();
-   for (const url of this.downloadURLs) URL.revokeObjectURL(url); this.downloadURLs.clear();
-  }
-  close() {
-   if (this.disposed) return; this.disposed = true; this.epoch++; this.controller?.abort(); this.batch.cancel(); this.releasePreview();
-   root.removeEventListener('pth:session-changed', this.sessionListener); root.removeEventListener('storage', this.storageListener);
-   for (const url of this.downloadURLs) URL.revokeObjectURL(url); this.downloadURLs.clear();
-   this.dialog.close(); this.dialog.remove(); this.returnFocus?.focus(); if (active === this) active = null;
+  close(){
+   if(this.disposed)return;this.expire();this.disposed=true;
+   root.removeEventListener('pth:session-changed',this.sessionListener);root.removeEventListener('storage',this.storageListener);
+   this.dialog.close();this.dialog.remove();this.returnFocus?.focus();if(active===this)active=null;
   }
  }
  function open(client, options) {
   const previous = active?.dialog.contains(document.activeElement) ? active.returnFocus : document.activeElement;
-  active?.close(); const dialog = el('dialog', null, 'pth-studio-dialog pth-quick-story-dialog'); document.body.append(dialog);
+  active?.close(); const dialog = el('dialog', null, ''); dialog.className='pth-quick-story-dialog'; document.body.append(dialog);
   active = new QuickStory(dialog, client, options); active.returnFocus = previous; dialog.showModal(); active.node('[data-close]').focus(); return active;
  }
  root.PTHQuickStory = { open, close: () => active?.close() };

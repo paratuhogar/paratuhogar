@@ -183,9 +183,15 @@ async function retrySalesComposerLink() {
     const retry = document.getElementById('sales-composer-link-retry');
     status.textContent = 'Preparando enlace…'; retry.hidden = true; refreshSalesComposerPreview();
     try {
-        const link = await getOrGenerateShortLink(window.gestorName || 'Ventas', state.longLink);
+        const [link,settings] = await Promise.all([
+            getOrGenerateShortLink(window.gestorName || 'Ventas', state.longLink),
+            state.accountId && root.PTHSecureData?.token()
+                ? root.PTHAssets.load('offers').then(()=>root.PTHOffers.request(state.accountId,'preferences')).catch(()=>null)
+                : null
+        ]);
+        state.preferences=settings?.preferences;
         if (state !== salesComposerState || state.accountId !== (window.currentUserData?.id || null)) return;
-        state.catalogLink = link; status.textContent = 'Enlace corto listo';
+        state.catalogLink = link; status.textContent = !settings && state.accountId ? 'Enlace listo · sin preferencias de WhatsApp' : 'Enlace corto listo';
     } catch (_) {
         if (state !== salesComposerState) return;
         status.textContent = 'No se pudo preparar el enlace corto. Comprueba la conexión y reintenta.'; retry.hidden = false;
@@ -302,7 +308,12 @@ function createSalesComposerMessage() {
 
 function refreshSalesComposerPreview() {
     const preview = document.getElementById('sales-composer-preview');
-    if (preview) { preview.value = createSalesComposerMessage(); preview.readOnly = !salesComposerReady(); }
+    if (preview) {
+        const text=createSalesComposerMessage();
+        preview.value=text && salesComposerState?.preferences && getSalesComposerSelectedProducts().length
+            ? root.PTHOffers.sign(text,salesComposerState.preferences) : text;
+        preview.readOnly = !salesComposerReady();
+    }
     document.querySelectorAll('#sales-composer-modal button[onclick^="copySalesComposerMessage"], #sales-composer-modal button[onclick^="openSalesComposerWhatsApp"], #sales-composer-modal button[onclick^="shareSalesComposerMessage"]').forEach(button => { button.disabled = !salesComposerReady(); });
 }
 

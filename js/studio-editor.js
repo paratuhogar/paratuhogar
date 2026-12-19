@@ -11,12 +11,7 @@
  const toggle=(key,label)=>'<label class="pth-studio-check"><input type="checkbox" data-edit="'+key+'">'+label+'</label>';
  const button=(key,label)=>'<button type="button" data-ms="'+key+'">'+label+'</button>';
  const metricURL='https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/studio-insights';
- function defaults(theme,format,brand) {
-  const t=D.themes[theme];
-  return {store:'',cta:'Pídelo por WhatsApp',banner:t.accent,paper:t.paper,category:t.ink,font:'manrope',
-   png:false,folders:true,affiliate:true,qr:false,badges:true,photoSize:100,title:format==='story'?70:format==='square'?48:57,
-   price:100,phone:29,action:37,showPrice:true,showWarranty:true,showDelivery:true,showPhone:true,...brand,offsets:{}};
- }
+ const defaults=A.defaults;
  class Editor {
   constructor(app) {
    this.app=app;this.$=sel=>app.node(sel);this.ms=k=>this.$('[data-ms="'+k+'"]');this.field=k=>this.$('[data-edit="'+k+'"]');
@@ -33,7 +28,7 @@
     '<div class="ms-custom"><label>Logo personal · PNG, JPG o WebP<input data-ms="upload" type="file" accept="image/png,image/jpeg,image/webp"></label>'+button('unlogo','Quitar logo personal')+
     '<div class="ms-colors"><label>Franja<input type="color" data-edit="banner"></label><label>Fondo<input type="color" data-edit="paper"></label><label>Categoría<input type="color" data-edit="category"></label></div>'+
     '<label>Tipografía<select data-edit="font"><option value="manrope">Manrope</option><option value="system">Sistema</option><option value="arial">Arial</option><option value="courier">Courier New</option><option value="georgia">Georgia</option><option value="impact">Impact</option><option value="trebuchet">Trebuchet</option></select></label></div>'+
-    button('brand','Guardar mi firma y estilo')+button('favorite','Usar mi estilo')+'<p class="pth-studio-hint">Tu estilo favorito se abre al iniciar. Las variantes personalizadas conservan sus ajustes.</p></section>'+
+    button('brand','Guardar mi firma y estilo')+button('favorite','Usar mi estilo')+'<p class="pth-studio-hint">Al guardar el estilo, se usará también al compartir. La Story y la tarjeta tienen favoritos independientes.</p></section>'+
     '<section class="ms-custom"><h3>Tamaño por variante</h3>'+Object.entries(ranges).map(([key,[label,min,max]])=>'<label>'+label+' <output data-value="'+key+'"></output><input type="range" min="'+min+'" max="'+max+'" data-edit="'+key+'"></label>').join('')+
     '<div class="ms-buttons">'+button('apply','Aplicar a todas')+button('reset','Restaurar variante')+button('undo','Deshacer')+'</div></section>'+
     '<section class="ms-advanced"><h3>Posición</h3><label>Elemento<select data-ms="part"></select></label><div class="ms-buttons">'+['←','↑','↓','→'].map((l,i)=>button('move'+i,l)).join('')+button('center','Restablecer posición')+'</div><p class="pth-studio-hint">Arrastra sobre la tarjeta o usa las flechas del teclado con la vista enfocada.</p></section>'+
@@ -86,7 +81,7 @@
    this.$('[data-contact]').textContent=this.app.profile.telefono?'WhatsApp verificado · '+this.app.profile.telefono:'Tu perfil no tiene un teléfono de contacto.';
   }
   expire() {
-   this.library?.close();this.workspace.expire();
+   this.library?.close();this.preferences=null;this.workspace.expire();
    this.storage=null;this.data={variants:{},brand:{},templates:[],photos:{},history:[]};
    this.app.host.querySelector('.pth-studio-layout').hidden=true;
    this.ms('metrics').replaceChildren();this.previous=this.applied=this.drag=null;this.style=this.get();this.sync();
@@ -126,7 +121,7 @@
   extend(o){
    const style=this.original?defaults(o.theme,this.format.value):this.style;
    return {...o,...Object.fromEntries(['showPrice','showPhone','showWarranty','showDelivery'].map(k=>[k,style[k]])),
-    format:this.format.value,style:{...style,store:D.clean(style.store),cta:D.clean(style.cta)||'Consulta este equipo'},photos:{...this.data.photos}};
+    format:this.format.value,preferences:this.preferences,style:{...style,store:D.clean(style.store),cta:D.clean(style.cta)||'Consulta este equipo'},photos:{...this.data.photos}};
   }
   focus(products,o){
    const active=this.ms('active'),series=['series','single','carousel'].includes(o.mode);
@@ -207,6 +202,28 @@
     for(const item of this.data.history)if(!entries.has(item.id))entries.set(item.id,{name:item.name,visits:0,orders:0,conversions:0,created_at:new Date(item.at).toISOString(),slug:item.link.split('=')[1]});
     result.replaceChildren();
     if(!entries.size)result.textContent='Todavía no has preparado publicaciones.';
+    const totals=new Map();
+    for(const r of rows){
+     if(!r.name)continue;
+     const item=totals.get(r.name)||{name:r.name,visits:0,orders:0};
+     item.visits+=Number(r.visits);item.orders+=Number(r.orders);totals.set(r.name,item);
+    }
+    if(totals.size){
+     const sort=node('select',''),ranking=node('div','');
+     sort.setAttribute('aria-label','Ordenar productos compartidos');
+     sort.add(new Option('Más visitas','visits'));sort.add(new Option('Más pedidos','orders'));
+     const draw=()=>{
+      ranking.replaceChildren();
+      const other=sort.value==='orders'?'visits':'orders';
+      for(const item of [...totals.values()].sort((a,b)=>b[sort.value]-a[sort.value]||b[other]-a[other])){
+       const line=node('article','');
+       line.append(node('strong',item.name),node('div',item.visits+' visitas · '+item.orders+' pedidos'));
+       ranking.append(line);
+      }
+     };
+     sort.onchange=draw;draw();
+     result.append(node('h3','Productos compartidos'),node('small','Visitas con consentimiento y pedidos verificados desde tus enlaces.'),sort,ranking,node('h3','Por publicación'));
+    }
     for(const r of [...entries.values()].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))){
      const row=node('article',''),pct=r.visits?Math.round(r.conversions*1000/r.visits)/10:0;
      row.append(node('strong',r.name||'Selección'),node('small',new Date(r.created_at).toLocaleDateString('es')+' · '+r.slug),
@@ -277,9 +294,11 @@
    on('brand',()=>{
     this.data.variants[this.key()]=copy(this.style);
     this.data.favorite=this.key();this.data.savedStyle=copy(this.style);
+    this.data.presets??={};
+    this.data.presets[this.format.value==='story'?'story':'card']={key:this.key(),style:copy(this.style)};
     this.data.brand=Object.fromEntries([...fields,'logo','showPhone'].map(k=>[k,this.style[k]]));
     ms('favorite').disabled=false;
-    if(this.persist())app.message('Estilo favorito guardado en este dispositivo.');
+    if(this.persist())app.message('Estilo guardado para compartir. Revisa el estado de sincronización.');
    });
    on('favorite',()=>{
     if(!this.data.favorite)return;

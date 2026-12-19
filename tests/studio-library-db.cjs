@@ -39,5 +39,34 @@ test('library is private, checks the session and rejects stale revisions',async(
   assert.equal((await req('first',a,{},1)).revision,2);
   assert.equal((await req('first',a,library,1)).status,409);
   assert.deepEqual((await req()).items,{});
+  const preferences={group:'https://chat.whatsapp.com/GrupoDePrueba',channel:'https://whatsapp.com/channel/CanalDePrueba',
+   invite:'both',signature:'Prueba',format:'card',tone:'detail'};
+  async function settings(action,extra={},account=a,token='first'){
+   const response=await handler(new Request('https://studio.test/library',{method:'POST',
+    headers:{authorization:'Bearer token-for-'+token},body:JSON.stringify({action,account,...extra})}));
+   assert.equal(response.headers.get('cache-control'),'private, no-store');
+   return {status:response.status,...await response.json()};
+  }
+  assert.equal((await settings('savePreferences',{preferences,revision:2},b)).status,403);
+  for(const invalid of [{group:'https://chat.whatsapp.com.example.com/abcde123'},{channel:'https://whatsapp.com@bad.test/channel/abcde123'},
+   {channel:'javascript:alert(1)'},{channel:''},{signature:'<img src=x>'},{role:'admin'},{invite:'auto'}]){
+   assert.equal((await settings('savePreferences',{preferences:{...preferences,...invalid},revision:2})).status,422);
+  }
+  assert.equal((await settings('savePreferences',{preferences,revision:2})).revision,3);
+  assert.equal((await settings('preferences',{},b,'second')).preferences,null);
+  assert.equal((await settings('quick',{},b)).status,403);
+  assert.equal((await settings('savePreferences',{preferences,revision:2})).status,409);
+  assert.equal((await req('first',a,{wa:preferences},3)).status,422);
+  const value={key:'essential.story',style:{offsets:{},photoSize:100,banner:'#123456'}};
+  assert.equal((await settings('savePreset',{key:'preset:card',value,revision:3})).status,422);
+  assert.equal((await settings('savePreset',{key:'preset:story',value,revision:3})).revision,4);
+  assert.equal((await req('first',a,library,4)).revision,5);
+  const quick=await settings('quick');
+  assert.deepEqual(quick.items['preset:story'],value);
+  assert.deepEqual(quick.preferences,preferences);
+  assert.equal(quick.items.wa,undefined);
+  assert.equal((await settings('preferences')).items,undefined);
+  assert.equal((await settings('savePreferences',{revision:5,preferences:{...preferences,group:'',channel:'',invite:'off'}})).revision,6);
+  assert.equal((await settings('quick')).preferences.invite,'off');
  }finally{await db.stop()}
 });

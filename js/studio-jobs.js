@@ -81,7 +81,7 @@
   if (options.compositionTitle) result.push(design.clean(options.compositionTitle));
   for (const product of products) {
    result.push(design.clean(product.nombre) + (options.showPrice !== false ? ' — ' + design.money(product.precio) + ' USD' : ''));
-   result.push(...design.facts(product).filter(row => row[0] !== 'Garantía').slice(0, 3).map(row => row[0] + ': ' + row[1]));
+   if(!options.brief)result.push(...design.facts(product).filter(row => row[0] !== 'Garantía').slice(0, 3).map(row => row[0] + ': ' + row[1]));
    result.push(...design.conditions(product, options)); result.push('');
   }
   if (['bundle', 'multi'].includes(options.mode) && options.showPrice !== false) result.push('Total del conjunto: ' + design.money(Number(options.promoPrice) || products.reduce((sum, p) => sum + Number(p.precio), 0)) + ' USD');
@@ -136,7 +136,7 @@
    if (this.busy) throw Error('Ya hay una tanda en preparación.');
    this.cancel(); this.busy = true; const epoch = this.epoch;
    const controller = this.controller = new AbortController(), signal = controller.signal;
-   const files = [], used = []; let bytes = 0;
+   const files = [], used = [], publications = []; let bytes = 0;
    try {
     validate(products, options); assertScope(token, signal);
     const series = ['single', 'individual', 'series'].includes(options.mode);
@@ -146,11 +146,18 @@
      const canvas = document.createElement('canvas');
      try {
       const safeProducts = items[index].map(publicProduct);
-      await (series ? root.PTHStudioDesigns.single(canvas, safeProducts[0], options, signal) : root.PTHStudioDesigns.composition(canvas, safeProducts, options, signal));
+      const publication=options.publish?await wait(options.publish(safeProducts,index,items.length,signal),signal):null;
+      if(publication)publications.push(publication);
+      const settings=publication?{...options,publication}:options;
+      if(options.textOnly){used.push(...items[index]);continue;}
+      await (series ? root.PTHStudioDesigns.single(canvas, safeProducts[0], settings, signal) : root.PTHStudioDesigns.composition(canvas, safeProducts, settings, signal));
       assertScope(token, signal);
       const blob = await wait(new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(Error('No se pudo guardar la imagen.')), 'image/jpeg', .91)), signal);
       if (blob.size > MAX_BYTES) throw Error('Una imagen supera el tamaño permitido. Prueba el formato cuadrado.');
-      if (files.length && bytes + blob.size > MAX_BYTES) break;
+      if (files.length && bytes + blob.size > MAX_BYTES) {
+       if(options.publish)throw Error('Las imágenes superan 12 MB. Selecciona menos equipos.');
+       break;
+      }
       const name = root.PTHStudioDesigns.clean(series ? items[index][0].nombre : options.mode).replace(/[^a-z0-9áéíóúñ_-]/gi, '_').slice(0, 65);
       files.push(new File([blob], String(start + index + 1).padStart(3, '0') + '_' + name + '.jpg', { type: 'image/jpeg' }));
       used.push(...items[index]); bytes += blob.size;
@@ -159,21 +166,22 @@
     assertScope(token, signal);
     if (epoch !== this.epoch) throw abortError();
     let text, copyError = false;
-    try { text = await wait(prepareCopy(used, options), signal); }
+    if(publications.length)text=publications.map(p=>p.text).join('\n\n');
+    else try { text = await wait(prepareCopy(used, options), signal); }
     catch (error) { assertScope(token, signal); text = copy(used, options); copyError = true; }
     assertScope(token, signal); if (epoch !== this.epoch) throw abortError();
-    this.ready = { files, text, copyError, copyOptions:{ ...options }, products: used, token, at: Date.now(), bytes, start, next: series ? start + files.length : products.length, total: products.length };
+    this.ready = { files, text, publications, copyError, copyOptions:{ ...options }, products: used, token, at: Date.now(), bytes, start, next: series ? start + files.length : products.length, total: products.length };
     progress(files.length, files.length, 'Tanda preparada'); return this.ready;
    } finally { if (epoch === this.epoch) { this.busy = false; this.controller = null; } }
   }
-  canShare() { if (!this.valid() || !root.navigator.share || !root.navigator.canShare || !sharePolicyAllowed()) return false; try { return root.navigator.canShare({ files: this.ready.files }); } catch (_) { return false; } }
-  share() {
+  canShare(text) { if (!this.valid() || !this.ready.files.length || !root.navigator.share || !root.navigator.canShare || !sharePolicyAllowed()) return false; try { return root.navigator.canShare({ files: this.ready.files,...(text?{text}:{}) }); } catch (_) { return false; } }
+  share(text) {
    // Deliberately synchronous through navigator.share: retain the explicit click's activation.
    if (!this.valid()) return Promise.reject(Error('La tanda venció o la sesión cambió. Vuelve a prepararla.'));
    const contextError = shareContextError(); if (contextError) return Promise.reject(contextError);
-   if (!this.canShare()) return Promise.reject(Error('Este navegador no comparte archivos. Descarga la tanda y adjúntala en WhatsApp.'));
+   if (!this.canShare(text)) return Promise.reject(Error('Este navegador no comparte archivos. Descarga la tanda y adjúntala en WhatsApp.'));
    this.busy = true; const epoch = this.epoch;
-   try { return Promise.resolve(root.navigator.share({ files: this.ready.files })).finally(() => { if (epoch === this.epoch) this.busy = false; }); }
+   try { return Promise.resolve(root.navigator.share({ files: this.ready.files,...(text?{text}:{}) })).finally(() => { if (epoch === this.epoch) this.busy = false; }); }
    catch (error) { this.busy = false; return Promise.reject(error); }
   }
  }

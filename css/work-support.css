@@ -788,7 +788,8 @@ body:has(#seller-profile[open]) { overflow: hidden; }
     #seller-profile { border-radius: 19px; }
     #seller-profile header { padding: 12px 17px 2px; }
     #seller-profile h2 { font-size: 22px; }
-    #seller-profile nav { padding-inline: 17px; }
+    #seller-profile nav { padding-inline: 12px; gap: 9px; justify-content: space-between; }
+    #seller-profile nav button { font-size: clamp(12px,3.5vw,14px); padding-inline: 0; }
     #sp-public fieldset { grid-template-columns: minmax(0,1fr); }
     #seller-profile .sp-edit, #seller-profile aside, #seller-profile #sp-security fieldset { padding: 18px 16px; border: 0; }
     #seller-profile input:not([type=checkbox]), #seller-profile select { font-size: 16px; }

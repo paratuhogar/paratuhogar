@@ -1,4 +1,4 @@
-/* All artwork and publication data is generated inside studio.html. */
+/* Shared artwork for Magic Studio and on-demand WhatsApp offers. */
 (function (root) {
 'use strict';
 const D = root.PTHStudioDesigns, J = root.PTHStudioJobs;
@@ -267,7 +267,7 @@ async function register(params,o) {
   const slug=Array.from(crypto.getRandomValues(new Uint32Array(7)),n=>alphabet[n%alphabet.length]).join('');
   params.set('ms',slug);
   const original_url=root.PTHShortLinks.target('https://paratuhogar.org/?'+params).href;
-  const request=root.PTHStudioPage.client.from('short_links').insert([{slug,original_url,gestor:o.gestorName}]);
+  const request=(o.client||root.PTHStudioPage.client).from('short_links').insert([{slug,original_url,gestor:o.gestorName}]);
   const {error}=await request.abortSignal(AbortSignal.timeout(10000));
   if(!error)return slug;
   if(error.code!=='23505')break;
@@ -278,8 +278,8 @@ async function publish(products,o,index,count) {
  if(!/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(o.gestorId))throw Error('Vuelve a iniciar sesión para confirmar tu enlace de afiliado.');
  const params=new URLSearchParams({ref:o.gestorId});
  if(products.length===1)params.set('search',products[0].nombre);
- await D.shopLogo();
- const id=await register(params,o),link='https://paratuhogar.org/?s='+id;
+ if(!o.textOnly)await D.shopLogo();
+ const id=o.slug||await register(params,o),link='https://paratuhogar.org/?s='+id;
  const base=J.copy(products,{...o,compositionTitle:products.length>1?o.compositionTitle:'',showPhone:false});
  const number=String(o.gestorPhone||'').replace(/\D/g,'');
  const contact=o.showPhone&&number?'https://wa.me/'+(number.length===8?'53':'')+number:'';
@@ -287,12 +287,20 @@ async function publish(products,o,index,count) {
   (o.showPrice||!/(?:\$|usd|precio)/i.test(line)) && (o.showWarranty||!/garant[ií]a/i.test(line)) &&
   (o.showDelivery||!/(?:mensajer[ií]a|env[ií]o|entrega)/i.test(line)) && !/(?:https?:|whatsapp|tel[eé]fono)/i.test(line)).join(' '):'';
  const extra=description && !/comisi[oó]n|costo[_ ]proveedor|ganancia privada/i.test(description)?description.slice(0,320):'';
- const text=[D.shopName,base.trim(),extra,clean(o.style.cta),signature(o.style),contact,link].filter(Boolean).join('\n');
+ const details=o.preferences?.tone==='short'?J.copy(products,{...o,showPhone:false,brief:true}):[base.trim(),extra].filter(Boolean).join('\n');
+ const body=[o.preferences?.tone==='promo'?'🔥 Ofertas de '+D.shopName:D.shopName,details,clean(o.style.cta),signature(o.style),contact,link].filter(Boolean).join('\n');
+ const text=o.quick?body:root.PTHOffers?.sign(body,o.preferences)||body;
  return {id,index,count,link,text,name:products.length===1?products[0].nombre:(o.compositionTitle||products.map(p=>p.nombre).join(' + ')).slice(0,110)};
 }
 for(const method of ['single','composition']) {
  const original=D[method];
  D[method]=(canvas,data,options,signal)=>options?.style?paint(canvas,method==='single'?[data]:data,options,signal):original(canvas,data,options,signal);
 }
-root.PTHStudioArt={publish,photos,position};
+function defaults(theme,format,brand) {
+  const t=D.themes[theme];
+  return {store:'',cta:'Pídelo por WhatsApp',banner:t.accent,paper:t.paper,category:t.ink,font:'manrope',
+   png:false,folders:true,affiliate:true,qr:false,badges:true,photoSize:100,title:format==='story'?70:format==='square'?48:57,
+   price:100,phone:29,action:37,showPrice:true,showWarranty:true,showDelivery:true,showPhone:true,...brand,offsets:{}};
+ }
+root.PTHStudioArt={publish,photos,position,defaults};
 })(window);

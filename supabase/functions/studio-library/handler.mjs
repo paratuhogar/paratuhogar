@@ -23,10 +23,25 @@ function style(value, partial=false) {
  });
 }
 
+const link = (v,kind) => v==='' || (text(v,512) && (kind==='group'
+ ? /^https:\/\/chat\.whatsapp\.com\/[a-z0-9_-]{8,128}$/i
+ : /^https:\/\/(?:www\.)?whatsapp\.com\/channel\/[a-z0-9_-]{8,128}$/i).test(v));
+function validSettings(v) {
+ return object(v) && Object.keys(v).length===6 && link(v.group,'group') && link(v.channel,'channel') &&
+  ['card','story','text'].includes(v.format) && ['short','detail','promo'].includes(v.tone) &&
+  text(v.signature,120) && !/[\u0000-\u001f<>\u202a-\u202e\u2066-\u2069]/.test(v.signature) &&
+  (v.invite==='off'||v.invite==='group'&&!!v.group||v.invite==='channel'&&!!v.channel||v.invite==='both'&&!!v.group&&!!v.channel);
+}
+function preset(key,v){
+ return object(v)&&Object.keys(v).length===2&&text(v.key,32)&&variant.test(v.key)&&
+  (key==='preset:story'?v.key.endsWith('.story'):!v.key.endsWith('.story'))&&style(v.style);
+}
+
 export function validLibrary(items) {
  if (!object(items)) return false;
  let history=0;
  return Object.entries(items).every(([key,v])=>{
+  if (key==='preset:story'||key==='preset:card') return preset(key,v);
   if (key==='favorite') return object(v) && Object.keys(v).every(k=>['key','brand','style'].includes(k)) && text(v.key,32) && variant.test(v.key) && style(v.brand,true) && (v.style===undefined||style(v.style));
   if (key.startsWith('v:')) return variant.test(key.slice(2)) && style(v);
   if (key.startsWith('t:')) return uuid.test(key.slice(2)) && object(v) && Object.keys(v).length===4 &&
@@ -56,17 +71,43 @@ export function createHandler(db,session) {
    if(bytes.byteLength>ceiling)return reply(413);
    body=JSON.parse(new TextDecoder().decode(bytes));
   }catch{return reply(400);}
-  if(!['read','write'].includes(body?.action))return reply(400);
+  if(!['read','write','preferences','quick','savePreferences','savePreset'].includes(body?.action))return reply(400);
   try {
    const owner=await session(authorization);
    if(!uuid.test(owner))return reply(401);
    // The account echo only detects a changed session. Never use it as the RPC owner.
    if(body.account!==owner)return reply(403);
-   const write=body.action==='write';
-   if(write&&(!Number.isSafeInteger(body.revision)||body.revision<0||!validLibrary(body.items)))return reply(422);
-   const {data,error}=await db.rpc('studio_library_v1',{p_owner:owner,p_revision:write?body.revision:0,p_items:write?body.items:null});
+   const {action,revision}=body;
+   const write=['write','savePreferences','savePreset'].includes(action);
+   if(write&&(!Number.isSafeInteger(revision)||revision<0))return reply(422);
+   if(action==='write'&&!validLibrary(body.items))return reply(422);
+   if(action==='savePreferences'&&!validSettings(body.preferences))return reply(422);
+   if(action==='savePreset'&&(!['preset:story','preset:card'].includes(body.key)||!preset(body.key,body.value)))return reply(422);
+   const rpc=(items=null)=>db.rpc('studio_library_v1',{p_owner:owner,p_revision:items?revision:0,p_items:items});
+   // Keep the links separate from the editor's offline draft. Older editors
+   // can still replace the design library without erasing WhatsApp settings.
+   const view=snapshot=>{
+    const {wa,...items}=snapshot.items;
+    const result={revision:snapshot.revision,saved:false,preferences:wa||null};
+    if(action==='quick')result.items=Object.fromEntries(Object.entries(items).filter(([k])=>!k.startsWith('h:')));
+    else if(action==='write'||action==='read')result.items=items;
+    return result;
+   };
+   const current=await rpc();
+   if(current.error||!current.data)return reply(503);
+   if(!write)return reply(200,view(current.data));
+   if(current.data.revision!==revision)return reply(409,view(current.data));
+   const previous=current.data.items;
+   const next=action==='write'?{...body.items}:{...previous};
+   if(action==='savePreferences')next.wa=body.preferences;
+   if(action==='savePreset')next[body.key]=body.value;
+   if(action==='write')for(const key of ['wa','preset:card','preset:story']){
+    if(previous[key]&&!next[key])next[key]=previous[key];
+   }
+   if(new TextEncoder().encode(JSON.stringify(next)).byteLength>ceiling)return reply(413);
+   const {data,error}=await rpc(next);
    if(error||!data)return reply(503);
-   return reply(write&&!data.saved?409:200,data);
+   return data.saved?reply(200,data):reply(409,view(data));
   }catch{return reply(503);}
  };
 }

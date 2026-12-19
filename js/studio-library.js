@@ -8,6 +8,7 @@
  const ordered=(a,b)=>b.at-a.at;
  function pack(data){
   const items={};
+  for(const [format,preset] of Object.entries(data.presets||{}))items['preset:'+format]=preset;
   if(data.favorite)items.favorite={key:data.favorite,brand:data.brand,style:data.savedStyle};
   for(const [key,style] of Object.entries(data.variants))items['v:'+key]=style;
   data.templates.forEach((t,i)=>{
@@ -19,9 +20,10 @@
   return clone(items);
  }
  function unpack(items){
-  const data={brand:items.favorite?.brand||{},favorite:items.favorite?.key,savedStyle:items.favorite?.style,templates:[],history:[],variants:{},photos:{}};
+  const data={presets:{},brand:items.favorite?.brand||{},favorite:items.favorite?.key,savedStyle:items.favorite?.style,templates:[],history:[],variants:{},photos:{}};
   for(const [k,v] of Object.entries(items)){
    const id=k.slice(2);
+   if(k.startsWith('preset:'))data.presets[k.slice(7)]=v;
    if(k.startsWith('v:'))data.variants[id]=v;
    if(k.startsWith('t:'))data.templates.push({...v,id});
    if(k.startsWith('h:'))data.history.push({...v,id,link:'https://paratuhogar.org/?s='+id});
@@ -92,6 +94,7 @@
   }
   merge(result){
    const editor=this.editor,remote=result.items,initial=this.revision===null;
+   if('preferences' in result)editor.preferences=result.preferences;
    const selected=editor.data.templates[editor.ms('templates').value]?.id;
    const active=editor.key(),oldStyle=editor.style,oldPhotos=editor.data.photos;
    for(const k of this.pending){
@@ -139,6 +142,7 @@
     if(refresh||this.revision===null){
      const result=await this.request('read');
      if(!this.valid())return;
+     this.editor.preferences=result.preferences||null;
      if(result.revision!==this.revision)this.merge(result);
      this.loaded=true;
     }

@@ -95,6 +95,7 @@
       </header>
       <nav aria-label="Secciones de Mi perfil">
         <button type="button" aria-pressed="true" aria-controls="sp-public">Perfil público</button>
+        <button type="button" aria-pressed="false" aria-controls="sp-offers">WhatsApp</button>
         <button type="button" aria-pressed="false" aria-controls="sp-security">Seguridad</button>
       </nav>
       <form id="sp-public">
@@ -129,6 +130,7 @@
         </fieldset>
         <footer hidden><button type="submit">Guardar cambios</button></footer>
       </form>
+      <form id="sp-offers" hidden></form>
       <form id="sp-security" hidden>
         <fieldset>
           <input type="text" autocomplete="username" name="username" hidden>
@@ -210,7 +212,17 @@
     for (const button of panel.querySelectorAll('nav button')) button.onclick = () => {
         if (busy || button.getAttribute('aria-pressed')==='true') return;
         form.hidden = button.getAttribute('aria-controls')!==form.id;
-        security.hidden = !form.hidden;
+        security.hidden = button.getAttribute('aria-controls')!==security.id;
+        const offers=find('#sp-offers');
+        offers.hidden=button.getAttribute('aria-controls')!==offers.id;
+        if(!offers.hidden&&!offers.dataset.loading){
+            offers.textContent='Cargando preferencias…';
+            root.PTHAssets.ensure('offers').then(ok=>{
+                if(!active())return;
+                if(ok)root.PTHOffers.profile(offers,owner,active,lock);
+                else offers.textContent='Comprueba la conexión y vuelve a la sección WhatsApp.';
+            });
+        }
         for (const item of panel.querySelectorAll('nav button')) item.setAttribute('aria-pressed',String(item===button));
         resetPasswords();
         report(security,'');

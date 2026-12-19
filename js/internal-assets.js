@@ -18,16 +18,18 @@
   const header=document.querySelector('header');if(header)header.insertAdjacentElement('afterend',notice);else document.body.prepend(notice);
  }
  const definitions={
-  workStyles:[['style','css/work-support.css?v=20261218-perfil1','pth-work-support-css']],
+  workStyles:[['style','css/work-support.css?v=20261219-oferta1','pth-work-support-css']],
   storefrontTools:[['script','js/storefront-tools.min.js?v=20261218-speed1','pth-storefront-tools-js',30000]],
   privateWidgets:[['script','js/points-cash.js?v=20261128-fast3','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261128-fast3','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261128-fast3','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261128-fast3','pth-ranking-js',30000]],
   pointsStyles:[['style','css/points-wallet.css?v=20261122-workui1','pth-points-wallet-css'],['style','css/points-cash.css?v=20261122-cash1','pth-points-cash-css']],
   personalQRStyles:[['style','css/personal-qr.css?v=20261122-couponsqr1','pth-personal-qr-css']],
   adminActivation:[['style','css/admin-activation.css?v=20261215-activate1','pth-activation-css'],['script','js/admin-activation.js?v=20261215-activate1','pth-activation-js']],
   subgestorReview:[['style','css/subgestor-review.css?v=20261027-subreview1','pth-subgestor-review-css'],['script','js/subgestor-review.js?v=20261027-subreview1','pth-subgestor-review-js']],
-  sales:[['script','js/sales-tools.min.js?v=20261219-filtros1','pth-sales-tools-js',30000]],
-  story:[['style','css/content-studio.css?v=20261002-quickstory1','pth-content-studio-css'],['script','js/studio-designs.js?v=20261215-inverter1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261123-shortlinks1','pth-studio-jobs-js'],['script','js/quick-story.js?v=20261123-shortlinks1','pth-quick-story-js']],
-  studio:[['style','css/content-studio.css?v=20261002-quickstory1','pth-content-studio-css'],['script','js/studio-designs.js?v=20261215-inverter1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261123-shortlinks1','pth-studio-jobs-js'],['script','js/studio-collection.js?v=20261123-shortlinks1','pth-studio-collection-js'],['script','js/content-studio.js?v=20261123-shortlinks1','pth-content-studio-js']],
+  sales:[['script','js/sales-tools.min.js?v=20261219-oferta1','pth-sales-tools-js',30000]],
+  offers:[['script','js/offer-settings.js?v=20261219-oferta1','pth-offers-js']],
+  offerQR:[['script','js/vendor/qrcode-generator-2.0.4.js?v=20261219-studio1','pth-offer-qr-js']],
+  story:[['style','css/quick-story.css?v=20261219-oferta1','pth-offer-css'],['script','js/studio-designs.js?v=20261219-marca1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261219-oferta1','pth-studio-jobs-js'],['script','js/studio-art.js?v=20261219-oferta1','pth-art-js'],['script','js/quick-story.js?v=20261219-oferta1','pth-quick-story-js']],
+  studio:[['style','css/content-studio.css?v=20261002-quickstory1','pth-content-studio-css'],['script','js/studio-designs.js?v=20261219-marca1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261219-oferta1','pth-studio-jobs-js'],['script','js/studio-collection.js?v=20261123-shortlinks1','pth-studio-collection-js'],['script','js/content-studio.js?v=20261123-shortlinks1','pth-content-studio-js']],
   charts:[['script','https://cdn.jsdelivr.net/npm/chart.js','pth-chart-js']],
   xlsx:[['script','https://cdn.sheetjs.com/xlsx-0.19.3/package/dist/xlsx.full.min.js','pth-xlsx-js']],
   zip:[['script','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','pth-jszip-js']],
@@ -56,6 +58,10 @@
  }
  async function load(name){
   const resources=definitions[name];if(!resources)throw Error('Herramienta desconocida.');
+  if(name==='story'){
+   await Promise.all([resource(resources[0]),load('offers'),(async()=>{for(const item of resources.slice(1,4))await resource(item)})()]);
+   return resource(resources[4]);
+  }
   if(name==='privateWidgets'){
    const owner=session(),failures=[];
    // Cash precedes its wallet view; QR/ranking remain independent on a bad link.
@@ -67,7 +73,7 @@
    return;
   }
   // PDF plugin requires its core; all other downloads are independent.
-  if(name==='pdf'||name==='studio'||name==='story'){for(const item of resources)await resource(item);}else await Promise.all(resources.map(resource));
+  if(name==='pdf'||name==='studio'){for(const item of resources)await resource(item);}else await Promise.all(resources.map(resource));
  }
  async function ensure(name){try{await load(name);return true;}catch(error){root.alert(error.message+' Comprueba la conexión y vuelve a intentarlo.');return false;}}
  async function invoke(group,name,receiver,args){

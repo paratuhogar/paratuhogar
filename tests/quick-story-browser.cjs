@@ -60,6 +60,7 @@ const sdk = fs.readFileSync(path.join(root,'js/vendor/supabase-2.57.4.js'),'utf8
    assert.equal(await page.evaluate(() => story.batch.ready.files.length), 1);
    assert.doesNotMatch(await page.evaluate(() => story.batch.ready.text), /PRIVATE_SENTINEL|gestor|comisi[oó]n|24h/i);
    assert.match(await page.evaluate(() => story.batch.ready.text), /5350000000/);
+   await page.locator('[data-design]').click();
    const hashes = [];
    for (const theme of ['essential', 'premium', 'technical', 'editorial']) {
     if (theme !== 'essential') { await page.locator('[data-theme="' + theme + '"]').click(); await ready(); }
@@ -105,6 +106,7 @@ const sdk = fs.readFileSync(path.join(root,'js/vendor/supabase-2.57.4.js'),'utf8
    sub = true; await page.goto('https://story.test/index.html'); await page.evaluate(() => launch({ productId: 'p0' })); await page.waitForFunction(() => !story.loading); assert.equal(await page.locator('[data-product-id="p0"]').count(), 0);
    await page.locator('[data-search]').fill('Nevera prueba 1'); await page.locator('[data-product-id="p1"]').click(); await ready(); assert.equal(await page.locator('[data-price]').innerText(), '$150 USD');
    // Clearing session removes files, previews and account data even while requests are pending.
+   await page.locator('[data-design]').click();
    delay = true; await page.locator('[data-theme="premium"]').click(); await page.evaluate(() => { localStorage.setItem('pth_secure_token', 'other-account'); dispatchEvent(new Event('pth:session-changed')); });
    await page.waitForFunction(() => story.expired); await page.waitForTimeout(450); assert.equal(await page.evaluate(() => story.batch.ready), null); assert.equal(await page.locator('[data-preview] img').count(), 0); assert.equal(await page.locator('[data-products] button').count(), 0);
    delay = false; await page.locator('[data-close]').click(); sub = false;
