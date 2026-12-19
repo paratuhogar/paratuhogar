@@ -1,0 +1,40 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {randomUUID}=require('node:crypto');
+const {startPointsPostgres}=require('./helpers/points-postgres.cjs');
+test('price changes are atomic, scoped, replay-safe and keep divergent historical prices until confirmed',async t=>{
+ const db=await startPointsPostgres();
+ t.after(()=>db.stop());
+ const seller=randomUUID(), child=randomUUID(), product=randomUUID(), same=randomUUID(), other=randomUUID();
+ await db.query(`alter table productos add column precio numeric, add column comision numeric, add column precio_flexible text;
+ create table precios_personalizados(id uuid primary key default gen_random_uuid(),created_at timestamptz default now(),gestor text,producto_id uuid,nuevo_precio numeric,comision_subgestor numeric,visible_subgestor boolean);
+ insert into gestores(id,nombre,parent_id) values ('${seller}','Test',null),('${child}','Sub','${seller}');
+ insert into productos(id,precio,comision,precio_flexible) values ('${product}',100,10,'SI'),('${other}',100,10,'SI'),('${same}',100,10,'NO');
+ insert into precios_personalizados(gestor,producto_id,nuevo_precio,comision_subgestor,visible_subgestor)
+ values ('Test','${product}',105,5,true),('Test','${product}',115,0,false),
+ ('Test','${same}',100,0,false),('Test','${same}',100,0,false);`);
+ await db.query(readFileSync('supabase/proposals/commission-auto-assign.sql','utf8'));
+ await db.query(readFileSync('supabase/migrations/20261219011415_seller_price_recovery.sql','utf8'));
+ const read=async p=>(await db.query('select id,nuevo_precio::float8,comision_subgestor::float8,visible_subgestor from precios_personalizados where producto_id=$1',[p])).rows;
+ const save=async(p,n,expected=[],confirm=false,actor=seller,comm=4)=>(await db.service('select public.pth_save_seller_price($1,$2,$3,$4,$5,$6,$7) as r',[actor,p,n,comm,true,JSON.stringify(expected),confirm])).rows[0].r;
+ assert.equal((await read(same)).length,1);
+ const rows=await read(product);
+ assert.equal(rows.length,2);
+ await assert.rejects(save(product,120,rows),{code:'PPC01'});
+ await assert.rejects(save(product,120,[],true),{code:'PPC01'});
+ await assert.rejects(save(other,101,[],false,child),{code:'42501'});
+ await assert.rejects(save(other,99),{code:'22023'});
+ await assert.rejects(save(other,101,[],false,seller,12),{code:'22023'});
+ const receipt=await save(product,120,rows,true);
+ assert.equal(receipt.nuevo_precio,120);
+ assert.deepEqual(await read(product),[receipt]);
+ assert.deepEqual(await save(product,120,rows,true),receipt);
+ await assert.rejects(save(product,130,rows,true),{code:'PPC01'});
+ assert.equal((await db.query('select count(*)::int as n from pth_commission_private.price_archive')).rows[0].n,4);
+ const race=await Promise.allSettled([save(other,110),save(other,112)]);
+ assert.equal(race.filter(x=>x.status==='fulfilled').length,1);
+ assert.equal((await read(other)).length,1);
+ assert.equal((await db.query('select count(*)::int n from pth_commission_private.price_pairs where row_count<>1')).rows[0].n,0);
+ for(const role of ['anon','authenticated'])assert.equal((await db.query("select has_function_privilege($1,'public.pth_save_seller_price(uuid,uuid,numeric,numeric,boolean,jsonb,boolean)','execute') ok",[role])).rows[0].ok,false);
+});

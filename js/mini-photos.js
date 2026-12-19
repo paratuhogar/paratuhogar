@@ -58,21 +58,31 @@
       catch (_) { if (fresh.get(name)===task) fresh.delete(name); }
     }
   }
-  async function display(slot) {
-    const name = key(slot.dataset.photoUrl);
+  async function preview(slot, url) {
+    const name = key(url);
     if (!name) return;
     const first = await read(0);
-    if (!slot.isConnected || !first) return;
-    const page = first.index?.[name];
+    if (!slot.isConnected || (!first && slot.classList.contains('qphoto'))) return;
+    const page = first?.index?.[name];
     const group = Number.isInteger(page) && page>0 && page<1000 ? await read(page) : first;
     if (!slot.isConnected) return;
-    const bytes = group?.photos?.[name] ?? await recent(name,slot);
+    const bytes = group?.photos?.[name] ?? (root.navigator.onLine !== false && await recent(name,slot));
     if (!slot.isConnected || typeof bytes !== 'string' || bytes.length>3000 || !/^UklGR[A-Za-z0-9+/]+=*$/.test(bytes)) return;
+    return 'data:image/webp;base64,'+bytes;
+  }
+  async function display(slot) {
+    const url = slot.dataset.miniUrl || slot.dataset.photoUrl;
+    const src = await preview(slot,url);
+    if (!slot.isConnected || !src) return;
+    if (slot.tagName==='IMG') {
+      if (slot.dataset.miniUrl===url) slot.src=src;
+      return true;
+    }
     const img = new Image();
     img.alt = '';
     img.decoding = 'async';
     img.style.cssText = 'width:100%;height:100%;object-fit:contain';
-    img.src = 'data:image/webp;base64,'+bytes;
+    img.src = src;
     try { await img.decode(); } catch (_) { return; }
     if (!slot.isConnected) return;
     if (slot.tagName === 'BUTTON') {
@@ -93,7 +103,8 @@
   }
   function watch(container, eager=0) {
     observers.get(container)?.disconnect();
-    if (!root.IntersectionObserver || root.navigator.onLine === false) return;
+    const slots = container.querySelectorAll('button[data-photo-url],.qphoto[data-photo-url],img[data-mini-url]');
+    if (!root.IntersectionObserver) { slots.forEach(show); return; }
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) if (entry.isIntersecting) {
         observer.unobserve(entry.target);
@@ -101,7 +112,7 @@
       }
     },{rootMargin:'60px 0px'});
     observers.set(container,observer);
-    container.querySelectorAll('[data-photo-url]').forEach((node,i) => i<eager ? show(node) : observer.observe(node));
+    slots.forEach((node,i) => i<eager ? show(node) : observer.observe(node));
   }
-  root.PTHMiniPhotos = {watch, key, order, stop:container => observers.get(container)?.disconnect()};
+  root.PTHMiniPhotos = {watch, key, order, preview, stop:container => observers.get(container)?.disconnect()};
 })(globalThis);

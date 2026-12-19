@@ -46,6 +46,10 @@ jobs:
         run: node tests/commission-assignment-embedded.cjs
       - name: Verificar concurrencia real en PostgreSQL temporal
         run: node tests/commission-assignment-database.cjs
+      - name: Probar el guardado de precios y los cortes de conexión con datos ficticios
+        run: |
+          node --test tests/seller-price-db.cjs
+          node tests/seller-connectivity-browser.cjs
       - name: Verificar netos de nómina, descuentos únicos y pagos simultáneos
         run: |
           node --test tests/payroll-request-net-db.cjs

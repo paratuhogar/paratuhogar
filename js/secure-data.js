@@ -76,7 +76,7 @@
  async function send(body,token=storage.getItem(tokenKey)){
   // Explicit read-only allowlist: never replay login, checkout submission,
   // RPCs, approvals, payments or generic writes after an uncertain outcome.
-  const retryable=body.action==='session'||body.action==='query'&&body.op==='select';
+  const retryable=body.action==='session'||body.action==='query'&&body.op==='select'||body.action==='checkout'&&body.operation==='receipt';
   const endpoint=localPilot&&body.action==='service_pilot'?'/api/service-pilot':url;
   const payload=JSON.stringify(body);
   for(let attempt=0;attempt<2;attempt++){
@@ -229,7 +229,25 @@
   if(body.operation==='receipt')return send({...body,action:'checkout'},null);
   const token=storage.getItem(tokenKey);await restore();
   if(token!==storage.getItem(tokenKey))return {data:null,error:{message:'La sesión cambió.',code:'SESSION_CHANGED'}};
-  return send({...body,action:'checkout'},token);
+  const result=await send({...body,action:'checkout'},token);
+  // Only read the signed receipt. Never submit again after a dropped response.
+  if(body.operation!=='submit'||!body.attempt||!result.error||
+    !(['NETWORK_ERROR','REQUEST_TIMEOUT','INVALID_RESPONSE','ORDER_OUTCOME_UNKNOWN','SERVICE_UNAVAILABLE'].includes(result.error.code)
+      ||[502,503,504].includes(result.error.status)))return result;
+  const changed=()=>token!==storage.getItem(tokenKey);
+  if(!changed()&&root.navigator?.onLine!==false){
+   const receipt=await send({action:'checkout',operation:'receipt',attempt:body.attempt},null);
+   if(!changed()&&!receipt.error&&receipt.data?.complete===true&&receipt.data.confirmed?.length)return receipt;
+  }
+  return {data:null,error:{code:changed()?'SESSION_CHANGED':'ORDER_OUTCOME_UNKNOWN',message:'Comprueba el recibo antes de volver a enviar.'}};
+ };
+ root.PTHSecureData.saveSellerPrice=async(body,token)=>{
+  await restore();
+  const changed=()=>!token||token!==storage.getItem(tokenKey);
+  const invalid={data:null,error:{code:'SESSION_CHANGED',message:'La sesión cambió.'}};
+  if(changed())return invalid;
+  const result=await send({...body,action:'save_seller_price'},token);
+  return changed()?invalid:result;
  };
  root.PTHSecureData.assignHalfCommissions=async(body,expectedToken)=>{
   const token=expectedToken;await restore();

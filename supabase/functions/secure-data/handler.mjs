@@ -1,3 +1,4 @@
+import {saveSellerPrice} from './seller-price.mjs';
 import './questionnaire-validation.js';
 import {servicePilot} from './service-pilot.mjs';
 import {announcement} from './announcement.mjs';
@@ -360,10 +361,15 @@ export function createHandler({db,pushEnv={},pushPilot,checkoutSecret,ciRequired
     if(origin&&!ORIGINS.has(origin)) return new Response(JSON.stringify({error:{message:'Origen no permitido.'}}),{status:403,headers});
     if(request.method==='OPTIONS') return new Response(null,{status:204,headers});
     if(request.method!=='POST') return new Response(JSON.stringify({error:{message:'Método no permitido.'}}),{status:405,headers});
+    let operation='other';
     try {
       if(Number(request.headers.get('content-length'))>150000) fail('Solicitud demasiado grande.',413);
       const text=await request.text();if(text.length>150000) fail('Solicitud demasiado grande.',413);
       const body=JSON.parse(text);
+      // Fixed labels only. Never log payloads, account details or raw errors.
+      if(['login','session','save_seller_price','assign_half_commissions'].includes(body.action)) operation=body.action;
+      if(body.action==='checkout'&&['quote','submit','receipt'].includes(body.operation))operation='checkout.'+body.operation;
+      if(body.action==='query'&&['productos','pedidos','precios_personalizados','gestores'].includes(body.table))operation='query.'+body.table;
       // A signed new-attempt receipt remains readable after session expiry.
       // It exposes only its references, never legacy orders or customer fields.
       if(body.action==='checkout'&&body.operation==='receipt') return new Response(JSON.stringify(await checkout(body,null)),{headers});
@@ -391,6 +397,7 @@ export function createHandler({db,pushEnv={},pushPilot,checkoutSecret,ciRequired
       else if(body.action==='coupons') result=await coupons(db,body,actor,couponsEnabled);
       else if(body.action==='customer_binding') result=await customerBindings(db,body,actor);
       else if(body.action==='subgestor_review') result=await reviewSubgestor(db,body,actor);
+      else if(body.action==='save_seller_price') result=await saveSellerPrice(db,body,actor);
       else if(body.action==='assign_half_commissions') result=await assignHalfCommissions(db,body,actor);
       else if(body.action==='feedback') result=await feedback(db,body,actor);
       else if(body.action==='push') result=await pushSettings(db,body,actor,await hash(bearer),pushEnv,pushPilot);
@@ -400,6 +407,7 @@ export function createHandler({db,pushEnv={},pushPilot,checkoutSecret,ciRequired
       else fail('Operación no permitida.');
       return new Response(JSON.stringify({...result,...(actor?{sessionExpiresAt:sessionExpiries.get(actor)}:{})}),{headers});
     } catch(error) {
+      if(error.status===503)console.warn('secure-data temporarily unavailable: '+operation);
       return new Response(JSON.stringify({data:null,error:{message:error.status?error.message:'No se pudo completar la consulta segura.',code:error.publicCode||(error.status===401?'SESSION_INVALID':'ACCESS_DENIED')}}),{status:error.status||403,headers});
     }
   };

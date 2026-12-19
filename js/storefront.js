@@ -132,6 +132,7 @@ async function checkShortLinks() {
             tariffAdminReady = false; ++tariffLoadVersion;
             const addZone = document.getElementById('add-tariff-zone');
             if (addZone) addZone.disabled = true;
+            document.getElementById('list-gestor-precios')?.replaceChildren();
             window.currentUserData = null; window.gestorName = null; window.isAdmin = false;
             document.getElementById('crm-datalist')?.replaceChildren();
             document.getElementById('checkout-form')?.reset();
@@ -1778,10 +1779,6 @@ async function loadProducts() {
         cachePublicCatalogue(productos, anonymousCatalogueSource, necesitaDescargar ? Date.now() : Number(cacheTime));
         void window.PTHPendingCheckoutUI?.catalogReady();
 
-        if (sessionGestor) {
-            renderGestorPricing();
-        }
-
         const searchParam = urlParams.get('search');
         if (searchParam) {
             const existe = productosRaw.find(p => p.nombre === searchParam);
@@ -2291,7 +2288,7 @@ function selectDetailImage(index) {
     detailGalleryIndex = Math.max(0, Math.min(index, detailGalleryImages.length - 1));
     const image = document.getElementById('detail-main-img');
     const counter = document.getElementById('detail-image-counter');
-    if (image) image.src = detailGalleryImages[detailGalleryIndex];
+    if (image) void window.PTHProductImages.detail(image,detailGalleryImages[detailGalleryIndex]);
     document.getElementById('detail-load-photo')?.remove();
     if (counter) counter.textContent = `${detailGalleryIndex + 1} / ${detailGalleryImages.length}`;
     document.querySelectorAll('[data-detail-thumbnail]').forEach((thumb, thumbIndex) => {
@@ -2558,6 +2555,7 @@ function renderDetailRelatedProducts(product) {
                 </div>
             </button>`;
     }).join('');
+    window.PTHMiniPhotos?.watch(container);
     section.classList.remove('hidden');
 }
 
@@ -2711,8 +2709,7 @@ function renderCatalogProducts(list) {
         </div>` : '';
 
     container.innerHTML = productCardsHtml + loadMoreHtml;
-    if (dataSavingEnabled) window.PTHMiniPhotos?.watch(container);
-    else window.PTHMiniPhotos?.stop(container);
+    window.PTHMiniPhotos?.watch(container);
 }
 
 const CATALOG_PAGE_SIZE = 24;
@@ -2774,7 +2771,7 @@ function openDetail(name, skipSolarCheck = false, fromHistory = false, productId
     if(typeof isAdmin !== 'undefined' && isAdmin || window.gestorName) {
         const badge = `<div id="admin-comm-badge" class="bg-emerald-500 text-white px-3 py-2 rounded-xl font-black text-[11px] mb-4 flex justify-between items-center shadow-lg shadow-emerald-500/20 uppercase italic">
             <span>Ganancia de Agente:</span>
-            <span>${offlineStorefront.usingCopy() ? 'Disponible al conectar' : '$'+(p.comision || 0)+'.00'}</span>
+            <span>${offlineStorefront.usingCopy() ? 'Disponible al conectar' : '$'+(Number(p.comision)||0).toFixed(2)}</span>
         </div>`;
         document.getElementById('detail-name').insertAdjacentHTML('beforebegin', badge);
     }
@@ -2794,14 +2791,11 @@ function openDetail(name, skipSolarCheck = false, fromHistory = false, productId
     document.getElementById('detail-main-img').alt = p.nombre;
     document.getElementById('detail-thumbnails').innerHTML = detailGalleryImages.map((url, index) => `
         <button type="button" data-detail-thumbnail onclick="selectDetailImage(${index})" class="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 transition" aria-label="Ver imagen ${index + 1} de ${detailGalleryImages.length}">
-            ${dataSavingEnabled ? `<span class="text-xs font-bold text-primary">Foto ${index + 1}</span>` : `<img src="${url}" class="h-full w-full object-contain" alt="">`}
+            ${window.PTHProductImages.thumbnail(url,'h-full w-full object-contain')}
         </button>
     `).join('');
-    document.getElementById('detail-load-photo')?.remove();
-    if (dataSavingEnabled) {
-        const image = document.getElementById('detail-main-img'); image.removeAttribute('src');
-        const button = document.createElement('button'); button.id = 'detail-load-photo'; button.type = 'button'; button.className = 'pth-photo-button'; button.textContent = 'Ver foto del producto'; button.onclick = () => selectDetailImage(0); image.after(button);
-    } else selectDetailImage(0);
+    window.PTHMiniPhotos?.watch(document.getElementById('detail-thumbnails'));
+    selectDetailImage(0);
     renderDetailRelatedProducts(p);
     applyDetailAudienceMode(p);
     renderDetailTechnicalSheet(p);
@@ -2975,6 +2969,7 @@ function renderCart() {
     }).join('');
 
     container.innerHTML = htmlItems;
+    window.PTHMiniPhotos?.watch(container);
     recalcularTotalFinal();
     // === NUEVO: OCULTAR MENSAJERÍA SI ES B2B ===
     const isB2BOrder = cart.some(item => (item.categoria || "").toUpperCase().includes('MAYORISTA') || (item.categoria || "").toUpperCase().includes('B2B') || (item.categoria || "").toUpperCase().includes('MIPYME'));
@@ -7367,7 +7362,7 @@ function renderAdminInventario(productosArg) {
         <div class="bg-white dark:bg-gray-800 p-4 rounded-3xl border shadow-sm flex flex-col justify-between h-full text-left group hover:border-primary/30 transition-all relative">
             <span class="absolute top-4 right-4 text-[9px] font-mono text-gray-300">#${skuDisplay}</span>
             <div>
-                <img src="${fixDriveUrl(p.thumbnail)}" class="w-full h-32 object-contain mb-4 bg-gray-50 dark:bg-gray-900 rounded-2xl p-2">
+                ${window.PTHProductImages.thumbnail(fixDriveUrl(p.thumbnail),'w-full h-32 object-contain mb-4 bg-gray-50 dark:bg-gray-900 rounded-2xl p-2')}
                 <h6 class="text-[10px] font-black leading-tight mb-1 uppercase text-gray-700 dark:text-gray-200 line-clamp-2 h-8">${p.nombre}</h6>
                 <div class="flex justify-between items-end mb-4">
                     <p class="text-primary font-black text-sm">$${p.precio}</p>
@@ -7386,6 +7381,7 @@ function renderAdminInventario(productosArg) {
             </div>
         </div>
     `; }).join('');
+    window.PTHMiniPhotos?.watch(container);
 }
 
 async function toggleStockAdmin(id, actual) {
@@ -8264,7 +8260,7 @@ function showUnavailableSharedOffer(product) {
         ? alternatives.map(item => {
             const safeName = String(item.nombre).replace(/'/g, "\\'").replace(/"/g, '&quot;');
             return `<button onclick="openDetail('${safeName}')" class="flex min-w-0 items-center gap-3 rounded-2xl border border-amber-200 bg-white p-3 text-left shadow-sm">
-                <img src="${fixDriveUrl(item.thumbnail)}" alt="" class="h-14 w-14 rounded-xl bg-slate-50 object-contain">
+                ${window.PTHProductImages.thumbnail(fixDriveUrl(item.thumbnail),'h-14 w-14 rounded-xl bg-slate-50 object-contain')}
                 <span class="min-w-0"><strong class="block truncate text-xs text-slate-900">${gestorSafeText(item.nombre)}</strong>
                 <small class="mt-1 block font-black text-[#1a4789]">$${Number(item.precio).toFixed(0)} USD</small></span>
             </button>`;
@@ -8282,6 +8278,7 @@ function showUnavailableSharedOffer(product) {
             </div>
             <div class="mt-4 grid gap-2 md:grid-cols-3">${cards}</div>
         </section>`);
+    window.PTHMiniPhotos?.watch(container);
     document.getElementById('unavailable-shared-offer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -11065,31 +11062,34 @@ async function renderGestorPricing() {
         return;
     }
 
-    const hierarchy = await resolveSalesHierarchy(window.gestorName);
-    const esSubgestor = Boolean(hierarchy?.isSubgestor);
-    const gestorConfigurador = hierarchy?.pricingOwnerName || window.gestorName;
-
-    // 1. Filtrar TODOS los productos disponibles en stock
-    const { data: productosBase, error: errProd } = await supabaseClient
-        .from('productos')
-        .select('*')
-        .eq('disponible', 'SI')
-        .order('nombre');
-
-    if(errProd || !productosBase || productosBase.length === 0) {
-        container.innerHTML = `<p class="text-gray-400 col-span-full text-center">No hay productos en stock.</p>`;
+    const token=window.PTHSecureData.token();
+    if(container.querySelector?.('[data-price-saving]'))return;
+    const stamp=container.priceRequest=(container.priceRequest||0)+1;
+    const current=()=>token===window.PTHSecureData.token()&&stamp===container.priceRequest;
+    container.textContent='Cargando precios…';
+    let productosBase,misPrecios,esSubgestor;
+    try {
+        const hierarchy=await resolveSalesHierarchy(window.gestorName);
+        if(!current())return;
+        esSubgestor=Boolean(hierarchy?.isSubgestor);
+        const owner=hierarchy?.pricingOwnerName||window.gestorName;
+        const loaded=catalogSourceProducts.length&&!offlineStorefront.usingCopy();
+        const [products,prices]=await Promise.all([
+            loaded?{data:catalogSourceProducts}:supabaseClient.from('productos')
+                .select('id,nombre,categoria,thumbnail,precio,comision,disponible,precio_flexible')
+                .eq('disponible','SI').forSession(token),
+            supabaseClient.from('precios_personalizados')
+                .select('id,producto_id,nuevo_precio,comision_subgestor,visible_subgestor').eq('gestor',owner).forSession(token)
+        ]);
+        if(!current())return;
+        if(products.error||prices.error)throw products.error||prices.error;
+        productosBase=products.data.filter(p=>p.disponible==='SI').sort((a,b)=>a.nombre.localeCompare(b.nombre));
+        misPrecios=prices.data;
+    } catch (_) {
+        if(current())container.textContent='No se pudieron consultar los precios. Abre Mis precios de nuevo cuando tengas conexión.';
         return;
     }
-
-    // Los subgestores siempre leen la configuración de su gestor principal.
-    // Nunca poseen una tabla de precios/comisiones independiente.
-    const { data: misPrecios, error: errPrecios } = await supabaseClient
-        .from('precios_personalizados')
-        .select('*')
-        .eq('gestor', gestorConfigurador);
-
-    if (errPrecios) return;
-
+    if(!productosBase.length){container.textContent='No hay productos en stock.';return;}
     const productosConfigurables = esSubgestor
         ? productosBase.filter(p => {
             const saved = misPrecios.find(c => c.producto_id === p.id);
@@ -11098,11 +11098,12 @@ async function renderGestorPricing() {
         : productosBase;
 
     container.innerHTML = productosConfigurables.map(p => {
-        const saved = misPrecios.find(c => c.producto_id === p.id);
+        const rows = misPrecios.filter(c => c.producto_id === p.id);
+        const saved = rows[0];
         const isFlexible = p.precio_flexible === 'SI';
 
         const precioActual = isFlexible
-            ? (saved ? parseFloat(saved.nuevo_precio) : parseFloat(p.precio))
+            ? (saved ? Math.max(Number(p.precio),Number(saved.nuevo_precio)) : parseFloat(p.precio))
             : parseFloat(p.precio);
 
         const comisionSubgestor = saved ? parseFloat(saved.comision_subgestor) || 0 : 0;
@@ -11116,13 +11117,13 @@ async function renderGestorPricing() {
             : gananciaBase;
 
         const nombreSafe = p.nombre.replace(/"/g, '&quot;');
-        const minPricePermitido = parseFloat(p.precio) - gananciaBase;
+        const minPricePermitido = parseFloat(p.precio);
 
         const priceInputHtml = isFlexible && !esSubgestor
-            ? `<input type="number" id="input-price-${p.id}" value="${precioActual}" min="${minPricePermitido}"
+            ? `<input type="number" step="0.01" id="input-price-${p.id}" value="${precioActual}" min="${minPricePermitido}"
                   oninput="calcGainUI('${p.id}', ${p.precio}, ${p.comision}, true)"
                   class="w-full rounded-lg border-gray-200 text-xs font-black text-slate-700 px-3 py-1.5">`
-            : `<input type="number" id="input-price-${p.id}" value="${precioActual}" disabled
+            : `<input type="number" step="0.01" id="input-price-${p.id}" value="${precioActual}" disabled
                   class="w-full rounded-lg border-gray-200 bg-gray-100 text-xs font-black text-gray-400 px-3 py-1.5 cursor-not-allowed" title="Este producto tiene un precio fijo obligatorio">`;
 
         const badgeFlexible = isFlexible
@@ -11153,11 +11154,11 @@ async function renderGestorPricing() {
                         </span>
                     </div>
                     <div class="flex gap-2">
-                        <input type="number" id="input-sub-com-${p.id}" value="${comisionSubgestor}" min="0" max="${gananciaTotal}"
+                        <input type="number" step="0.01" id="input-sub-com-${p.id}" value="${comisionSubgestor}" min="0" max="${gananciaTotal}"
                             oninput="calcGainUI('${p.id}', ${p.precio}, ${p.comision}, ${isFlexible})"
                             class="w-full rounded-lg border-gray-200 text-xs font-black text-slate-700 px-3 py-1.5">
 
-                        <button onclick="saveMyPrice('${p.id}', ${p.precio}, ${p.comision}, event)"
+                        <button type="button" id="save-price-${p.id}" aria-label="Guardar precio" onclick="saveMyPrice('${p.id}', ${p.precio}, ${p.comision}, event)"
                             class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 rounded-lg font-bold text-xs shadow-md active:scale-95 transition-all">
                             <span class="material-symbols-outlined text-lg">save</span>
                         </button>
@@ -11167,7 +11168,7 @@ async function renderGestorPricing() {
         return `
         <div class="bg-white p-4 rounded-2xl border border-indigo-50 shadow-sm flex flex-col gap-3">
             <div class="flex gap-3">
-                <img src="${fixDriveUrl(p.thumbnail)}" class="w-12 h-12 rounded-lg object-contain bg-gray-50">
+                ${window.PTHProductImages.thumbnail(fixDriveUrl(p.thumbnail),'w-12 h-12 rounded-lg object-contain bg-gray-50')}
                 <div class="overflow-hidden flex-1">
                     <div class="flex justify-between items-start gap-1">
                         <p class="text-[10px] font-bold text-gray-400 uppercase truncate">${p.categoria}</p>
@@ -11182,14 +11183,20 @@ async function renderGestorPricing() {
                 <!-- 1. PRECIO DE VENTA -->
                 <div>
                     <label class="text-[9px] font-black uppercase text-indigo-400 block mb-1">Precio de Venta al Público</label>
+                    ${rows.length>1&&!esSubgestor?`<select class="w-full text-xs" aria-label="Configuración que deseas conservar" id="price-choice-${p.id}"><option value="">Elegir configuración…</option></select>`:''}
                     ${priceInputHtml}
                 </div>
 
                 <!-- 2. COMISIÓN Y VISIBILIDAD -->
                 ${subgestorCommInputHtml}
+                <p id="price-status-${p.id}" role="status" class="text-xs font-bold"></p>
             </div>
         </div>`;
     }).join('');
+    window.PTHMiniPhotos?.watch(container);
+    if(!esSubgestor)for(const product of productosConfigurables){
+        bindPriceEditor(product,misPrecios.filter(row=>row.producto_id===product.id));
+    }
 }
 
 window.calcGainUI = function(id, basePrice, baseComm, isFlexible) {
@@ -11215,122 +11222,157 @@ window.calcGainUI = function(id, basePrice, baseComm, isFlexible) {
     }
 }
 
-// Hacemos la función global asignándola a window
-// --- GUARDAR PRECIO Y COMISIÓN CON SOPORTE PARA DESCUENTOS ---
-window.saveMyPrice = async function(prodId, basePrice, baseComm, event) {
-    // currentTarget is cleared after dispatch; retain the control before awaiting.
-    const btn = event.currentTarget;
-    const isToggle = event.type === 'change';
-    let hierarchy;
+// The server checks this snapshot under a lock. Retrying the exact same edit
+// after losing a receipt cannot overwrite a newer price from another device.
+function priceSnapshot(rows) {
+    return rows.map(({id,nuevo_precio,comision_subgestor,visible_subgestor}) => ({
+        id,nuevo_precio,comision_subgestor,visible_subgestor
+    })).sort((a,b)=>a.id.localeCompare(b.id));
+}
+function priceStatus(editor, text, color='#475569') {
+    editor.status.textContent = text;
+    if (editor.status.style) editor.status.style.color=color;
+}
+function setPriceDraft(editor, draft) {
+    editor.draft=draft;
     try {
-        await window.PTHSecureData.restore();
-        if (!window.PTHSecureData.token()) throw Object.assign(new Error('Tu sesión venció.'), { code: 'SESSION_INVALID', status: 401 });
-        hierarchy = await resolveSalesHierarchy(window.gestorName);
-    } catch (error) {
-        if (error.code === 'SESSION_INVALID' || error.status === 401) {
-            openLoginModal('Tu sesión venció. Vuelve a entrar para guardar los cambios. Tus pedidos pendientes se conservan.');
-        } else alert('Error al guardar: ' + error.message);
-        return;
+        if (draft) sessionStorage.setItem(editor.key,JSON.stringify(draft));
+        else sessionStorage.removeItem(editor.key);
+    } catch (_) { /* The current tab can keep the edit in memory. */ }
+}
+function bindPriceEditor(p, rows) {
+    const element = name => document.getElementById(name+'-'+p.id);
+    const price=element('input-price'), share=element('input-sub-com'), visible=element('input-visible');
+    const owner=window.currentUserData?.id;
+    if (!price || !share || !visible || !owner) return;
+    const editor=price.priceEditor={
+        key:'pth_price_draft:'+owner+':'+p.id, owner, base:Number(p.precio),commission:Number(p.comision), token:window.PTHSecureData.token(),
+        price,share,visible,button:element('save-price'),status:element('price-status'),
+        expected:priceSnapshot(rows),choice:element('price-choice'),busy:false
+    };
+    const assign=(n,c,v)=>{
+        if(p.precio_flexible==='SI') price.value=String(Math.max(Number(p.precio),Number(n)));
+        share.value=String(c??0);visible.checked=v!==false;
+        window.calcGainUI(p.id,Number(p.precio),Number(p.comision),p.precio_flexible==='SI');
+    };
+    if(editor.choice){
+        editor.expected.forEach((row,i)=>{
+            const option=document.createElement('option');
+            option.value=String(i);
+            option.textContent='$'+row.nuevo_precio+' · Comisión $'+(row.comision_subgestor??0)+' · '+(row.visible_subgestor===false?'Oculto':'Visible');
+            editor.choice.appendChild(option);
+        });
+        editor.choice.onchange=()=>{
+            const row=editor.expected[editor.choice.value];
+            if(row)assign(row.nuevo_precio,row.comision_subgestor,row.visible_subgestor);
+            setPriceDraft(editor,null);
+            priceStatus(editor,'Revisa el precio, la comisión y la visibilidad antes de guardar.');
+        };
+        priceStatus(editor,'Hay varias configuraciones. Elige la que quieres conservar.','#92400e');
     }
-    if (hierarchy?.isSubgestor) {
-        return alert(`🔒 Tus precios y comisiones los configura ${hierarchy.parent.nombre}.`);
-    }
-
-    const inputPrice = document.getElementById(`input-price-${prodId}`);
-    const inputSubCom = document.getElementById(`input-sub-com-${prodId}`);
-    const inputVisible = document.getElementById(`input-visible-${prodId}`);
-
-    const newPrice = parseFloat(inputPrice.value);
-    const newSubCom = parseFloat(inputSubCom.value) || 0;
-    const isVisible = inputVisible ? inputVisible.checked : true;
-
-    const gestorActual = window.gestorName;
-
-    if (!gestorActual) return alert("Error de sesión. Por favor recarga la página.");
-    if (isNaN(newPrice)) return alert("El precio no es válido.");
-
-    // --- REGLA DE DESCUENTO: El precio mínimo permitido es el PRECIO AL COSTO ---
-    const minPrice = basePrice - baseComm;
-    if (newPrice < minPrice) {
-        return alert(`El precio mínimo permitido (al costo) es $${minPrice}`);
-    }
-
-    const originalContent = btn.innerHTML;
-    if (!isToggle) {
-        btn.innerHTML = `<span class="loader" style="width:15px;height:15px;border:2px solid white;border-bottom-color:transparent;border-radius:50%;display:inline-block;animation:rotation 1s linear infinite"></span>`;
-        btn.disabled = true;
-    }
-
-    try {
-        // CORRECCIÓN DE SEGURIDAD: Usar .limit(1) en vez de .maybeSingle() evita el error PGRST116 si hay registros duplicados
-        const { data: results, error: searchError } = await supabaseClient
-            .from('precios_personalizados')
-            .select('id')
-            .eq('gestor', gestorActual)
-            .eq('producto_id', prodId)
-            .limit(1);
-
-        if (searchError) throw searchError;
-
-        // Extraemos el primer registro si existe
-        const existing = (results && results.length > 0) ? results[0] : null;
-
-        let errorGuardado;
-
-        if (existing) {
-            const { error } = await supabaseClient
-                .from('precios_personalizados')
-                .update({
-                    nuevo_precio: newPrice,
-                    comision_subgestor: newSubCom,
-                    visible_subgestor: isVisible
-                })
-                .eq('id', existing.id);
-            errorGuardado = error;
+    const edited=()=>{
+        setPriceDraft(editor,null);
+        priceStatus(editor,'Sin guardar','#92400e');
+    };
+    price.addEventListener?.('input',edited);
+    share.addEventListener?.('input',edited);
+    let draft;
+    try { draft=JSON.parse(sessionStorage.getItem(editor.key)); } catch (_) {}
+    if(draft && draft.product===p.id && Number.isFinite(draft.price) && Number.isFinite(draft.share)){
+        if(editor.expected.length===1 && editor.expected[0].nuevo_precio===draft.price &&
+            editor.expected[0].comision_subgestor===draft.share && editor.expected[0].visible_subgestor===draft.visible){
+            setPriceDraft(editor,null);
+            priceStatus(editor,'Guardado','#047857');
         } else {
-            const { error } = await supabaseClient
-                .from('precios_personalizados')
-                .insert([{
-                    gestor: gestorActual,
-                    producto_id: prodId,
-                    nuevo_precio: newPrice,
-                    comision_subgestor: newSubCom,
-                    visible_subgestor: isVisible
-                }]);
-            errorGuardado = error;
-        }
-
-        if (errorGuardado) throw errorGuardado;
-
-        if (!isToggle) {
-            btn.innerHTML = `<span class="material-symbols-outlined">check</span>`;
-            btn.classList.replace('bg-indigo-600', 'bg-emerald-500');
-
-            setTimeout(() => {
-                btn.innerHTML = `<span class="material-symbols-outlined text-lg">save</span>`;
-                btn.classList.replace('bg-emerald-500', 'bg-indigo-600');
-                btn.disabled = false;
-
-                window.PTHSecureData.clearCaches();
-                localStorage.removeItem('pth_catalogo_cache_time');
-                loadProducts();
-            }, 1500);
-        } else {
-            window.PTHSecureData.clearCaches();
-            localStorage.removeItem('pth_catalogo_cache_time');
-            loadProducts();
-        }
-
-    } catch (e) {
-        if (e.code === 'SESSION_INVALID' || e.status === 401) {
-            openLoginModal('Tu sesión venció. Vuelve a entrar para guardar los cambios. Tus pedidos pendientes se conservan.');
-        } else alert("Error al guardar: " + e.message);
-        if (!isToggle) {
-            btn.innerHTML = originalContent;
-            btn.disabled = false;
+            assign(draft.price,draft.share,draft.visible);
+            priceStatus(editor,'Pendiente · revisa el cambio y pulsa Guardar.','#92400e');
         }
     }
 }
+
+window.saveMyPrice = async function(prodId, basePrice, baseComm, event) {
+    const api=window.PTHSecureData;
+    const login=()=>openLoginModal('Tu sesión venció. Vuelve a entrar para guardar el cambio.');
+    const token=api.token();
+    if(!token)return login();
+    const editor=document.getElementById('input-price-'+prodId)?.priceEditor;
+    if(!editor||editor.busy||window.currentUserData?.parent_id)return;
+    const {price,share,visible,button,choice,expected}=editor;
+    const current=()=>token===api.token()&&token===editor.token&&window.currentUserData?.id===editor.owner&&
+        document.getElementById('input-price-'+prodId)===price;
+    if(!current())return;
+    const retry=event?.type==='online';
+    const payload=retry?editor.draft:{product:prodId,price:Number(price.value),share:Number(share.value),
+        visible:visible.checked,expected,confirm:false};
+    if(!payload)return;
+    if(!retry){
+        if(price.value===''||!Number.isFinite(payload.price)||payload.price<basePrice||Number(payload.price.toFixed(2))!==payload.price)
+            return priceStatus(editor,'Precio mínimo $'+basePrice+'. Usa hasta dos decimales.','#b91c1c');
+        const limit=Math.round((baseComm+payload.price-basePrice)*100)/100;
+        if(!Number.isFinite(payload.share)||payload.share<0||payload.share>limit||Number(payload.share.toFixed(2))!==payload.share)
+            return priceStatus(editor,'La comisión debe estar entre $0 y $'+limit+'.','#b91c1c');
+        if(expected.length>1){
+            if(!choice?.value)return priceStatus(editor,'Selecciona una configuración antes de guardar.','#92400e');
+            if(!window.confirm('¿Conservar esta configuración? Precio $'+payload.price+', comisión $'+payload.share+
+                ', '+(payload.visible?'visible':'oculto')+' para subgestores. Se archivarán las anteriores.'))return;
+            payload.confirm=true;
+        }
+    }
+    const controls=[button,price,share,visible,choice].filter(Boolean);
+    const disabled=controls.map(el=>Boolean(el.disabled));
+    editor.busy=true;
+    button.setAttribute?.('data-price-saving','');
+    controls.forEach(el=>el.disabled=true);
+    setPriceDraft(editor,payload);
+    priceStatus(editor,'Guardando…','#92400e');
+    try {
+        if(navigator.onLine===false)throw {code:'NETWORK_ERROR'};
+        await api.restore();
+        if(!current())return;
+        const {data,error}=await api.saveSellerPrice(payload,token);
+        if(error)throw error;
+        if(!current())return;
+        if(!data?.id||data.nuevo_precio!==payload.price||data.comision_subgestor!==payload.share||
+            data.visible_subgestor!==payload.visible)throw {code:'PRICE_UNCONFIRMED'};
+        editor.expected=priceSnapshot([data]);
+        choice?.remove();
+        editor.choice=null;
+        setPriceDraft(editor,null);
+        priceStatus(editor,'Guardado · $'+data.nuevo_precio.toFixed(2),'#047857');
+        const product=productosRaw.find(p=>p.id===prodId);
+        if(product){
+            product.precio=data.nuevo_precio;
+            product.comision_original_base=baseComm;
+            product.comision=product.comision_original_pool=Number((baseComm+data.nuevo_precio-basePrice).toFixed(2));
+            product.is_custom=true;
+            applySort();
+        }
+    } catch(error){
+        if(error.status===401||error.code==='SESSION_INVALID'){
+            editor.draft=null;
+            if(!api.token()||current())login();
+        }else if(current()){
+            if(error.status>=500||['SERVICE_UNAVAILABLE','REQUEST_TIMEOUT','NETWORK_ERROR','INVALID_RESPONSE','PRICE_UNCONFIRMED'].includes(error.code)){
+                priceStatus(editor,'Pendiente · se reintentará al conectar. También puedes pulsar Guardar.','#92400e');
+            }else{
+                editor.draft=null;
+                priceStatus(editor,error.code==='PRICE_CONFLICT'?'El precio cambió. Abre de nuevo Mis precios y revisa tu cambio.':
+                    (error.message||'No se pudo guardar. Revisa el importe.'),'#b91c1c');
+            }
+        }
+    } finally {
+        editor.busy=false;
+        button.removeAttribute?.('data-price-saving');
+        controls.forEach((el,i)=>el.disabled=disabled[i]);
+    }
+};
+window.addEventListener?.('online',()=>{
+    document.querySelectorAll('#list-gestor-precios input[id^="input-price-"]').forEach(input=>{
+        const edit=input.priceEditor;
+        if(edit?.draft && !edit.busy)void window.saveMyPrice(edit.draft.product,edit.base,edit.commission,{type:'online'});
+    });
+});
+
 
 // Función para actualizar la etiqueta de ganancia en tiempo real
 function calcGainUI(id, basePrice, baseComm) {

@@ -13,101 +13,38 @@ test('expired local display does not query protected price configuration',async(
   await context.renderGestorPricing();assert.match(container.textContent,/entrar/);
 });
 
-function fixture({ type = 'click', existing = false, failure = false, subgestor = false, price = '100', expired = false, serverExpired = false, unavailable = false } = {}) {
-  const button = { innerHTML: 'Guardar', disabled: false, classList: { replace() {} } };
-  const event = { currentTarget: button, type };
-  const calls = [], alerts = [], timers = [];
-  let release;
-  const hierarchy = new Promise(resolve => { release = resolve; });
-  const query = {
-    select() { calls.push(['select']); return this; },
-    eq(key, value) { calls.push(['eq', key, value]); return this; },
-    limit: async () => ({ data: existing ? [{ id: 'fixture-existing' }] : [], error: serverExpired ? {code:'SESSION_INVALID',status:401,message:'expired'} : null }),
-    update(payload) { calls.push(['update', payload]); return this; },
-    insert: async payload => { calls.push(['insert', payload]); return { error: failure ? { message: 'fixture failure' } : null }; },
-    then(resolve) { resolve({ error: failure ? { message: 'fixture failure' } : null }); }
-  };
-  const context = {
-    gestorName: 'fixture-gestor', event,
-    document: { getElementById(id) { return id.startsWith('input-price-') ? { value: price } : id.startsWith('input-sub-com-') ? { value: '5' } : { checked: true }; } },
-    resolveSalesHierarchy: () => hierarchy,
-    supabaseClient: { from(table) { assert.equal(table, 'precios_personalizados'); return query; } },
-    alert: message => alerts.push(message),
-    setTimeout: callback => timers.push(callback),
-    PTHSecureData: { token: () => expired ? null : 'synthetic-token', async restore() { if(unavailable)throw Object.assign(Error('Servicio no disponible'),{status:503}); }, clearCaches() { calls.push(['clearCaches']); } },
-    openLoginModal(message) { calls.push(['login',message]); },
-    localStorage: { removeItem(key) { calls.push(['removeItem', key]); } },
-    loadProducts() { calls.push(['loadProducts']); }
-  };
-  context.window = context;
-  vm.runInNewContext(handler, context);
-  return { button, calls, alerts, timers, async run() {
-    const pending = context.saveMyPrice('fixture-product', 100, 20, event);
-    // Simulate browser dispatch ending while hierarchy resolution is pending.
-    event.currentTarget = null;
-    context.event = undefined;
-    release(subgestor ? { isSubgestor: true, parent: { nombre: 'fixture-parent' } } : {});
-    await pending;
-  } };
+function fixture({existing=false,expired=false,child=false,fail,price=110}={}){
+ const calls=[],alerts=[],button={disabled:false},row={id:'existing',nuevo_precio:104,comision_subgestor:2,visible_subgestor:true};
+ const controls={'input-price-p':{value:String(price)},'input-sub-com-p':{value:'4'},'input-visible-p':{checked:true},'price-status-p':{},'save-price-p':button};
+ let token=expired?null:'session', release;
+ const wait=new Promise(resolve=>{release=resolve});
+ const ctx={currentUserData:{id:'seller',parent_id:child?'parent':null},gestorName:'Test',alert:m=>alerts.push(m),
+   document:{getElementById:k=>controls[k]},navigator:{onLine:true},openLoginModal:m=>alerts.push(m),
+   PTHSecureData:{token:()=>token,restore:async()=>wait,saveSellerPrice:async b=>{
+    calls.push(b);return fail?{error:fail}:{data:{...row,nuevo_precio:b.price,comision_subgestor:b.share,visible_subgestor:b.visible}};
+   }},productosRaw:[],sessionStorage:new Map(),applySort(){},resolveSalesHierarchy:async()=>({isSubgestor:child})};
+ ctx.window=ctx;
+ vm.runInNewContext(source.slice(source.indexOf('async function renderGestorPricing()'),source.indexOf('// Función para actualizar la etiqueta',start)),ctx);
+ const expected=existing?[row]:[];
+ if(ctx.bindPriceEditor)ctx.bindPriceEditor({id:'p',precio:100,comision:10,precio_flexible:'SI'},expected);
+ return {calls,alerts,controls,button,run:async(type='click',switchOwner=false)=>{
+  const event={type,currentTarget:type==='click'?button:controls['input-visible-p']};
+  const pending=ctx.saveMyPrice('p',100,10,event);
+  event.currentTarget=null;if(switchOwner)token='another';release();await pending;
+ }};
 }
-
-test('both inline callers explicitly pass their event', () => {
-  const calls = source.match(/saveMyPrice\('\$\{p.id\}', \$\{p.precio\}, \$\{p.comision\}, event\)/g);
-  assert.equal(calls?.length, 2);
+for(const existing of [true,false])for(const type of ['click','change'])test('single verified write after '+type+', existing='+existing,async()=>{
+ const f=fixture({existing});await f.run(type);
+ assert.equal(f.calls.length,1);assert.equal(f.calls[0].expected.length,existing?1:0);
+ assert.equal(f.calls[0].price,110);assert.equal(f.calls[0].share,4);assert.equal(f.calls[0].visible,true);
+ assert.match(f.controls['price-status-p'].textContent,/Guardado/);assert.equal(f.button.disabled,false);
 });
-
-for (const existing of [false, true]) {
-  test(`click survives expired currentTarget and ${existing ? 'updates' : 'inserts'} unchanged payload`, async () => {
-    const f = fixture({ existing });
-    await f.run();
-    assert.equal(f.alerts.length, 0);
-    assert.equal(f.button.disabled, true);
-    const write = f.calls.find(c => c[0] === (existing ? 'update' : 'insert'));
-    assert.ok(write);
-    const payload = JSON.parse(JSON.stringify(existing ? write[1] : write[1][0]));
-    assert.deepEqual(payload, existing ? { nuevo_precio: 100, comision_subgestor: 5, visible_subgestor: true } : {
-      gestor: 'fixture-gestor', producto_id: 'fixture-product', nuevo_precio: 100, comision_subgestor: 5, visible_subgestor: true
-    });
-    f.timers[0]();
-    assert.equal(f.button.disabled, false);
-    assert.ok(f.calls.some(c => c[0] === 'loadProducts'));
-  });
-}
-
-test('change survives expired currentTarget without changing checkbox content', async () => {
-  const f = fixture({ type: 'change' });
-  await f.run();
-  assert.equal(f.button.innerHTML, 'Guardar');
-  assert.equal(f.button.disabled, false);
-  assert.equal(f.timers.length, 0);
-  assert.ok(f.calls.some(c => c[0] === 'loadProducts'));
+for(const opt of [{price:99},{price:'invalid'},{expired:true},{child:true},{change:true}])test('invalid or changed account/price blocks write '+JSON.stringify(opt),async()=>{
+ const f=fixture(opt);await f.run('click',opt.change);assert.equal(f.calls.length,0);assert.equal(f.button.disabled,false);
+ if(opt.expired)assert.ok(f.alerts.length);
 });
-
-test('write failure restores the clicked control', async () => {
-  const f = fixture({ failure: true });
-  await f.run();
-  assert.equal(f.button.innerHTML, 'Guardar');
-  assert.equal(f.button.disabled, false);
-  assert.match(f.alerts[0], /fixture failure/);
-});
-
-for (const options of [{ subgestor: true }, { price: '79' }, { price: 'invalid' }]) {
-  test(`existing validation still prevents writes: ${JSON.stringify(options)}`, async () => {
-    const f = fixture(options);
-    await f.run();
-    assert.equal(f.calls.length, 0);
-    assert.equal(f.alerts.length, 1);
-  });
-}
-
-for(const options of [{expired:true},{serverExpired:true}])test(`expired save opens login and never writes: ${JSON.stringify(options)}`,async()=>{
- const f=fixture(options);await f.run();
- assert.ok(f.calls.some(c=>c[0]==='login'));
- assert.equal(f.calls.some(c=>['insert','update'].includes(c[0])),false);
- assert.equal(f.button.disabled,false);assert.equal(f.button.innerHTML,'Guardar');
-});
-test('a temporary session verification failure neither logs out nor writes',async()=>{
- const f=fixture({unavailable:true});await f.run();
- assert.equal(f.calls.some(c=>c[0]==='login'),false);assert.equal(f.calls.some(c=>['insert','update'].includes(c[0])),false);
- assert.match(f.alerts[0],/Servicio no disponible/);
+for(const fail of [{code:'NETWORK_ERROR'},{status:503},{status:401},{code:'PRICE_CONFLICT'}])test('failed edit remains recoverable '+JSON.stringify(fail),async()=>{
+ const f=fixture({fail});await f.run();assert.equal(f.button.disabled,false);assert.equal(f.controls['input-price-p'].value,'110');
+ assert.doesNotMatch(f.controls['price-status-p'].textContent||'',/Guardado/);
+ if(fail.status===401)assert.ok(f.alerts.length);
 });
