@@ -90,12 +90,13 @@ test('desktop keeps its original decorative treatment and reserved hero height',
   });
 });
 
-test('catalogue appears ahead of the secondary photo, with one responsive request and no priority preload', async () => {
+test('mobile delivery strip and secondary photo share one download, with the catalogue above the introduction', async () => {
   await scenario(412, async ({page, fixture, release}) => {
     await page.goto(fixture.origin, {waitUntil: 'commit'});
     await page.locator('#productos-container .loader').waitFor();
     assert.equal(await page.locator('.pth-home-hero').isVisible(), false);
-    assert.equal(await page.locator('link[rel="preload"][imagesrcset*="home-hero"]').count(),0);
+    assert.equal(await page.locator('link[rel="preload"][href$="home-hero-720.avif"]').count(),1);
+    assert.ok(await page.locator('#catalog-toolbar-shell').evaluate(el=>getComputedStyle(el,'::before').backgroundImage.includes('home-hero-720.avif')));
     assert.ok(await page.locator('#productos-container').evaluate(el=>el.getBoundingClientRect().top < 400));
     assert.deepEqual(await page.evaluate(()=>heroPaints),[]);
     release();

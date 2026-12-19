@@ -104,8 +104,6 @@
   .sf-card{padding:12px}
   .sf-card h3{font-size:17px}
   .sf-card .sf-green{width:55px}
-  #sf-tools{display:flex!important;gap:20px;align-items:center;flex-wrap:wrap}
-  #sf-tools>.sf-row:nth-child(2){flex:1}
   #sf-cart{border-radius:20px 20px 0 0}
 }
 .sf-customer #store-header [aria-label="Trabajo sin conexión y ahorro de datos"]{width:34px;flex:none;overflow:hidden;font-size:0;padding:6px 0}
@@ -313,4 +311,7 @@
  #sf-promo b{font-size:30px;letter-spacing:-.04em}
  #sf-promo small{color:#825011;font-weight:800;text-transform:uppercase;letter-spacing:.12em}
  #sf-promo span{border-radius:10px;color:var(--blue);background:white;font-weight:750;padding:8px 12px;font-size:14px;margin-top:7px}
+}
+@media(min-width:768px) and (max-width:1199px){
+  body>footer>div.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }

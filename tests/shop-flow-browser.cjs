@@ -29,11 +29,11 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
  Object.assign(previous,{producto:'Refrigerador Royal 7.3 pies',estado:'Pendiente',total:376,comision_total:50,cliente:'Laura Pérez',direccion:'N.º 124, Calle 12 (Centro) [NOTA: anterior]'});
  const browser=process.env.PTH_WEBKIT?await webkit.launch():await chromium.launch({headless:true,executablePath:process.env.PTH_CHROMIUM||undefined});
  try{
-  for(const [width,seller] of [[390,false],[390,true],[320,false],[1280,false]]){
+  for(const [width,seller] of [[390,false],[390,true],[320,false],[768,false],[1280,false]]){
    const context=await browser.newContext({viewport:{width,height:844},isMobile:width<768,hasTouch:width<768,serviceWorkers:'block'});
    await context.route('**/*',r=>{
     const url=new URL(r.request().url()),file=url.pathname.slice(1);
-    if(url.origin===fixture.origin&&/^(assets\/(fonts\/|icon-logo)|img_productos\/optimized\/)/.test(file)&&fs.existsSync(file))return r.fulfill({path:file});
+    if(url.origin===fixture.origin&&/^(assets\/(fonts\/|home-hero|icon-logo)|img_productos\/optimized\/)/.test(file)&&fs.existsSync(file))return r.fulfill({path:file});
     return new URL(r.request().url()).origin===fixture.origin?r.continue():r.abort();
    });
    if(seller)await context.addInitScript(({actor,token,until})=>{
@@ -112,6 +112,8 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
     assert.match(await p.locator('#sf-person').innerText(),/Tu comercial/);
     assert.equal(await p.evaluate(()=>typeof window.PTHPaste),'undefined');
     assert.equal(await p.evaluate(()=>typeof window.PTHShopOptions),'undefined');
+    assert.equal(await p.locator('#search-bar:visible,#sf-search:visible').count(),1);
+    assert.ok(await p.isVisible('#sf-choose'));
     await shot('landing');
     await click('.sf-card .sf-heart');
     await click('#sf-saved');

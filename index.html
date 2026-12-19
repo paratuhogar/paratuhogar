@@ -60,6 +60,15 @@
             }).then(r => r.ok ? r.json() : null).catch(() => null);
         }
         else {
+            // Reuse the local shop photo for the delivery control. Keep it out of light mode and seller sessions.
+            let knownAccount = false;
+            try { knownAccount = Boolean(localStorage.getItem('pth_session') || localStorage.getItem('pth_offline_context_v1')); } catch (_) {}
+            if(innerWidth<768 && !knownAccount){
+               document.documentElement.setAttribute('data-delivery-cover','');
+               const preview=document.createElement('link');
+               preview.href='/assets/home-hero-720.avif';preview.rel='preload';preview.as='image';preview.type='image/avif';preview.fetchPriority='high';
+               document.head.append(preview);
+            }
             document.head.insertAdjacentHTML('beforeend','<link rel="preload" href="/assets/fonts/pth-8bd97e6bbbc1f602.woff2" as="font" type="font/woff2" crossorigin>');
         }
     })();
@@ -109,6 +118,18 @@
         html[data-shop-opening] #catalog-toolbar-shell {height:247px; overflow:hidden; visibility:hidden}
         html[data-shop-opening] #productos-container:has(.loader),.sf-customer #productos-container:has(.loader){min-height:max(500px,100vh)}
         #productos-container:has(.loader) ~ :is(.pth-home-intro,.client-trust-section){visibility:hidden}
+        @media(max-width:767px){
+            #productos-container:has(.loader) ~ .pth-home-intro{display:none!important}
+            html[data-delivery-cover][data-shop-opening] #catalog-toolbar-shell{height:300px}
+            html[data-delivery-cover][data-shop-opening] #catalog-toolbar-shell::before,
+            html[data-delivery-cover] .sf-customer #sf-tools .sf-location{
+                visibility:visible;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;height:96px;padding:7px 14px;
+                background:linear-gradient(90deg,#113b68 14%,#133e77e6 33%,#113f6e00 63%),url('/assets/home-hero-720.avif') calc(50% + 13vw) 19% / cover no-repeat #133e77;
+            }
+            html[data-delivery-cover][data-shop-opening] #catalog-toolbar-shell::before{content:"";position:absolute;top:57px;inset-inline:0}
+            html[data-delivery-cover] .sf-customer #sf-tools .sf-location button{order:1;max-width:72%;padding:0 9px;background:#fff;border:1px solid #cbdcf0;border-radius:11px;font-size:12px}
+            html[data-delivery-cover] .sf-customer #sf-tools .sf-location>span{font-size:15px;min-height:30px;margin-bottom:3px;color:white;text-shadow:0 1px 3px #153150}
+        }
         @media(min-width:800px){html[data-shop-opening] #catalog-toolbar-shell{height:230px}}
         #pth-startup-pending { display:none; padding:32px 24px; min-height:calc(100svh - 144px); }
         #pth-startup-pending h2 { margin:0 0 10px; font-size:22px; font-weight:800; color:#1a4789; }
@@ -213,7 +234,7 @@
             },{once:true});
         })(document.documentElement);
     </script>
-    <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261219-entrega1" media="print" fetchpriority="low" onload="this.media='all'">
+    <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261219-vista2" media="print" fetchpriority="low" onload="this.media='all'">
     <script src="js/storefront.min.js?v=20261219-entrega1" defer></script>
     <script>
         let quill = null;
@@ -3609,7 +3630,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261219-entrega1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261219-vista2" defer></script>
 
 
 
