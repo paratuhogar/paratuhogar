@@ -175,7 +175,7 @@
      progress(index + 1, count, 'Preparando todas las imágenes'); await tick();
     }
     let text, copyError = false;
-    if (options.style) text = job.publications.map(p => p.text).join('\n\n');
+    if (options.style) text = root.PTHOffers.combine(job.publications);
     else try { text = await J.wait(J.prepareCopy(products, options), signal); }
     catch (error) { J.assertScope(token, signal); text = J.copy(products, options); copyError = true; }
     const archives = [];
@@ -187,7 +187,7 @@
      const groups = volumes(job);
      for (const [part, [first, last]] of groups.entries()) {
       const filename = groups.length === 1 ? 'paratuhogar_seleccion_completa.zip' : 'paratuhogar_' + (part + 1) + '_de_' + groups.length + '.zip';
-      const caption = groups.length === 1 ? text : job.publications.slice(first, last).map(p => p.text).join('\n\n');
+      const caption = groups.length === 1 ? text : root.PTHOffers.combine(job.publications.slice(first, last));
       archives.push(await archive(this.cache, job, caption, token, signal, progress, first, last, filename));
      }
     }

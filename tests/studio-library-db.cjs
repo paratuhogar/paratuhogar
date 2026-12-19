@@ -49,7 +49,7 @@ test('library is private, checks the session and rejects stale revisions',async(
   }
   assert.equal((await settings('savePreferences',{preferences,revision:2},b)).status,403);
   for(const invalid of [{group:'https://chat.whatsapp.com.example.com/abcde123'},{channel:'https://whatsapp.com@bad.test/channel/abcde123'},
-   {channel:'javascript:alert(1)'},{channel:''},{signature:'<img src=x>'},{role:'admin'},{invite:'auto'}]){
+   {channel:'javascript:alert(1)'},{channel:''},{signature:'<img src=x>'},{role:'admin'},{invite:'auto'},{fields:null},{fields:{price:1}},{fields:{role:true}},{fields:[]},{fields:{},role:'admin'}]){
    assert.equal((await settings('savePreferences',{preferences:{...preferences,...invalid},revision:2})).status,422);
   }
   assert.equal((await settings('savePreferences',{preferences,revision:2})).revision,3);
@@ -68,5 +68,11 @@ test('library is private, checks the session and rejects stale revisions',async(
   assert.equal((await settings('preferences')).items,undefined);
   assert.equal((await settings('savePreferences',{revision:5,preferences:{...preferences,group:'',channel:'',invite:'off'}})).revision,6);
   assert.equal((await settings('quick')).preferences.invite,'off');
+  const fields={price:false,description:true,emoji:false,dividers:true,warranty:false,contact:false,link:true};
+  assert.equal((await settings('savePreferences',{revision:6,preferences:{...preferences,fields,tone:'auto'}})).revision,7);
+  assert.deepEqual((await settings('quick')).preferences.fields,fields);
+  assert.equal((await settings('preferences',{},b,'second')).preferences,null);
+  assert.equal((await settings('savePreferences',{revision:7,preferences})).revision,8);
+  assert.deepEqual((await settings('preferences')).preferences.fields,fields);
  }finally{await db.stop()}
 });

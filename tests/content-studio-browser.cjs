@@ -75,8 +75,8 @@ const sdk = fs.readFileSync(path.join(root,'js/vendor/supabase-2.57.4.js'),'utf8
   await page.locator('[data-copy]').click();
   assert.match(await page.evaluate(() => copiedStudioText), /https:\/\/paratuhogar\.org\/\?s=[a-z0-9]{7}/);
   assert.doesNotMatch(await page.evaluate(() => copiedStudioText), /ref=|contact=/);
-  assert.match(await page.evaluate(() => copiedStudioText), /Modelo Royal 1 Ñandú — \$101 USD/);
-  assert.match(await page.evaluate(() => copiedStudioText), /Capacidad: 20 pies cúbicos/);
+  assert.match(await page.evaluate(() => copiedStudioText), /\*MODELO ROYAL 1 ÑANDÚ\*\n💰 \*\$101 USD\*/);
+  assert.match(await page.evaluate(() => copiedStudioText), /\*Capacidad\* · 20 pies cúbicos/);
   assert.doesNotMatch(await page.evaluate(() => copiedStudioText), /PRIVATE_SENTINEL|comisi[oó]n/);
   assert.equal(await page.evaluate(() => shareCalls.length), 0, 'copying text does not open a share sheet');
   await page.locator('[data-share]').click(); await page.waitForFunction(() => PTHStudioPage.completed);

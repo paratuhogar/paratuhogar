@@ -802,6 +802,9 @@ body:has(#seller-profile[open]) { overflow: hidden; }
     #seller-profile button[type=submit] { width: 100%; }
     #seller-profile [role=status]:empty { display: none; }
 }
+#seller-profile .sp-includes { margin-top: 15px; border-block: 1px solid var(--sp-border); padding: 12px 0; }
+#seller-profile .sp-includes summary { font-size: 14px; color: var(--sp-blue); font-weight: 800; cursor: pointer; }
+#seller-profile .sp-includes .sp-show { margin-block: 0; min-height: 42px; cursor: pointer; }
 
 /* gestor-guide.css */
 /* One guide card inside the existing private Dashboard. */

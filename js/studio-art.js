@@ -280,17 +280,8 @@ async function publish(products,o,index,count) {
  if(products.length===1)params.set('search',products[0].nombre);
  if(!o.textOnly)await D.shopLogo();
  const id=o.slug||await register(params,o),link='https://paratuhogar.org/?s='+id;
- const base=J.copy(products,{...o,compositionTitle:products.length>1?o.compositionTitle:'',showPhone:false});
- const number=String(o.gestorPhone||'').replace(/\D/g,'');
- const contact=o.showPhone&&number?'https://wa.me/'+(number.length===8?'53':'')+number:'';
- const description=products.length===1?clean(products[0].descripcion).split(/(?<=[.!?])\s+/).filter(line=>
-  (o.showPrice||!/(?:\$|usd|precio)/i.test(line)) && (o.showWarranty||!/garant[ií]a/i.test(line)) &&
-  (o.showDelivery||!/(?:mensajer[ií]a|env[ií]o|entrega)/i.test(line)) && !/(?:https?:|whatsapp|tel[eé]fono)/i.test(line)).join(' '):'';
- const extra=description && !/comisi[oó]n|costo[_ ]proveedor|ganancia privada/i.test(description)?description.slice(0,320):'';
- const details=o.preferences?.tone==='short'?J.copy(products,{...o,showPhone:false,brief:true}):[base.trim(),extra].filter(Boolean).join('\n');
- const body=[o.preferences?.tone==='promo'?'🔥 Ofertas de '+D.shopName:D.shopName,details,clean(o.style.cta),signature(o.style),contact,link].filter(Boolean).join('\n');
- const text=o.quick?body:root.PTHOffers?.sign(body,o.preferences)||body;
- return {id,index,count,link,text,name:products.length===1?products[0].nombre:(o.compositionTitle||products.map(p=>p.nombre).join(' + ')).slice(0,110)};
+ const copy=root.PTHOffers.compose(products,{...o,link,phone:o.gestorPhone,alias:signature(o.style),compact:count>1});
+ return {id,index,count,link,...copy,name:products.length===1?products[0].nombre:(o.compositionTitle||products.map(p=>p.nombre).join(' + ')).slice(0,110)};
 }
 for(const method of ['single','composition']) {
  const original=D[method];

@@ -61,6 +61,7 @@
    for(const b of this.dialog.querySelectorAll('[data-kind]'))b.onclick=()=>{
     if(!this.library||b.dataset.kind===this.kind)return;
     this.kind=b.dataset.kind;
+    if(!this.manualTone&&!this.edited)$('[data-tone]').value=F.tone(this.prefs,this.kind==='text'?'short':'detail');
     if(this.kind==='card')$('[data-include]').checked=true;
     this.chooseDefault();this.prepare(true);
    };
@@ -100,7 +101,7 @@
     if(this.edited&&!root.confirm('¿Reemplazar tu texto editado por esta redacción?')){
      $('[data-tone]').value=this.batch.ready.copyOptions.preferences.tone;return;
     }
-    this.edited=false;this.prepare(true);
+    this.manualTone=true;this.edited=false;this.prepare(true);
    };
    this.buttons();
   }
@@ -146,7 +147,7 @@
    J.assertScope(fresh.token,signal);
    this.library=result.items;this.revision=result.revision;this.prefs=result.preferences;
    this.kind=this.whatsapp?this.prefs.format:'story';
-   this.node('[data-tone]').value=this.prefs.tone;
+   this.node('[data-tone]').value=F.tone(this.prefs,this.kind==='text'?'short':'detail');
    F.choices(this.node('[data-invite]'),this.prefs);
    this.node('[data-invites]').hidden=!this.prefs.group&&!this.prefs.channel;
    this.chooseDefault();
@@ -196,7 +197,7 @@
    return {theme:this.theme,format:this.format,isStory:this.kind==='story',textOnly:this.kind==='text',mode:this.ids.length>1?'series':'single',
     ...Object.fromEntries(['showPrice','showWarranty','showDelivery','showPhone'].map(k=>[k,style[k]])),
     gestorId:this.profile.id,gestorName:this.profile.nombre,gestorPhone:this.profile.telefono,allowCommissionDiscount:false,
-    style,photos,quick:true,preferences:{tone:this.node('[data-tone]').value}};
+    style,photos,quick:true,preferences:{...this.prefs,tone:this.node('[data-tone]').value}};
   }
   releasePreview(){
    clearTimeout(this.expiryTimer);
@@ -232,7 +233,7 @@
   }
   updateCaption(){
    const $=sel=>this.node(sel),text=$('#qs-caption').value.trim(),extra=F.sign('',this.prefs,$('[data-invite]').value);
-   $('[data-caption]').textContent=text;$('[data-invitation]').textContent=extra;
+   F.preview($('[data-caption]'),text);F.preview($('[data-invitation]'),extra);
    this.caption=F.sign(text,this.prefs,$('[data-invite]').value);
    $('.qs-bubble').classList.toggle('editing',!$('#qs-caption').hidden);
    this.buttons();

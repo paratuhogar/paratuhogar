@@ -26,9 +26,11 @@ function style(value, partial=false) {
 const link = (v,kind) => v==='' || (text(v,512) && (kind==='group'
  ? /^https:\/\/chat\.whatsapp\.com\/[a-z0-9_-]{8,128}$/i
  : /^https:\/\/(?:www\.)?whatsapp\.com\/channel\/[a-z0-9_-]{8,128}$/i).test(v));
+const offerFields=['price','description','specs','warranty','delivery','link','contact','emoji','dividers'];
 function validSettings(v) {
- return object(v) && Object.keys(v).length===6 && link(v.group,'group') && link(v.channel,'channel') &&
-  ['card','story','text'].includes(v.format) && ['short','detail','promo'].includes(v.tone) &&
+ if (object(v)&&'fields' in v&&(!object(v.fields)||!Object.entries(v.fields).every(([k,b])=>offerFields.includes(k)&&typeof b==='boolean')))return false;
+ return object(v) && Object.keys(v).length===('fields' in v?7:6) && link(v.group,'group') && link(v.channel,'channel') &&
+  ['card','story','text'].includes(v.format) && ['auto','short','detail','promo'].includes(v.tone) &&
   text(v.signature,120) && !/[\u0000-\u001f<>\u202a-\u202e\u2066-\u2069]/.test(v.signature) &&
   (v.invite==='off'||v.invite==='group'&&!!v.group||v.invite==='channel'&&!!v.channel||v.invite==='both'&&!!v.group&&!!v.channel);
 }
@@ -99,7 +101,7 @@ export function createHandler(db,session) {
    if(current.data.revision!==revision)return reply(409,view(current.data));
    const previous=current.data.items;
    const next=action==='write'?{...body.items}:{...previous};
-   if(action==='savePreferences')next.wa=body.preferences;
+   if(action==='savePreferences')next.wa={...(previous.wa?.fields?{fields:previous.wa.fields}:{}),...body.preferences};
    if(action==='savePreset')next[body.key]=body.value;
    if(action==='write')for(const key of ['wa','preset:card','preset:story']){
     if(previous[key]&&!next[key])next[key]=previous[key];

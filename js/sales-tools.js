@@ -60,7 +60,7 @@ function ensureSalesComposerModal() {
     if (document.getElementById('sales-composer-modal')) return;
     document.body.insertAdjacentHTML('beforeend', `
         <div id="sales-composer-modal" class="fixed inset-0 z-[650] hidden overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-3 md:p-6">
-            <div class="mx-auto flex min-h-full w-full max-w-5xl flex-col overflow-y-auto rounded-3xl bg-white pb-52 shadow-2xl dark:bg-slate-900 lg:h-full lg:min-h-0 lg:overflow-hidden lg:pb-0">
+            <div class="mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-slate-900">
                 <header class="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-700 dark:bg-slate-900">
                     <div class="flex items-center gap-3">
                         <div id="sales-composer-icon" class="grid h-11 w-11 place-items-center rounded-2xl bg-amber-100 text-amber-700">
@@ -76,7 +76,7 @@ function ensureSalesComposerModal() {
                     </button>
                 </header>
 
-                <div class="block min-h-0 flex-1 lg:grid lg:grid-cols-[390px_1fr]">
+                <div class="block min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[390px_1fr]">
                     <section class="border-b border-slate-200 p-5 dark:border-slate-700 lg:min-h-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
                         <div class="mb-4 grid grid-cols-2 gap-3">
                             <label class="space-y-1">
@@ -106,26 +106,28 @@ function ensureSalesComposerModal() {
                     <section class="flex min-h-0 flex-col bg-slate-50 p-5 pb-6 dark:bg-slate-950">
                         <div class="mb-3 flex items-center justify-between">
                             <div>
-                                <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Vista previa editable</p>
-                                <p class="text-[10px] text-slate-400">Puedes modificar el mensaje antes de compartirlo.</p>
+                                <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Mensaje para WhatsApp</p>
+                                <p class="text-[10px] text-slate-400">Usa *asteriscos* para resaltar palabras.</p>
                             </div>
                             <span id="sales-composer-link-status" class="text-[9px] font-bold text-slate-400">Preparando enlace…</span>
                             <button type="button" id="sales-composer-link-retry" onclick="retrySalesComposerLink()" hidden>Reintentar enlace</button>
                         </div>
+                        <button id="sales-composer-edit" type="button" hidden class="mb-2 rounded-xl py-3 text-sm font-bold text-indigo-600">Editar texto</button>
+                        <div id="sales-composer-formatted" hidden class="h-[360px] min-h-[360px] overflow-y-auto rounded-2xl bg-white p-4 text-sm leading-relaxed text-slate-700 dark:bg-slate-900 dark:text-slate-200 lg:h-auto lg:min-h-[330px] lg:flex-1"></div>
                         <textarea id="sales-composer-preview" class="h-[360px] min-h-[360px] flex-none resize-none rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-700 shadow-inner focus:border-indigo-400 focus:ring-indigo-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 lg:h-auto lg:min-h-[330px] lg:flex-1"></textarea>
 
-                        <div class="fixed bottom-3 left-3 right-3 z-[660] grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2 shadow-2xl sm:grid-cols-3 lg:static lg:z-10 lg:mt-4 lg:border-0 lg:p-0 lg:shadow-none dark:border-slate-700 dark:bg-slate-950">
-                            <button onclick="copySalesComposerMessage(this)" class="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-xs font-black text-white hover:bg-indigo-500">
-                                <span class="material-symbols-outlined text-lg">content_copy</span> Copiar
-                            </button>
-                            <button onclick="openSalesComposerWhatsApp()" class="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-xs font-black text-white hover:bg-[#20bd5c]">
-                                <i class="fab fa-whatsapp text-lg"></i> WhatsApp
-                            </button>
-                            <button onclick="shareSalesComposerMessage()" class="flex items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 py-3 text-xs font-black text-white hover:bg-slate-700">
-                                <span class="material-symbols-outlined text-lg">share</span> Compartir
-                            </button>
-                        </div>
                     </section>
+                </div>
+                <div class="grid flex-none grid-cols-3 gap-2 border-t border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-950">
+                    <button onclick="copySalesComposerMessage(this)" class="flex flex-col items-center justify-center gap-1 rounded-xl sm:flex-row bg-indigo-600 py-3 text-xs font-black text-white hover:bg-indigo-500">
+                        <span class="material-symbols-outlined text-lg">content_copy</span> Copiar
+                    </button>
+                    <button onclick="openSalesComposerWhatsApp()" class="flex flex-col items-center justify-center gap-1 rounded-xl sm:flex-row bg-[#25D366] py-3 text-xs font-black text-white hover:bg-[#20bd5c]">
+                        <i class="fab fa-whatsapp text-lg"></i> WhatsApp
+                    </button>
+                    <button onclick="shareSalesComposerMessage()" class="flex flex-col items-center justify-center gap-1 rounded-xl sm:flex-row bg-slate-800 py-3 text-xs font-black text-white hover:bg-slate-700">
+                        <span class="material-symbols-outlined text-lg">share</span> Compartir
+                    </button>
                 </div>
             </div>
         </div>
@@ -203,6 +205,8 @@ async function retrySalesComposerLink() {
 
 function closeSalesComposer() {
     salesComposerState = null;
+    document.getElementById('sales-composer-preview').value='';
+    document.getElementById('sales-composer-formatted').textContent='';
     document.getElementById('sales-composer-modal')?.classList.add('hidden');
     document.body.style.overflow = '';
 }
@@ -278,11 +282,17 @@ function cleanComposerDetail(value, fallback) {
 function createSalesComposerMessage() {
     if (!salesComposerReady()) return '';
     const products = getSalesComposerSelectedProducts();
-    if (!products.length) return 'Selecciona al menos un producto.';
+    if (!products.length) return '';
     const template = document.getElementById('sales-composer-template')?.value || salesComposerState.mode;
     const link = salesComposerState.catalogLink;
     const agent = window.PTHAffiliate.publicName(window.PTHAffiliate.current(), 'nuestro equipo');
 
+    if (root.PTHOffers && salesComposerState.preferences) {
+        return root.PTHOffers.compose(products,{
+            preferences:salesComposerState.preferences, defaultTone:template==='quick'?'short':'promo',
+            link, alias:agent, phone:getAgentPhone(), compositionTitle:template==='broadcast'?'Ofertas disponibles':'Opciones disponibles'
+        }).text;
+    }
     if (template === 'quick') {
         let message = `Hola, te comparto ${products.length === 1 ? 'esta opción disponible' : `${products.length} opciones disponibles`}:\n\n`;
         products.forEach((product, index) => {
@@ -310,15 +320,27 @@ function refreshSalesComposerPreview() {
     const preview = document.getElementById('sales-composer-preview');
     if (preview) {
         const text=createSalesComposerMessage();
-        preview.value=text && salesComposerState?.preferences && getSalesComposerSelectedProducts().length
-            ? root.PTHOffers.sign(text,salesComposerState.preferences) : text;
+        preview.placeholder='Selecciona al menos un producto.';
+        preview.value=text;
         preview.readOnly = !salesComposerReady();
+        const bubble=document.getElementById('sales-composer-formatted');
+        const edit=document.getElementById('sales-composer-edit');
+        edit.hidden=!salesComposerState?.preferences || !salesComposerReady() || !getSalesComposerSelectedProducts().length;
+        const display=editing=>{
+            preview.hidden=!editing;
+            bubble.hidden=editing;
+            edit.textContent=editing?'Ver formato':'Editar texto';
+            if(!editing)root.PTHOffers.preview(bubble,preview.value);
+            else bubble.textContent='';
+        };
+        display(edit.hidden);
+        edit.onclick=()=>{display(preview.hidden);if(!preview.hidden)preview.focus()};
     }
     document.querySelectorAll('#sales-composer-modal button[onclick^="copySalesComposerMessage"], #sales-composer-modal button[onclick^="openSalesComposerWhatsApp"], #sales-composer-modal button[onclick^="shareSalesComposerMessage"]').forEach(button => { button.disabled = !salesComposerReady(); });
 }
 
 function salesComposerReady() {
-    return !!(salesComposerState && salesComposerState.accountId === (window.currentUserData?.id || null) && /^https:\/\/paratuhogar\.org\/\?s=[a-zA-Z0-9_-]{1,128}$/.test(salesComposerState.catalogLink));
+    return !!(salesComposerState && salesComposerState.selectedNames.size && salesComposerState.accountId === (window.currentUserData?.id || null) && /^https:\/\/paratuhogar\.org\/\?s=[a-zA-Z0-9_-]{1,128}$/.test(salesComposerState.catalogLink));
 }
 
 async function copySalesComposerMessage(button) {

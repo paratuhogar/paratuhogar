@@ -402,7 +402,7 @@
    this.e.$('.ms-stage').classList.toggle('ms-original',!!original);
   }
   caption(publication){
-   this.e.$('.ms-text').textContent=publication?.text||'';
+   root.PTHOffers.preview(this.e.$('.ms-text'),publication?.text||'');
   }
   zoom(){
    const canvas=this.e.holder.querySelector('canvas');if(!canvas)return;

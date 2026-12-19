@@ -4305,7 +4305,7 @@ async function shareGestorStoreLink(network) {
     try {
         const link = await verifiedGestorStoreLink();
         const destination = network === 'fb' ? 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link)
-            : 'https://wa.me/?text=' + encodeURIComponent(await signSellerOffer('Catálogo de Para Tu Hogar\n'+link));
+            : 'https://wa.me/?text=' + encodeURIComponent(await signSellerOffer('*PARA TU HOGAR*\n\n*Ver catálogo*\n'+link));
         if (tab) tab.location.replace(destination); else window.location.href = destination;
     } catch (error) { tab?.close(); alert(error.message); }
 }
@@ -8350,15 +8350,16 @@ ${productUrl}
 
 📲 Atendido por ${agent}`;
     if (!isGestorCatalogMode() || !window.currentUserData?.id || !window.PTHSecureData?.token()) return message;
-    return signSellerOffer(message, `${product.nombre} · $${product.precio} USD\n${productUrl}`);
+    return signSellerOffer(message,{product,link:productUrl,alias:agent,phone});
 }
 
-async function signSellerOffer(message,brief) {
+async function signSellerOffer(message,offer) {
     const id = window.currentUserData?.id, token = window.PTHSecureData?.token();
     if(!id || !token) return message;
     await window.PTHAssets.load('offers');
     const {preferences} = await window.PTHOffers.request(id,'preferences',{},token);
-    return window.PTHOffers.sign(preferences.tone==='short' && brief ? brief : message,preferences);
+    if (offer) return window.PTHOffers.compose([offer.product],{...offer,preferences}).text;
+    return window.PTHOffers.sign(message,preferences);
 }
 
 async function copyProductOffer(name, button) {

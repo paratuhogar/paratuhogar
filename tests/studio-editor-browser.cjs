@@ -121,7 +121,8 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="900"><rec
    const png=PNG.sync.read(Buffer.from(data.split(',')[1],'base64'));
    assert.equal(png.height,{story:1920,portrait:1350,square:1080}[format]);
    assert.equal(jsQR(new Uint8ClampedArray(png.data),png.width,png.height)?.data,link);
-   assert.match(text,/^Para Tu Hogar\n/);
+   assert.match(text,/^🏠 \*PARA TU HOGAR\*\n/);
+   assert.equal(await page.locator('.ms-text strong').first().textContent(),'PARA TU HOGAR');
    assert.ok(text.includes(link));assert.match(text,/wa.me\/5355555555/);assert.doesNotMatch(text,/Private name|comisi[oó]n/);
    samples.push(data);
   }
@@ -145,6 +146,10 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="900"><rec
   await choose('mode','carousel');await page.locator('[aria-label^="Adelantar "]:enabled').first().click();
   const ids=await page.evaluate(()=>PTHStudioPage.selectedProducts().map(p=>p.nombre));
   await page.locator('[data-prepare]').click();await ready();
+  const message=await page.evaluate(()=>PTHStudioPage.batch.ready.text);
+  assert.equal(message.match(/PARA TU HOGAR/g).length,1);
+  assert.equal(message.match(/wa\.me\//g).length,1);
+  assert.equal(message.match(/paratuhogar\.org\/\?s=/g).length,3);
   assert.deepEqual(links.slice(-3).map(row=>new URL(row.original_url).searchParams.get('search')),ids);
   assert.ok(links.every(row=>{const u=new URL(row.original_url);return u.searchParams.get('ref')===actor.id&&u.searchParams.get('ms')===row.slug;}));
   await ms('active').selectOption('product-2');await ms('singleCopy').click();await ms('link').click();

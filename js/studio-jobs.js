@@ -166,7 +166,7 @@
     assertScope(token, signal);
     if (epoch !== this.epoch) throw abortError();
     let text, copyError = false;
-    if(publications.length)text=publications.map(p=>p.text).join('\n\n');
+    if(publications.length)text=root.PTHOffers.combine(publications);
     else try { text = await wait(prepareCopy(used, options), signal); }
     catch (error) { assertScope(token, signal); text = copy(used, options); copyError = true; }
     assertScope(token, signal); if (epoch !== this.epoch) throw abortError();
