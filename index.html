@@ -103,6 +103,16 @@
     })();
     </script>
     <style>
+        /* Reserve the customer toolbar before the first paint, including
+           the interval between the font, stylesheet and catalogue responses. */
+        html[data-shop-opening] #store-header {height:60px;overflow:hidden;background:#133e77;padding:10px 14px}
+        html[data-shop-opening] #store-header>div {flex-wrap:nowrap;gap:6px;height:40px}
+        html[data-shop-opening] #store-header .store-brand-search {flex:auto;min-width:0;width:auto}
+        html[data-shop-opening] #store-header .store-brand-search>div:nth-child(2),
+        html[data-shop-opening] #store-header>div>button {display:none}
+        html[data-shop-opening] #store-header .store-actions {flex:none;gap:3px;margin:0}
+        html[data-shop-opening] #store-header .store-actions button {height:40px;width:40px;padding:0}
+        html[data-shop-ref] :is(.pth-home-intro,.client-trust-section){display:none!important}
         #pth-startup-pending { display:none; padding:32px 24px; min-height:calc(100svh - 144px); }
         #pth-startup-pending h2 { margin:0 0 10px; font-size:22px; font-weight:800; color:#1a4789; }
         #pth-startup-pending p { color:#475569; font-size:14px; line-height:1.6; max-width:480px; }
@@ -192,8 +202,22 @@
     <script src="js/storefront-support.min.js?v=20261218-gestores1" defer></script>
     <script src="js/internal-assets.js?v=20261219-compra1" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
+    <script>
+        (function (root) {
+            if (root.hasAttribute('data-pth-work-loading')) return;
+            root.setAttribute('data-shop-opening','');
+            const params = new URLSearchParams(location.search);
+            if (['ref','gestor','r','s'].some(key => params.get(key))) root.setAttribute('data-shop-ref','');
+            window.addEventListener('load', () => {
+                if (!window.PTHShop?.ready) {
+                    root.removeAttribute('data-shop-opening');
+                    root.removeAttribute('data-shop-ref');
+                }
+            },{once:true});
+        })(document.documentElement);
+    </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261219-compra1" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261219-compra1" defer></script>
+    <script src="js/storefront.min.js?v=20261219-compra2" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -3587,7 +3611,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261219-compra1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261219-compra2" defer></script>
 
 
 

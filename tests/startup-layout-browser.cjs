@@ -125,3 +125,25 @@ test('a rejected optional dashboard render cannot block an already verified cata
   assert.equal(await page.evaluate(()=>PTHSecureData.token()),fixture.tokens.a);
  },{account:true});
 });
+test('customer header reserves its final height even on a delayed storefront download',async()=>{
+ await scenario(async({page,context,fixture})=>{
+  let resume;
+  const paused=new Promise(resolve=>{resume=resolve;});
+  await context.route('**/js/storefront.min.js*',async route=>{await paused;await route.continue();});
+  try{
+   await page.goto(fixture.origin,{waitUntil:'commit'});
+   await page.locator('.pth-home-intro').waitFor();
+   await page.evaluate(()=>document.fonts.ready);
+   await page.waitForTimeout(550);
+   const top=async()=>page.locator('.pth-home-intro').evaluate(el=>el.getBoundingClientRect().top);
+   const before=await top();
+   const t=await page.evaluate(()=>performance.now());
+   resume();
+   await page.locator('.sf-card').first().waitFor();
+   await page.waitForTimeout(250);
+   assert.equal(await top(),before,'the introduction should stay in place when the catalogue takes over');
+   const shift=await page.evaluate(t=>layoutAudit.filter(e=>e.time>=t).reduce((sum,e)=>sum+e.value,0),t);
+   assert.ok(shift<=0.1,'public layout shift '+shift);
+  }finally{resume();}
+ });
+});

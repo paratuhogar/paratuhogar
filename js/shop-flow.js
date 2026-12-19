@@ -96,6 +96,8 @@
   }
   function prepare(list,seller) {
     client=!seller;
+    document.documentElement.removeAttribute('data-shop-opening');
+    document.documentElement.removeAttribute('data-shop-ref');
     document.body.classList.toggle('sf-customer', client);
     const affiliate=window.PTHAffiliate?.checkoutReference?.() || window.PTHAffiliate?.read?.();
     document.body.classList.toggle('sf-affiliate',client && Boolean(affiliate));
