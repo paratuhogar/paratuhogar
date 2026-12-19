@@ -402,6 +402,9 @@ async function checkShortLinks() {
         if (navigator.onLine === false || !window.PTHSecureData.token() && window.PTHSecureData.offlineProfile?.()) {
             if (!await offlineStorefront.fallback()) throw Object.assign(Error('Conecta una vez para guardar el catálogo de esta cuenta. Si ya lo guardaste, comprueba que tu sesión sigue vigente.'), {code:'OFFLINE_COPY_MISSING'});
         } else {
+            // Prepare only presentation assets while the session is verified.
+            // The early cart and identity checks never wait for this enhancement.
+            if (window.PTHSalesStart && !window.PTHSalesStart.hasItems()) loadGestorOrder();
             const early = await window.PTHSalesStart?.session;
             if (early?.error) throw early.error;
             await window.PTHSecureData.restore();
@@ -2150,6 +2153,7 @@ function setGestorCatalogFilter(filter) {
 }
 
 function showAllAvailableCatalogProducts() {
+    window.PTHGestorOrder?.reset();
     const search = document.getElementById('search-bar');
     const commission = document.getElementById('filter-high-comm');
     if (search) search.value = '';
@@ -2631,6 +2635,26 @@ function applyDetailAudienceMode(product) {
     }
 }
 
+// Enhance only the authenticated catalogue. Its normal cards, checkout and
+// offline fallback remain usable even if either optional file is unavailable.
+let gestorOrderLoading = false;
+function loadGestorOrder() {
+    if (gestorOrderLoading || window.PTHGestorOrder) return;
+    gestorOrderLoading = true;
+    const css = document.createElement('link'), script = document.createElement('script');
+    css.fetchPriority = script.fetchPriority = 'low';
+    css.rel = 'stylesheet';
+    css.href = '/css/gestor-order.css?v=20261219-pedido1';
+    script.src = '/js/gestor-order.js?v=20261219-pedido1';
+    let loaded = 0;
+    css.onload = script.onload = () => {
+        if (++loaded !== 2 || !window.PTHGestorOrder) return;
+        window.PTHGestorOrder.loaded = true;
+        if (isGestorCatalogMode() && productosRaw.length) applySort();
+    };
+    document.head.append(css, script);
+}
+
 function renderCatalogProducts(list) {
     if (catalogLoadError) {
         showCatalogLoadError(catalogLoadError.error, catalogLoadError.reload);
@@ -2639,6 +2663,12 @@ function renderCatalogProducts(list) {
     const container = document.getElementById('productos-container');
     if (!container) return;
     const seller = isGestorCatalogMode();
+    if (seller) {
+        loadGestorOrder();
+        if (window.PTHGestorOrder?.loaded && !window.PTHGestorOrder.ready) window.PTHGestorOrder.start();
+    }
+    const quick = window.PTHGestorOrder?.ready && window.PTHGestorOrder;
+    if (quick) list = quick.prepare(list, seller);
     const isList = seller && gestorCatalogView === 'list';
     container.className = isList
         ? 'px-4 md:px-6 py-6 grid grid-cols-1 gap-3'
@@ -2701,6 +2731,7 @@ function renderCatalogProducts(list) {
         const unavailable = !isProductCurrentlyAvailable(product);
         const updatedAt = product.inventario_actualizado_en || product.updated_at || product.created_at;
         const updatedLabel = updatedAt ? formatRelativeCatalogTime(updatedAt) : 'Revisión pendiente';
+        if (quick) return quick.card(product, nameLabel, priceDisplay, updatedLabel, unavailable);
         const cardLayout = isList ? 'md:grid md:grid-cols-[150px_1fr_250px] md:items-stretch' : 'flex flex-col';
         const imageLayout = isList ? 'aspect-[4/3] md:aspect-auto md:min-h-[180px]' : 'aspect-square';
         return `
@@ -2751,6 +2782,7 @@ function renderCatalogProducts(list) {
         </div>` : '';
 
     container.innerHTML = productCardsHtml + loadMoreHtml;
+    if (seller && quick) quick.sync();
     window.PTHMiniPhotos?.watch(container);
 }
 
@@ -2883,7 +2915,7 @@ function consultSelectedProduct() {
 }
 
     // 4. CARRITO Y PAGOS
-   function addItemToCart(fromProductLink = false) {
+   function addItemToCart(fromProductLink = false, stayInCatalogue = false) {
     if (window.PTHPendingCheckoutUI?.cartLocked()) { window.PTHPendingCheckoutUI.message('Espera la confirmación del pendiente antes de cambiar el carrito.'); return; }
 
     // === NUEVO: LÓGICA DE BLOQUEO B2B ===
@@ -2932,6 +2964,10 @@ function consultSelectedProduct() {
 
     document.getElementById('cart-count').innerText = cart.reduce((acc, item) => acc + item.qty, 0);
     if (!fromProductLink) window.PTHAnalytics?.event('add_to_cart');
+    if (stayInCatalogue) {
+        persistNewCartDraft();
+        return;
+    }
     closeDetail();
     toggleCartModal(true);
 
@@ -3036,7 +3072,7 @@ function renderCart() {
 }
 
 // Función para sumar o restar cantidad
-function changeQty(index, delta) {
+function changeQty(index, delta, stayInCatalogue = false) {
     if (window.PTHPendingCheckoutUI?.cartLocked()) { window.PTHPendingCheckoutUI.message('Espera la confirmación del pendiente antes de cambiar el carrito.'); return; }
 
     const item = cart[index];
@@ -3054,8 +3090,9 @@ function changeQty(index, delta) {
     // Actualizar contador rojo
     document.getElementById('cart-count').innerText = cart.reduce((acc, item) => acc + item.qty, 0);
 
-    // Volver a dibujar el carrito
-    renderCart();
+    // The closed checkout rebuilds from the draft when the seller opens it.
+    if (stayInCatalogue) persistNewCartDraft();
+    else renderCart();
     // NUEVO: Cada vez que añada algo, actualizamos el Radar si ya puso su teléfono
     if (typeof captureGhostLead === "function") {
         captureGhostLead();
@@ -8324,7 +8361,7 @@ function showUnavailableSharedOffer(product) {
     document.getElementById('unavailable-shared-offer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-async function buildProductOfferText(product) {
+async function buildProductOfferText(product, linkOnly = false) {
     if (!isProductCurrentlyAvailable(product)) {
         throw new Error('PRODUCT_UNAVAILABLE');
     }
@@ -8337,6 +8374,7 @@ async function buildProductOfferText(product) {
     }
     const longProductUrl = permanentUrl.toString();
     const productUrl = await getOrGenerateShortLink(window.gestorName || 'ParaTuHogar', longProductUrl);
+    if (linkOnly) return productUrl;
     return `🔥 *OFERTA DISPONIBLE*
 
 📦 *${product.nombre}*
