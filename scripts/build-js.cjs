@@ -83,7 +83,11 @@ async function build(check = false) {
   const html = fs.readFileSync(home, 'utf8');
   const marker = /\/\* quick-read:start \*\/[\s\S]*?\/\* quick-read:end \*\//g;
   if (html.match(marker)?.length !== 1) throw Error('Missing unique quick-read markers');
-  const output = html.replace(marker, () => '/* quick-read:start */'+earlyCode+'/* quick-read:end */');
+  const theme = /\/\* theme:start \*\/[\s\S]*?\/\* theme:end \*\//g;
+  if (html.match(theme)?.length !== 1) throw Error('Missing unique theme markers');
+  const themeCode = (await minify(fs.readFileSync(path.join(root,'js/theme.js'),'utf8'),{...options,mangle:true})).code;
+  const output = html.replace(marker, () => '/* quick-read:start */'+earlyCode+'/* quick-read:end */')
+    .replace(theme, () => '/* theme:start */'+themeCode+'/* theme:end */');
   if (html !== output) {
     if (check) throw Error('Rebuild the early catalogue request with npm run build:js.');
     fs.writeFileSync(home, output);

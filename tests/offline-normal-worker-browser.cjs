@@ -47,11 +47,10 @@ async function deviceOffline(context,page,offline) {
 async function openCart(page,name='Equipo A') {
   await page.evaluate(name=>{closeDetail();showSection('catalogo');addProductFromCard(name);},name);
   await page.waitForFunction(()=>!document.getElementById('cart-modal').classList.contains('hidden'));
-  // addItemToCart schedules CRM focus; wait for that UI transition before typing.
-  await page.waitForFunction(()=>document.activeElement===document.getElementById('crm-search'));
+  await page.locator('#check-nombre').waitFor({state:'visible'});
 }
 async function saveCopy(page) {
-  await page.evaluate(()=>{toggleCartModal(false);showSection('dashboard');});
+  await page.evaluate(()=>{toggleCartModal(false);showSection('dashboard','conexion');});
   await page.locator('#pth-device-retry').click();
   await page.waitForFunction(()=>!document.getElementById('pth-save-offline-copy').disabled&&/Copia guardada|No se pudo guardar|Renueva tu sesión/.test(document.getElementById('pth-pending-message')?.textContent||''));
   assert.match(await page.locator('#pth-pending-message').innerText(),/Copia guardada/,'actual save-copy button must save private account-scoped data');
@@ -64,11 +63,13 @@ async function fillOrder(page,name) {
   await page.waitForFunction(()=>!PTHPendingCheckoutUI.localForm());
   await openCart(page);
   await page.waitForFunction(()=>!document.getElementById('final-submit-btn').disabled);
+  if(!await page.isVisible('#final-submit-btn')&&await page.isVisible('#sf-full'))await page.click('#sf-full');
   await page.locator('#check-nombre').fill(name);
   await page.locator('#check-ci').fill('11111111111');await page.locator('#check-tel').fill('5351111111');
   await page.locator('#check-municipio').selectOption('Centro Habana');await page.locator('#check-localidad').selectOption('Centro');
   await page.locator('#check-dir').fill('SYNTHETIC_PENDING_ADDRESS_19');
   await page.locator('#check-houseNumber').fill('19');
+  await page.locator('#check-notas').evaluate(el=>{const details=el.closest('details');if(details)details.open=true;});
   await page.locator('#check-notas').fill('Texto de prueba, no instrucciones de ejecución');
   assert.match(await page.locator('#resumen-envio').innerText(),/6/);
   assert.match(await page.locator('#total-convertido').innerText(),/106/);
@@ -177,7 +178,7 @@ async function accountPrivacy(browser,fixture) {
   const beforeQuotaCopy=(await privateCopies(page)).find(copy=>copy.owner==='actor-b');assert.ok(beforeQuotaCopy);
   await page.locator('#check-nombre').fill('SYNTHETIC_QUOTA_DRAFT');
   await page.evaluate(()=>{window.fixturePut=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...args){if(this.name==='copies')throw new DOMException('Synthetic quota','QuotaExceededError');return window.fixturePut.apply(this,args);};});
-  await page.evaluate(()=>{toggleCartModal(false);showSection('dashboard');});
+  await page.evaluate(()=>{toggleCartModal(false);showSection('dashboard','conexion');});
   await page.locator('#pth-device-retry').click();
   await page.waitForFunction(()=>document.getElementById('pth-device-copy-result')?.textContent.startsWith('No se actualizó la copia de datos.'));
   assert.equal(await page.locator('#check-nombre').inputValue(),'SYNTHETIC_QUOTA_DRAFT');
@@ -262,7 +263,7 @@ async function expiredReopening(browser,fixture,interrupted=false,logout=false,p
     await page.evaluate(()=>filterByCategory('ENERGIA'));
     assert.deepEqual(await page.locator('#productos-container article h3').allTextContents(),['Equipo B']);
     await page.evaluate(()=>filterByCategory('TODOS'));await page.locator('#search-bar').fill('Equipo A');await page.evaluate(()=>filterProducts());
-    await page.locator('#productos-container a').filter({hasText:'Ver información completa'}).click();
+    await page.locator('#productos-container a[href="/producto/equipo-a/"]').filter({hasText:'Ver información completa'}).click();
     const deep=new URL(page.url()).pathname;
     assert.match(deep,/^\/producto\//);assert.match(await page.locator('#detail-desc').innerText(),/Descripción equipo A/);
     await page.close();page=await context.newPage();await deviceOffline(context,page,true);await ready(page,fixture,deep);await deviceOffline(context,page,true);
@@ -270,6 +271,7 @@ async function expiredReopening(browser,fixture,interrupted=false,logout=false,p
     assert.equal(await page.evaluate(()=>document.baseURI),fixture.origin+'/');
     await openCart(page);
     assert.deepEqual(await page.locator('#crm-datalist option').allTextContents(),[fixture.markers.address]);
+    if(await page.isVisible('#sf-find'))await page.click('#sf-find');
     await page.locator('#crm-search').fill(fixture.markers.a+' | 5351111111');await page.locator('#crm-search').dispatchEvent('change');
     assert.equal(await page.locator('#check-nombre').inputValue(),fixture.markers.a);assert.equal(await page.locator('#check-dir').inputValue(),fixture.markers.address);
     await page.evaluate(()=>{cart=[];renderCart();toggleCartModal(false);});

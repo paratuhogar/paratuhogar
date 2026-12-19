@@ -32,7 +32,7 @@
   let active = null, busy = false, panel = null, receiptsLink = null;
   let renderGeneration = 0, reviewing = null, preparing = false, saveIntent = null;
   let latestTariffs = [], copying = false, preparedToken = null;
-  const shellVersion = 'pth-public-static-2026-12-19-texto1';
+  const shellVersion = 'pth-public-static-2026-12-19-noche1';
   let readinessGeneration=0, copyGeneration=0, copyOutcome=null;
   function readiness(text) {
     const account=localAccount();
@@ -295,7 +295,7 @@
   async function render() {
     window.PTHCheckoutConfirmation?.restore();
     const generation = ++renderGeneration, account = localAccount();
-    if (receiptsLink) hide(receiptsLink, true);
+    if (receiptsLink && (!account || receiptsLink.dataset.owner !== account)) hide(receiptsLink, true);
     hide(queueButton, !account); hide(copyButton, true);
     hide(help, !account); hide(copyHelp, !account);
     hide(exitReview, !reviewing);
@@ -324,13 +324,26 @@
       && Array.isArray(row.receipts) && row.receipts.length > 0
       && row.receipts.every(receipt => typeof receipt.reference === 'string' && receipt.reference.trim()));
     if (!receiptsLink) {
-      receiptsLink = document.createElement('a'); receiptsLink.id = 'pth-saved-receipts-link';
-      receiptsLink.href = '/offline-order.html'; receiptsLink.textContent = 'Ver recibos guardados';
+      receiptsLink = document.createElement('button'); receiptsLink.id = 'pth-saved-receipts-link';
+      receiptsLink.type = 'button'; receiptsLink.textContent = 'Reenviar por WhatsApp';
       receiptsLink.style.cssText = 'margin:12px 24px;padding:8px 0;font-size:13px;line-height:44px;text-decoration:underline';
       panel.after(receiptsLink);
     }
-    receiptsLink.dataset.owner = account; hide(receiptsLink, !onlyReceipts);
-    if (onlyReceipts) receiptsLink.style.display = 'inline-block';
+    const confirmed = rows.filter(row=>row.state==='confirmed' && !row.form && row.receipts?.length && row.receipts.every(r=>typeof r.reference==='string' && r.reference.trim()));
+    const available = confirmed.length || window.PTHCheckoutConfirmation?.recent?.(account).length;
+    receiptsLink.dataset.owner = account; hide(receiptsLink, !available);
+    if (available) receiptsLink.style.display = 'inline-block';
+    receiptsLink.onclick = async event=>{
+      event.preventDefault();
+      const session=token();
+      if(!session||account!==localAccount()||account!==owner())return;
+      try{
+        await window.PTHAssets.load('resend');
+        if(session===token()&&account===localAccount()&&account===owner())window.PTHOrderWhatsApp.open(account,confirmed);
+      }catch(_){
+        if(account===localAccount())alert('Conéctate y vuelve a pulsar Reenviar por WhatsApp. No hagas otro pedido.');
+      }
+    };
     panel.replaceChildren(); panel.dataset.owner = account; hide(panel, !rows.length || onlyReceipts);
     if (!rows.length || onlyReceipts) return;
     const pending = rows.filter(row => row.form && pendingStates.includes(row.state));
@@ -475,7 +488,7 @@
       if(active.row.duplicateReview)return active.row.duplicateReview;
       throw Object.assign(Error('POSSIBLE_DUPLICATE'),{code:'POSSIBLE_DUPLICATE',safeMessage:'Ya existe un pedido reciente parecido: '+references.join(', ')+'. Pulsa Revisar pendiente para comprobarlo. No se enviará automáticamente otra compra.'});
     },
-    async confirmed(receipts) { if (active) { await active.confirmed(receipts); await render(); } },
+    async confirmed(receipts) { if (active) { await active.confirmed(receipts); await render(); } else void render(); },
     message(value) { if (active) { active.message = value; return true; } return false; },
     failure(error, value) { if (active) active.failure = Object.assign(Error(error.code || 'REVIEW'), {code: error.code || 'REVIEW', safeMessage: error.safeMessage || value}); },
     guard() { return Boolean(active && (owner() !== active.row.owner || !sameSession(active.row.owner, active.expectedToken))); },

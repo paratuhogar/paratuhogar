@@ -1233,7 +1233,7 @@ function renderMyOrdersList(lista) {
           <button type="button" data-order-action="options" aria-expanded="false">Opciones ▾</button></div>
           <div class="dp-controls dp-options" hidden>
             ${button('download','Descargar PDF')}${button('share','Compartir PDF')}
-            ${button('resend','Reenviar al almacén')}
+            ${button('resend','Reenviar por WhatsApp')}
             ${delivered?button('warranty','Reportar garantía'):''}
             ${p.estado==='Pendiente'?button('delete','Eliminar pedido'):''}
           </div></article>`;
@@ -2574,7 +2574,7 @@ function loadGestorOrder() {
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
     css.href = '/css/gestor-order.css?v=20261219-filtros1';
-    script.src = '/js/gestor-order.js?v=20261219-compra1';
+    script.src = '/js/gestor-order.js?v=20261219-reenvio1';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
@@ -3135,7 +3135,7 @@ function getCheckoutFailureMessage(error) {
         const value=profile?.parent_id?profile.parent_telefono:checkoutScope()==='visitor'?getAgentPhone():'5356071095';
         const digits=String(value||'').replace(/\D/g,'');return digits.length===8?'53'+digits:digits;
     }
-    window.PTHCheckoutConfirmation?.configure({load:async entry=>{
+    window.PTHCheckoutConfirmation?.configure({destination:checkoutReceiptPhone,load:async entry=>{
         const account=checkoutScope(),token=window.PTHSecureData.token();
         const columns='id,orden_dia,proveedor,cliente,telefono,ci,direccion,municipio,producto,total,costo_mensajeria,servicio_mensajeria,plazo_mensajeria_minutos,comision_total,comision_subgestor,gestor,fecha';
         const childColumns=columns.replace(',gestor,fecha',',subgestor_nombre,created_at');
@@ -3146,7 +3146,7 @@ function getCheckoutFailureMessage(error) {
         let rows=result.data||[];
         if(entry.table==='pedidos_subgestores'&&rows.length<codes.length){result=await fetchRows('pedidos');if(result.error)throw result.error;rows=[...rows,...(result.data||[])];}
         if(checkoutScope()!==account||window.PTHSecureData.token()!==token)throw Error('SESSION_CHANGED');
-        const byCode=new Map(rows.map(row=>[row.orden_dia,row]));if(codes.some(code=>!byCode.has(code)))throw Error('RECEIPT_UNAVAILABLE');
+        const byCode=new Map(rows.map(row=>[row.orden_dia,row]));if(rows.length!==codes.length||codes.some(code=>!byCode.has(code)))throw Error('RECEIPT_UNAVAILABLE');
         const isSubgestor=Boolean(window.currentUserData?.parent_id),name=window.currentUserData?.nombre;
         const names=[...new Set(rows.map(row=>isSubgestor?name:row.gestor).filter(Boolean))];
         const commercialPhones=Object.fromEntries(await Promise.all(names.map(async commercial=>[commercial,await obtenerTelefonoGestor(commercial)])));
@@ -11895,6 +11895,9 @@ async function reenviarPedidoAdmin(id) {
     const esSubgestor = window.currentUserData && window.currentUserData.parent_id;
 
     // Si es subgestor, el reenvío viaja hacia su Gestor Principal (Elías, etc.)
+    if (esSubgestor && !/^\d{8,15}$/.test(String(window.currentUserData.parent_telefono||'').replace(/\D/g,''))) {
+        return alert('No se pudo verificar el WhatsApp del comercial principal. Revisa tu cuenta antes de reenviar.');
+    }
     if (esSubgestor && window.currentUserData.parent_telefono) {
         let parentTel = window.currentUserData.parent_telefono.replace(/\D/g, '');
         if (parentTel.length === 8) parentTel = "53" + parentTel;

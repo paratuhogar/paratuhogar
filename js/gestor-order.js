@@ -101,6 +101,8 @@
         file: 'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 5h6',
         stats: 'M3 3v18h18M8 16v-5m5 5V5m5 11V8',
         tools: 'M14 4a6 6 0 0 0-4 7l-7 7 3 3 7-7a6 6 0 0 0 7-8l-4 4-3-3 3-4z',
+        moon: 'M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z',
+        sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
         wifi: 'M2 8q10-9 20 0M5 12q7-6 14 0m-11 4q4-3 8 0m-4 4h.1'
     };
     const glyph = name => icon(paths[name]);
@@ -231,10 +233,12 @@
             + option('btn-zip-bulk','Pack de fotos','photo',true) + option('btn-pdf-bulk','Catálogo PDF','file',true);
         const management = (mobile ? option('tab-dash','Mi dashboard','stats')
             + option('gestor-services-link',byId('gestor-services-link').textContent.trim().replace(/\s+/g,' '),'tools')
-            + option('pth-saved-receipts-link','Recibos guardados','refs') : '')
+            + option('pth-saved-receipts-link','Reenviar por WhatsApp','refs') : '')
             + option('btn-radar-riesgos','Radar de riesgos','shield')
             + (mobile ? option('work-feedback-link','Problemas y mejoras','msg') : '');
-        const account = mobile ? option('connection','Conexión y ahorro de datos','wifi')
+        const dark = document.documentElement.classList.contains('dark');
+        const account = mobile ? option('pth-theme',dark?'Modo claro':'Modo nocturno',dark?'sun':'moon')
+            + option('connection','Conexión y ahorro de datos','wifi')
             + option('btn-open-gen','Configuración','tools') + option('btn-sales-to-admin','Volver al panel administrativo','shield')
             + option('btn-master-vault','Bóveda','lock') + option('btn-logout','Cerrar sesión','right') : '';
         showSheet('Más opciones', (tools ? `<h3>Difusión · ${activeCategory === 'TODOS'?'Todo el catálogo':html(categoryName(activeCategory))}</h3><div class="qo-pair">${tools}</div>` : '')

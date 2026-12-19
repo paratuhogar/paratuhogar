@@ -142,3 +142,38 @@ test('normal view shows latest logical order only and closing never reveals hist
  f.switchAccount('a');f.api.restore();assert.equal(sections(f).length,0);
  assert.equal(JSON.parse(f.data.get('pth_checkout_confirmations_v1')).length,2);
  });
+
+test('only the active seller can retrieve a dismissed order, without storing or sending private text',async()=>{
+  const f=setup(),destination=()=>'5356071095';
+  let reads=0;
+  const load=async()=>{reads++;return 'Recovered CA-1539';};
+  f.api.configure({destination,load});
+  confirmed(f);close(f);
+  assert.equal(f.api.recent('b').length,0);
+  assert.equal(f.api.recent('visitor').length,0);
+  const [item]=f.api.recent('a');
+  assert.equal(item.receipts[0].reference,'CA-1539');
+  assert.doesNotMatch(JSON.stringify(item),/message|phone|Synthetic/);
+  assert.equal((await f.api.prepareResend(item,'a')).message,'Synthetic confirmed order');
+  assert.equal(reads,0);
+  const other=setup(f.data);
+  other.api.configure({load,destination});
+  assert.equal((await other.api.prepareResend(other.api.recent('a')[0],'a')).message,'Recovered CA-1539');
+  assert.equal(reads,1);
+  assert.equal(other.opened.length,0);
+  assert.doesNotMatch(JSON.stringify([...f.data]),/Recovered|Synthetic confirmed order/);
+  other.switchAccount();
+  assert.equal(other.api.recent('a').length,0);
+  assert.equal(other.api.recent('b').length,0);
+  await assert.rejects(other.api.prepareResend(item,'a'),/SESSION_CHANGED/);
+  assert.equal(reads,1);
+});
+test('a changed session or missing commercial number prevents WhatsApp recovery',async()=>{
+  const f=setup();confirmed(f);close(f);
+  const item=f.api.recent('a')[0],p=setup(f.data);
+  p.api.configure({load:async()=>{throw Error('unexpected read')},destination:()=>''});
+  await assert.rejects(p.api.prepareResend(item,'a'),/SESSION_CHANGED/);
+  p.api.configure({load:async()=>{p.switchAccount();return 'private text'},destination:()=>'5356071095'});
+  await assert.rejects(p.api.prepareResend(item,'a'),/RECEIPT_UNAVAILABLE/);
+  assert.equal(p.opened.length,0);
+});

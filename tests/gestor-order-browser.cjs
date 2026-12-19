@@ -80,6 +80,19 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
    };
    const total=async n=>assert.equal(await p.locator('#qo-total').innerText(),n+(n===1?' equipo disponible':' equipos disponibles'));
    await total(60);
+   const toggleTheme=async()=>{
+    if(width<768){await press('#qo-more');await press('#qo-sheet [data-target="pth-theme"]');}
+    else await press('#pth-theme');
+   };
+   assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').some(r=>/\/night\.css/.test(r.name))),false);
+   await toggleTheme();
+   await p.waitForFunction(()=>getComputedStyle(document.querySelector('.qo-card')).colorScheme==='dark');
+   assert.equal(await p.evaluate(()=>localStorage.getItem('pth-theme')),'dark');
+   assert.equal(await p.locator('#pth-theme').getAttribute('aria-label'),'Activar modo claro');
+   await total(60);
+   await toggleTheme();
+   assert.equal(await p.evaluate(()=>localStorage.getItem('pth-theme')),'light');
+   assert.ok(await p.locator('html.light').count());
    if(width<768){
     assert.ok(await p.locator('#gestor-initial').isVisible());
     await p.evaluate(()=>scrollTo(0,580));await p.waitForTimeout(400);

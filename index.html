@@ -103,7 +103,21 @@
         } catch (_) { /* Unavailable/corrupt storage never hides the public store. */ }
     })();
     </script>
+    <script>/* theme:start */(function(){"use strict";const t="pth-theme",e=document.documentElement;const n=window.matchMedia("(prefers-color-scheme: dark)");let c,o;try{c=localStorage.getItem(t)}catch(t){}function a(){const t=document.getElementById("pth-theme");if(!t)return;t.title=e.classList.contains("dark")?"Activar modo claro":"Activar modo nocturno";t.setAttribute("aria-label",t.title)}function s(){const t=c==="dark"||c!=="light"&&n.matches;if(t&&!o){o=document.createElement("link");o.rel="stylesheet";o.href="/css/night.css?v=20261219-noche1";o.onerror=()=>{o.remove();o=null;c="light";s()};document.head.append(o)}e.classList.toggle("dark",t);e.classList.toggle("light",!t);a()}s();n.addEventListener?.("change",s);window.addEventListener("storage",e=>{if(e.key===t||e.key===null){c=e.newValue;s()}});document.addEventListener("DOMContentLoaded",()=>{a();document.getElementById("pth-theme")?.addEventListener("click",()=>{c=e.classList.contains("dark")?"light":"dark";try{localStorage.setItem(t,c)}catch(t){}s()})})})();/* theme:end */</script>
     <style>
+        html.dark {color-scheme:dark;background:#0c1524}
+        html.dark body {background:#0c1524;color:#edf4ff}
+        #pth-theme {display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:12px;color:white}
+        #pth-theme:hover {background:#ffffff1a}
+        #pth-theme:focus-visible {outline:2px solid #ffdf77}
+        .dark #pth-theme .moon,.light #pth-theme .sun {display:none}
+        @media(max-width:380px){
+            body.sf-customer #store-header {padding-inline:6px}
+            body.sf-customer #store-header>div,body.sf-customer #store-header .store-actions {gap:1px}
+            body.sf-customer #store-header .store-actions button {width:34px}
+            body.sf-customer #store-header #sf-brand {font-size:14px}
+            body.sf-customer #store-header .store-brand-search>div {gap:4px}
+        }
         /* Reserve the customer toolbar before the first paint, including
            the interval between the font, stylesheet and catalogue responses. */
         html[data-shop-opening] #store-header {height:60px;overflow:hidden;background:#133e77;padding:10px 14px}
@@ -217,8 +231,8 @@
     <!-- Las librerías pesadas de gestor/administración se cargan únicamente
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
-    <script src="js/storefront-support.min.js?v=20261219-texto1" defer></script>
-    <script src="js/internal-assets.js?v=20261219-texto1" defer></script>
+    <script src="js/storefront-support.min.js?v=20261219-noche1" defer></script>
+    <script src="js/internal-assets.js?v=20261219-noche1" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
     <script>
         (function (root) {
@@ -235,7 +249,7 @@
         })(document.documentElement);
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261219-vista2" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261219-texto1" defer></script>
+    <script src="js/storefront.min.js?v=20261219-noche1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -734,6 +748,13 @@
             <button onclick="toggleCartModal(true)" class="relative flex items-center justify-center rounded-lg h-10 w-10 bg-white/20 text-white hover:bg-white/30 transition-all">
                 <span class="material-symbols-outlined">shopping_cart</span>
                 <span id="cart-count" class="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">0</span>
+            </button>
+
+            <button id="pth-theme" type="button" aria-label="Activar modo nocturno">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path class="moon" d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>
+                    <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+                </svg>
             </button>
 
             <!-- BOTÓN DE LOGIN (LA PERSONITA) -->
@@ -3630,7 +3651,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261219-texto1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261219-noche1" defer></script>
 
 
 

@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   const key='pth_checkout_confirmations_v1',age=7*86400000;
-  let entries=[],load=null,panel=null;
+  let entries=[],load=null,destination=null,panel=null;
   const owner=()=>root.PTHSecureData.accountId?.()||'visitor';
   const token=()=>root.PTHSecureData.token();
   const valid=(entry,account=owner())=>entry&&entry.owner===account&&['pedidos','pedidos_subgestores'].includes(entry.table)&&/^\d{8,15}$/.test(entry.phone||'')&&Array.isArray(entry.receipts)&&entry.receipts.length>0&&entry.receipts.length<=30&&entry.receipts.every(r=>typeof r.reference==='string'&&r.reference.length>0&&r.reference.length<=200)&&Number.isFinite(entry.savedAt)&&Date.now()-entry.savedAt>=0&&Date.now()-entry.savedAt<age;
@@ -102,7 +102,25 @@
         return text;
       }).join('\n------------------------------------\n\n');
     },
-    configure(options){load=options.load;restore();},restore,
+    configure(options){load=options.load;destination=options.destination;restore();},restore,
+    // No customer data in the selector. Selecting a receipt only reads an
+    // acknowledged order. Never run checkout, reopen a cart or reserve a number.
+    recent(account){
+      if(!account||account==='visitor'||account!==owner()||!token())return [];
+      return entries.filter(e=>valid(e,account)&&inScope(e)).reverse().map(e=>({
+        table:e.table,savedAt:e.savedAt,receipts:e.receipts.map(receiptSummary)
+      }));
+    },
+    async prepareResend(receipt,account){
+      const session=token(),phone=destination?.();
+      const allowed=()=>account&&account!=='visitor'&&owner()===account&&session&&token()===session&&
+        /^\d{8,15}$/.test(phone||'')&&phone===destination?.();
+      if(!allowed()||!load)throw Error('SESSION_CHANGED');
+      const entry=entries.find(e=>valid(e,account)&&inScope(e)&&signature(e)===signature(receipt));
+      const message=entry?.message||await load(receipt);
+      if(!allowed()||!message)throw Error('RECEIPT_UNAVAILABLE');
+      return {phone,message};
+    },
     show(value,{reopen=false}={}){
       const entry={...value,savedAt:Date.now(),token:token(),dismissed:false};if(!valid(entry))return;
       entry.receipts=entry.receipts.map(receiptSummary);
