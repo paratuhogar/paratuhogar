@@ -5,6 +5,7 @@
   const byId = id => document.getElementById(id);
   const text = escapeDetailText;
   const paths = {
+  "grid":"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z","compare":"M2 4h8v16H2zM14 4h8v16h-8z",
   "search": "M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0",
   "down": "M6 9l6 6 6-6",
   "forward": "M4 12h16m-6-6 6 6-6 6",
@@ -56,6 +57,7 @@
       <small>Disponible</small>
       <h3><button data-shop="detail">${label(p)}</button></h3>
       <strong>${text(price).replace(' USD',' <small>USD</small>')}</strong>
+      <button type="button" class="sf-fee" data-shop="zone">${deliveryLabel(p)}</button>
       <div class="sf-row"><div class="sf-qty">${quantity(p)}</div>
       <button class="sf-green" data-shop="ask" aria-label="Consultar por WhatsApp sobre ${label(p)}">${icon('wa')}</button></div>
     </article>`;
@@ -78,14 +80,22 @@
   }
   function detailFavorite() {
     const host=byId('sf-favorite-detail');
-    if(client && selectedProduct && !byId('detail-modal').classList.contains('hidden')) host.innerHTML=favoriteButton(selectedProduct);
+    if(client && selectedProduct && !byId('detail-modal').classList.contains('hidden')) {
+      host.innerHTML=favoriteButton(selectedProduct);
+      detailDelivery();
+    }
   }
   function bar() {
     const strip=byId('sf-cart'), n=count();
     strip.hidden=!client || !n;
+    byId('sf-advisor').hidden=!client||!!n;
     if(!strip.hidden){
-      strip.querySelector('small').textContent='Subtotal · '+units(n);
-      strip.querySelector('strong').textContent=money(subtotal())+' USD';
+      const whole=cart.some(window.PTHCheckoutForm.isWholesale);
+      const cost=whole?0:obtenerCostoMensajeriaGlobal();
+      const kind=whole||pickup()?'Recogida':expressShippingSelected()?'Mensajería exprés':'Mensajería';
+      strip.querySelector('small').textContent=cost===null?'Subtotal · '+units(n):'Total · '+units(n);
+      strip.querySelector('strong').textContent=money(subtotal()+(cost??0))+' USD';
+      strip.querySelector('.sf-extra-fee').textContent=cost===null&&!place()?'Mensajería aparte':kind+' '+costLabel(cost);
     }
     document.body.classList.toggle('sf-has-cart',!strip.hidden);
     if(client) for(const node of grid.querySelectorAll('.sf-card')) {
@@ -107,9 +117,12 @@
       byId('sf-filter').classList.toggle('sf-applied',Boolean(budget));
       byId('sf-max').value=budget;
       byId('sf-search').value=byId('search-bar').value;
+      if(!byId('category-list').querySelector('.sf-cat-pic'))decorateCategories();
       if(favorites) list=list.filter(p=>saved.has(key(p)));
       if(budget) list=list.filter(p=>Number(p.precio)<=Number(budget));
       byId('sf-count').textContent=favorites ? 'Favoritos · '+list.length : units(list.length);
+      const hide=activeCategory!=='TODOS'||!!budget||favorites||!!byId('sf-search').value;
+      if(hide)byId('sf-promo').hidden=true;else if(byId('sf-promo').hidden&&byId('sf-promo').onclick)decorateCategories();
     }
     queueMicrotask(bar);
     return list;
@@ -129,10 +142,10 @@
     byId('sf-person').innerHTML=advisor();
     if(byId('sf-dialog').open) byId('sf-contact').innerHTML=advisor();
   }
-  function ask(product) {
+  function ask(product,other,area='') {
     if (!client) return;
     const dialog=byId('sf-dialog');
-    const about=product?[product]:cart;
+    const about=other?[product,other]:product?[product]:cart;
     const topic=about.map(p=>p.nombre).join(', ');
     const questions=['¿Sigue disponible?','¿Cuánto cuesta el envío y cuándo podría recibirlo?', '¿Qué cubre la garantía y cuánto dura?'];
     dialog.innerHTML=`<form method="dialog">
@@ -148,10 +161,11 @@
     function suggest(i) {
       options.forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)));
       const question=i===0&&about.length>1?'¿Siguen disponibles?':questions[i];
-      input.value='Hola, estoy viendo '+(topic||'el catálogo')+' en Para Tu Hogar. '+question;
+      input.value='Hola, estoy viendo '+(topic||'el catálogo')+' en Para Tu Hogar. '+(other&&i===0?'¿Me ayudas a elegir entre los dos equipos?':question)
+        +((area||place())&&i===1?' La entrega sería en '+(area||place()+', '+value('municipio'))+'.':'');
     }
     options.forEach((b,i)=>b.onclick=()=>suggest(i));
-    suggest(0);
+    suggest(area?1:0);
     dialog.querySelector('form').onsubmit=e=>{
       if(e.submitter?.value!=='open') return;
       if(!input.value.trim()) {e.preventDefault(); input.focus();return;}
@@ -168,17 +182,110 @@
   function photo(p) {
     return window.PTHProductImages.render(fixDriveUrl(p.thumbnail), p.nombre,'object-contain','list');
   }
+
+  // A quote for a single product always describes one unit with ordinary service.
+  // A basket uses the checkout calculation (incl. quantity, pickup and express).
+  const place=()=>value('localidad');
+  const costLabel=cost=>cost===null?'Por confirmar':cost===0?'Gratis':money(cost)+' USD';
+  function rate(p) {
+    if(window.PTHCheckoutForm.isWholesale(p))return 0;
+    if(!place())return null;
+    return window.PTHCheckoutForm.shipping({lines:[{...p,qty:1}],municipio:value('municipio'),localidad:place(),tariffs:tarifasMensajeria});
+  }
+  function deliveryLabel(p){
+    if(window.PTHCheckoutForm.isWholesale(p))return 'Recogida gratis';
+    if(!place())return 'Calcular mensajería';
+    const cost=rate(p);
+    return cost===null?'Mensajería por confirmar':cost===0?'Mensajería gratis':'Mensajería +'+money(cost)+' USD';
+  }
+  function deliveryCard(p){
+    const whole=window.PTHCheckoutForm.isWholesale(p),cost=rate(p);
+    return `<div class="sf-row"><b>${icon(whole?'shop':'truck')} ${whole?'Recogida en almacén':'Mensajería ordinaria'}</b>
+      ${whole?'':`<button type="button" data-zone>${text(place()||'Elegir zona')} ${icon('down')}</button>`}</div>
+      ${cost===null?`<small>${place()?'Tarifa por confirmar. Consulta a tu comercial.':'El precio del equipo no incluye la mensajería. Elige municipio y reparto para calcularla.'}</small>`:
+        `<div class="sf-row"><span>${whole?'Recogida':'Envío de 1 unidad'}</span><b>${costLabel(cost)}</b></div>
+        <div class="sf-row sf-sum"><b>Total estimado</b><b>${money(Number(p.precio)+cost)} USD</b></div>`}`;
+  }
+  function related(p){
+    return productosRaw.filter(q=>q.nombre!==p.nombre && q.categoria===p.categoria && isProductCurrentlyAvailable(q)
+      && window.PTHCheckoutForm.isWholesale(q)===window.PTHCheckoutForm.isWholesale(p));
+  }
+  function detailDelivery(){
+    const section=byId('sf-detail-cost'),p=selectedProduct;
+    if(!section||!client||!p||byId('detail-modal').classList.contains('hidden'))return;
+    section.innerHTML=`<div class="sf-pricebox">${deliveryCard(p)}</div>`+
+       (related(p).length?`<button type="button" data-compare class="sf-compare">${icon('compare')} Comparar con otro equipo</button>`:'');
+  }
+  function updateRates(){
+    if(!client)return;
+    byId('sf-zone-name').textContent=place()?place()+' · '+value('municipio'):'Elegir zona de entrega';
+    for(const node of grid.querySelectorAll('.sf-card')){
+      const p=item(node.dataset.name);
+      if(p)node.querySelector('.sf-fee').textContent=deliveryLabel(p);
+    }
+    detailDelivery();
+    bar();
+  }
+  async function options(mode,p){
+    if(!client||seller())return;
+    try{
+      if(!window.PTHShopOptions)await loadShopFeature('shop-options');
+      if(!client||seller()||(mode==='compare'&&(p!==selectedProduct||byId('detail-modal').classList.contains('hidden'))))return;
+      window.PTHShopOptions({mode,p,related,icon,text,photo,rate,costLabel,money,field,value,ask,
+        setZone:(area,loc)=>{
+          if(!client||seller()||window.PTHPendingCheckoutUI?.cartLocked())return;
+          if(pickup())field('recogida').click();
+          field('shipping-service').value='ordinary';
+          setZone(area,loc);
+          field('localidad').dispatchEvent(new Event('change',{bubbles:true}));
+          updateRates();
+        }});
+    }catch{
+      alert('No se pudo abrir la herramienta. Puedes consultar la mensajería en el paso Entrega.');
+    }
+  }
+  function decorateCategories(){
+    if(!client)return;
+    const root=byId('category-list'),light=document.documentElement.hasAttribute('data-pth-light');
+    const covers=new Map();
+    for(const p of productosRaw){
+      const cat=String(p.categoria||'VARIOS').toUpperCase().trim();
+      if(p.thumbnail&&!covers.has(cat)&&isProductCurrentlyAvailable(p))covers.set(cat,p);
+    }
+    for(const btn of root.querySelectorAll('[data-category]')){
+      const cat=btn.dataset.category,p=covers.get(cat);
+      const pic=p&&!light?window.PTHProductImages.thumbnail(fixDriveUrl(p.thumbnail),'object-contain'):icon(cat==='TODOS'?'grid':'shop');
+      const cover=document.createElement('i');cover.className='sf-cat-pic';cover.innerHTML=pic;
+      btn.querySelector('.sf-cat-pic')?.remove();btn.prepend(cover);
+    }
+    if(!light)window.PTHMiniPhotos?.watch(root);
+    const kitchen=[...covers.keys()].find(c=>c.includes('COCINA'));
+    const promo=byId('sf-promo');
+    promo.hidden=light||!kitchen||activeCategory!=='TODOS'||!!budget||favorites||!!byId('sf-search').value;
+    promo.onclick=()=>filterByCategory(kitchen);
+  }
+  function deliveryStatus(){
+    const el=byId('sf-delivery-status');
+    if(!el)return;
+    const cost=obtenerCostoMensajeriaGlobal(),service=expressShippingSelected()?'exprés':'ordinaria';
+    const title=pickup()?'Recogida en almacén':'Mensajería '+service;
+    const detail=pickup()?'Sin costo de mensajería':!place()?'Elige tu zona para calcularla':cost===null?'Revisa el reparto o el servicio':place()+' · '+value('municipio');
+    el.innerHTML=`<div><strong>${title}</strong><small>${text(detail)}</small></div><b>${!pickup()&&!place()?'Sin calcular':costLabel(cost)}</b>`;
+  }
+
   function buildStore() {
     const header=byId('cart-count').parentElement;
     document.querySelector('.store-brand-search p').insertAdjacentHTML('afterend','<strong id="sf-brand">Para Tu Hogar</strong>');
     header.setAttribute('aria-label','Ver pedido');
     header.insertAdjacentHTML('beforebegin',`<button id="sf-saved" aria-label="Mis favoritos" title="Mis favoritos">${icon('heart')}</button>`);
     byId('catalog-toolbar-shell').insertAdjacentHTML('afterbegin',`<div id="sf-tools">
-      <div class="sf-row"><div id="sf-person"></div><button class="sf-green" id="sf-ask">${icon('wa')} Consultar</button></div>
+      <div class="sf-row sf-location"><button type="button" id="sf-choose">${icon('pin')} <span id="sf-zone-name">Elegir zona de entrega</span> ${icon('down')}</button><span>${icon('shield')} Pago al recibir</span></div>
       <div class="sf-row"><label>${icon('search')}<input type="search" id="sf-search" aria-label="Buscar equipos y modelos" placeholder="Buscar equipos y modelos"></label>
       <button id="sf-filter" aria-controls="sf-options" aria-label="Filtrar por precio">${icon('filter')}</button></div>
       <div id="sf-options" hidden><label>Precio máximo en USD<input type="number" min="0" id="sf-max" inputmode="decimal" placeholder="Sin límite"></label><button id="sf-reset">Limpiar filtros</button></div>
     </div>`);
+    byId('sf-choose').onclick=()=>options('zone');
+    byId('public-filters-bar').insertAdjacentHTML('beforebegin','<button type="button" id="sf-promo" hidden><small>Especial de cocina</small><b>Más sabor en cada comida</b><span>Explorar cocina →</span></button>');
     const sort=byId('sort-selector-public');
     const service=byId('customer-services-link');
     if(service){
@@ -206,13 +313,20 @@
       favorites=!favorites; applySort();
       byId('catalog-toolbar-shell').scrollIntoView({block:'start'});
     };
-    byId('sf-ask').onclick=()=>ask();
+    byId('detail-shipping').parentElement.parentElement.insertAdjacentHTML('afterend','<section id="sf-detail-cost"></section>');
+    byId('sf-detail-cost').onclick=e=>{
+      if(e.target.closest('[data-zone]'))options('zone',selectedProduct);
+      if(e.target.closest('[data-compare]'))options('compare',selectedProduct);
+    };
     byId('detail-main-img').parentElement.insertAdjacentHTML('beforeend','<div id="sf-favorite-detail"></div>');
     byId('sf-favorite-detail').onclick=()=>{if(selectedProduct)changeFavorite(selectedProduct);};
     new MutationObserver(detailFavorite).observe(byId('detail-name'),{childList:true,subtree:true});
     new MutationObserver(detailFavorite).observe(byId('detail-modal'),{attributes:true,attributeFilter:['class']});
     document.body.insertAdjacentHTML('beforeend',`<dialog id="sf-dialog" aria-labelledby="sf-ask-title"></dialog>
-      <aside id="sf-cart" hidden><div aria-live="polite"><small></small><strong></strong></div><button class="sf-primary">Ver pedido ${icon('forward')}</button></aside>`);
+      <aside id="sf-advisor" hidden><div id="sf-person"></div><button class="sf-green" id="sf-ask">${icon('wa')} Consultar</button></aside>
+      <aside id="sf-cart" hidden><div aria-live="polite"><small></small><strong></strong><small class="sf-extra-fee"></small></div><button class="sf-primary">Ver pedido ${icon('forward')}</button><button class="sf-green" aria-label="Consultar el pedido por WhatsApp">${icon('wa')}</button></aside>`);
+    byId('sf-ask').onclick=()=>ask();
+    byId('sf-cart').querySelector('.sf-green').onclick=()=>ask();
     byId('sf-cart').querySelector('button').onclick=()=>toggleCartModal(true);
     const observer=new MutationObserver(showAdvisor);
     for(const part of ['name','status']) observer.observe(byId('client-assigned-advisor-'+part),{childList:true,subtree:true});
@@ -226,6 +340,7 @@
       switch(button.dataset.shop){
         case 'detail': openProductCard(event,p.nombre);break;
         case 'ask': ask(p);break;
+        case 'zone': if(window.PTHCheckoutForm.isWholesale(p))openProductCard(event,p.nombre);else options('zone',p);break;
         case 'heart': changeFavorite(p);break;
         case 'add': selectedProduct=p;addItemToCart(false,true);break;
         case 'minus': {
@@ -341,6 +456,7 @@
       const listener=new MutationObserver(()=>{if(byId('pth-coupon-entry')){listener.disconnect();coupon();}});
       listener.observe(form,{childList:true,subtree:true});
     }
+    zone.insertAdjacentHTML('afterend','<div id="sf-delivery-status" class="sf-pricebox sf-row" aria-live="polite"></div>');
     const total=mark(byId('resumen-equipos').parentElement.parentElement,3);
     total.id='sf-amounts';
     total.after(info);
@@ -580,7 +696,11 @@
     modal.querySelector('[data-pick="0"] small').textContent=pickup()||!value('localidad')?'Según la zona':ship;
     if(review && !full)recap();
     else byId('sf-recap').replaceChildren();
-    const footer=byId('sf-footer'), withShipping=(review||stage===2||useSaved) && total.startsWith('$');
+    const costBox=byId('sf-delivery-status'), anchor=stage===1&&!full?brief:byId('sf-zone');
+    if(costBox.previousElementSibling!==anchor)anchor.after(costBox);
+    costBox.hidden=review||(work&&stage===1);
+    deliveryStatus();
+    const footer=byId('sf-footer'), withShipping=(review||stage===2||useSaved||pickup()||!!place()) && total.startsWith('$');
     footer.querySelector('small').textContent=withShipping?(review?'Total':pickup()?'Recogida':'Total con envío'):'Subtotal';
     footer.querySelector('strong').textContent=(withShipping?total:money(subtotal()))+' USD';
     const next=byId('sf-next');
@@ -591,7 +711,7 @@
   }
   function checkout(show){
     if(!window.PTHShop.ready)return;
-    if(!show){ clearPrivate();return;}
+    if(!show){clearPrivate();updateRates();return;}
     if(!byId('sf-footer')) buildCheckout();
     modal.classList.add('sf-checkout');
     full=Boolean(window.PTHPendingCheckoutUI?.localForm()||readNewCheckoutOutcome()?.attempt);
@@ -605,7 +725,7 @@
     if (!isGestorCatalogMode() && productosRaw.length) applySort();
     else bar();
   }
-  window.PTHShop={start,prepare,reset,card,ask,checkout,chosen};
+  window.PTHShop={start,prepare,reset,card,ask,checkout,chosen,decorateCategories,tariffsChanged:updateRates};
   const style=byId('shop-style');
   if(style?.sheet) start();
   else style?.addEventListener('load',start,{once:true});

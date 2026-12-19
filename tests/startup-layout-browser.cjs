@@ -132,16 +132,17 @@ test('customer header reserves its final height even on a delayed storefront dow
   await context.route('**/js/storefront.min.js*',async route=>{await paused;await route.continue();});
   try{
    await page.goto(fixture.origin,{waitUntil:'commit'});
-   await page.locator('.pth-home-intro').waitFor();
+   await page.locator('#productos-container').waitFor();
    await page.evaluate(()=>document.fonts.ready);
    await page.waitForTimeout(550);
-   const top=async()=>page.locator('.pth-home-intro').evaluate(el=>el.getBoundingClientRect().top);
+   const top=async()=>page.locator('#productos-container').evaluate(el=>el.getBoundingClientRect().top);
    const before=await top();
    const t=await page.evaluate(()=>performance.now());
    resume();
    await page.locator('.sf-card').first().waitFor();
    await page.waitForTimeout(250);
-   assert.equal(await top(),before,'the introduction should stay in place when the catalogue takes over');
+   assert.equal(await top(),before,'the product grid must stay in place when the catalogue takes over');
+   assert.ok(await top()<400,'show products before the home introduction');
    const shift=await page.evaluate(t=>layoutAudit.filter(e=>e.time>=t).reduce((sum,e)=>sum+e.value,0),t);
    assert.ok(shift<=0.1,'public layout shift '+shift);
   }finally{resume();}

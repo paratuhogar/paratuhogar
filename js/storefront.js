@@ -1184,6 +1184,7 @@ function setMyOrdersFilter(status, btn) {
 
     // Actualizar UI de botones (Tabs)
     document.querySelectorAll('#my-orders-tabs button').forEach(b => {
+        b.setAttribute('aria-pressed',String(b===btn));
         b.classList.remove('active', 'bg-[#1a4789]', 'text-white', 'shadow-md');
         b.classList.add('bg-gray-100', 'text-gray-500');
     });
@@ -1196,172 +1197,67 @@ function setMyOrdersFilter(status, btn) {
     renderMyOrdersList(myOrdersData);
 }
 
-// 2. FUNCIÓN DE RENDERIZADO (CORREGIDA Y GARANTIZADA)
+// Status and search are applied together, including after a background refresh.
 function renderMyOrdersList(lista) {
     const container = document.getElementById('list-mis-pedidos');
-
     if (!container) return;
-    if (!lista) lista = [];
-
-    // LÓGICA DE FILTRADO (INTACTA)
-    const filteredByStatus = currentMyOrdersFilter === 'TODOS'
-        ? lista
-        : lista.filter(p => p.estado === currentMyOrdersFilter);
-
-    // 1. CALCULAR CUÁNTOS VIENEN POR ENLACE (INTACTO)
-    const countLinks = filteredByStatus.filter(p => p.origen === 'Enlace Compartido').length;
-
-    // Estado Vacío (INTACTO)
-    if (filteredByStatus.length === 0) {
-        container.innerHTML = `
-            <div class="p-8 text-center flex flex-col items-center opacity-50">
-                <span class="material-symbols-outlined text-4xl text-gray-300 mb-2">inbox</span>
-                <p class="text-sm font-bold text-gray-400">No hay pedidos en esta sección.</p>
-            </div>`;
-        return;
-    }
-
-    // 2. CREAR EL AVISO PULSÁTIL (INTACTO)
-    let headerHTML = '';
-    if (countLinks > 0) {
-        headerHTML = `
-        <div class="mb-4 bg-red-50 text-white p-2 rounded-xl flex items-center justify-center gap-2 animate-pulse shadow-lg shadow-red-500/30">
-            <span class="material-symbols-outlined text-lg">link</span>
-            <span class="text-xs font-black uppercase tracking-widest">¡ATENCIÓN! ${countLinks} PEDIDOS POR ENLACE</span>
-        </div>`;
-    }
-
-    // 3. RENDERIZADO DE TARJETAS
-    const cardsHTML = filteredByStatus.map(p => {
-        // A. Estilos visuales (INTACTO)
-        const esPorEnlace = p.origen === 'Enlace Compartido';
-        const cardStyle = esPorEnlace
-            ? 'bg-red-50 border border-red-200 shadow-sm'
-            : 'bg-white border border-gray-200 shadow-sm';
-
-        // B. Estilos de Estado (INTACTO)
-        let estadoStyle = 'bg-gray-100 text-gray-600';
-        if(p.estado === 'Pendiente') estadoStyle = 'bg-amber-50 text-amber-600 border border-amber-100';
-        if(p.estado === 'Asignado Mensajero') estadoStyle = 'bg-blue-50 text-blue-600 border border-blue-100';
-        if(p.estado === 'Entregado') estadoStyle = 'bg-emerald-50 text-emerald-600 border border-emerald-100';
-
-        // C. Datos básicos (INTACTO)
-        const fechaDoc = new Date(p.fecha).toLocaleDateString();
-        const primerNombre = p.cliente.split(' ')[0];
-        const msjWA = `Hola ${primerNombre}, le escribo de paratuhogar por su pedido...`;
-        const urlWA = `https://wa.me/${p.telefono.replace(/\D/g,'')}?text=${encodeURIComponent(msjWA)}`;
-
-        // D. BADGE DE ORIGEN (INTACTO)
-        let sourceBadge = '';
-        if (esPorEnlace) {
-            sourceBadge = `<span class="flex items-center gap-1 text-[9px] font-black uppercase text-red-600 bg-white px-1.5 py-0.5 rounded border border-red-200 ml-2 shadow-sm" title="Venta Automática"><span class="material-symbols-outlined text-[10px]">link</span> Enlace</span>`;
-        } else if (p.origen === 'Manual (Panel)') {
-            sourceBadge = `<span class="flex items-center gap-1 text-[9px] font-black uppercase text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded border border-orange-100 ml-2" title="Venta Manual"><span class="material-symbols-outlined text-[10px]">edit_note</span> Manual</span>`;
-        } else {
-            sourceBadge = `<span class="flex items-center gap-1 text-[9px] font-black uppercase text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-100 ml-2"><span class="material-symbols-outlined text-[10px]">language</span> Web</span>`;
+    const normalize = v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+    const query=normalize(document.getElementById('search-mi-historial')?.value);
+    const rows=(lista||[]).filter(p=>(currentMyOrdersFilter==='TODOS'||p.estado===currentMyOrdersFilter
+        ||(currentMyOrdersFilter==='ACTIVOS'&&!['Entregado','Cancelado'].includes(p.estado)))
+        && (!query||normalize([p.cliente,p.telefono,p.producto,p.orden_dia].join(' ')).includes(query)));
+    const text=escapeDetailText;
+    const amount=n=>n!=null&&String(n).trim()&&Number.isFinite(Number(n))
+        ? '$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:2})+' USD':'Por confirmar';
+    const linked=rows.filter(p=>p.origen==='Enlace Compartido').length;
+    const notice=linked?`<p class="dp-origin">${linked} ${linked===1?'pedido por enlace':'pedidos por enlace'}</p>`:'';
+    const button=(action,label)=>`<button type="button" data-order-action="${action}">${label}</button>`;
+    container.innerHTML=notice+(rows.length?rows.map((p,i)=>{
+        const date=new Date(p.fecha||p.created_at);
+        const when=Number.isFinite(date.getTime())?date.toLocaleDateString('es-CU',{day:'numeric',month:'short',year:'numeric'}):'Fecha pendiente';
+        const phone=String(p.telefono||'').replace(/\D/g,'');
+        const to=phone.length===8?'53'+phone:phone;
+        const name=String(p.cliente||'').trim();
+        const message=encodeURIComponent('Hola '+name.split(' ')[0]+', te escribo desde Para Tu Hogar sobre tu pedido.');
+        const source=p.origen==='Enlace Compartido'?'Enlace':p.origen==='Manual (Panel)'?'Manual':'Web';
+        const delivered=p.estado==='Entregado';
+        const paid=delivered?(p.pago_gestor==='Pagado'?'Pagada':'Por cobrar'):'';
+        return `<article class="dp-order p-4 bg-white text-slate-900" data-order-row="${i}">
+          <div class="dp-row"><small>${text(when)} · ${source}</small><b class="dp-state" data-state="${text(p.estado)}">${text(p.estado||'Sin estado')}</b></div>
+          <h4>${text(name||'Cliente sin nombre')}</h4><p>${text(p.producto||'Equipo sin especificar')}</p>
+          <div class="dp-cost"><div><small>Total del pedido</small><b>${amount(p.total)}</b></div>
+          <div><small>Comisión${paid?' · '+paid:''}</small><b>${amount(p.comision_total)}</b></div></div>
+          <div class="dp-controls">
+          ${/^\d{8,15}$/.test(to)?`<a href="https://wa.me/${to}?text=${message}" rel="noopener" target="_blank">WhatsApp</a>`:''}
+          ${p.estado==='Pendiente'?button('edit','Corregir'):''}
+          <button type="button" data-order-action="options" aria-expanded="false">Opciones ▾</button></div>
+          <div class="dp-controls dp-options" hidden>
+            ${button('download','Descargar PDF')}${button('share','Compartir PDF')}
+            ${button('resend','Reenviar al almacén')}
+            ${delivered?button('warranty','Reportar garantía'):''}
+            ${p.estado==='Pendiente'?button('delete','Eliminar pedido'):''}
+          </div></article>`;
+    }).join(''):'<p class="p-5 text-center text-sm">'+(query?'No hay coincidencias en este estado.':'No hay pedidos en esta sección.')+'</p>');
+    container.onclick=event=>{
+        const el=event.target.closest('[data-order-action]');
+        if(!el)return;
+        const row=el.closest('[data-order-row]'),order=rows[Number(row.dataset.orderRow)];
+        if(!order)return;
+        switch(el.dataset.orderAction){
+            case 'options':{
+                const options=row.querySelector('.dp-options');
+                options.hidden=!options.hidden;el.setAttribute('aria-expanded',String(!options.hidden));break;
+            }
+            case 'edit':if(order.estado==='Pendiente')openGestorEdit(order.id);break;
+            case 'delete':if(order.estado==='Pendiente')deleteMyOrder(order.id);break;
+            case 'warranty':if(order.estado==='Entregado')openWarrantyCaseModal(order.id);break;
+            case 'download':prepararPDFDesdeHistorial(order.id,'descargar');break;
+            case 'share':prepararPDFDesdeHistorial(order.id,'compartir');break;
+            case 'resend':reenviarPedidoAdmin(order.id);break;
         }
-
-        // --- E. BOTONES DE GESTIÓN (EDITAR / ELIMINAR) ---
-        // <--- CAMBIO AQUÍ: Definimos actionBtns en lugar de deleteBtn
-        let actionBtns = '';
-        if (p.estado === 'Pendiente') {
-            actionBtns = `
-            <!-- Botón Editar (Lápiz Azul) -->
-            <button onclick="openGestorEdit('${p.id}')" title="Corregir Datos"
-                class="h-7 w-7 bg-indigo-50 text-indigo-500 border border-indigo-100 rounded-full flex items-center justify-center hover:bg-indigo-500 hover:text-white transition-colors ml-1">
-                <span class="material-symbols-outlined text-sm">edit</span>
-            </button>
-
-            <!-- Botón Eliminar (Basura Roja) -->
-            <button onclick="deleteMyOrder('${p.id}')" title="Eliminar Pedido"
-                class="h-7 w-7 bg-white text-gray-400 border border-gray-200 rounded-full flex items-center justify-center hover:bg-red-500 hover:text-white hover:border-red-500 transition-colors ml-1">
-                <span class="material-symbols-outlined text-sm">delete</span>
-            </button>`;
-        }
-
-        // --- F. BOTÓN REENVÍO AL SISTEMA (INTACTO) ---
-        const btnReenviar = `
-            <button onclick="reenviarPedidoAdmin('${p.id}')" title="Reenviar Pedido al Almacén"
-                class="h-7 w-7 bg-teal-500 text-white rounded-full flex items-center justify-center hover:bg-teal-600 transition-colors shadow-sm ml-1 border border-teal-600">
-                <span class="material-symbols-outlined text-sm">send</span>
-            </button>
-        `;
-
-        return `
-        <div class="p-3 rounded-xl mb-3 relative transition-all hover:shadow-md group ${cardStyle}">
-
-            <!-- CABECERA -->
-            <div class="flex justify-between items-center mb-2">
-                <div class="flex items-center">
-                    <span class="text-[10px] font-bold text-gray-400">${fechaDoc}</span>
-                    ${sourceBadge}
-                </div>
-
-                <!-- BOTONES DE ACCIÓN -->
-                <div class="flex items-center gap-1">
-
-                    <!-- 1. Botón Cliente (Verde) - INTACTO -->
-                    <a href="${urlWA}" target="_blank" title="Chat con Cliente"
-                       class="h-7 w-7 bg-[#25D366] text-white rounded-full flex items-center justify-center hover:scale-110 transition-transform shadow-sm">
-                        <i class="fab fa-whatsapp text-sm"></i>
-                    </a>
-
-                    <!-- 2. Botón Reenvío (Turquesa) - INTACTO -->
-                    ${btnReenviar}
-
-                    <!-- 3. Botones PDF (Rojo/Azul) - INTACTOS -->
-                    <button onclick="prepararPDFDesdeHistorial('${p.id}', 'descargar')" title="PDF"
-                        class="h-7 w-7 bg-red-50 text-red-500 border border-red-100 rounded-full flex items-center justify-center hover:bg-red-500 hover:text-white transition-colors">
-                        <span class="material-symbols-outlined text-sm">download</span>
-                    </button>
-
-                    <button onclick="prepararPDFDesdeHistorial('${p.id}', 'compartir')" title="Compartir"
-                        class="h-7 w-7 bg-blue-50 text-blue-500 border border-blue-100 rounded-full flex items-center justify-center hover:bg-blue-500 hover:text-white transition-colors">
-                        <span class="material-symbols-outlined text-sm">share</span>
-                    </button>
-
-                    ${p.estado === 'Entregado' ? `
-                    <button onclick="openWarrantyCaseModal('${p.id}')" title="Reportar garantía"
-                        class="h-7 w-7 bg-orange-50 text-orange-600 border border-orange-100 rounded-full flex items-center justify-center hover:bg-orange-500 hover:text-white transition-colors">
-                        <span class="material-symbols-outlined text-sm">health_and_safety</span>
-                    </button>` : ''}
-
-                    <!-- 4. BOTONES NUEVOS -->
-                    ${actionBtns}  <!-- CAMBIO AQUÍ: Usamos actionBtns en vez de deleteBtn -->
-                </div>
-            </div>
-
-            <!-- CUERPO COMPACTO Y ESTADO DE PAGO -->
-            <div class="flex justify-between items-end gap-2">
-                <div class="flex-1 min-w-0">
-                    <h4 class="text-sm font-black text-slate-700 uppercase truncate leading-tight mb-0.5" title="${p.cliente}">${p.cliente}</h4>
-                    <p class="text-[10px] text-gray-400 truncate mb-2">${p.producto}</p>
-
-                    <span class="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wide ${estadoStyle}">
-                        ${p.estado}
-                    </span>
-                </div>
-
-                <!-- PRECIO Y ETIQUETA -->
-                <div class="text-right flex-shrink-0 flex flex-col items-end justify-end">
-                    <p class="text-[10px] font-bold text-slate-400 mb-0.5">$${Number(p.total || 0).toFixed(0)}</p>
-                    <p class="text-sm font-black text-emerald-600 whitespace-nowrap">+$${Number(p.comision_total).toFixed(2)}</p>
-
-                    <!-- LÓGICA DE ETIQUETA DE PAGO (SOLO SI ESTÁ ENTREGADO) -->
-                    ${p.estado === 'Entregado' ?
-                        (p.pago_gestor === 'Pagado'
-                            ? `<p class="text-[8px] font-black text-emerald-600 bg-emerald-100 px-1.5 py-0.5 rounded mt-1 text-right uppercase inline-flex items-center gap-1 justify-end w-full border border-emerald-200"><span class="material-symbols-outlined text-[10px]">check_circle</span> Pagado</p>`
-                            : `<p class="text-[8px] font-black text-orange-600 bg-orange-100 px-1.5 py-0.5 rounded mt-1 text-right uppercase inline-flex items-center gap-1 justify-end w-full border border-orange-200"><span class="material-symbols-outlined text-[10px]">hourglass_empty</span> Por Cobrar</p>`
-                        )
-                    : ''}
-                </div>
-            </div>
-        </div>`;
-    }).join('');
-
-    // Insertar HEADER + TARJETAS
-    container.innerHTML = headerHTML + cardsHTML;
+    };
 }
+
 
     async function injectLinksSection(nombre) {
     // 1. Eliminar si ya existe para evitar duplicados
@@ -2090,6 +1986,7 @@ async function renderCategories() {
 
         return `<button data-category="${categoryLabel}" onclick="filterByCategory(decodeURIComponent('${encodedCategory}'))" class="${styleClass}">${categoryLabel}</button>`;
     }).join('');
+    window.PTHShop?.decorateCategories?.();
 }
 
 let gestorCatalogView = 'grid';
@@ -4161,7 +4058,7 @@ function toggleCartModal(show) {
 
     // 1. Abre o cierra el modal
     cartModal.classList.toggle('hidden', !show);
-    if (!show) window.PTHShop?.checkout(false);
+    if (!show) { pasteAttempt++; window.PTHPaste?.clear(); window.PTHShop?.checkout(false); }
 
     if(show) {
         if (!document.getElementById('pth-cart-draft-note')) {
@@ -4445,8 +4342,8 @@ function renderGestorToday(orders = myOrdersData, followupStats = getGestorFollo
     const summary = document.getElementById('gestor-today-summary');
     if (summary) {
         summary.textContent = total
-            ? `${total} ${total === 1 ? 'acción prioritaria' : 'acciones prioritarias'} para mantener tus ventas en movimiento.`
-            : 'Todo está al día. Puedes concentrarte en generar nuevas conversaciones.';
+            ? `${total} ${total === 1 ? 'acción pendiente' : 'acciones pendientes'}`
+            : 'Todo al día.';
     }
 
     const list = document.getElementById('gestor-today-orders-list');
@@ -4842,8 +4739,8 @@ function renderCommissionCenter() {
     const requestButton = document.getElementById('commission-request-button');
     if (note) {
         note.textContent = contact.isSubmanager
-            ? `Tus comisiones están respaldadas por ventas entregadas. Puedes solicitarlas de miércoles a lunes; el pago se procesa el martes.`
-            : 'Cada importe está respaldado por una venta entregada. Solicita el cobro de miércoles a lunes; el pago se realiza el martes.';
+            ? `Solicita tus comisiones por ventas entregadas de miércoles a lunes. El pago se procesa el martes.`
+            : 'Puedes cobrar las ventas entregadas. Solicita el cobro de miércoles a lunes para recibirlo el martes.';
     }
     if (step) {
         step.textContent = 'Elige cuánto cobrar y si lo recibirás en efectivo USD o por transferencia en CUP.';
@@ -6400,13 +6297,13 @@ function renderGestorPerformance(orders = myOrdersData) {
     const insight = document.getElementById('performance-main-insight');
     if (insight) {
         if (!all.length) {
-            insight.textContent = 'Cuando registres tus primeros pedidos, aquí verás avances, recurrencia y canales que convierten.';
+            insight.textContent = 'Con tu primer pedido verás aquí tus ventas, clientes y entregas.';
         } else if (repeatCustomers.length) {
             insight.textContent = `Tienes ${repeatCustomers.length} ${repeatCustomers.length === 1 ? 'cliente que ya volvió' : 'clientes que ya volvieron'}. Recontactarlos puede ser tu camino más corto hacia la próxima venta.`;
         } else if (closeRate >= 60) {
-            insight.textContent = `Tu tasa de cierre es ${closeRate}%. Mantén el seguimiento y empieza a cultivar la recompra de tus clientes entregados.`;
+            insight.textContent = `Se entregó el ${closeRate}% de tus pedidos válidos. Revisa los que siguen pendientes.`;
         } else {
-            insight.textContent = `Has cerrado ${closeRate}% de tus pedidos válidos. Prioriza los pedidos activos y los seguimientos vencidos para elevar ese resultado.`;
+            insight.textContent = `Se entregó el ${closeRate}% de tus pedidos válidos. Revisa los pedidos activos y los contactos atrasados.`;
         }
     }
 
@@ -6539,6 +6436,7 @@ function openGestorTool(tool) {
 }
 
 function openGestorOrders() {
+    if (window.PTHDashboard) return window.PTHDashboard.orders();
     toggleGestorAdvanced(true);
     setTimeout(() => document.getElementById('list-mis-pedidos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
 }
@@ -6558,7 +6456,7 @@ function toggleGestorAdvanced(forceOpen) {
 }
 
     // Busca esta función y reemplázala completamente
-function showSection(section) {
+function showSection(section, target) {
     document.getElementById('sec-dashboard').classList.toggle('pth-offline-settings-only', offlineStorefront.usingCopy());
     const isCat = section === 'catalogo';
 
@@ -6579,12 +6477,22 @@ function showSection(section) {
     if (!isCat && !offlineStorefront.usingCopy() && window.gestorName) {
         renderGestorHomeFromCache();
         refreshGestorBalance();
+        const panel = document.getElementById('sec-dashboard');
+        panel.dataset.destination = target || 'resumen';
+        if (window.PTHDashboard) window.PTHDashboard.enter(panel.dataset.destination);
+        else if (typeof loadShopFeature === 'function') {
+            loadShopFeature('gestor-panel').then(() => {
+                if (!panel.classList.contains('hidden') && isGestorCatalogMode() && !offlineStorefront.usingCopy())
+                    window.PTHDashboard?.enter(panel.dataset.destination);
+            }).catch(() => { /* The original navigation stays usable without the enhancement. */ });
+        }
     }
 
+    if (!isCat && target === 'conexion' && window.PTHDashboard && !offlineStorefront.usingCopy()) return;
     if (isCat && catalogueReturnView) restoreCatalogueScroll();
     else window.scrollTo(0,0);
-    if (!isCat) document.getElementById('pth-offline-work-title')?.focus({preventScroll:true});
-    else if (window.innerWidth >= 768) document.getElementById('search-bar')?.focus({preventScroll:true});
+    if (!isCat && (offlineStorefront.usingCopy() || !window.PTHDashboard)) document.getElementById('pth-offline-work-title')?.focus({preventScroll:true});
+    else if (isCat && window.innerWidth >= 768) document.getElementById('search-bar')?.focus({preventScroll:true});
 }
 
     // GESTORES
@@ -9667,140 +9575,39 @@ function clearAutoSave() {
     if(search) search.value = "";
 }
 // ==========================================
-// ⚡ MODO FLASH: PEGADO INTELIGENTE
-// ==========================================
-
-// ==========================================
-// ⚡ MODO FLASH 4.0: CORRECCIÓN DE TELÉFONO
-// ==========================================
-
+// Keep the clipboard permission in the initiating tap, even when loading the editor.
+let pasteAttempt = 0;
 async function magicPaste() {
+    const token = window.PTHSecureData.token(), attempt = ++pasteAttempt;
+    const current = () => attempt === pasteAttempt && token === window.PTHSecureData.token()
+        && !document.getElementById('cart-modal').classList.contains('hidden')
+        && !window.PTHPendingCheckoutUI?.cartLocked() && isGestorCatalogMode();
+    if (!current()) return;
+    const clipboard = Promise.resolve().then(() => navigator.clipboard.readText()).catch(() => '');
     try {
-        const text = await navigator.clipboard.readText();
-        if (!text) return alert("⚠️ El portapapeles está vacío.");
-
-        // 1. LIMPIEZA INICIAL
-        let raw = text
-            .replace(/(Nombre|Nom|Cliente|Dirección|Dir|Direccion|Teléfono|Telefono|Telf|Cel|Móvil|WhatsApp|CI|Carnet|Id):?/gi, " ")
-            .replace(/\t/g, " ")
-            .trim();
-
-        // ---------------------------------------------------------
-        // PASO A: EXTRACCIÓN DE DATOS
-        // ---------------------------------------------------------
-
-        // A1. CARNET DE IDENTIDAD (11 dígitos)
-        const ciMatch = raw.match(/\b\d{11}\b/);
-        let ci = ciMatch ? ciMatch[0] : "";
-        if (ci) raw = raw.replace(ci, " ");
-
-        // A2. TELÉFONO (CORREGIDO)
-        // Esta nueva regex busca: Opcional (+53 o 53) + Bloque que empieza por 5 y tiene entre 7 y 15 caracteres (digitos, espacios o guiones)
-        const phoneRegex = /(?:\+?53)?\s*[\.\-]?\s*(5[\d\s\-\.]{7,15})/;
-        const phoneMatch = raw.match(phoneRegex);
-        let phone = "";
-
-        if (phoneMatch) {
-            // Limpiamos todo lo que no sea número
-            let digits = phoneMatch[0].replace(/\D/g, '');
-
-            // Si empieza con 53 y es largo (10 dígitos), quitamos el 53
-            if (digits.length === 10 && digits.startsWith('53')) digits = digits.substring(2);
-
-            // VALIDACIÓN FINAL: Solo aceptamos si quedaron 8 dígitos exactos
-            if (digits.length === 8 && digits.startsWith('5')) {
-                phone = digits;
-                raw = raw.replace(phoneMatch[0], " "); // Borramos el teléfono del texto original
+        if (!window.PTHPaste) await loadShopFeature('checkout-paste');
+        const message = await clipboard;
+        if (current()) window.PTHPaste.open({message,current,tariffs:tarifasMensajeria,
+            changed:() => {
+                recalcularTotalFinal();
+                verificarDuenioAlEscribir(document.getElementById('check-tel').value);
             }
-        }
-
-        // ---------------------------------------------------------
-        // PASO B: SEPARACIÓN DE NOMBRE Y DIRECCIÓN
-        // ---------------------------------------------------------
-
-        let cleanText = raw.replace(/\r\n|\n|\r/g, " , ").replace(/\s+/g, " ").trim();
-
-        const addressKeywords = [
-            'calle', 'ave', 'avenida', 'av.', 'entre', 'esq', 'esquina',
-            'pto', 'reparto', 'rpto', 'edif', 'edificio', 'apto', 'apartamento',
-            'carretera', 'finca', 'zona', 'municipio', 'provincia', 'habana',
-            'bajos', 'altos', 'km', 'no.', 'número', '#'
-        ];
-
-        let nombre = "";
-        let direccion = "";
-
-        // ESTRATEGIA: Buscar dónde empieza la dirección
-        let splitIndex = -1;
-        const lowerText = cleanText.toLowerCase();
-
-        for (let word of addressKeywords) {
-            // Buscamos la palabra clave con espacio antes o después para no confundir (ej: "Calle")
-            const idx = lowerText.indexOf(word + " ") !== -1 ? lowerText.indexOf(word + " ") : lowerText.indexOf(" " + word);
-
-            if (idx !== -1) {
-                // Si encontramos "Calle", cortamos ahí.
-                // Verificación extra: Si el índice es muy pequeño (< 3), es que el texto EMPIEZA con la dirección.
-                if (idx < 3) {
-                     // Caso raro: "Calle 23... Juan Perez". Asumimos que nombre está al final si hay comas, o es un caso difícil.
-                     // Para tu ejemplo, el nombre está ANTES, así que el idx será > 3.
-                } else {
-                    splitIndex = idx;
-                    break; // Nos quedamos con la primera coincidencia
-                }
-            }
-        }
-
-        if (splitIndex > -1) {
-            nombre = cleanText.substring(0, splitIndex).trim();
-            direccion = cleanText.substring(splitIndex).trim();
-        } else {
-            // Si no hay palabras clave, usamos comas
-            if (cleanText.includes(",")) {
-                const parts = cleanText.split(",");
-                // El más largo suele ser dirección
-                parts.sort((a, b) => a.length - b.length);
-                nombre = parts[0];
-                direccion = parts.slice(1).join(", ");
-            } else {
-                // Fallback final: Mitad y mitad
-                nombre = cleanText;
-            }
-        }
-
-        // ---------------------------------------------------------
-        // PASO C: RELLENADO
-        // ---------------------------------------------------------
-
-        // Limpieza final
-        const cleanStr = (s) => s ? s.replace(/^[\s,.-]+|[\s,.-]+$/g, "").trim() : "";
-        nombre = cleanStr(nombre);
-        direccion = cleanStr(direccion);
-
-        // Convertir nombre a Mayúsculas Bonitas
-        if (nombre) document.getElementById('check-nombre').value = nombre.replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.substr(1).toLowerCase());
-
-        if (phone) document.getElementById('check-tel').value = phone;
-        if (ci) document.getElementById('check-ci').value = ci;
-        if (direccion) {
-            document.getElementById('check-dir').value = direccion;
-            const house = document.getElementById('check-houseNumber');
-            if (house) {
-                house.value = '';
-                house.dispatchEvent(new Event('input',{bubbles:true}));
-            }
-        }
-
-        // Disparar evento
-        document.getElementById('check-nombre').dispatchEvent(new Event('input'));
-
-        // Toast de confirmación
-        // alert(`✅ Datos Detectados:\n👤 ${nombre}\n📞 ${phone}\n🏠 ${direccion.substring(0, 20)}...`);
-
-    } catch (err) {
-        console.error(err);
-        alert("⚠️ Error al analizar. Pega manualmente.");
+        });
+    } catch {
+        if (current()) alert('No se pudo abrir el lector. Puedes completar los campos a mano.');
     }
+}
+
+const shopFeatures = new Map();
+function loadShopFeature(name) {
+    if (!shopFeatures.has(name)) shopFeatures.set(name,new Promise((resolve,reject)=>{
+        const script = document.createElement('script');
+        script.src = '/js/' + name + '.js?v=20261219-entrega1';
+        script.onload = resolve;
+        script.onerror = () => {shopFeatures.delete(name);script.remove();reject(Error('Feature unavailable'));};
+        document.head.append(script);
+    }));
+    return shopFeatures.get(name);
 }
 
 // Función auxiliar para poner Mayúsculas Bonitas
@@ -11134,6 +10941,9 @@ function esMensajeriaAmbigua(texto) {
 // --- LÓGICA DE PESTAÑAS DEL DASHBOARD ---
 function showDashSection(section) {
     prepareGestorDashboardLayout();
+    const dashboardNode = document.getElementById('sec-dashboard');
+    if (dashboardNode) dashboardNode.dataset.destination = section;
+    window.PTHDashboard?.sync(section);
 
     // Ocultar todo
     document.getElementById('sub-dash-resumen').classList.add('hidden');
@@ -11172,12 +10982,10 @@ function showDashSection(section) {
         const textoSecreto = esSubgestor
             ? `Estos son los precios, productos visibles y comisiones asignados por tu gestor principal.
                <br><b>No puedes modificarlos.</b> Cualquier ajuste debes coordinarlo directamente con tu gestor.`
-            : `Aquí puedes subir el precio de los productos marcados como "Flexibles".
-               <br>Todo lo que subas por encima del precio base es <b>100% ganancia extra para ti</b>.
-               Cuando los clientes entren por tu link, verán los precios que tú estableciste.`;
+            : `Puedes aumentar el precio de los equipos flexibles. La diferencia se suma a tu comisión. Guarda cada cambio para que se vea en tu tienda.`;
 
         const pricingTitle = document.querySelector('#sub-dash-precios h3');
-        if (pricingTitle) pricingTitle.textContent = esSubgestor ? 'Precios y comisiones asignados' : 'Configurador de Precios';
+        if (pricingTitle) pricingTitle.textContent = esSubgestor ? 'Precios y comisiones asignados' : 'Precios de mi tienda';
 
         const elMsg = document.getElementById('msg-instrucciones-seguro');
         if(elMsg) elMsg.innerHTML = textoSecreto;
@@ -11201,9 +11009,9 @@ async function renderGestorPricing() {
     const stamp=container.priceRequest=(container.priceRequest||0)+1;
     const current=()=>token===window.PTHSecureData.token()&&stamp===container.priceRequest;
     container.textContent='Cargando precios…';
-    let productosBase,misPrecios,esSubgestor;
+    let productosBase,misPrecios,esSubgestor,hierarchy;
     try {
-        const hierarchy=await resolveSalesHierarchy(window.gestorName);
+        hierarchy=await resolveSalesHierarchy(window.gestorName);
         if(!current())return;
         esSubgestor=Boolean(hierarchy?.isSubgestor);
         const owner=hierarchy?.pricingOwnerName||window.gestorName;
@@ -11250,7 +11058,7 @@ async function renderGestorPricing() {
             ? (gananciaBase + (precioActual - parseFloat(p.precio)))
             : gananciaBase;
 
-        const nombreSafe = p.nombre.replace(/"/g, '&quot;');
+        const nombreSafe = gestorSafeText(p.nombre);
         const minPricePermitido = parseFloat(p.precio);
 
         const priceInputHtml = isFlexible && !esSubgestor
@@ -11261,20 +11069,20 @@ async function renderGestorPricing() {
                   class="w-full rounded-lg border-gray-200 bg-gray-100 text-xs font-black text-gray-400 px-3 py-1.5 cursor-not-allowed" title="Este producto tiene un precio fijo obligatorio">`;
 
         const badgeFlexible = isFlexible
-            ? `<span class="bg-blue-100 text-blue-700 text-[8px] font-black px-1.5 py-0.5 rounded">📈 PRECIO LIBRE</span>`
-            : `<span class="bg-slate-100 text-slate-600 text-[8px] font-black px-1.5 py-0.5 rounded">🔒 PRECIO FIJO</span>`;
+            ? `<span class="bg-blue-100 text-blue-700 text-[8px] font-black px-1.5 py-0.5 rounded">Flexible</span>`
+            : `<span class="bg-slate-100 text-slate-600 text-[8px] font-black px-1.5 py-0.5 rounded">Fijo</span>`;
 
         const subgestorCommInputHtml = esSubgestor
             ? `<div class="flex justify-between items-center pt-2">
                     <div>
                         <span class="block text-[9px] font-black uppercase text-slate-400">Comisión asignada por ${gestorSafeText(hierarchy.parent.nombre)}</span>
-                        <span class="text-xs font-black text-emerald-500">Tu Ganancia: $${comisionSubgestor.toFixed(0)}</span>
+                        <span class="text-xs font-black text-emerald-500">Tu comisión $${comisionSubgestor.toFixed(2)}</span>
                     </div>
                </div>`
             : `<div>
                     <!-- INTERRUPTOR VISIBILIDAD PARA EL SUBGESTOR (AUTO-GUARDADO AL CAMBIAR) -->
                     <div class="flex justify-between items-center mb-2 border-b border-gray-150 pb-2">
-                        <span class="text-[9px] font-black uppercase text-indigo-400">Mostrar a mis Subgestores</span>
+                        <label for="input-visible-${p.id}" class="text-[9px] font-black uppercase text-indigo-400">Mostrar a mis subgestores</label>
                         <label class="relative inline-flex items-center cursor-pointer select-none">
                             <input type="checkbox" id="input-visible-${p.id}" ${visibleSubgestor ? 'checked' : ''} onchange="saveMyPrice('${p.id}', ${p.precio}, ${p.comision}, event)" class="sr-only peer">
                             <div class="w-7 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-emerald-500"></div>
@@ -11282,9 +11090,9 @@ async function renderGestorPricing() {
                     </div>
 
                     <div class="flex justify-between items-center mb-1">
-                        <label class="text-[9px] font-black uppercase text-purple-400">Comisión para el Subgestor ($)</label>
+                        <label for="input-sub-com-${p.id}" class="text-[9px] font-black uppercase text-purple-400">Para el subgestor (USD)</label>
                         <span id="gain-label-${p.id}" class="text-[9px] font-bold text-emerald-500">
-                            Tu Ganancia Pasiva: $${(gananciaTotal - comisionSubgestor).toFixed(0)}
+                            Para ti $${(gananciaTotal - comisionSubgestor).toFixed(2)}
                         </span>
                     </div>
                     <div class="flex gap-2">
@@ -11294,29 +11102,29 @@ async function renderGestorPricing() {
 
                         <button type="button" id="save-price-${p.id}" aria-label="Guardar precio" onclick="saveMyPrice('${p.id}', ${p.precio}, ${p.comision}, event)"
                             class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 rounded-lg font-bold text-xs shadow-md active:scale-95 transition-all">
-                            <span class="material-symbols-outlined text-lg">save</span>
+                            Guardar
                         </button>
                     </div>
                </div>`;
 
         return `
-        <div class="bg-white p-4 rounded-2xl border border-indigo-50 shadow-sm flex flex-col gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-indigo-50 shadow-sm flex flex-col gap-3" data-price-kind="${isFlexible?'flexible':'fijo'}">
             <div class="flex gap-3">
                 ${window.PTHProductImages.thumbnail(fixDriveUrl(p.thumbnail),'w-12 h-12 rounded-lg object-contain bg-gray-50')}
                 <div class="overflow-hidden flex-1">
                     <div class="flex justify-between items-start gap-1">
-                        <p class="text-[10px] font-bold text-gray-400 uppercase truncate">${p.categoria}</p>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase truncate">${gestorSafeText(p.categoria)}</p>
                         ${badgeFlexible}
                     </div>
                     <p class="text-xs font-black text-slate-700 leading-tight truncate mt-0.5">${nombreSafe}</p>
-                    <p class="text-[10px] text-gray-500">Base: $${p.precio} | Comi. Total: $${p.comision}</p>
+                    ${esSubgestor?'':`<p class="text-[10px] text-gray-500">Base $${p.precio} · Comisión base $${p.comision}</p>`}
                 </div>
             </div>
 
             <div class="bg-gray-50 p-3 rounded-xl space-y-3">
                 <!-- 1. PRECIO DE VENTA -->
                 <div>
-                    <label class="text-[9px] font-black uppercase text-indigo-400 block mb-1">Precio de Venta al Público</label>
+                    <label for="input-price-${p.id}" class="text-[9px] font-black uppercase text-indigo-400 block mb-1">Precio al cliente (USD)</label>
                     ${rows.length>1&&!esSubgestor?`<select class="w-full text-xs" aria-label="Configuración que deseas conservar" id="price-choice-${p.id}"><option value="">Elegir configuración…</option></select>`:''}
                     ${priceInputHtml}
                 </div>
@@ -11351,7 +11159,7 @@ window.calcGainUI = function(id, basePrice, baseComm, isFlexible) {
         label.innerText = `⚠️ Excede comisión total ($${totalComm.toFixed(0)})`;
         label.className = "text-red-500 text-[9px] font-bold";
     } else {
-        label.innerText = `Tu Ganancia Pasiva: $${parentGain.toFixed(0)}`;
+        label.innerText = `Para ti $${parentGain.toFixed(2)}`;
         label.className = "text-emerald-500 text-[9px] font-bold";
     }
 }
@@ -11596,20 +11404,7 @@ function goToStudio() {
 
 // CORRECCIÓN DE ERROR FATAL
 // Agrega esto al final de tu script para que la consola no bloquee el resto
-window.filterMyOrders = function() {
-    const input = document.getElementById('search-mi-historial');
-    if (!input) return;
-    const filter = input.value.toUpperCase();
-    const rows = document.getElementById("list-mis-pedidos").getElementsByTagName("div");
-
-    // Lógica simple de filtrado visual si usas divs, o adáptalo a tu tabla
-    // Si tu función original loadProDashboard ya maneja esto,
-    // asegúrate de que filterMyOrders esté definida en el ámbito global (window).
-    if(typeof renderMyOrdersList === 'function' && typeof myOrdersData !== 'undefined') {
-        const filtered = myOrdersData.filter(p => p.cliente.toUpperCase().includes(filter));
-        renderMyOrdersList(filtered);
-    }
-};
+window.filterMyOrders = function() { renderMyOrdersList(myOrdersData); };
 
 // ==========================================
 // FUNCIONES DE LOS BOTONES (TEXTO, FOTOS, PDF)
@@ -12582,8 +12377,8 @@ function applyTariffRows(data, live) {
         // Creamos la estructura { pq: 6, gr: 10 }
         tarifasMensajeria[item.municipio][item.localidad] = {
             ...Object.fromEntries(Object.entries(item).filter(([key]) => /^(precio|minutos)_expres_(pequeno|mediano|grande)$/.test(key))),
-            pq: parseFloat(item.precio_pequeno) || 0,
-            gr: parseFloat(item.precio_grande) || 0,
+            pq: item.precio_pequeno ?? null,
+            gr: item.precio_grande ?? null,
             md: item.precio_mediano ?? null,
             id: item.id
         };
@@ -12613,6 +12408,7 @@ function applyTariffRows(data, live) {
 
     // Si el admin está logueado, dibujamos la tabla
     if (live) renderAdminMensajeria();
+    window.PTHShop?.tariffsChanged?.();
     recalcularTotalFinal();
 }
 
@@ -12857,10 +12653,10 @@ window.obtenerCostoMensajeriaGlobal = function() {
     if (window.PTHCheckoutForm) return window.PTHCheckoutForm.shipping({ lines: cart, municipio, localidad, pickup: false, tariffs: tarifasMensajeria });
     if (cart.some(item => item.tamaño_envio === 'Mediano')) return null;
 
-    if (!municipio || !localidad) return 0;
+    if (!municipio || !localidad) return null;
 
     const tarifa = tarifasMensajeria[municipio]?.[localidad];
-    if(!tarifa) return 0;
+    if(!tarifa) return null;
 
     let costoBase = carritoTieneEquipoGrande() ? tarifa.gr : tarifa.pq;
 
@@ -12929,6 +12725,8 @@ window.toggleRecogidaEnAlmacen = function() {
     const esClienteOrganico = !isLogged && (!referrer || !referrer.nombre || referrer.nombre === 'Venta Directa');
 
     if (isChecked) {
+        const service=document.getElementById('check-shipping-service');
+        if(service)service.value='ordinary';
         muni.disabled = true; muni.required = false; muni.value = "";
         loc.disabled = true; loc.required = false; loc.innerHTML = '<option value="" disabled selected>No aplica</option>';
         dir.disabled = true; dir.required = false; dir.value = "Recogida en Almacén";

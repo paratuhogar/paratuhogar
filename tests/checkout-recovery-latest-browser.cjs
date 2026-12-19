@@ -121,6 +121,9 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
       if(width===390){
         await p.locator('#check-ci').fill('');await p.locator('#final-submit-btn').tap();
         await p.evaluate(async()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{readText:async()=>'Synthetic Customer 00123456789 50000000'}});await magicPaste();});
+        assert.equal(await p.locator('#pp-apply').isDisabled(),true,'never replace an existing phone silently');
+        await p.locator('[data-choice="tel"]').last().click();
+        await p.locator('#pp-apply').click();
         assert.equal(await p.locator('#check-ci').inputValue(),'00123456789');
         assert.equal(await p.locator('#check-ci').getAttribute('aria-invalid'),null,'the real clipboard helper clears obsolete feedback even with its non-bubbling input event');
         assert.equal(await summary.isVisible(),false);

@@ -1,0 +1,288 @@
+// Enhancement requested only when a signed-in seller opens their dashboard.
+// Reuse existing controls, permissions, live counters and order history.
+(() => {
+    if (window.PTHDashboard) return;
+    const byId = id => document.getElementById(id);
+    const root = byId('sec-dashboard');
+    const home = byId('gestor-home');
+    const nav = byId('btn-dash-resumen').parentElement;
+    const orders = byId('list-mis-pedidos').closest('.gestor-legacy-block');
+    const today = byId('gestor-today-panel');
+    const tools = byId('gestor-daily-opportunity').closest('section');
+    const recent = byId('gestor-home-orders').parentElement;
+    const sections = {resumen:'Inicio',pedidos:'Pedidos',comisiones:'Comisiones',precios:'Precios',rendimiento:'Resultados',mas:'Más'};
+    if (!orders || !home || !tools || !recent) return;
+
+    const style = document.createElement('style');
+    style.textContent=`
+    #sec-dashboard.dp:not(.pth-offline-settings-only){max-width:1150px;margin:0 auto;padding:15px 16px 60px;color:#112e50}
+    #sec-dashboard.dp:not(.pth-offline-settings-only)>*{margin-block:0 15px;min-width:0}
+    #sec-dashboard.dp:not(.pth-offline-settings-only):not([data-panel=mas])>:is(#pth-offline-work,#pth-guide-download),
+    .dp #dp-more[hidden],.dp #dp-more [hidden],.dp #dp-main-label[hidden]{display:none!important}
+    #dp-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    #dp-heading h1{font-size:23px;font-weight:850;color:#112e50;letter-spacing:-.04em;line-height:1.24;margin:0;overflow-wrap:anywhere}
+    #dp-heading p{font-size:12px;color:#576b83;font-weight:650;margin-bottom:3px}
+    #dp-heading button,#dp-links button,.dp-action{min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:9px 13px;background:#174c95;color:#fff;font-size:14px;font-weight:800;flex:none}
+    #dp-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;background:#e7eef7;border:1px solid #dbe5f1;border-radius:16px;padding:5px;overflow:visible}
+    #sec-dashboard #dp-nav{margin-inline:0;width:100%}
+    #dp-nav button{padding:7px 2px;text-transform:none;letter-spacing:-.02em;font-size:14px;font-weight:750;line-height:1.3;min-height:43px;border-radius:11px;box-shadow:none;border:0;color:#3b5270;background:none}
+    #dp-nav button[aria-pressed=true]{background:white;color:#15478c;box-shadow:0 2px 6px #0c33551c;font-weight:850}
+    .dp #gestor-home:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+    .dp #gestor-home>*{margin:0;min-width:0}
+    .dp #gestor-home>section,.dp #dp-recent,.dp details.dp-group{border:1px solid #d8e2f0;box-shadow:none;background:white;color:#102a47;border-radius:19px;overflow:hidden}
+    #dp-recent{padding:16px}
+    #dp-recent>div:first-child{margin-bottom:10px}
+    #dp-links{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    #dp-links button{background:white;color:#144684;border:1px solid #cbdbee;padding:9px 5px;font-size:14px}
+    #dp-links button span{font-size:18px}
+    .dp #gestor-today-panel>div:first-child{padding:14px 16px 10px}
+    .dp #gestor-today-panel h2,.dp #dp-recent h2{font-size:19px;margin:0;letter-spacing:-.04em}
+    .dp #gestor-today-panel>div:first-child p:first-child,.dp #dp-recent>div:first-child p,.dp #gestor-today-total{display:none}
+    #gestor-today-summary{color:#4d6380;font-size:13px;line-height:1.45}
+    .dp #gestor-today-panel>div:nth-child(2){margin:0 13px 3px;padding:0;border:0;border-radius:0;background:none;gap:7px}
+    .dp #gestor-today-panel>div:nth-child(2) button{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-radius:13px;border:none;background:#ebf3ff;padding:11px 3px;gap:3px}
+    .dp #gestor-today-panel>div:nth-child(2) button:nth-child(2){background:#e6f7f0}
+    .dp #gestor-today-panel>div:nth-child(2) button:last-child{background:#fff3e0}
+    .dp #gestor-today-panel button strong{font-size:25px;line-height:1.12}
+    .dp #gestor-today-panel button span:not(.material-symbols-outlined){margin:0;font-size:12px;text-transform:none;letter-spacing:-.02em;color:#29425f;line-height:1.25}
+    .dp #gestor-today-orders-list :is(strong,p){font-size:13px}
+    .dp #gestor-today-orders-list p+p{white-space:normal;color:#516782;line-height:1.4;overflow-wrap:anywhere}
+    .dp #gestor-today-panel #gestor-today-overdue[data-empty]{color:#475f78}
+    .dp #gestor-today-panel button:has([data-empty]){background:#f1f5fa!important}
+    .dp #gestor-today-panel>div:last-child button,.dp #dp-recent button{font-size:13px}
+    .dp #gestor-today-panel>div:last-child button{padding:7px;min-height:45px}
+    #list-mis-pedidos .dp-order{display:grid;gap:8px;min-width:0;padding:16px;overflow-wrap:anywhere}
+    .dp-origin{font-weight:750;color:#244d85;padding:10px 16px;background:#eff5ff;font-size:13px}
+    .dp-row,.dp-controls{display:flex;align-items:center;justify-content:space-between;gap:6px}
+    .dp-order small,.dp-order p{color:#50637b;font-size:13px;line-height:1.45;font-weight:600}
+    .dp-order h4{font-size:17px;font-weight:800;line-height:1.35;color:#122b4a}
+    .dp-order p{margin:-6px 0 2px;font-size:14px}
+    .dp-state{color:#204f8a;background:#e6effb;font-size:12px;border-radius:9px;padding:5px 8px;text-align:center}
+    .dp-state[data-state=Pendiente]{color:#874209;background:#fff2d4}
+    .dp-state[data-state=Entregado]{color:#066247;background:#e2f8ef}
+    .dp-cost,.dp-controls.dp-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .dp-cost>div{padding:9px 10px;border-radius:11px;background:#f0f5fc;color:#194680}
+    .dp-cost>div+div{background:#e9faf4;color:#056648}
+    .dp-cost small{font-size:12px;display:block}
+    .dp-cost b{font-size:16px;display:block;font-weight:850;letter-spacing:-.03em}
+    .dp-controls :is(button,a){flex:1;background:white;border:1px solid #d7e2f0;border-radius:11px;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:750;color:#164987;padding:4px}
+    .dp-controls a{background:#e5f9f1;color:#065e47;border-color:transparent}
+    .dp-controls [data-order-action=delete]{color:#ad2424}
+    .dp-controls :is(button,a):hover,.dp-controls [aria-expanded=true]{background:#e8effa}
+    #list-mis-pedidos .dp-options[hidden]{display:none!important}
+    @media(max-width:359px){#list-mis-pedidos .dp-order{padding:11px}.dp-controls :is(button,a){font-size:12px}.dp-cost b{font-size:14px}}
+    .dp #sub-dash-precios>div{padding:0;background:none;border:0}
+    .dp #sub-dash-precios>div>div:first-child{margin:0;gap:10px;padding-bottom:13px;border:0}
+    .dp #sub-dash-precios h3{color:#112e50;font-size:20px;text-transform:none;font-style:normal}
+    .dp #msg-instrucciones-seguro{font-size:14px;color:#4c637e;line-height:1.5}
+    .dp #btn-auto-assign-subcommissions{border:1px solid #ccdcef;background:white;box-shadow:none;color:#174685;text-transform:none;min-height:44px;font-size:13px}
+    .dp #dp-prices-filter[hidden]{display:none}
+    .dp #dp-prices-filter{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-bottom:14px}
+    #dp-prices-filter :is(input,select){background:white;border-radius:12px;min-height:44px;width:100%;min-width:0;border:1px solid #cbdbee;font-size:16px;color:#183859;padding:8px 10px}
+    #dp-prices-filter select{padding-right:28px;max-width:125px;font-size:14px;font-weight:700}
+    #dp-prices-filter small{grid-column:1/-1;color:#465f7c;font-size:13px}
+    #list-gestor-precios>[hidden]{display:none!important}
+    #list-gestor-precios>[data-price-kind]{min-width:0;border:1px solid #d7e2f0;box-shadow:none}
+    #list-gestor-precios p.truncate{white-space:normal;font-size:15px;color:#102949}
+    #list-gestor-precios :is(p.truncate.uppercase,p:not(.truncate),label,span){font-size:13px;text-transform:none;color:#455e7b;line-height:1.5}
+    #list-gestor-precios span[id^=gain-label]:not(.text-red-500){color:#056747;min-width:32%;text-align:right}
+    #list-gestor-precios span.text-red-500{color:#ab2323}
+    #list-gestor-precios input[type=number]{font-size:16px;min-height:43px;min-width:0;color:#103967}
+    #list-gestor-precios input:disabled{color:#526683}
+    #list-gestor-precios label:has(input[type=checkbox]){min-height:37px;padding:0 6px}
+    #list-gestor-precios label:has(input[type=checkbox]) div{transform:scale(1.3)}
+    #list-gestor-precios button[id^=save-price]{font-size:14px;background:#164989;box-shadow:none}
+    .dp #dp-kpis article>div span:first-child,.dp #sub-dash-comisiones article>div .material-symbols-outlined{box-sizing:content-box}
+    .dp :is(#dp-kpis,#sub-dash-comisiones,#sub-dash-rendimiento) article>div span:not(.material-symbols-outlined){letter-spacing:0;text-transform:none;font-size:12px}
+    .dp :is(#dp-kpis,#sub-dash-comisiones,#sub-dash-rendimiento) article{padding:12px;overflow-wrap:anywhere}
+    .dp #sub-dash-comisiones>div:first-child,.dp #dp-kpis+div{box-shadow:none;border-radius:19px}
+    .dp #sub-dash-comisiones>div:first-child>div,.dp #dp-kpis+div{padding:17px;gap:15px}
+    .dp #sub-dash-comisiones>div:first-child>div>div>div:first-child,.dp #dp-kpis+div>p:first-child{display:none}
+    .dp :is(#sub-dash-comisiones,#sub-dash-rendimiento) h2{font-size:20px;margin:0}
+    .dp :is(#commission-center-role-note,#performance-main-insight){margin-top:5px}
+    .dp #sub-dash-comisiones article>span,.dp #sub-dash-rendimiento article>span{font-size:12px;letter-spacing:0}
+    #dp-more{display:grid;gap:12px}
+    #dp-more .dp-group summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:16px 17px;list-style:none;min-height:60px}
+    #dp-more summary::after{content:'+';color:#18529d;font-size:21px}
+    #dp-more details[open] summary::after{content:'−'}
+    #dp-more summary strong{font-weight:800;font-size:16px}
+    #dp-more summary small{color:#4d6380;font-size:13px;display:block}
+    .dp-group>section{display:block;background:white;border-radius:0;box-shadow:none}
+    .dp-group>section>div{border-radius:0;box-shadow:none}
+    .dp-group :is(p,button){font-size:13px;line-height:1.5}
+    .dp-group button[id^=gestor-pulse]{font-size:12px}
+    .dp-access #pth-points-open{flex:1 0 120px;margin:0 8px 0 0}
+    .dp-access{display:flex;gap:9px;flex-wrap:wrap}
+    .dp-access .dp-action,#dp-more #btn-open-subgestores{font-size:13px;background:white;color:#174c95;min-height:46px;border-radius:12px;text-transform:none;letter-spacing:0;border:1px solid #c9daef;flex-grow:1}
+    .dp #dp-order-list{padding:0;border:none;box-shadow:none;background:none}
+    .dp #dp-order-list>p,.dp #dp-order-list>div:first-child{display:none}
+    .dp #dp-order-list #my-orders-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+    @media(max-width:740px){.dp #dp-order-list #my-orders-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    .dp #dp-order-list #my-orders-tabs button{min-width:0;padding-inline:2px}
+    body:has(#sec-dashboard.dp:not(.hidden):not(.pth-offline-settings-only)) #admin-nav{display:none!important}
+    .dp #my-orders-tabs .my-order-tab{min-height:41px;flex:1;letter-spacing:0;text-transform:none;font-size:12px;padding:7px}
+    .dp #list-mis-pedidos{max-height:none;overflow:visible}
+    .dp #search-mi-historial{font-size:16px;min-height:44px}
+    .dp #dp-kpis{margin-top:16px}
+    .dp #dp-kpis article>div{margin-bottom:8px}
+    .dp #dp-kpis article span:last-child{font-size:12px;letter-spacing:0;text-transform:none}
+    .dp #pth-offline-work{scroll-margin-top:180px}
+    @media(min-width:850px){
+      .dp #gestor-home:not(.hidden){grid-template-columns:1.1fr 1fr}
+      .dp #gestor-today-panel{grid-row:1;grid-column:1}
+      #dp-recent{grid-column:2;grid-row:1/3}
+      #dp-links{grid-column:1;grid-row:2}
+      .dp #gestor-ranking,.dp #gestor-advanced-toggle,.dp #gestor-public-name{grid-column:1/-1}
+    }
+    @media(max-width:849px){
+      body:has(#sec-dashboard.dp:not(.hidden):not(.pth-offline-settings-only)) :is(#admin-nav,#store-header button[aria-label="Trabajo sin conexión y ahorro de datos"]){display:none!important}
+      body:has(#sec-dashboard.dp:not(.hidden):not(.pth-offline-settings-only)) .store-brand-search>div:nth-child(2){display:none}
+      body:has(#sec-dashboard.dp:not(.hidden):not(.pth-offline-settings-only)) #store-header .store-brand-search{flex:1;min-width:0}
+      body:has(#sec-dashboard.dp:not(.hidden):not(.pth-offline-settings-only)) #store-header .store-actions{margin:0}
+      #dp-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+      #dp-nav button{font-size:13px}
+      #dp-heading button{font-size:13px}
+      #sec-dashboard.dp:not(.pth-offline-settings-only){padding:14px 12px 52px}
+      .dp #gestor-ranking{padding:14px}
+      .dp #dp-order-list>div:has(>#list-mis-pedidos)>div:first-child{padding:12px}
+      .dp #dp-order-list>div:has(>#list-mis-pedidos)>div:first-child>div:first-child{flex-wrap:wrap}
+    }
+    @media(max-width:359px){#dp-heading h1{font-size:19px}#dp-nav button{font-size:12px}#dp-heading button{font-size:12px;padding-inline:10px}.dp #gestor-today-panel>div:last-child button{font-size:12px}}
+    `;
+    document.head.append(style);
+    const create = (tag,id) => Object.assign(document.createElement(tag),{id});
+    const heading=create('div','dp-heading');
+    const hero=byId('gestor-home-title').closest('section');
+    const links=create('div','dp-links');
+    links.append(...hero.querySelectorAll('button'));
+    heading.innerHTML='<div></div><button type="button" id="dp-return">Ir al catálogo →</button>';
+    heading.firstChild.append(byId('gestor-home-date'),byId('gestor-home-title'));
+    heading.querySelector('button').onclick=()=>showSection('catalogo');
+    hero.hidden=true;
+    hero.style.display='none';
+    nav.id='dp-nav';
+    nav.setAttribute('aria-label','Secciones de mi panel');
+    nav.setAttribute('role','group');
+    const more=create('div','dp-more');
+    const extras=create('div','dp-extras');
+    extras.className='dp-access';
+    more.append(extras);
+    const openAction=(label,action)=>{
+        const button=document.createElement('button');
+        button.type='button';button.textContent=label;button.className='dp-action';
+        button.onclick=action;extras.append(button);return button;
+    };
+    openAction('Conexión y ahorro de datos',()=>enter('conexion'));
+    openAction('Problemas y mejoras',()=>byId('work-feedback-link').click());
+    const service=openAction('Servicios',()=>byId('gestor-services-link').click());
+    // The wallet may be mounted later by its own session-aware module.
+    function positionWallet(){
+        const points=byId('pth-points-open');
+        if(points?.parentElement===nav)extras.prepend(points);
+    }
+    new MutationObserver(positionWallet).observe(nav,{childList:true});
+    positionWallet();
+    const network=byId('btn-open-subgestores');
+    extras.append(network);
+    const disclosures=[
+        ['Herramientas de venta','Mensajes, historias, PDF y oferta recomendada',tools],
+        ['Novedades del catálogo','Altas, reposiciones y cambios recientes',byId('gestor-sales-pulse')],
+        ['Clientes protegidos','Seguimiento y oportunidades de contacto',byId('gestor-customer-protection')]
+    ];
+    recent.id='dp-recent';
+    const overdue=byId('gestor-today-overdue');
+    const updateOverdue=()=>overdue.toggleAttribute('data-empty',overdue.textContent==='0');
+    new MutationObserver(updateOverdue).observe(overdue,{childList:true,characterData:true,subtree:true});
+    updateOverdue();
+    const actions=today.lastElementChild.querySelectorAll('button');
+    actions[0].lastChild.textContent=' Oportunidades';
+    actions[1].lastChild.textContent=' Ver pedidos';
+    home.prepend(today,links,recent);
+    for(const [name,desc,content] of disclosures){
+        const group=document.createElement('details');
+        group.className='dp-group';
+        group.innerHTML=`<summary><span><strong>${name}</strong><small>${desc}</small></span></summary>`;
+        group.append(content);more.append(group);
+    }
+    const prices=byId('list-gestor-precios'),filter=create('div','dp-prices-filter');
+    filter.innerHTML='<input type="search" placeholder="Equipo o categoría" aria-label="Buscar equipo o categoría"><select aria-label="Tipo de precio"><option value="">Todos</option><option value="flexible">Flexibles</option><option value="fijo">Fijos</option></select><small aria-live="polite"></small>';
+    prices.before(filter);
+    const query=filter.querySelector('input'),kind=filter.querySelector('select');
+    const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+    function filterPrices(){
+        const q=plain(query.value),rows=prices.querySelectorAll('[data-price-kind]');
+        let count=0;
+        for(const row of rows){
+            if(!row.dataset.search)row.dataset.search=plain([...row.querySelectorAll('p.truncate')].map(n=>n.textContent).join(' '));
+            row.hidden=Boolean(kind.value&&kind.value!==row.dataset.priceKind)||!row.dataset.search.includes(q);
+            if(!row.hidden)count++;
+        }
+        filter.hidden=!rows.length;
+        filter.querySelector('small').textContent=count?count+(count===1?' equipo':' equipos'):'Sin coincidencias. Prueba con otro nombre o filtro.';
+    }
+    new MutationObserver(filterPrices).observe(prices,{childList:true});
+    query.oninput=kind.onchange=filterPrices;
+    filterPrices();
+    const kpi=byId('gestor-kpi-active').closest('section');
+    kpi.id='dp-kpis';
+    byId('sub-dash-rendimiento').prepend(kpi);
+    home.append(byId('gestor-public-name'),byId('gestor-advanced-toggle'));
+    orders.id='dp-order-list';
+    const history=byId('list-mis-pedidos').parentElement;
+    history.querySelector('h3').textContent='Mis pedidos';
+    byId('search-mi-historial').placeholder='Cliente, teléfono o equipo';
+    byId('search-mi-historial').setAttribute('aria-label','Buscar por cliente, teléfono o equipo');
+    const labels=['Todos','Pendientes','En camino','Entregados'];
+    byId('my-orders-tabs').querySelectorAll('button').forEach((b,i)=>{if(labels[i])b.textContent=labels[i]});
+    const tabs=byId('my-orders-tabs');
+    const extraTab=(label,status)=>{
+        const button=document.createElement('button');
+        button.type='button';button.className='my-order-tab';button.textContent=label;
+        button.onclick=()=>setMyOrdersFilter(status,button);
+        return button;
+    };
+    const activeTab=extraTab('Activos','ACTIVOS');
+    tabs.firstElementChild.after(activeTab);
+    tabs.append(extraTab('Cancelados','Cancelado'));
+    const showOrders=(active=false)=>{
+        enter('pedidos');
+        byId('search-mi-historial').value='';
+        (active?activeTab:tabs.firstElementChild).click();
+    };
+    byId('gestor-today-orders').closest('button').onclick=()=>showOrders(true);
+    root.prepend(heading,nav);
+    root.append(more,byId('pth-guide-download'),byId('pth-offline-work'));
+    for(const [key,label] of Object.entries(sections)){
+        const button=byId('btn-dash-'+key)||create('button','btn-dash-'+key);
+        button.type='button';button.textContent=label;
+        button.onclick=()=>enter(key);
+        nav.append(button);
+    }
+    root.classList.add('dp');
+    function sync(section){
+        root.dataset.panel=section;
+        more.hidden=section!=='mas';
+        for(const k of Object.keys(sections))byId('btn-dash-'+k).setAttribute('aria-pressed',String(k===section));
+        const portal=byId('gestor-services-link');
+        service.hidden=portal.style.display==='none';
+        service.textContent=portal.classList.contains('in-construction')?'Servicios en construcción':'Solicitar servicios';
+        byId('btn-dash-precios').textContent=window.currentUserData?.parent_id?'Asignados':'Precios';
+    }
+    function enter(target){
+        if(!isGestorCatalogMode()||offlineStorefront.usingCopy())return;
+        const section=target==='conexion'?'mas':target;
+        if(!Object.hasOwn(sections,section))return;
+        if(section==='pedidos'||section==='mas'){
+            showDashSection('resumen');
+            home.classList.add('hidden');
+            if(section==='pedidos')orders.classList.remove('hidden');
+            sync(section);
+        }else if(root.dataset.panel!==section||section==='resumen'||section==='precios'&&!prices.childElementCount)showDashSection(section);
+        root.dataset.destination=target;
+        if(target==='conexion'){
+            byId('pth-offline-work-title').focus({preventScroll:true});
+            byId('pth-offline-work').scrollIntoView({block:'start'});
+        }else window.scrollTo(0,0);
+    }
+    window.PTHDashboard={enter,sync,orders:showOrders};
+})();

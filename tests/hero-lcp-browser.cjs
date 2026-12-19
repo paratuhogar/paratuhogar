@@ -63,6 +63,9 @@ async function paintStyles(page) {
 test('mobile first paint avoids expensive decorative filters/shadows without changing the photo', async () => {
   for (const width of [390, 412, 767]) await scenario(width, async ({page, fixture}) => {
     await page.goto(fixture.origin, {waitUntil: 'load'});
+    await page.locator('.sf-card').first().waitFor();
+    await page.locator('.pth-home-hero img').scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>document.querySelector('.pth-home-hero img').naturalWidth>0);
     const styles = await paintStyles(page);
     for (const name of ['header', 'photo', 'advisor', 'cta']) assert.equal(styles[name].shadow, 'none', name + ' has no blurred mobile shadow');
     for (const name of ['search', 'advisor']) assert.equal(styles[name].blur, 'none', name + ' has no mobile backdrop filter');
@@ -87,18 +90,24 @@ test('desktop keeps its original decorative treatment and reserved hero height',
   });
 });
 
-test('hero paints independently of delayed app and API, with one high-priority responsive request', async () => {
+test('catalogue appears ahead of the secondary photo, with one responsive request and no priority preload', async () => {
   await scenario(412, async ({page, fixture, release}) => {
     await page.goto(fixture.origin, {waitUntil: 'commit'});
-    await page.waitForFunction(() => document.querySelector('.pth-home-hero img')?.complete && heroPaints.length > 0);
+    await page.locator('#productos-container .loader').waitFor();
+    assert.equal(await page.locator('.pth-home-hero').isVisible(), false);
+    assert.equal(await page.locator('link[rel="preload"][imagesrcset*="home-hero"]').count(),0);
+    assert.ok(await page.locator('#productos-container').evaluate(el=>el.getBoundingClientRect().top < 400));
+    assert.deepEqual(await page.evaluate(()=>heroPaints),[]);
+    release();
+    await page.locator('.sf-card').first().waitFor();
+    assert.ok(await page.evaluate(()=>document.querySelector('.sf-card').getBoundingClientRect().top < document.querySelector('.pth-home-hero').getBoundingClientRect().top));
+    await page.locator('.pth-home-hero img').scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>document.querySelector('.pth-home-hero img')?.naturalWidth > 0);
     const state = await page.evaluate(() => {
       const img = document.querySelector('.pth-home-hero img');
       return {priority: img.fetchPriority, loading: img.loading, width: img.naturalWidth, height: img.height, hidden: !img.getClientRects().length, requests: performance.getEntriesByType('resource').filter(r => r.name.includes('/assets/home-hero-')).length};
     });
-    // Width descriptors density-correct naturalWidth to CSS pixels.
-    assert.deepEqual(state, {priority: 'high', loading: 'eager', width: 372, height: 220, hidden: false, requests: 1});
+    assert.deepEqual(state, {priority: 'low', loading: 'lazy', width: 372, height: 220, hidden: false, requests: 1});
     assert.equal(fixture.requests.filter(r => r.action === 'insert' || r.operation === 'insert').length, 0);
-    release();
-    await page.waitForLoadState('load');
   }, {holdApp: true});
 });

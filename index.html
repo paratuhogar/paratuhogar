@@ -61,14 +61,6 @@
         }
         else {
             document.head.insertAdjacentHTML('beforeend','<link rel="preload" href="/assets/fonts/pth-8bd97e6bbbc1f602.woff2" as="font" type="font/woff2" crossorigin>');
-            const hero = document.createElement('link');
-            hero.rel = 'preload';
-            hero.as = 'image';
-            hero.type = 'image/avif';
-            hero.imageSrcset = 'assets/home-hero-360.avif 360w, assets/home-hero-720.avif 720w, assets/home-hero-1000.avif 1000w';
-            hero.imageSizes = '(min-width: 1024px) 48vw, calc(100vw - 40px)';
-            hero.fetchPriority = 'high';
-            document.head.append(hero);
         }
     })();
     </script>
@@ -113,6 +105,11 @@
         html[data-shop-opening] #store-header .store-actions {flex:none;gap:3px;margin:0}
         html[data-shop-opening] #store-header .store-actions button {height:40px;width:40px;padding:0}
         html[data-shop-ref] :is(.pth-home-intro,.client-trust-section){display:none!important}
+        /* Keep the first product at the same height while the shop tools initialize. */
+        html[data-shop-opening] #catalog-toolbar-shell {height:247px; overflow:hidden; visibility:hidden}
+        html[data-shop-opening] #productos-container:has(.loader),.sf-customer #productos-container:has(.loader){min-height:max(500px,100vh)}
+        #productos-container:has(.loader) ~ :is(.pth-home-intro,.client-trust-section){visibility:hidden}
+        @media(min-width:800px){html[data-shop-opening] #catalog-toolbar-shell{height:230px}}
         #pth-startup-pending { display:none; padding:32px 24px; min-height:calc(100svh - 144px); }
         #pth-startup-pending h2 { margin:0 0 10px; font-size:22px; font-weight:800; color:#1a4789; }
         #pth-startup-pending p { color:#475569; font-size:14px; line-height:1.6; max-width:480px; }
@@ -161,7 +158,7 @@
     <script src="js/pwa.js?v=20261128-fast3" defer></script>
 
     <script src="js/pending-checkout.js?v=20261122-house1" defer></script>
-    <script src="js/checkout-form-shared.js?v=20261207-validation1" defer></script>
+    <script src="js/checkout-form-shared.js?v=20261219-entrega1" defer></script>
     <script src="js/offline-checkout-copy.js?v=20261112-medium1" defer></script>
 
     <!-- 3. Dependencia pública esencial -->
@@ -216,8 +213,8 @@
             },{once:true});
         })(document.documentElement);
     </script>
-    <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261219-compra1" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261219-compra2" defer></script>
+    <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261219-entrega1" media="print" fetchpriority="low" onload="this.media='all'">
+    <script src="js/storefront.min.js?v=20261219-entrega1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -360,6 +357,7 @@
             .pth-home-intro .pth-home-photo-frame,
             .pth-home-intro .pth-home-advisor,
             .pth-home-intro .pth-home-cta:not(:focus) { box-shadow: none; }
+            .pth-home-cta:focus {outline:3px solid #1a4789; outline-offset:3px}
             .pth-home-search,
             .pth-home-intro .pth-home-advisor { backdrop-filter: none; -webkit-backdrop-filter: none; }
         }
@@ -705,7 +703,7 @@
             </div>
         </div>
 
-        <button type="button" onclick="showSection('dashboard')" class="text-white p-2" aria-label="Trabajo sin conexión y ahorro de datos">Conexión</button>
+        <button type="button" onclick="showSection('dashboard', 'conexion')" class="text-white p-2" aria-label="Trabajo sin conexión y ahorro de datos">Conexión</button>
         <!-- Botones de Acción (Carrito, Login, Moneda) -->
         <div class="store-actions flex items-center gap-2 md:gap-4">
             <!-- Selector Moneda -->
@@ -792,129 +790,6 @@
         <!-- 2. CONTENEDOR DEL CATÁLOGO (Solo envuelve cosas del catálogo) -->
         <div id="sec-catalogo">
             <!-- === HERO SECTION COMPLETO (TEXTO + BOTONES + FOTO RESTAURADA) === -->
-<section class="pth-home-intro client-only-section bg-white py-8 md:py-16 px-4 md:px-10 border-b border-slate-100">
-    <div class="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-
-        <!-- Columna Izquierda: Texto + Botones + Reseñas -->
-        <div class="lg:col-span-6 space-y-5 md:space-y-6">
-            <span class="inline-flex items-center gap-2 px-3.5 py-1 bg-blue-50 text-[#1a4789] rounded-full text-xs font-black uppercase tracking-wider">
-                <span class="material-symbols-outlined text-sm">verified</span> Soluciones confiables para tu hogar
-            </span>
-
-            <h1 class="text-3xl md:text-5xl font-black text-slate-900 leading-[1.15] tracking-tight">
-                Mejoramos tu hogar, <br>
-                <span class="text-[#1a4789]">mejoramos tu vida.</span>
-            </h1>
-
-            <p class="text-slate-600 text-sm md:text-base leading-relaxed">
-                Equipos electrodomésticos, climatización y energía solar con garantía real y atención personalizada. Entrega rápida en La Habana con pago al recibir.
-            </p>
-
-            <!-- Acciones de la tienda -->
-            <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-3 md:gap-4 pt-2">
-                <a href="#category-list" class="pth-home-cta justify-center px-6 py-3.5 bg-[#1a4789] hover:bg-[#153866] text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-blue-900/20 transition-all flex items-center gap-2">
-                    <span class="material-symbols-outlined text-sm">grid_view</span>
-                    <span>Ver Catálogo</span>
-                </a>
-
-                <a id="customer-services-link" href="servicios.html#cliente" class="justify-center px-6 py-3.5 bg-blue-50 text-[#1a4789] hover:bg-blue-100 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center gap-2">
-                    <span class="material-symbols-outlined text-sm" aria-hidden="true">build</span>
-                    <span>Solicitar servicios</span>
-                </a>
-
-                <button onclick="contactarGestorAtribuido('Hola, quiero consultar el catálogo y recibir asesoría personalizada.')" class="justify-center px-6 py-3.5 bg-white border-2 border-slate-200 hover:border-[#1a4789] text-slate-700 hover:text-[#1a4789] rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center gap-2">
-                    <span class="material-symbols-outlined text-sm">chat</span>
-                    <span>Solicitar Asesoría</span>
-                </button>
-            </div>
-
-            <!-- Prueba social conectada a pedidos reales -->
-            <div id="social-proof-summary" class="flex items-center gap-3 pt-4 border-t border-slate-100">
-                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                    <span class="material-symbols-outlined">verified</span>
-                </div>
-                <div>
-                    <p class="text-xs font-black text-slate-800">Compras y opiniones verificadas</p>
-                    <p id="social-proof-delivered-count" class="text-[10px] font-bold text-slate-600">Consultando entregas confirmadas…</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Columna Derecha: Foto de la Empresa / Equipos (RESTAURADA) -->
-        <div class="lg:col-span-6 relative mt-2 md:mt-6 lg:mt-0">
-            <div class="pth-home-photo-frame relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white">
-                <template id="pth-home-picture">
-                <picture class="pth-home-hero">
-                    <source type="image/avif" srcset="assets/home-hero-360.avif 360w, assets/home-hero-720.avif 720w, assets/home-hero-1000.avif 1000w" sizes="(min-width: 1024px) 48vw, calc(100vw - 40px)">
-                    <source type="image/webp" srcset="assets/home-hero-360.webp 360w, assets/home-hero-720.webp 720w, assets/home-hero-1000.webp 1000w" sizes="(min-width: 1024px) 48vw, calc(100vw - 40px)">
-                    <img src="assets/home-hero-720.webp" width="1000" height="667" alt="Equipos para el hogar" fetchpriority="high" loading="eager" decoding="async">
-                </picture>
-                </template>
-                <script>
-                  window.PTHShowHomePicture = function () {
-                    const picture = document.getElementById('pth-home-picture');
-                    if (picture) picture.replaceWith(picture.content);
-                  };
-                  if (!document.documentElement.hasAttribute('data-pth-light')) window.PTHShowHomePicture();
-                </script>
-            </div>
-
-            <!-- Tarjeta Flotante sobre la Foto -->
-            <div class="pth-home-advisor absolute -bottom-6 left-6 bg-white/95 backdrop-blur-md p-3 px-5 rounded-2xl shadow-xl border border-slate-100 flex items-center gap-3">
-                <div class="relative flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-[#1a4789]">
-                    <span class="material-symbols-outlined">support_agent</span>
-                    <span class="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500"></span>
-                </div>
-                <div>
-                    <p id="client-assigned-advisor-name" class="text-xs font-black text-slate-800">Atención personalizada</p>
-                    <p id="client-assigned-advisor-status" class="text-[10px] text-slate-500 font-bold">Asesoría directa por WhatsApp</p>
-                </div>
-            </div>
-        </div>
-
-    </div>
-</section>
-
-
-<section class="client-only-section client-trust-section py-6 md:py-8 bg-white border-b border-slate-100 px-4 md:px-10">
-    <div class="max-w-[1200px] mx-auto">
-        <p class="text-center text-xs font-black uppercase text-slate-400 tracking-widest mb-6">¿Por qué elegir paratuhogar.org?</p>
-
-        <div class="grid grid-cols-3 md:grid-cols-5 gap-2 md:gap-4 text-center">
-
-            <div class="hidden p-3 space-y-1 sm:block">
-                <span class="material-symbols-outlined text-[#1a4789] text-2xl">verified_user</span>
-                <p class="text-xs font-black text-slate-800">Garantía por escrito</p>
-                <p class="text-[10px] text-slate-400 font-medium">Respaldo total en cada compra</p>
-            </div>
-
-            <div class="p-3 space-y-1">
-                <span class="material-symbols-outlined text-[#1a4789] text-2xl">local_shipping</span>
-                <p class="text-xs font-black text-slate-800">Cumplimos tiempos</p>
-                <p class="text-[10px] text-slate-400 font-medium">Entregas programadas 24-48h</p>
-            </div>
-
-            <div class="p-3 space-y-1">
-                <span class="material-symbols-outlined text-[#1a4789] text-2xl">payments</span>
-                <p class="text-xs font-black text-slate-800">Precios justos</p>
-                <p class="text-[10px] text-slate-400 font-medium">Sin sorpresas ni cargos ocultos</p>
-            </div>
-
-            <div class="p-3 space-y-1">
-                <span class="material-symbols-outlined text-[#1a4789] text-2xl">support_agent</span>
-                <p class="text-xs font-black text-slate-800">Atención cercana</p>
-                <p class="text-[10px] text-slate-400 font-medium">Asesoría directa en WhatsApp</p>
-            </div>
-
-            <div class="p-3 space-y-1">
-                <span class="material-symbols-outlined text-emerald-600 text-2xl">lock_reset</span>
-                <p class="text-xs font-black text-slate-800">Pago al recibir</p>
-                <p class="text-[10px] text-slate-400 font-medium">Cero riesgo para el cliente</p>
-            </div>
-
-        </div>
-    </div>
-</section>
 <!-- === TESTIMONIOS Y FORMULARIO DE CONSULTA === -->
 
 
@@ -1106,6 +981,129 @@
             <section id="productos-container" aria-labelledby="catalog-products-title" class="px-6 py-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-8">
                 <div class="col-span-full py-20 text-center"><span class="loader"></span></div>
             </section>
+<section class="pth-home-intro client-only-section bg-white py-8 md:py-16 px-4 md:px-10 border-b border-slate-100">
+    <div class="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+
+        <!-- Columna Izquierda: Texto + Botones + Reseñas -->
+        <div class="lg:col-span-6 space-y-5 md:space-y-6">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1 bg-blue-50 text-[#1a4789] rounded-full text-xs font-black uppercase tracking-wider">
+                <span class="material-symbols-outlined text-sm">verified</span> Soluciones confiables para tu hogar
+            </span>
+
+            <h1 class="text-3xl md:text-5xl font-black text-slate-900 leading-[1.15] tracking-tight">
+                Mejoramos tu hogar, <br>
+                <span class="text-[#1a4789]">mejoramos tu vida.</span>
+            </h1>
+
+            <p class="text-slate-600 text-sm md:text-base leading-relaxed">
+                Equipos electrodomésticos, climatización y energía solar con garantía real y atención personalizada. Entrega rápida en La Habana con pago al recibir.
+            </p>
+
+            <!-- Acciones de la tienda -->
+            <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-3 md:gap-4 pt-2">
+                <a href="#category-list" class="pth-home-cta justify-center px-6 py-3.5 bg-[#1a4789] hover:bg-[#153866] text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-blue-900/20 transition-all flex items-center gap-2">
+                    <span class="material-symbols-outlined text-sm">grid_view</span>
+                    <span>Ver Catálogo</span>
+                </a>
+
+                <a id="customer-services-link" href="servicios.html#cliente" class="justify-center px-6 py-3.5 bg-blue-50 text-[#1a4789] hover:bg-blue-100 rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center gap-2">
+                    <span class="material-symbols-outlined text-sm" aria-hidden="true">build</span>
+                    <span>Solicitar servicios</span>
+                </a>
+
+                <button onclick="contactarGestorAtribuido('Hola, quiero consultar el catálogo y recibir asesoría personalizada.')" class="justify-center px-6 py-3.5 bg-white border-2 border-slate-200 hover:border-[#1a4789] text-slate-700 hover:text-[#1a4789] rounded-xl font-black text-xs uppercase tracking-wider transition-all flex items-center gap-2">
+                    <span class="material-symbols-outlined text-sm">chat</span>
+                    <span>Solicitar Asesoría</span>
+                </button>
+            </div>
+
+            <!-- Prueba social conectada a pedidos reales -->
+            <div id="social-proof-summary" class="flex items-center gap-3 pt-4 border-t border-slate-100">
+                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                    <span class="material-symbols-outlined">verified</span>
+                </div>
+                <div>
+                    <p class="text-xs font-black text-slate-800">Compras y opiniones verificadas</p>
+                    <p id="social-proof-delivered-count" class="text-[10px] font-bold text-slate-600">Consultando entregas confirmadas…</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Columna Derecha: Foto de la Empresa / Equipos (RESTAURADA) -->
+        <div class="lg:col-span-6 relative mt-2 md:mt-6 lg:mt-0">
+            <div class="pth-home-photo-frame relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white">
+                <template id="pth-home-picture">
+                <picture class="pth-home-hero">
+                    <source type="image/avif" srcset="assets/home-hero-360.avif 360w, assets/home-hero-720.avif 720w, assets/home-hero-1000.avif 1000w" sizes="(min-width: 1024px) 48vw, calc(100vw - 40px)">
+                    <source type="image/webp" srcset="assets/home-hero-360.webp 360w, assets/home-hero-720.webp 720w, assets/home-hero-1000.webp 1000w" sizes="(min-width: 1024px) 48vw, calc(100vw - 40px)">
+                    <img src="assets/home-hero-720.webp" width="1000" height="667" alt="Equipos para el hogar" fetchpriority="low" loading="lazy" decoding="async">
+                </picture>
+                </template>
+                <script>
+                  window.PTHShowHomePicture = function () {
+                    const picture = document.getElementById('pth-home-picture');
+                    if (picture) picture.replaceWith(picture.content);
+                  };
+                  if (!document.documentElement.hasAttribute('data-pth-light')) window.PTHShowHomePicture();
+                </script>
+            </div>
+
+            <!-- Tarjeta Flotante sobre la Foto -->
+            <div class="pth-home-advisor absolute -bottom-6 left-6 bg-white/95 backdrop-blur-md p-3 px-5 rounded-2xl shadow-xl border border-slate-100 flex items-center gap-3">
+                <div class="relative flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-[#1a4789]">
+                    <span class="material-symbols-outlined">support_agent</span>
+                    <span class="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500"></span>
+                </div>
+                <div>
+                    <p id="client-assigned-advisor-name" class="text-xs font-black text-slate-800">Atención personalizada</p>
+                    <p id="client-assigned-advisor-status" class="text-[10px] text-slate-500 font-bold">Asesoría directa por WhatsApp</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+
+<section class="client-only-section client-trust-section py-6 md:py-8 bg-white border-b border-slate-100 px-4 md:px-10">
+    <div class="max-w-[1200px] mx-auto">
+        <p class="text-center text-xs font-black uppercase text-slate-400 tracking-widest mb-6">¿Por qué elegir paratuhogar.org?</p>
+
+        <div class="grid grid-cols-3 md:grid-cols-5 gap-2 md:gap-4 text-center">
+
+            <div class="hidden p-3 space-y-1 sm:block">
+                <span class="material-symbols-outlined text-[#1a4789] text-2xl">verified_user</span>
+                <p class="text-xs font-black text-slate-800">Garantía por escrito</p>
+                <p class="text-[10px] text-slate-400 font-medium">Respaldo total en cada compra</p>
+            </div>
+
+            <div class="p-3 space-y-1">
+                <span class="material-symbols-outlined text-[#1a4789] text-2xl">local_shipping</span>
+                <p class="text-xs font-black text-slate-800">Cumplimos tiempos</p>
+                <p class="text-[10px] text-slate-400 font-medium">Entregas programadas 24-48h</p>
+            </div>
+
+            <div class="p-3 space-y-1">
+                <span class="material-symbols-outlined text-[#1a4789] text-2xl">payments</span>
+                <p class="text-xs font-black text-slate-800">Precios justos</p>
+                <p class="text-[10px] text-slate-400 font-medium">Sin sorpresas ni cargos ocultos</p>
+            </div>
+
+            <div class="p-3 space-y-1">
+                <span class="material-symbols-outlined text-[#1a4789] text-2xl">support_agent</span>
+                <p class="text-xs font-black text-slate-800">Atención cercana</p>
+                <p class="text-[10px] text-slate-400 font-medium">Asesoría directa en WhatsApp</p>
+            </div>
+
+            <div class="p-3 space-y-1">
+                <span class="material-symbols-outlined text-emerald-600 text-2xl">lock_reset</span>
+                <p class="text-xs font-black text-slate-800">Pago al recibir</p>
+                <p class="text-[10px] text-slate-400 font-medium">Cero riesgo para el cliente</p>
+            </div>
+
+        </div>
+    </div>
+</section>
 <section class="client-only-section client-secondary-section py-16 px-4 md:px-10 bg-white">
     <div class="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12">
 
@@ -1339,7 +1337,7 @@
                             <span class="text-[9px] font-black uppercase tracking-wider text-slate-400">Promedio</span>
                         </div>
                         <strong id="gestor-kpi-ticket" class="block text-2xl font-black text-slate-900">—</strong>
-                        <span class="text-[11px] font-bold text-slate-500">Ticket entregado</span>
+                        <span class="text-[11px] font-bold text-slate-500">Importe por entrega</span>
                     </article>
                 </section>
 
@@ -1501,7 +1499,7 @@
                     </div>
                     <!-- BOTÓN AUTO-ASIGNAR -->
                     <button id="btn-auto-assign-subcommissions" onclick="autoAssignHalfCommissions(event)" class="hidden w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black text-xs uppercase rounded-xl transition-all shadow-md shadow-emerald-500/20 hover:brightness-110 active:scale-95 flex items-center justify-center gap-1.5 shrink-0">
-                        <span class="material-symbols-outlined text-sm">bolt</span> Asignar 50% a Productos Nuevos
+                        <span class="material-symbols-outlined text-sm">bolt</span> Asignar 50% a subgestores en equipos nuevos
                     </button>
                 </div>
 
@@ -1520,7 +1518,7 @@
                             <span class="material-symbols-outlined text-base">account_balance_wallet</span>
                             Centro de comisiones
                         </div>
-                        <h2 tabindex="-1" class="text-2xl font-black tracking-tight md:text-3xl">Tu dinero, pedido por pedido</h2>
+                        <h2 tabindex="-1" class="text-2xl font-black tracking-tight md:text-3xl">Mis comisiones</h2>
                         <p id="commission-center-role-note" class="mt-3 max-w-2xl text-sm leading-relaxed text-emerald-50">Aquí puedes comprobar qué ventas ya generaron comisión y cuáles fueron liquidadas.</p>
                     </div>
                     <button id="commission-request-button" onclick="requestCommissionSettlement()" class="inline-flex min-h-12 items-center justify-center gap-2 self-center rounded-xl bg-white px-5 py-3 text-xs font-black text-[#0b5d4e] shadow-lg transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50">
@@ -1545,7 +1543,7 @@
                         <span class="text-[8px] font-black uppercase tracking-wider text-slate-400">Liquidado</span>
                     </div>
                     <strong id="commission-center-paid" class="block text-2xl font-black text-slate-900">$0.00</strong>
-                    <span class="text-[10px] font-bold text-slate-500">Marcado pagado en bóveda</span>
+                    <span class="text-[10px] font-bold text-slate-500">Comisiones pagadas</span>
                 </article>
                 <article class="rounded-2xl border border-slate-200 bg-white p-4 md:p-5">
                     <div class="mb-3 flex items-center justify-between">
@@ -1638,7 +1636,7 @@
         <section id="sub-dash-rendimiento" class="hidden animate-fade-in space-y-5">
             <div class="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0b2550] via-[#174f91] to-[#1f78b9] p-6 text-white shadow-xl shadow-blue-950/15 md:p-8">
                 <p class="text-[10px] font-black uppercase tracking-[0.2em] text-blue-100">Centro de rendimiento</p>
-                <h2 class="mt-2 text-2xl font-black tracking-tight md:text-3xl">Convierte tus datos en próximas ventas</h2>
+                <h2 class="mt-2 text-2xl font-black tracking-tight md:text-3xl">Mis resultados</h2>
                 <p id="performance-main-insight" class="mt-3 max-w-3xl text-sm leading-relaxed text-blue-50">Analizando tus pedidos, clientes y canales de venta…</p>
             </div>
 
@@ -2330,7 +2328,7 @@
     <div id="gestor-checkout-tools" class="hidden mb-6 space-y-4">
         <button type="button" onclick="magicPaste()" class="w-full py-4 bg-gradient-to-r from-emerald-500 to-green-600 text-white rounded-2xl font-black text-sm uppercase shadow-lg shadow-green-500/20 flex items-center justify-center gap-2 active:scale-95 transition-transform">
             <span class="material-symbols-outlined text-xl">content_paste_go</span>
-            Pegar Datos de WhatsApp (Automático)
+            Pegar datos de WhatsApp
         </button>
 
         <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-100">
@@ -2480,17 +2478,17 @@
             <h4 class="text-gray-400 text-[10px] font-black uppercase tracking-widest mb-3 border-b border-gray-700 pb-2">Resumen de Cuenta</h4>
 
             <div class="flex justify-between items-center mb-2">
-                <span class="text-gray-300 text-sm font-bold">Equipos:</span>
+                <span class="text-gray-300 text-sm font-bold">Equipos (USD)</span>
                 <span id="resumen-equipos" class="text-white text-sm font-black">$0</span>
             </div>
 
             <div class="flex justify-between items-center mb-4">
-                <span class="text-gray-300 text-sm font-bold flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">local_shipping</span> Mensajería:</span>
+                <span class="text-gray-300 text-sm font-bold flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">local_shipping</span> Mensajería (USD)</span>
                 <span id="resumen-envio" class="text-amber-400 text-sm font-black">$0</span>
             </div>
 
             <div class="flex justify-between items-end border-t border-gray-700 pt-3">
-                <span class="text-white font-black uppercase text-sm">Total a Pagar:</span>
+                <span class="text-white font-black uppercase text-sm">Total a pagar (USD)</span>
                 <div class="text-right">
                     <p id="total-convertido" class="text-3xl font-black text-emerald-400 leading-none">$0</p>
                 </div>
@@ -3611,7 +3609,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261219-compra2" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261219-entrega1" defer></script>
 
 
 

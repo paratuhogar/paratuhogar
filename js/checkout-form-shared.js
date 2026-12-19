@@ -98,7 +98,8 @@
     const map=Object.create(null);
     for(const row of rows||[]){
       if(!row||typeof row.municipio!=='string'||typeof row.localidad!=='string')continue;
-      const pq=Number(row.precio_pequeno??row.pq),gr=Number(row.precio_grande??row.gr);
+      const pqRaw=row.precio_pequeno??row.pq,grRaw=row.precio_grande??row.gr;
+      const pq=String(pqRaw??'').trim()?Number(pqRaw):NaN,gr=String(grRaw??'').trim()?Number(grRaw):NaN;
       if(!Number.isFinite(pq)||pq<0||!Number.isFinite(gr)||gr<0)continue;
       if(!map[row.municipio])map[row.municipio]=Object.create(null);
       const medium=row.precio_mediano??row.md;
@@ -115,7 +116,7 @@
     const large=lines.some(item=>item.tamaño_envio==='Grande');
     const medium=!large&&lines.some(item=>item.tamaño_envio==='Mediano');
     const rate=large?tariff.gr:medium?tariff.md:tariff.pq;
-    if(medium&&(rate==null||String(rate).trim()===''))return null;
+    if(rate==null||String(rate).trim()==='')return null;
     let cost=Number(rate);if(!Number.isFinite(cost)||cost<0)return null;
     const providerA=lines.some(item=>{const provider=String(item.proveedor||'').toUpperCase();return provider==='A'||provider.includes('PROVEEDOR A');});
     if(providerA&&!large&&!medium){
@@ -215,15 +216,5 @@
     const clientChoices=bindClients(doc,{clients,onChange});
     togglePickup();return {populateLocalities,togglePickup,read:()=>readForm(doc),map,clients:clientChoices,destroy(){clientChoices.destroy();municipality.onchange=null;locality.onchange=null;pickup.onchange=null;}};
   }
-  // Same plain-text extraction as the existing manual paste tool.
-  function parseClipboard(value){
-    let raw=String(value||'').slice(0,12000).replace(/(Nombre|Nom|Cliente|Dirección|Dir|Direccion|Teléfono|Telefono|Telf|Cel|Móvil|WhatsApp|CI|Carnet|Id):?/gi,' ').replace(/\t/g,' ').trim();
-    const ci=raw.match(/\b\d{11}\b/)?.[0]||'';if(ci)raw=raw.replace(ci,' ');
-    const match=raw.match(/(?:\+?53)?\s*[.\-]?\s*(5[\d\s\-.]{7,15})/);let tel='';if(match){let digits=match[0].replace(/\D/g,'');if(digits.length===10&&digits.startsWith('53'))digits=digits.substring(2);if(digits.length===8&&digits.startsWith('5')){tel=digits;raw=raw.replace(match[0],' ');}}
-    const cleaned=raw.replace(/\r\n|\n|\r/g,' , ').replace(/\s+/g,' ').trim(),lower=cleaned.toLowerCase();
-    let split=-1;for(const word of ['calle','ave','avenida','av.','entre','esq','esquina','pto','reparto','rpto','edif','edificio','apto','apartamento','carretera','finca','zona','municipio','provincia','habana','bajos','altos','km','no.','número','#']){const i=lower.includes(word+' ')?lower.indexOf(word+' '):lower.indexOf(' '+word);if(i>=3){split=i;break;}}
-    let nombre='',dir='';if(split>=0){nombre=cleaned.substring(0,split);dir=cleaned.substring(split);}else if(cleaned.includes(',')){const parts=cleaned.split(',').sort((a,b)=>a.length-b.length);nombre=parts[0];dir=parts.slice(1).join(', ');}else nombre=cleaned;
-    const trim=part=>part.replace(/^[\s,.-]+|[\s,.-]+$/g,'').trim();return {nombre:trim(nombre).replace(/\w\S*/g,w=>w.charAt(0).toUpperCase()+w.substring(1).toLowerCase()),ci,tel,dir:trim(dir)};
-  }
-  return {fieldIds,tariffMap,shipping,expressOffer,expressTariffFields,estimate,isWholesale,readForm,fillClient,bindClients,bind,bindValidationFeedback,refreshValidationFeedback,parseClipboard,validateIdentity,setIdentityRequired,validateHouseNumber,checkoutAddress,splitHouseNumber,setHouseNumberRequired};
+  return {fieldIds,tariffMap,shipping,expressOffer,expressTariffFields,estimate,isWholesale,readForm,fillClient,bindClients,bind,bindValidationFeedback,refreshValidationFeedback,validateIdentity,setIdentityRequired,validateHouseNumber,checkoutAddress,splitHouseNumber,setHouseNumberRequired};
 });

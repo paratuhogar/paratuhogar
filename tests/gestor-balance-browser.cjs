@@ -165,6 +165,11 @@ test('seller can open available commissions from catalogue and dashboard, retry 
 test('child sees only their assigned amount',()=>scenario('subgestor',async(page,balance)=>{
     await balance.click();
     assert.match(await page.locator('#commission-center-list').innerText(),/2\.05/);
+    await page.locator('#dp-nav #btn-dash-precios').click();
+    await page.locator('#list-gestor-precios [data-price-kind]').first().waitFor();
+    assert.equal(await page.locator('#list-gestor-precios :is(button,input:enabled)').count(),0);
+    assert.match(await page.locator('#list-gestor-precios').innerText(),/Comisión asignada/);
+    assert.doesNotMatch(await page.locator('#list-gestor-precios').innerText(),/Comisión base/);
 }));
 
 test('extra staff controls fit and the private balance disappears in admin mode',()=>scenario('staff',async(page,balance)=>{

@@ -6,13 +6,13 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
-test('hero is local, responsive, high priority and reserves its original display box', () => {
+test('hero is local, responsive, loaded after the catalogue and reserves its original display box', () => {
   const picture = html.match(/<picture class="pth-home-hero">[\s\S]*?<\/picture>/)?.[0];
   assert.ok(picture, 'responsive hero exists');
   assert.match(picture, /type="image\/avif"/);
   assert.match(picture, /type="image\/webp"/);
-  assert.match(picture, /fetchpriority="high"/);
-  assert.match(picture, /loading="eager"/);
+  assert.match(picture, /fetchpriority="low"/);
+  assert.match(picture, /loading="lazy"/);
   assert.match(picture, /width="1000" height="667"/);
   assert.doesNotMatch(picture, /https?:/);
   for (const name of new Set([...picture.matchAll(/assets\/(home-hero-[\w.-]+)/g)].map(m => m[1]))) {

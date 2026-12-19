@@ -181,7 +181,12 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
    await p.waitForFunction(()=>window.copied==='https://paratuhogar.org/?s=abc1234');
    if(width<768){await press('#qo-more');await press('[data-target="tab-dash"]');}
    else await p.locator('#tab-dash').click();
-   await p.locator('#store-header #search-bar').waitFor();
+   await p.locator('#sec-dashboard[data-panel=resumen] #dp-return').waitFor();
+   assert.equal(await p.locator('#store-header #search-bar').isVisible(),width>=850);
+   assert.equal(await p.locator('#sec-catalogo').isVisible(),false);
+   await press('#dp-return');
+   await search.waitFor();
+   assert.ok(await p.locator('#productos-container').isVisible());
    assert.equal(await cartButton.isVisible(),false);
    console.log('PASS catálogo rápido',width,'selección, filtros, subtotal, borrador, WhatsApp y afiliado');
    assert.deepEqual(errors,[]);
