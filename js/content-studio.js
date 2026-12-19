@@ -133,12 +133,14 @@
     const mark = el('span', this.selected.has(byId(product)) ? '✓' : '+', 'pth-studio-mark');
     const img = el('img'); img.loading = 'lazy'; img.alt = ''; img.width = img.height = 56; try { img.src = D.imageURL(product.thumbnail); } catch (_) {} img.addEventListener('error', () => img.hidden = true);
     const content = el('span', null, 'pth-studio-product-text'); content.append(el('strong', product.nombre), el('span', D.money(product.precio) + ' USD'));
+    if (this.editor?.workspace && product.categoria) content.dataset.categoryName = product.categoria;
     button.append(mark, img, content); button.addEventListener('click', () => this.toggle(product));
     const favorite = el('button', this.favorites.has(byId(product)) ? '★' : '☆', 'pth-studio-favorite'); favorite.type = 'button'; favorite.setAttribute('aria-label', 'Favorito: ' + product.nombre); favorite.setAttribute('aria-pressed', String(this.favorites.has(byId(product))));
     favorite.addEventListener('click', () => { const id = byId(product); if (this.favorites.has(id)) this.favorites.delete(id); else this.favorites.add(id); save(this.storageKey + '_favorites', [...this.favorites]); this.renderProducts(); });
     row.append(button, favorite); container.append(row);
    }
    if (!products.length) container.append(el('p', 'No hay equipos con estos filtros.', 'pth-studio-hint'));
+   this.editor?.workspace?.results(products);
   }
   selectedProducts() {
    const rows = this.products.filter(p => this.selected.has(byId(p)));
@@ -171,13 +173,13 @@
    const preparing = this.batch.busy || this.preparing || this.sharing, ready = this.batch.valid(), disabled = this.expired || this.loading;
    this.node('[data-prepare]').disabled = !!(disabled || preparing || !this.selected.size); this.node('[data-refresh]').disabled = !!(disabled || preparing);
    this.node('[data-share]').hidden = !ready || !this.batch.canShare(); this.node('[data-download]').hidden = !ready; this.node('[data-copy]').hidden = !ready;
-   this.editor?.buttons(ready, disabled || preparing || this.downloading);
    if (this.story) this.node('[data-next]').hidden = !ready || this.batch.ready.next >= this.batch.ready.total || !this.completed;
    if (!this.story) {
     this.node('[data-prepare]').textContent = !ready && this.batch.job?.entries.length ? 'Continuar preparación' : 'Preparar todas';
     this.node('[data-download]').textContent = ready && this.batch.ready.total === 1 ? 'Descargar imagen' : ready && this.batch.ready.archives?.length > 1 ? 'Descargar parte' : 'Descargar ZIP completo';
     this.node('[data-share]').textContent = ready && this.batch.ready.files.length === 1 ? `Compartir imagen${this.batch.ready.total > 1 ? ' ' + (this.batch.ready.shareStart + 1) + ' de ' + this.batch.ready.total : ''}` : ready && this.batch.ready.files.length < this.batch.ready.total ? `Compartir ${this.batch.ready.shareStart + 1}–${this.batch.ready.shareNext} de ${this.batch.ready.total}` : 'Compartir imágenes';
    }
+   this.editor?.buttons(ready, disabled || preparing || this.downloading);
    this.node('[data-cancel]').hidden = !preparing || !!this.sharing;
    for (const attr of ['share', 'download', 'copy', ...(this.story ? ['next'] : [])]) this.node('[data-' + attr + ']').disabled = !!(disabled || preparing || this.downloading);
   }
@@ -200,7 +202,8 @@
     this.next = result.next;
     if (this.editor) { this.editor.record(result); this.preview(); }
     if (result.archives?.length > 1) this.message(result.total + ' imágenes listas en ' + result.archives.length + ' ZIP independientes. Descarga cada parte.');
-    else this.message(this.story ? result.files.length + ' imagen(es) preparadas · equipos ' + (start + 1) + '–' + result.next + ' de ' + result.total + (this.batch.canShare() ? '. Toca Compartir y elige el destino.' : '. Descarga la tanda para adjuntarla en WhatsApp.') : result.total + ' imagen(es) listas. Descarga la selección completa' + (this.batch.canShare() ? ' o toca Compartir y elige el destino.' : ' y adjunta las imágenes en WhatsApp.'));
+    else if (this.editor?.workspace?.mobile && result.total === 1) this.message(this.batch.canShare() ? '' : 'Descarga la imagen para adjuntarla en WhatsApp.');
+    else this.message(this.story ? result.files.length + ' imagen(es) preparadas · equipos ' + (start + 1) + '–' + result.next + ' de ' + result.total + (this.batch.canShare() ? '. Toca Compartir y elige el destino.' : '. Descarga la tanda para adjuntarla en WhatsApp.') : (result.total === 1 ? 'Una imagen lista. ' : result.total + ' imágenes listas. ') + 'Descarga la selección completa' + (this.batch.canShare() ? ' o toca Compartir y elige el destino.' : ' y adjunta las imágenes en WhatsApp.'));
    } catch (error) { if (epoch === this.queueEpoch && !this.expired) { if ([401, 403].includes(error.status)) this.expire(); else this.message(error.name === 'AbortError' ? 'Preparación cancelada.' : error.message + (!this.story && this.batch.job?.entries.length ? ' Conservamos ' + this.batch.job.entries.length + ' imágenes; toca Continuar preparación para reintentar.' : ''), error.name !== 'AbortError'); } }
    finally { if (epoch === this.queueEpoch) { this.preparing = false; this.buttons(); } }
   }
