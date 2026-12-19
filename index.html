@@ -13,6 +13,26 @@
         try { manual = localStorage.getItem('pth_data_saving_v1'); } catch (_) {}
         const saving = manual === 'on' || (manual !== 'off' && (connection?.saveData ||
             ['slow-2g','2g'].includes(connection?.effectiveType) || (connection?.downlink > 0 && connection.downlink <= 0.35)));
+        // The saved identity only chooses which files to fetch. Never render
+        // private information until the signed gateway verifies the account.
+        try {
+            if (navigator.onLine !== false && ['/', '/index.html'].includes(location.pathname)
+                && !location.search && !location.hash && !history.state?.pthProductView && !history.state?.pthCatalogView
+                && localStorage.getItem('pth_secure_token') && JSON.parse(localStorage.getItem('pth_session'))?.data?.id
+                && Number(localStorage.getItem('pth_secure_token_expires_at')) > Date.now()) {
+                // Fetch in parallel and execute in order. The deferred tag below
+                // reuses this gateway when the full SDK arrives.
+                for (const file of ['secure-data.js','sales-start.min.js']) {
+                    const start = document.createElement('script');
+                    start.src = '/js/'+file+'?v=20261218-venta1';
+                    start.fetchPriority = 'high';
+                    start.async = false;
+                    document.head.append(start);
+                }
+                if (saving) document.documentElement.setAttribute('data-pth-light','');
+                return;
+            }
+        } catch (_) { /* Standard startup handles unavailable storage. */ }
         if (saving) {
             document.documentElement.setAttribute('data-pth-light','');
             const params = new URLSearchParams(location.search);
@@ -62,7 +82,7 @@
     (function () {
         const root = document.documentElement;
         let timer;
-        const finish = () => { clearTimeout(timer); root.removeAttribute('data-pth-work-loading'); };
+        const finish = () => { window.PTHSalesStart?.close(); clearTimeout(timer); root.removeAttribute('data-pth-work-loading'); };
         const fail = () => {
             if (!root.hasAttribute('data-pth-work-loading')) return;
             const message = document.getElementById('pth-startup-message');
@@ -137,7 +157,7 @@
     <!-- 3. Dependencia pública esencial -->
     <!-- Supabase -->
     <script src="js/vendor/supabase-2.57.4.js" defer></script>
-    <script src="js/secure-data.js?v=20261218-gestores1" defer></script>
+    <script src="js/secure-data.js?v=20261218-venta1" defer></script>
     <template id="pth-photo-map"><script src="js/image-variants.js?v=20261128-perf2"></script></template>
     <script>
     (function () {
@@ -172,7 +192,7 @@
     <script src="js/storefront-support.min.js?v=20261218-gestores1" defer></script>
     <script src="js/internal-assets.js?v=20261218-speed1" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
-    <script src="js/storefront.min.js?v=20261218-gestores1" defer></script>
+    <script src="js/storefront.min.js?v=20261218-venta1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -3522,7 +3542,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261218-gestores1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261218-venta1" defer></script>
 
 
 

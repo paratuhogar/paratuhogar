@@ -32,7 +32,7 @@
   let active = null, busy = false, panel = null, receiptsLink = null;
   let renderGeneration = 0, reviewing = null, preparing = false, saveIntent = null;
   let latestTariffs = [], copying = false, preparedToken = null;
-  const shellVersion = 'pth-public-static-2026-12-18-gestores1';
+  const shellVersion = 'pth-public-static-2026-12-18-venta1';
   let readinessGeneration=0, copyGeneration=0, copyOutcome=null;
   function readiness(text) {
     const account=localAccount();
@@ -517,7 +517,25 @@
         const zones=await supabaseClient.from('tarifas_mensajeria').select('*').order('municipio',{ascending:true});
         if(!current())return;
         if(zones.error||!zones.data?.length)throw Object.assign(Error('TARIFFS_MISSING'),{code:zones.error?.code||'TARIFFS_MISSING'});
-        const payload=await helper.capture({client:supabaseClient,profile,products:productosRaw,tariffs:zones.data,storage,token:expectedToken,sessionUntil});
+        // Manual offline downloads include all details. A background refresh
+        // can reuse descriptions from this account for unchanged products.
+        const source=productosRaw;
+        let products=source;
+        if(force && typeof ensureProductDescriptions==='function') {
+          await ensureProductDescriptions(products);
+        } else if(copies) {
+          const previous=await copies.read(account,{profile}).catch(()=>null);
+          if(previous?.products) {
+            const saved=new Map(previous.products.map(p=>[p.id,p]));
+            products=products.map(p=>{
+              const old=saved.get(p.id);
+              return !Object.hasOwn(p,'descripcion') && p.updated_at && old?.updated_at===p.updated_at && old.descripcion
+                ? {...p,descripcion:old.descripcion} : p;
+            });
+          }
+        }
+        if(!current()||source!==productosRaw)return;
+        const payload=await helper.capture({client:supabaseClient,profile,products,tariffs:zones.data,storage,token:expectedToken,sessionUntil});
         if(!current())return;
         const saved=await (copies||helper.create(idb)).save(account,payload,{profile,consent:true,sessionUntil,localUntil:Date.now()+helper.AGE,guard:current});
         if(!current())return;

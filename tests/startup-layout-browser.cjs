@@ -46,7 +46,7 @@ test('remembered seller has a stable, non-authorizing pending view during slow v
   await new Promise(resolve=>setTimeout(resolve,700));
   const before=await page.evaluate(()=>({publicHero:document.querySelector('.client-only-section').getClientRects().length>0,account:window.currentUserData?.nombre||null}));
   release();
-  await page.waitForFunction(()=>window.currentUserData?.nombre==='Synthetic seller A'&&typeof productosRaw!=='undefined'&&productosRaw.length===2&&document.getElementById('tab-dash').getAttribute('aria-pressed')==='true');
+  await page.waitForFunction(()=>window.currentUserData?.nombre==='Synthetic seller A'&&typeof productosRaw!=='undefined'&&productosRaw.length===2&&document.getElementById('tab-cat').getAttribute('aria-pressed')==='true');
   await new Promise(resolve=>setTimeout(resolve,700));
   const shifts=await page.evaluate(()=>layoutAudit),score=shifts.reduce((sum,entry)=>sum+entry.value,0);
   console.log('Slow remembered-account layout shift:',score.toFixed(4));

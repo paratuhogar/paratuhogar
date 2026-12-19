@@ -10,7 +10,7 @@ async function makeContext(browser,fixture,width=390,account='a') {
   const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'allow'});
   await context.addInitScript(({actor,token,until})=>{
     if(location.hostname!=='127.0.0.1')return; // about:blank has opaque storage.
-    window.fixtureSessionEvents=[];window.addEventListener('pth:session-changed',event=>window.fixtureSessionEvents.push({reason:event.reason,expired:PTHSecureData.expiredCheckoutOwner?.(),bridge:Boolean(window.PTHPendingCheckoutUI)}));
+    window.fixtureSessionEvents=[];window.addEventListener('pth:session-changed',event=>window.fixtureSessionEvents.push({reason:event.reason,online:navigator.onLine,expired:PTHSecureData.expiredCheckoutOwner?.(),bridge:Boolean(window.PTHPendingCheckoutUI)}));
     sessionStorage.setItem('pth_intro_vista','true');sessionStorage.setItem('pth_entry_logged','true');
     for(const [key,value] of Object.entries({pth_last_seen_level:'0',info_precios_v1:'true',sl_tutorial_completed_v1:'true',pth_subgestor_onboarding_v1:'true'}))localStorage.setItem(key,value);
     if(!localStorage.getItem('fixture_initialized')) {
@@ -84,7 +84,10 @@ async function auditCache(page,fixture) {
     }return result;
   });
   assert.ok(cached.some(row=>new URL(row.url).pathname==='/index.html'));
-  for(const row of cached.filter(row=>new URL(row.url).pathname==='/index.html'))assert.equal(row.body,fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),'cached app shell must be the exact checked-in generic template');
+  // The loopback fixture rewrites all gateway URLs, including the preconnect.
+  const template=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')
+    .replaceAll('https://ljqwaovevfatkiigirhf.supabase.co',fixture.origin);
+  for(const row of cached.filter(row=>new URL(row.url).pathname==='/index.html'))assert.equal(row.body,template,'cached app shell must be the exact generic template served by the fixture');
   for(const row of cached) {
     const path=new URL(row.url).pathname;
     assert.equal(new URL(row.url).origin,fixture.origin);
@@ -216,6 +219,9 @@ async function expiredReopening(browser,fixture,interrupted=false,logout=false,p
     await page.close();
     await utility.evaluate(()=>localStorage.setItem('pth_secure_token_expires_at',String(Date.now()-1)));
     page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await deviceOffline(context,page,true);
+    // Chromium can reset navigator.onLine during navigation into the cached
+    // shell even when the network is disabled. Keep both signals offline.
+    await page.addInitScript(()=>Object.defineProperty(navigator,'onLine',{configurable:true,value:false}));
     await page.goto(fixture.origin+'/',{waitUntil:'domcontentloaded'});await deviceOffline(context,page,true);
   }
   await page.waitForFunction(()=>Boolean(window.PTHPendingCheckoutUI));

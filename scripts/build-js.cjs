@@ -95,6 +95,12 @@ async function build(check = false) {
     .map(name => fs.readFileSync(path.join(root,'js',name+'.js'),'utf8')).join(';\n');
   const isolated = '(function(window){'+quick+'\n})({location:location,atob:atob.bind(globalThis),localStorage:localStorage,fetch:fetch.bind(globalThis)});';
   emit('quick-catalogue', (await minify(isolated, { ...options, mangle:true })).code+'\n', check);
+  // The fast sales view shares the signed gateway and the existing cart
+  // draft and thumbnail helpers. The deferred gateway attaches the SDK later.
+  const sales = ['low-connectivity','mini-photos','sales-start']
+    .map(name => fs.readFileSync(path.join(root,'js',name+'.js'),'utf8')).join(';\n');
+  const boot = '(function(){if(!window.PTHSecureData || window.PTHStoreReady)return;'+sales+'\n})();';
+  emit('sales-start', (await minify(boot, { ...options, mangle:true })).code+'\n', check);
   const scripts = [];
   for (const name of startup) {
     const input = fs.readFileSync(path.join(root, 'js', name + '.js'), 'utf8');

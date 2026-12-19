@@ -41,9 +41,15 @@ test('public catalogue excludes rich descriptions until a detail is opened and k
   assert.equal(requests.filter(r=>r.path==='/js/storefront-tools.min.js').length,1,'optional review tools load once on detail');
  });
 });
-test('authenticated catalogue preserves complete products and loads original work styles',async()=>{
+test('authenticated catalogue hydrates descriptions on demand and keeps signed prices and work styles',async()=>{
  await scenario(async({page,fixture,requests})=>{
-  assert.equal(await page.evaluate(()=>productosRaw.every(p=>Object.hasOwn(p,'descripcion'))),true);
+  assert.equal(await page.evaluate(()=>productosRaw.every(p=>!Object.hasOwn(p,'descripcion'))),true);
+  const product=fixture.f.rows.productos[0];
+  await page.evaluate(name=>openDetail(name),product.nombre);
+  await page.waitForFunction(id=>productosRaw.find(p=>p.id===id)?.descripcion==='Descripción equipo A',product.id);
+  const descriptions=requests.filter(r=>r.body?.table==='productos'&&r.body.columns==='id, descripcion');
+  assert.equal(descriptions.length,1);
+  assert.deepEqual(descriptions[0].body.filters.find(f=>f.column==='id').value,[product.id]);
   await page.waitForFunction(()=>[...document.styleSheets].some(s=>s.href?.includes('/css/work-support.css')));
   assert.equal(requests.filter(r=>r.path==='/css/work-support.css').length,1);
   const actual=await page.evaluate(()=>productosRaw.map(p=>[p.id,p.precio,p.comision]));

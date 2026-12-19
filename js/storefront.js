@@ -204,13 +204,49 @@ async function checkShortLinks() {
             ? 'El carrito guarda solo productos y cantidades en este dispositivo. No es un pedido enviado.'
             : 'No se pudo guardar el carrito en este dispositivo. Mantén esta pestaña abierta.';
     }
+    function resumeSalesStart(view) {
+        if (!view || catalogLoadError || offlineStorefront.usingCopy()) return;
+        const input = document.getElementById('search-bar');
+        if (input && view.search) {
+            input.value = view.search;
+            activeCategory = 'TODOS';
+            renderProducts();
+            if (view.focus) input.focus({preventScroll:true});
+        }
+        if (!view.lines.length) return;
+        bindNewCartAccount();
+        if (cart.length || window.PTHPendingCheckoutUI?.cartLocked() || window.PTHPendingCheckoutUI?.localForm()
+            || readNewCheckoutOutcome()?.attempt) return;
+        // Keep the draft recoverable if any item changed. The full catalogue
+        // supplies all commercial fields, shipping and the commission pool.
+        const confirmed = [];
+        for (const line of view.lines) {
+            const p = productosRaw.find(product => product.id === line.id);
+            if (!isProductCurrentlyAvailable(p) || Number(p.precio) !== line.amount
+                || Math.abs(Number(p.comision || 0) - line.gain) > .005 || p.categoria !== line.categoria) {
+                renderLowConnectivityPanel();
+                alert('Cambió la disponibilidad, el precio o la comisión. Revisa los productos del borrador antes de continuar.');
+                return;
+            }
+            const pool = Number(p.comision_original_pool || p.comision || 0);
+            confirmed.push({...p, qty:line.qty, precio_venta:Number(p.precio), comision_actual:Number(p.comision || 0),
+                comision_original_pool:pool, comision_original_pool_base:pool,
+                shipping_linea:(parseFloat(p.mensajeria) || 0) * line.qty, cup_extra:p.cup_extra || 0});
+        }
+        cart = confirmed;
+        newCartRevision = view.revision;
+        document.getElementById('cart-count').textContent = String(cart.reduce((n,line) => n + line.qty,0));
+        persistNewCartDraft();
+        renderLowConnectivityPanel();
+        if (view.checkout) toggleCartModal(true);
+    }
     function recoverNewCartDraft() {
         bindNewCartAccount();
         const draft = lowConnectivity.readDraft(newCartOwner);
         if (!draft || cart.length) return;
         newCartRevision = draft.intentId;
-        const missing = draft.lines.filter(line => !productosRaw.some(p => p.id === line.id));
-        if (missing.length) { alert('Algunos productos del borrador no aparecen en este catálogo. Actualiza el catálogo antes de recuperarlo.'); return; }
+        const missing = draft.lines.filter(line => !productosRaw.some(p => p.id === line.id && isProductCurrentlyAvailable(p)));
+        if (missing.length) { alert('Algunos productos del borrador ya no están disponibles. Actualiza el catálogo antes de recuperarlo.'); return; }
         cart = draft.lines.map(line => {
             const product = productosRaw.find(p => p.id === line.id);
             return { ...product, qty: line.qty, precio_venta: Number(product.precio), comision_actual: Number(product.comision || 0), comision_original_pool: Number(product.comision_original_pool || product.comision || 0), shipping_linea: 0 };
@@ -366,6 +402,8 @@ async function checkShortLinks() {
         if (navigator.onLine === false || !window.PTHSecureData.token() && window.PTHSecureData.offlineProfile?.()) {
             if (!await offlineStorefront.fallback()) throw Object.assign(Error('Conecta una vez para guardar el catálogo de esta cuenta. Si ya lo guardaste, comprueba que tu sesión sigue vigente.'), {code:'OFFLINE_COPY_MISSING'});
         } else {
+            const early = await window.PTHSalesStart?.session;
+            if (early?.error) throw early.error;
             await window.PTHSecureData.restore();
             if (!window.PTHSecureData.token() && window.PTHSecureData.offlineProfile?.()) await offlineStorefront.fallback();
         }
@@ -721,8 +759,10 @@ async function processRegister() {
             welcomeNotice = showAgentWelcomeModal(name);
         }
 
-        // --- VERIFICACIÓN DE SUBGESTOR EN TIEMPO REAL (EL FIX) ---
-        if (!localDisplay) try {
+        // Session verification already returned the parent for current accounts.
+        // Keep the lookup for legacy profiles. loadProducts rechecks pricing scope.
+        if (!localDisplay && (!window.currentUserData?.id || !Object.hasOwn(window.currentUserData,'parent_id')
+            || window.currentUserData.parent_id && !window.currentUserData.parent_nombre)) try {
             let hierarchyQuery = supabaseClient
                 .from('gestores')
                 .select('id, parent_id');
@@ -776,16 +816,20 @@ async function processRegister() {
                 btnSub.style.display = 'inline-flex';
             }
         }
-        // Cargar la información una sola vez, ya con el rol correcto resuelto.
-        // El gestor entra directamente a su centro de trabajo.
+        // Sales must be usable even when the order history or reports are slow.
+        await loadProducts();
+        const stillCurrent = () => window.PTHWorkView.isCurrentSetup(setupVersion)
+            && presentationOwner === window.currentUserData?.id && presentationToken === window.PTHSecureData?.token?.();
+        if (!stillCurrent()) return;
+        showSection('catalogo');
         if (!localDisplay) {
+            if (window.PTHSalesStart) resumeSalesStart(window.PTHSalesStart.take());
+            void Promise.resolve(loadProDashboard(name)).then(() => {
+                if (stillCurrent() && typeof loadAnalyticsPro === 'function') return loadAnalyticsPro(name);
+            }).catch(error => console.warn('No se pudo actualizar el panel', error));
             window.PTHRanking?.load();
             void loadMyPayoutRequests();
         }
-        await Promise.all([loadProducts(), localDisplay ? Promise.resolve() : loadProDashboard(name)]);
-        if (!window.PTHWorkView.isCurrentSetup(setupVersion)) return;
-        if(!localDisplay && typeof loadAnalyticsPro === "function") loadAnalyticsPro(name);
-        showSection(localDisplay || window.PTHWorkView.canSwitch(window.currentUserData) ? 'catalogo' : 'dashboard');
         Promise.resolve(welcomeNotice).then(() => {
             if (!localDisplay && window.PTHWorkView.isCurrentSetup(setupVersion)) void window.PTHFeedbackAnnouncement?.show();
         }).catch(() => {});
@@ -1561,12 +1605,10 @@ async function displaySavedStorefront(error) {
     return true;
 }
 
-// Public browsing needs every existing commercial/image field, but not all
-// rich HTML descriptions. Their existing scoped loader hydrates on detail/copy.
-function initialCatalogueColumns(anonymous) {
-    return anonymous
-        ? 'id,nombre,precio,comision,thumbnail,image1,image2,image3,categoria,mensajeria,disponible,garantia,pagos,vistas,created_at,updated_at,proveedor,precio_flexible,cup_extra,tamaño_envio,ficha_pdf,ficha_pdf_nombre,ficha_pdf_idioma,inventario_actualizado_en,slug,seo_title,seo_description'
-        : '*';
+// Both sales and public browsing use the same fields. The signed gateway
+// scopes prices and commissions, and details load their own rich HTML.
+function initialCatalogueColumns() {
+    return 'id,nombre,precio,comision,thumbnail,image1,image2,image3,categoria,mensajeria,disponible,garantia,pagos,vistas,created_at,updated_at,proveedor,precio_flexible,cup_extra,tamaño_envio,ficha_pdf,ficha_pdf_nombre,ficha_pdf_idioma,inventario_actualizado_en,slug,seo_title,seo_description';
 }
 
 async function loadProducts() {
@@ -1621,7 +1663,7 @@ async function loadProducts() {
         const cacheTimeKey = 'pth_catalogo_cache_time' + window.PTHSecureData.cacheSuffix();
         const cacheLocalKey = 'pth_ultimo_cambio_productos' + window.PTHSecureData.cacheSuffix();
         const catalogSchemaKey = 'pth_catalogo_schema_version';
-        const catalogSchemaVersion = 'catalogue-public-details-v3';
+        const catalogSchemaVersion = 'catalogue-sale-details-v4';
 
         // Fuerza una sola actualización cuando la estructura del catálogo incorpora
         // campos nuevos, sin aumentar las consultas en las visitas posteriores.
@@ -1656,14 +1698,14 @@ async function loadProducts() {
         const cacheExpirada = !cacheTime || !Number.isFinite(cacheAge) || cacheAge < 0 || cacheAge > CACHE_EXPIRATION_MS;
 
         // Personalized prices and assigned shares can change independently of inventory.
-        const necesitaDescargar = Boolean(window.currentUserData?.parent_id) || !catalogoCacheado || hayNuevaVersion || cacheExpirada;
+        const necesitaDescargar = window.PTHSalesStart?.hasItems() || Boolean(window.currentUserData?.parent_id) || !catalogoCacheado || hayNuevaVersion || cacheExpirada;
 
         // Only start reads after the seller hierarchy is resolved. Wait for
         // BOTH before publishing any rows, even if the product cache is warm.
         const gestorConsultar = salesHierarchy?.pricingOwnerName || activeGestor;
         const [catalogue, pricing] = await Promise.all([
             necesitaDescargar ? supabaseClient.from('productos')
-                .select(initialCatalogueColumns(anonymousCatalogueSource))
+                .select(initialCatalogueColumns())
                 .order('nombre', { ascending: true })
                 .forSession(catalogueRequestToken) : {data:cachedProducts},
             activeGestor ? supabaseClient.from('precios_personalizados')

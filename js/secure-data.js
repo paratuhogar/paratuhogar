@@ -1,6 +1,16 @@
 /* Compatibility boundary: protected tables never fall back to public REST. */
 (function(root){
  'use strict';
+ // A remembered session can start before the SDK. The deferred tag then
+ // attaches the same verified gateway without resetting its pending requests.
+ function attachSDK(install){
+  if(!root.supabase?.createClient||root.supabase.createClient.__pthGateway)return;
+  const create=root.supabase.createClient.bind(root.supabase);
+  const wrapped=(...args)=>install(create(...args));
+  wrapped.__pthGateway=true;
+  root.supabase.createClient=wrapped;
+ }
+ if(root.PTHSecureData?.install){attachSDK(root.PTHSecureData.install);return;}
  const tables=new Set(['productos','gestores','pedidos','pedidos_subgestores','precios_personalizados','inventario_eventos','caja_gestores','solicitudes_cobro','solicitudes_cobro_detalle','solicitudes_cobro_adelantos','configuracion_equipo','mensajeros','tarifas_mensajeria']);
  const rpcs=new Set(['mis_solicitudes_cobro','mis_pedidos_solicitudes_cobro','solicitar_cobro_comision','solicitar_cobro_comision_pedidos','es_admin_boveda','listar_deuda_sistema','resumen_deuda_sistema','listar_pedidos_boveda','liquidar_deuda_sistema','liquidar_nomina_gestor','listar_solicitudes_cobro_beatriz','registrar_adelanto_solicitud_cobro','gestionar_solicitud_cobro_beatriz','archivar_solicitudes_pagadas_beatriz','listar_adelantos_solicitudes_nomina','listar_historial_pagos_gestores','listar_historial_solicitudes_cobro_beatriz','aplicar_inactividad_gestores','owner_statistics_orders','owner_statistics_orders_v2','owner_statistics_products','owner_statistics_traffic','owner_statistics_views']);
  const url='https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/secure-data';
@@ -82,7 +92,8 @@
   for(let attempt=0;attempt<2;attempt++){
    let response,result;
    try{
-    response=await root.fetch(endpoint,{method:'POST',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:payload,keepalive:body.action==='logout',signal:AbortSignal.timeout(30000)});
+    const salesRead=body.action==='session'||body.action==='query'&&body.op==='select'&&['productos','precios_personalizados'].includes(body.table);
+    response=await root.fetch(endpoint,{method:'POST',priority:salesRead?'high':'auto',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:payload,keepalive:body.action==='logout',signal:AbortSignal.timeout(30000)});
    }catch(error){return{data:null,error:{message:error?.name==='TimeoutError'||error?.name==='AbortError'?'El servidor tardó demasiado en responder. Intenta de nuevo.':'No se pudo conectar con el servidor. Comprueba tu conexión e intenta de nuevo; no se usará una conexión sin protección.',code:error?.name==='TimeoutError'||error?.name==='AbortError'?'REQUEST_TIMEOUT':'NETWORK_ERROR'}};}
    try{result=await response.json();}catch(error){
     if(![502,503,504].includes(response.status)&&(error?.name==='TimeoutError'||error?.name==='AbortError'))return{data:null,error:{message:'El servidor tardó demasiado en responder. Intenta de nuevo.',code:'REQUEST_TIMEOUT'}};
@@ -110,6 +121,11 @@
  }
  async function login(username,password){const result=await send({action:'login',username,password},null);if(result.error)throw Error(result.error.message);saveSession(result.data);restoration=Promise.resolve(profile);return profile;}
  function restore(){
+  // Another tab can switch accounts between the first catalogue and checkout.
+  // Never reuse the verified profile with another account's token.
+  if(verifiedToken && verifiedToken!==storage.getItem(tokenKey)){
+   restoration=null;profile=null;verifiedToken=null;
+  }
   checkExpiry();
   if(restoration)return restoration;
   const attempt=(async()=>{
@@ -257,5 +273,5 @@
   return changed()?{data:null,error:{message:'La sesión cambió.',code:'SESSION_CHANGED'}}:result;
  };
  armExpiry();
- if(root.supabase?.createClient){const create=root.supabase.createClient.bind(root.supabase);root.supabase.createClient=(...args)=>install(create(...args));}
+ attachSDK(install);
 })(window);

@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2026-12-18-gestores1';
+const PTH_CACHE_VERSION = 'pth-public-static-2026-12-18-venta1';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -13,9 +13,9 @@ const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
   '/js/vendor/supabase-2.57.4.js',
   '/js/checkout-form-shared.js?v=20261207-validation1',
   '/js/offline-checkout-copy.js?v=20261112-medium1',
-  '/js/storefront.min.js?v=20261218-gestores1',
+  '/js/storefront.min.js?v=20261218-venta1',
   '/js/storefront-extras.min.js?v=20261218-perfil1',
-  '/js/pending-checkout-storefront.js?v=20261218-gestores1',
+  '/js/pending-checkout-storefront.js?v=20261218-venta1',
   '/js/pwa.js?v=20261128-fast3',
   '/css/tailwind.min.css?v=20261128-fast3',
   '/css/storefront-support.css?v=20261128-perf2',
@@ -36,7 +36,7 @@ const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, '/js/quick-catalogue.min.js?v=202
   '/css/offline-order.css?v=20261003-pending2',
   '/js/pending-checkout.js?v=20261122-house1',
   '/js/pending-checkout-page.js?v=20261207-validation1',
-  '/js/secure-data.js?v=20261218-gestores1',
+  '/js/secure-data.js?v=20261218-venta1',
   '/js/low-connectivity.js?v=20261218-speed1',
   '/js/public-catalog-api.js?v=20261218-mini3',
   '/js/offline-catalog.js?v=20261002-lowdata2',
@@ -44,6 +44,7 @@ const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, '/js/quick-catalogue.min.js?v=202
   '/js/image-variants.js?v=20261128-perf2',
   '/js/product-images.js?v=20261218-gestores1'];
 const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
+  '/js/sales-start.min.js?v=20261218-venta1',
   '/assets/fonts/store-icons.woff2?v=20261218-speed1',
   '/css/coupons.css?v=20261125-couponscope1',
   '/assets/fonts/pth-9212d0bd4f6e9bf3.woff2',
@@ -72,11 +73,11 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/vendor/qrcode-generator-2.0.4.js',
   '/js/subgestor-review.js?v=20261103-numbering1',
   '/css/subgestor-review.css?v=20261103-numbering1',
-  '/js/pending-checkout-storefront.js?v=20261218-gestores1',
+  '/js/pending-checkout-storefront.js?v=20261218-venta1',
   PTH_SHELL_URL,
   PTH_OFFLINE_URL,
-  '/js/secure-data.js?v=20261218-gestores1',
-  '/js/storefront.min.js?v=20261218-gestores1',
+  '/js/secure-data.js?v=20261218-venta1',
+  '/js/storefront.min.js?v=20261218-venta1',
   '/css/low-connectivity.css?v=20261003-pending2',
   '/js/storefront-extras.min.js?v=20261218-perfil1',
   '/js/internal-assets.js?v=20261218-speed1',
@@ -118,9 +119,9 @@ self.addEventListener('activate', event => {
 let pthShellRepair=null;
 const PTH_TEMPLATE_VERSION='20261006-ready1';
 const PTH_TEMPLATE_DEPENDENCIES={
-  '/index.html':[...PTH_NORMAL_BOOT.filter(url=>/\.(?:js|mjs|css)(?:\?|$)/.test(url)),'/js/secure-data.js?v=20261218-gestores1','/js/pending-checkout.js?v=20261122-house1'],
+  '/index.html':[...PTH_NORMAL_BOOT.filter(url=>/\.(?:js|mjs|css)(?:\?|$)/.test(url)),'/js/secure-data.js?v=20261218-venta1','/js/pending-checkout.js?v=20261122-house1'],
   '/offline-catalog.html':['/css/offline-catalog.css?v=20261002-lowdata1','/js/low-connectivity.js?v=20261218-speed1','/js/public-catalog-api.js?v=20261218-mini3','/js/offline-catalog.js?v=20261002-lowdata2'],
-  '/offline-order.html':['/css/tailwind.min.css?v=20261128-fast3','/css/offline-order.css?v=20261003-pending2','/js/secure-data.js?v=20261218-gestores1','/js/pending-checkout.js?v=20261122-house1','/js/checkout-form-shared.js?v=20261207-validation1','/js/offline-checkout-copy.js?v=20261112-medium1','/js/pending-checkout-page.js?v=20261207-validation1'],
+  '/offline-order.html':['/css/tailwind.min.css?v=20261128-fast3','/css/offline-order.css?v=20261003-pending2','/js/secure-data.js?v=20261218-venta1','/js/pending-checkout.js?v=20261122-house1','/js/checkout-form-shared.js?v=20261207-validation1','/js/offline-checkout-copy.js?v=20261112-medium1','/js/pending-checkout-page.js?v=20261207-validation1'],
   '/offline.html':[]
 };
 function templateAttribute(tag,name){
