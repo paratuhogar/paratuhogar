@@ -3649,9 +3649,9 @@
     "slug": "picas-de-tierra-con-la-grapa",
     "nombre": "Picas de tierra con la grapa",
     "categoria": "ENERGIA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/picas-de-tierra-con-la-grapa/",
-    "updated_at": "2026-10-07T15:57:48.801664+00:00"
+    "updated_at": "2026-12-19T20:24:11.810286+00:00"
   },
   {
     "id": "59b8e725-d497-4552-bd71-aac8ca2398d9",
@@ -4009,9 +4009,9 @@
     "slug": "refrigerador-lg-smart-inverter-10-pies",
     "nombre": "Refrigerador LG Smart Inverter 10 pies",
     "categoria": "MUNDO FRIO",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/refrigerador-lg-smart-inverter-10-pies/",
-    "updated_at": "2026-09-02T17:54:47.83018+00:00"
+    "updated_at": "2026-12-19T19:46:44.842929+00:00"
   },
   {
     "id": "9bca330f-ec38-44ca-b205-05068335738c",
