@@ -8,7 +8,7 @@ const remote = 'https://ljqwaovevfatkiigirhf.supabase.co';
 const TOKENS = {a: 'a'.repeat(64), b: 'b'.repeat(64)};
 const MARKERS = {a: 'PRIVATE_A_CUSTOMER_47', b: 'PRIVATE_B_CUSTOMER_63', address: 'PRIVATE_A_ADDRESS_47'};
 
-async function startFixture() {
+async function startFixture(options={}) {
   const {fixture} = await import('./new-checkout.mjs');
   const {hash} = await import('../../supabase/functions/secure-data/handler.mjs');
   const f = await fixture();
@@ -30,6 +30,7 @@ async function startFixture() {
   const server = http.createServer(async(req,res) => {
     try {
       const url = new URL(req.url, origin);
+      if(options.route&&await options.route(req,res,url,origin))return;
       if(!url.pathname.startsWith('/__qa')&&fs.existsSync(path.join(root,'../evidence/network-offline'))) {req.socket.destroy();return;}
       if(url.pathname==='/__qa') {
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
@@ -77,13 +78,14 @@ async function startFixture() {
         return res.end('<!doctype html><title>Synthetic storage control tab</title>');
       }
       let relative=url.pathname==='/'||url.pathname.startsWith('/producto/')?'index.html':url.pathname.slice(1);
-      if(!/^(?:index\.html|offline(?:-catalog|-order)?\.html|log\.jpeg|manifest\.webmanifest|service-worker\.js|js\/[\w./-]+\.(?:js|mjs)|css\/[\w.-]+\.css|icons\/[\w-]+\.(?:png|svg))$/.test(relative)) {record.status=404;res.writeHead(404);return res.end();}
+      if(!/^(?:index\.html|offline(?:-catalog|-order)?\.html|log\.jpeg|manifest\.webmanifest|service-worker\.js|js\/[\w./-]+\.(?:js|mjs)|css\/[\w.-]+\.css|icons\/[\w-]+\.(?:png|svg))$/.test(relative)&&!options.assets?.has(relative)) {record.status=404;res.writeHead(404);return res.end();}
       const filename=path.resolve(root,relative);
       assert.ok(filename.startsWith(root+path.sep));
       if(!fs.existsSync(filename)){record.status=404;res.writeHead(404);return res.end();}
       if(assetFailures.has(url.pathname)){record.status=assetFailures.get(url.pathname);res.writeHead(record.status);return res.end('Synthetic public asset unavailable');}
       let body=fs.readFileSync(filename);
       if(publicOverrides.has(url.pathname))body=Buffer.from(publicOverrides.get(url.pathname));
+      if(options.transform)body=options.transform(body,relative,origin);
       if(relative==='service-worker.js'&&oldWorker)body=fs.readFileSync(path.join(__dirname,'offline-worker-before-normal.js'));
       // Only endpoint plumbing changes; the shipped SDK, DOM, worker and business rules are real.
       if(relative==='index.html'||/\.(js|mjs)$/.test(relative))body=Buffer.from(String(body).split(remote).join(origin));

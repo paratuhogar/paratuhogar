@@ -104,8 +104,22 @@
     }
     if(!modal.classList.contains('hidden')) refreshCheckout();
   }
+  let community,scheduled=false;
   function prepare(list,seller) {
     client=!seller;
+    if(seller){community?.reset();scheduled=false}
+    else if(!scheduled&&productosRaw.length){
+      scheduled=true;
+      const start=()=>{if(!client)return;
+        import('./shop-community.mjs').then(m=>{
+          if(!client)return;
+          community=m;
+          m.start().catch(()=>{scheduled=false});
+        }).catch(()=>{scheduled=false});
+      };
+      if(new URLSearchParams(location.search).has('seleccion'))setTimeout(start,0);
+      else requestAnimationFrame(()=>setTimeout(start,window.PTHAffiliate?.checkoutReference?.()?250:2200));
+    }
     document.documentElement.removeAttribute('data-shop-opening');
     document.documentElement.removeAttribute('data-shop-ref');
     document.body.classList.toggle('sf-customer', client);
@@ -120,8 +134,9 @@
       if(!byId('category-list').querySelector('.sf-cat-pic'))decorateCategories();
       if(favorites) list=list.filter(p=>saved.has(key(p)));
       if(budget) list=list.filter(p=>Number(p.precio)<=Number(budget));
-      byId('sf-count').textContent=favorites ? 'Favoritos · '+list.length : units(list.length);
       const hide=activeCategory!=='TODOS'||!!budget||favorites||!!byId('sf-search').value;
+      if(community)list=community.arrange(list,hide,byId('sort-selector-public').value);
+      byId('sf-count').textContent=favorites ? 'Favoritos · '+list.length : units(list.length);
       if(hide)byId('sf-promo').hidden=true;else if(byId('sf-promo').hidden&&byId('sf-promo').onclick)decorateCategories();
     }
     queueMicrotask(bar);
@@ -217,6 +232,7 @@
   function detailDelivery(){
     const section=byId('sf-detail-cost'),p=selectedProduct;
     if(!section||!client||!p||byId('detail-modal').classList.contains('hidden'))return;
+    community?.detail(p);
     section.innerHTML=`<div class="sf-pricebox">${deliveryCard(p)}</div>`+
        (related(p).length?`<button type="button" data-compare class="sf-compare">${icon('compare')} Comparar con otro equipo</button>`:'');
   }
@@ -291,6 +307,7 @@
     byId('sf-choose').onclick=()=>options('zone');
     byId('public-filters-bar').insertAdjacentHTML('beforebegin','<button type="button" id="sf-promo" hidden><small>Especial de cocina</small><b>Más sabor en cada comida</b><span>Explorar cocina →</span></button>');
     const sort=byId('sort-selector-public');
+    sort.addEventListener('change',()=>{sort.dataset.userOrder='1'});
     const service=byId('customer-services-link');
     if(service){
       const link=document.createElement('a');

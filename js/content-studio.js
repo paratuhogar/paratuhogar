@@ -90,6 +90,23 @@
     if (!this.favorites.size) this.favorites = new Set(stored('pth_studio_' + legacyOwner + '_favorites', []));
     if (!this.recent.length) this.recent = stored('pth_studio_' + legacyOwner + '_recent', []);
     this.pruneSelection();
+    if(!this.story&&!this.fromStore){
+     this.fromStore=true;
+     const ids=new Set(new URLSearchParams(location.search).getAll('equipo').slice(0,24));
+     if(ids.size)for(const p of this.products)if(ids.has(String(p.id)))this.selected.add(byId(p));
+     const heading=this.host.querySelector('.ms-history h2');
+     if(heading){
+      const testimonials=el('button','Crear tarjeta de testimonio');
+      testimonials.type='button';
+      testimonials.onclick=async()=>{
+       testimonials.disabled=true;
+       try{await (await import('./sales-art.mjs')).fromStudio(this)}
+       catch(e){this.message(e.message||'No se pudo cargar la tarjeta.',true)}
+       finally{testimonials.disabled=false}
+      };
+      heading.after(testimonials);
+     }
+    }
     if (this.productName) { const product = this.products.find(p => p.nombre === this.productName); if (product) this.selected.add(byId(product)); this.productName = ''; }
     this.categories(); this.verified(loaded.verifiedAt); this.render(); this.message(manual ? 'Catálogo actualizado. Revisa los precios antes de preparar.' : 'Selecciona equipos y revisa el diseño.');
    } catch (error) { if (!this.expired && error.name !== 'AbortError') { if ([401, 403].includes(error.status)) this.expire(); else { this.render(); this.message(error.message + ' Conservamos tu selección; vuelve a comprobar antes de preparar.', true); } } }

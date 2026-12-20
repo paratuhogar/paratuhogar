@@ -48,7 +48,7 @@
                 <p class="hero-copy">Gana una comisión por cada venta entregada, sin comprar inventario. Recibe catálogo, enlace personal y herramientas para compartir productos, atender clientes y seguir tus ventas.</p>
                 <div class="hero-actions">
                     <a class="btn btn-green register-link" href="index.html?registro=gestor"><span class="material-symbols-outlined">rocket_launch</span> Solicitar acceso gratis</a>
-                    <a class="btn btn-light" href="#como-funciona"><span class="material-symbols-outlined">play_circle</span> Ver cómo funciona</a>
+                    <a class="btn btn-light" href="#prueba">Probar mi tienda</a>
                 </div>
                 <div class="micro"><span><i></i> Sin inversión inicial</span><span><i></i> Sin comprar inventario</span><span><i></i> Tú organizas tu tiempo</span></div>
             </div>
@@ -105,6 +105,29 @@
             </div>
         </section>
 
+        <section class="section section-soft" id="prueba">
+            <div class="wrap">
+                <div class="section-head"><span class="tag">Vista de ejemplo</span><h2>Así podría verse tu tienda</h2><p>Prueba tu nombre y tu estilo. Solo se muestran en este dispositivo.</p></div>
+                <div class="product-showcase shop-trial">
+                    <div class="card">
+                        <label>Tu nombre público<input id="trial-name" type="text" maxlength="32" placeholder="Tu nombre" autocomplete="off"></label>
+                        <label>Plantilla<select id="trial-style"><option>Vitrina</option><option>Lista rápida</option><option>Destacado</option><option>Ofertas</option><option>Premium</option></select></label>
+                        <a href="index.html?registro=gestor" class="btn btn-primary register-link">Solicitar acceso gratis</a>
+                    </div>
+                    <div class="card sample"><div class="trial-brand"><img alt="" src="/assets/icon-logo-96.webp" width="42" height="42">Para Tu Hogar</div>
+                        <h3 id="trial-person">Tu comercial</h3><div class="trial-items"></div>
+                    </div>
+                    <div class="card">
+                        <h3>¿Cuánto podría ganar?</h3>
+                        <label>Equipo de ejemplo<select id="trial-item"></select></label>
+                        <label>Unidades entregadas<input type="number" min="1" max="99" value="3" id="trial-qty"></label>
+                        <strong id="trial-total" aria-live="polite"></strong>
+                        <p>Estimación con los ejemplos publicados abajo. Las comisiones pueden cambiar y dependen de las entregas y del acuerdo comercial.</p>
+                    </div>
+                </div>
+                <section id="seller-stories" hidden><h2>Experiencias de comerciales</h2><div class="product-showcase"></div></section>
+            </div>
+        </section>
         <section class="section" id="productos">
             <div class="wrap">
                 <div class="section-head"><span class="tag">Un catálogo amplio para necesidades reales</span><h2>Conoce algunos de los productos que puedes vender</h2><p>Desde equipos para el hogar hasta soluciones de energía y tecnología. Esta es una muestra del tipo de productos disponibles para recomendar a tus clientes.</p></div>
@@ -225,6 +248,8 @@
     <footer class="footer"><div class="wrap footer-in"><a class="brand" href="index.html"><img class="brand-logo" src="log.jpeg" alt="Logo ParaTuHogar"> paratuhogar</a><span>Programa de gestores comerciales · La Habana, Cuba</span><a href="index.html">Volver al catálogo</a></div></footer>
     <div class="mobile-cta"><a class="btn btn-green register-link" href="index.html?registro=gestor"><span class="material-symbols-outlined">rocket_launch</span> Comenzar gratis</a></div>
 
+    <link href="css/sales-trial.css" rel="stylesheet">
+    <script type="module" src="js/sales-trial.mjs"></script>
     <script src="js/gestor-invitation.js?v=20261208-invitation1"></script>
     <script>
         const inviteId = PTHGestorInvitation.current();

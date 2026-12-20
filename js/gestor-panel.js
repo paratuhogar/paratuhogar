@@ -35,6 +35,7 @@
     #dp-links{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     #dp-links button{background:white;color:#144684;border:1px solid #cbdbee;padding:9px 5px;font-size:14px}
     #dp-links button span{font-size:18px}
+    #dp-links #dp-store{background:#164883;color:white;grid-column:1/-1}
     .dp #gestor-today-panel>div:first-child{padding:14px 16px 10px}
     .dp #gestor-today-panel h2,.dp #dp-recent h2{font-size:19px;margin:0;letter-spacing:-.04em}
     .dp #gestor-today-panel>div:first-child p:first-child,.dp #dp-recent>div:first-child p,.dp #gestor-today-total{display:none}
@@ -155,6 +156,9 @@
     const hero=byId('gestor-home-title').closest('section');
     const links=create('div','dp-links');
     links.append(...hero.querySelectorAll('button'));
+    const store=create('button','dp-store');
+    store.type='button';store.textContent='Mi tienda y ventas';store.onclick=()=>openSalesHub('store');
+    links.prepend(store);
     heading.innerHTML='<div></div><button type="button" id="dp-return">Ir al catálogo →</button>';
     heading.firstChild.append(byId('gestor-home-date'),byId('gestor-home-title'));
     heading.querySelector('button').onclick=()=>showSection('catalogo');

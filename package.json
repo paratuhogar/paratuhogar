@@ -2,6 +2,8 @@
   "name": "paratuhogar-web",
   "private": true,
   "scripts": {
+    "preview:shop": "node scripts/preview-shop.cjs",
+    "test:shop": "node --test tests/sales-hub.test.mjs && node tests/sales-hub-browser.cjs",
     "preview:services": "node scripts/service-preview.mjs",
     "test:services": "node --test tests/service-climate.test.mjs tests/service-pilot.test.mjs tests/service-launch.test.mjs tests/service-whatsapp.test.mjs tests/service-pilot-browser.mjs tests/admin-sales-view.test.mjs tests/startup-cache.test.mjs",
     "build:css": "tailwindcss -c tailwind.config.cjs -i css/tailwind-input.css -o css/tailwind.min.css --minify && node scripts/build-support-css.cjs",
@@ -24,6 +26,7 @@
     "test:cash:browser": "node --test tests/points-cash-browser.cjs tests/points-cash-native-browser.cjs"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.5.12",
     "@tailwindcss/container-queries": "^0.1.1",
     "@tailwindcss/forms": "^0.5.10",
     "@types/web-push": "3.6.4",

@@ -3,6 +3,11 @@
 #studio-app .ms-bar,#studio-app .ms-bar nav,#studio-app .ms-bar nav button,.ms-row {display:flex;align-items:center;gap:7px}
 #studio-app .ms-bar {justify-content:space-between;padding:8px max(18px,calc((100vw - 1400px)/2));background:white;border-bottom:1px solid var(--rule)}
 #studio-app .ms-bar button {border:0;border-radius:11px;font-weight:750;color:var(--muted)}
+/* A resize can precede the media-query listener that moves this bar to the mobile menu. */
+@media(max-width:1039px){
+ #studio-app:not(.ms-narrow) .ms-bar,#studio-app:not(.ms-narrow) .ms-bar nav{flex-wrap:wrap;min-width:0}
+ #studio-app:not(.ms-narrow) .ms-bar [data-ms=cloud]{max-width:100%;overflow-wrap:anywhere}
+}
 #studio-app .ms-bar button[aria-pressed=true],#studio-app .ms-mobile button[aria-pressed=true] {background:var(--soft);color:#5432ce}
 #studio-app [data-ms=cloud] {color:#604908;font-size:12px;min-height:34px;max-width:32%;text-align:left}
 #studio-app [data-ms=cloud]::before {content:'';display:inline-block;border-radius:50%;background:#e59723;width:7px;height:7px;margin-right:6px}

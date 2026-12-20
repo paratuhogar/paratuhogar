@@ -158,6 +158,8 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="900"><rec
   for(const width of [320,390,768,1140,1366]){
    await page.setViewportSize({width,height:844});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'overflow '+width);
+   await page.waitForFunction(()=>document.querySelector('#studio-app').classList.contains('ms-narrow')===matchMedia('(max-width:1039px)').matches);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'overflow after layout '+width);
    if(width===390)await page.screenshot({path:path.join(out,'phone.png'),fullPage:true});
   }
   await edit('affiliate').uncheck();await edit('qr').uncheck();await edit('png').uncheck();

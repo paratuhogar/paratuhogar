@@ -250,7 +250,7 @@
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
     <script src="js/storefront-support.min.js?v=20261220-push2" defer></script>
-    <script src="js/internal-assets.js?v=20261220-panel1" defer></script>
+    <script src="js/internal-assets.js?v=20261220-shop1" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
     <script>
         (function (root) {
@@ -267,7 +267,7 @@
         })(document.documentElement);
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261219-vista2" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261220-panel1" defer></script>
+    <script src="js/storefront.min.js?v=20261220-shop1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -2465,6 +2465,7 @@
         <div>
             <h2 class="text-3xl font-black text-gray-900 dark:text-white uppercase tracking-tighter italic">Master<span class="text-primary">Control</span></h2>
             <p class="text-gray-500 text-[10px] font-black uppercase tracking-widest">Gestión de Logística y Finanzas</p>
+            <button type="button" class="mt-2 text-sm font-bold underline" onclick="openSalesHub('admin')">Testimonios, solicitudes y cancelaciones</button>
         </div>
         <div class="flex items-center gap-4">
             <button id="btn-admin-to-sales" type="button" onclick="PTHWorkView.switchView('gestor')" class="hidden flex items-center justify-center gap-2 rounded-2xl min-h-12 px-4 py-3 bg-primary text-white font-bold text-xs hover:opacity-90 transition-all" title="Abrir el catálogo para hacer pedidos con tu cuenta">
@@ -3519,7 +3520,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261220-panel1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261220-shop1" defer></script>
 
 
 

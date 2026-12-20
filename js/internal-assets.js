@@ -30,7 +30,7 @@
   offers:[['script','js/offer-settings.js?v=20261219-texto1','pth-offers-js']],
   offerQR:[['script','js/vendor/qrcode-generator-2.0.4.js?v=20261219-studio1','pth-offer-qr-js']],
   story:[['style','css/quick-story.css?v=20261219-texto1','pth-offer-css'],['script','js/studio-designs.js?v=20261219-marca1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261219-texto1','pth-studio-jobs-js'],['script','js/studio-art.js?v=20261219-texto1','pth-art-js'],['script','js/quick-story.js?v=20261219-texto1','pth-quick-story-js']],
-  studio:[['style','css/content-studio.css?v=20261002-quickstory1','pth-content-studio-css'],['script','js/studio-designs.js?v=20261219-marca1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261219-texto1','pth-studio-jobs-js'],['script','js/studio-collection.js?v=20261219-texto1','pth-studio-collection-js'],['script','js/content-studio.js?v=20261123-shortlinks1','pth-content-studio-js']],
+  studio:[['style','css/content-studio.css?v=20261002-quickstory1','pth-content-studio-css'],['script','js/studio-designs.js?v=20261219-marca1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261219-texto1','pth-studio-jobs-js'],['script','js/studio-collection.js?v=20261219-texto1','pth-studio-collection-js'],['script','js/content-studio.js?v=20261220-shop1','pth-content-studio-js']],
   charts:[['script','https://cdn.jsdelivr.net/npm/chart.js','pth-chart-js']],
   xlsx:[['script','https://cdn.sheetjs.com/xlsx-0.19.3/package/dist/xlsx.full.min.js','pth-xlsx-js']],
   zip:[['script','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','pth-jszip-js']],
@@ -38,7 +38,7 @@
   qr:[['script','https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js','pth-qrcode-js']],
   editor:[['style','https://cdn.quilljs.com/1.3.6/quill.snow.css','pth-quill-css'],['script','https://cdn.quilljs.com/1.3.6/quill.js','pth-quill-js']],
   traffic:[['script','admin-stats.js?v=20261002-admin1','pth-admin-stats-js']],
-  session:[['script','subgestor-tutorial.js?v=20261001-fast1','pth-subgestor-tutorial-js'],['script','js/client-followup.js?v=20261214-op2','pth-client-followup-js']]
+  session:[['script','subgestor-tutorial.js?v=20261001-fast1','pth-subgestor-tutorial-js'],['script','js/client-followup.js?v=20261220-shop1','pth-client-followup-js']]
  };
  function resource([kind,url,id,timeout=8000]){
   if(pending.has(id))return pending.get(id);

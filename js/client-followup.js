@@ -1200,6 +1200,8 @@
     }
 
     window.PTHFollowups = {
+        excluded: telefono => blocked({telefono}),
+        catalogChanges: () => [...products].filter(([key])=>catalogState[key]?.alert && catalogState[key].ts>Date.now()-7*86400000).map(([,p])=>String(p.id)),
         getStats: () => ({ ...getStats() }),
         open,
         forProduct: (name) => open('interesados', name),

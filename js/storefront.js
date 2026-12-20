@@ -1365,7 +1365,7 @@ function renderMyOrdersList(lista) {
           <div class="dp-controls dp-options" hidden>
             ${button('download','Descargar PDF')}${button('share','Compartir PDF')}
             ${button('resend','Reenviar por WhatsApp')}
-            ${delivered?button('warranty','Reportar garantía'):''}
+            ${delivered?button('review','Testimonio')+button('warranty','Reportar garantía'):''}
             ${p.estado==='Pendiente'?button('delete','Eliminar pedido'):''}
           </div></article>`;
     }).join(''):'<p class="p-5 text-center text-sm">'+(query?'No hay coincidencias en este estado.':'No hay pedidos en esta sección.')+'</p>');
@@ -1375,6 +1375,7 @@ function renderMyOrdersList(lista) {
         const row=el.closest('[data-order-row]'),order=rows[Number(row.dataset.orderRow)];
         if(!order)return;
         switch(el.dataset.orderAction){
+            case 'review':if(order.estado==='Entregado')openSalesHub('reviews',String(order.id));break;
             case 'options':{
                 const options=row.querySelector('.dp-options');
                 options.hidden=!options.hidden;el.setAttribute('aria-expanded',String(!options.hidden));break;
@@ -2986,7 +2987,8 @@ function consultSelectedProduct() {
 }
 
     // 4. CARRITO Y PAGOS
-   function addItemToCart(fromProductLink = false, stayInCatalogue = false) {
+   function addItemToCart(fromProductLink = false, stayInCatalogue = false, quantity = 1) {
+    if(!Number.isInteger(quantity)||quantity<1||quantity>20)return;
     if (window.PTHPendingCheckoutUI?.cartLocked()) { window.PTHPendingCheckoutUI.message('Espera la confirmación del pendiente antes de cambiar el carrito.'); return; }
 
     // === NUEVO: LÓGICA DE BLOQUEO B2B ===
@@ -3014,18 +3016,18 @@ function consultSelectedProduct() {
 
     if(existing) {
         if (!fromProductLink) {
-            existing.qty++;
-            existing.shipping_linea += defaultShipping;
+            existing.qty+=quantity;
+            existing.shipping_linea += defaultShipping*quantity;
         }
     } else {
         cart.push({
             ...selectedProduct,
-            qty: 1,
+            qty: quantity,
             precio_venta: Number(selectedProduct.precio),
             comision_actual: Number(selectedProduct.comision || 0),
             comision_original_pool: Number(selectedProduct.comision_original_pool || selectedProduct.comision || 0),
             comision_original_pool_base: Number(selectedProduct.comision_original_pool || selectedProduct.comision || 0),
-            shipping_linea: defaultShipping,
+            shipping_linea: defaultShipping*quantity,
             cup_extra: selectedProduct.cup_extra || 0
         });
         if (!fromProductLink && typeof captureGhostLead === "function") {
@@ -7440,8 +7442,14 @@ async function liquidarComisiones(idsStr) {
 }
 
 async function updatePedidoStatus(id, nuevoEstado) {
-    await supabaseClient.from('pedidos').update({ estado: nuevoEstado }).eq('id', id);
+    const {error}=await supabaseClient.from('pedidos').update({ estado: nuevoEstado }).eq('id', id);
+    if(error){alert('No se pudo cambiar el estado. Revisa el pedido.');return;}
     loadAdminData();
+    if(nuevoEstado==='Cancelado')openSalesHub('reason',String(id));
+}
+
+function openSalesHub(page,order){
+    import('./sales-hub.mjs').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
 }
 
 // PEGA ESTA FUNCIÓN CORREGIDA
@@ -9716,7 +9724,7 @@ const shopFeatures = new Map();
 function loadShopFeature(name) {
     if (!shopFeatures.has(name)) shopFeatures.set(name,new Promise((resolve,reject)=>{
         const script = document.createElement('script');
-        script.src = '/js/' + name + '.js?v=20261219-entrega1';
+        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261220-shop1':'20261219-entrega1');
         script.onload = resolve;
         script.onerror = () => {shopFeatures.delete(name);script.remove();reject(Error('Feature unavailable'));};
         document.head.append(script);
