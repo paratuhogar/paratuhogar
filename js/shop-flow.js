@@ -517,6 +517,11 @@
       listener.observe(form,{childList:true,subtree:true});
     }
     zone.insertAdjacentHTML('afterend','<div id="sf-delivery-status" class="sf-pricebox sf-row" aria-live="polite"></div>');
+    form.insertAdjacentHTML('afterbegin',`<section id="sf-estimate" hidden>
+      <h3>${icon('truck')} Calcular mensajería</h3>
+      <button type="button" class="sf-primary" hidden>Calcular envío a domicilio</button>
+    </section>`);
+    byId('sf-estimate').querySelector('button').onclick=()=>modal.querySelector('[data-pick="0"]').click();
     const total=mark(byId('resumen-equipos').parentElement.parentElement,3);
     total.id='sf-amounts';
     total.after(info);
@@ -589,6 +594,8 @@
       if(event.target.hasAttribute('data-sf-error')) clearError(event.target);
     },true);
     form.addEventListener('change',e=>{
+      // A different zone needs an address review even for a saved customer.
+      if(e.target===field('municipio') || e.target===field('localidad'))useSaved=false;
       if (e.target===field('recogida')) refreshCheckout();
     });
     form.addEventListener('reset',clearPrivate);
@@ -657,8 +664,9 @@
     el.setCustomValidity('');
   }
   function validate(through) {
-    for(const el of form.elements) {
-      if(!el.willValidate || stepOf(el)>through) continue;
+    // A jump to review must check identity first, even when the zone is above it.
+    const fields=Array.from(form.elements).filter(el=>el.willValidate && stepOf(el)<=through);
+    for(const el of fields.sort((a,b)=>stepOf(a)-stepOf(b))) {
       if(el.id==='check-tel' && el.value && (!/^\+?[\d .()-]+$/.test(el.value.trim()) || !/^\d{8,15}$/.test(el.value.replace(/\D/g,'')))) el.setCustomValidity('Revisa el teléfono.');
       if(el.id==='check-houseNumber' && el.required) {
         try {window.PTHCheckoutForm.validateHouseNumber(el.value);}catch{el.setCustomValidity('Escribe el número de casa o S/N.');}
@@ -760,9 +768,23 @@
     modal.querySelector('[data-pick="0"] small').textContent=cart.every(window.PTHCheckoutForm.freeDelivery)&&!expressShippingSelected()?'Ordinaria gratis':pickup()||!value('localidad')?'Según la zona':ship;
     if(review && !full)recap();
     else byId('sf-recap').replaceChildren();
-    const costBox=byId('sf-delivery-status'), anchor=stage===1&&!full?brief:byId('sf-zone');
-    if(costBox.previousElementSibling!==anchor)anchor.after(costBox);
-    costBox.hidden=review||(work&&stage===1);
+    // Reuse the actual delivery controls. Their validation still belongs to step 2.
+    const estimate=byId('sf-estimate'), zone=byId('sf-zone'), express=byId('check-express-panel');
+    const costBox=byId('sf-delivery-status'), quick=work && stage===1 && !full && n>0;
+    estimate.hidden=!quick;
+    if(quick){
+      estimate.querySelector('h3').hidden=pickup();
+      estimate.querySelector('button').hidden=!pickup()||forced;
+      if(zone.parentElement!==estimate)estimate.append(zone,costBox,express);
+    }else{
+      if(zone.parentElement===estimate){
+        byId('sf-dir').before(zone);
+        byId('sf-notes').before(express);
+      }
+      const anchor=stage===1&&!full?brief:zone;
+      if(costBox.previousElementSibling!==anchor)anchor.after(costBox);
+    }
+    costBox.hidden=review||!n;
     deliveryStatus();
     const footer=byId('sf-footer'), withShipping=(review||stage===2||useSaved||pickup()||!!place()) && total.startsWith('$');
     footer.querySelector('small').textContent=withShipping?(review?'Total':pickup()?'Recogida':'Total con envío'):'Subtotal';

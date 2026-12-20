@@ -270,8 +270,8 @@
             },{once:true});
         })(document.documentElement);
     </script>
-    <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261220-venta3" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261220-venta3" defer></script>
+    <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261220-envio1" media="print" fetchpriority="low" onload="this.media='all'">
+    <script src="js/storefront.min.js?v=20261220-envio1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -2309,7 +2309,7 @@
                 <label class="block text-sm font-bold text-gray-500 mb-1.5 ml-1">Municipio</label>
                 <div class="relative">
                     <select id="check-municipio" onchange="actualizarLocalidades(); recalcularTotalFinal();" class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-5 py-4 text-base font-bold text-slate-800 appearance-none focus:bg-white focus:border-primary focus:ring-0 transition-all" required>
-                        <option value="" disabled selected>Seleccionar Municipio...</option>
+                        <option value="" disabled selected>Elegir…</option>
                         <!-- Se llenará con JavaScript -->
                     </select>
                     <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-gray-500">
@@ -2323,7 +2323,7 @@
                 <label class="block text-sm font-bold text-gray-500 mb-1.5 ml-1">Localidad / Reparto</label>
                 <div class="relative">
                     <select id="check-localidad" onchange="recalcularTotalFinal();" class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-5 py-4 text-base font-bold text-slate-800 appearance-none focus:bg-white focus:border-primary focus:ring-0 transition-all disabled:opacity-50" required disabled>
-                        <option value="" disabled selected>Elige municipio primero</option>
+                        <option value="" disabled selected>Elegir…</option>
                     </select>
                     <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-gray-500">
                         <span class="material-symbols-outlined">expand_more</span>
@@ -3537,7 +3537,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261220-idea1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261220-envio1" defer></script>
 
 
 

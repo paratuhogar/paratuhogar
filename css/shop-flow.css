@@ -147,7 +147,7 @@
 .sf-checkout #cart-items{margin:0 16px 12px}
 .sf-checkout #checkout-form{display:flex;flex:auto;flex-direction:column;gap:15px;padding:0 17px;min-height:auto;overflow:visible;margin:0}
 .sf-checkout #checkout-form>*{flex-shrink:0}
-.sf-checkout[data-page="1"] :is([data-stage="2"],[data-stage="3"]),
+.sf-checkout[data-page="1"] :is([data-stage="2"],[data-stage="3"]):not(#sf-estimate>*),
 .sf-checkout[data-page="2"] :is([data-stage="1"],[data-stage="3"]),
 .sf-checkout[data-page="3"] :is([data-stage="1"],[data-stage="2"]),
 .sf-checkout:not([data-page=all]) #sf-original-pick,
@@ -172,6 +172,11 @@
 .sf-checkout .sf-field :is(input,textarea)::placeholder{font-size:14px;color:#6981a1;font-weight:500}
 #sf-zone{display:grid;grid-template-columns:1fr 1fr;gap:11px;min-width:0}
 #sf-zone>div{min-width:0}
+#sf-estimate{display:grid;gap:10px;border-bottom:1px solid var(--line);padding-bottom:15px}
+#sf-estimate h3{display:flex;align-items:center;gap:7px}
+#sf-estimate h3 svg{color:var(--blue)}
+#sf-estimate #sf-delivery-status{margin:0}
+#sf-estimate #sf-zone em{display:none}
 .sf-checkout #check-house-number-help{margin-top:4px;color:var(--muted);font-size:12px}
 .sf-checkout #gestor-checkout-tools:not(.hidden){display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
 .sf-checkout #gestor-checkout-tools>button{display:flex;gap:6px;align-items:center;justify-content:center;margin:0;border-radius:12px;min-height:46px;padding:7px 4px;background:var(--mint);color:var(--green);box-shadow:none;font-size:13px;font-weight:750}

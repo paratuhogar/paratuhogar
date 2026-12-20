@@ -12347,7 +12347,7 @@ function applyTariffRows(data, live) {
     const muniSelect = document.getElementById('check-municipio');
     if (muniSelect) {
         const selected = muniSelect.value;
-        const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Seleccionar Municipio...';
+        const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Elegir…';
         muniSelect.replaceChildren(placeholder);
         Array.from(listaMunicipiosUnicos).sort().forEach(muni => {
             const option = document.createElement('option'); option.value = muni; option.textContent = muni; muniSelect.append(option);
@@ -12546,7 +12546,7 @@ window.actualizarLocalidades = function() {
     const municipio = document.getElementById('check-municipio').value;
     const locSelect = document.getElementById('check-localidad');
 
-    locSelect.innerHTML = '<option value="" disabled selected>Seleccionar Reparto...</option>';
+    locSelect.innerHTML = '<option value="" disabled selected>Elegir…</option>';
 
     if(municipio && tarifasMensajeria[municipio]) {
         locSelect.disabled = false;

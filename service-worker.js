@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2026-12-20-idea1';
+const PTH_CACHE_VERSION = 'pth-public-static-2026-12-20-envio1';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -13,12 +13,12 @@ const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
   '/js/vendor/supabase-2.57.4.js',
   '/js/checkout-form-shared.js?v=20261220-venta2',
   '/js/offline-checkout-copy.js?v=20261112-medium1',
-  '/js/storefront.min.js?v=20261220-venta3',
+  '/js/storefront.min.js?v=20261220-envio1',
   '/js/storefront-extras.min.js?v=20261218-perfil1',
-  '/js/pending-checkout-storefront.js?v=20261220-idea1',
+  '/js/pending-checkout-storefront.js?v=20261220-envio1',
   '/js/pwa.js?v=20261128-fast3',
   '/css/tailwind.min.css?v=20261128-fast3',
-  '/css/storefront-support.css?v=20261128-perf2', '/css/shop-flow.css?v=20261220-venta3',
+  '/css/storefront-support.css?v=20261128-perf2', '/css/shop-flow.css?v=20261220-envio1',
   '/js/internal-assets.js?v=20261220-idea1',
   '/log.jpeg', '/icons/product-placeholder.svg'];
 // Public templates, local SDK and display code only. No private responses.
@@ -80,11 +80,11 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/vendor/qrcode-generator-2.0.4.js',
   '/js/subgestor-review.js?v=20261103-numbering1',
   '/css/subgestor-review.css?v=20261103-numbering1',
-  '/js/pending-checkout-storefront.js?v=20261220-idea1',
+  '/js/pending-checkout-storefront.js?v=20261220-envio1',
   PTH_SHELL_URL,
   PTH_OFFLINE_URL,
   '/js/secure-data.js?v=20261218-venta1',
-  '/js/storefront.min.js?v=20261220-venta3',
+  '/js/storefront.min.js?v=20261220-envio1',
   '/css/low-connectivity.css?v=20261003-pending2',
   '/js/storefront-extras.min.js?v=20261218-perfil1',
   '/js/internal-assets.js?v=20261220-idea1',
