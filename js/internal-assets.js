@@ -18,7 +18,7 @@
   const header=document.querySelector('header');if(header)header.insertAdjacentElement('afterend',notice);else document.body.prepend(notice);
  }
  const definitions={
-  workStyles:[['style','css/work-support.css?v=20261220-panel1','pth-work-support-css']],
+  workStyles:[['style','css/work-support.css?v=20261220-agenda1','pth-work-support-css']],
   storefrontTools:[['script','js/storefront-tools.min.js?v=20261220-panel1','pth-storefront-tools-js',30000]],
   privateWidgets:[['script','js/points-cash.js?v=20261128-fast3','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261128-fast3','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261128-fast3','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261128-fast3','pth-ranking-js',30000]],
   pointsStyles:[['style','css/points-wallet.css?v=20261122-workui1','pth-points-wallet-css'],['style','css/points-cash.css?v=20261122-cash1','pth-points-cash-css']],
@@ -38,7 +38,7 @@
   qr:[['script','https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js','pth-qrcode-js']],
   editor:[['style','https://cdn.quilljs.com/1.3.6/quill.snow.css','pth-quill-css'],['script','https://cdn.quilljs.com/1.3.6/quill.js','pth-quill-js']],
   traffic:[['script','admin-stats.js?v=20261002-admin1','pth-admin-stats-js']],
-  session:[['script','subgestor-tutorial.js?v=20261001-fast1','pth-subgestor-tutorial-js'],['script','js/client-followup.js?v=20261220-shop1','pth-client-followup-js']]
+  session:[['script','subgestor-tutorial.js?v=20261001-fast1','pth-subgestor-tutorial-js'],['script','js/client-followup.js?v=20261220-agenda1','pth-client-followup-js']]
  };
  function resource([kind,url,id,timeout=8000]){
   if(pending.has(id))return pending.get(id);

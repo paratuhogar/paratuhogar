@@ -62,10 +62,20 @@
         }
     }
 
+    // Cache contents and the cursor are written together, never under another account.
+    let cursor = '', quotes = [], excluded = new Set(), alive = true;
+    const accountOK = () => alive && Boolean(session && window.PTHSecureData?.token()) &&
+        (!window.PTHSecureData.accountId || session.data.id === window.PTHSecureData.accountId());
     function loadLocal() {
         const cache = readJSON(storageKey, {});
         items = Array.isArray(cache.items) ? cache.items : [];
+        cursor = Array.isArray(cache.items) && /^\d+$/.test(cache.cursor||'') ? cache.cursor : '';
         lastSync = Number(cache.lastSync) || 0;
+        quotes = Array.isArray(cache.quotes) ? cache.quotes : [];
+        indexPhones();
+    }
+    function indexPhones(){
+        excluded = new Set(items.filter(x=>x.optout).map(x=>phoneKey(x.telefono)));
     }
     let syncing,
         dirty,
@@ -86,80 +96,78 @@
     };
     function saveLocal() {
         try {
-            localStorage.setItem(storageKey, JSON.stringify({ items, lastSync }));
+            localStorage.setItem(storageKey, JSON.stringify({ items, lastSync, cursor, quotes }));
         } catch {
             syncError = 'Sin espacio local. Mantén abierta la web hasta sincronizar.';
         }
     }
-    async function rpc(args) {
-        const { data, error } = await supabaseClient.rpc('pth_opportunities', {
-            p_id: session.data.id,
-            p_token: window.PTHSecureData.token(),
-            ...args,
+    async function rpc(args, name='pth_opportunities') {
+        if(!accountOK()) throw Error('session');
+        const token=window.PTHSecureData.token(),epoch=generation;
+        const { data, error } = await supabaseClient.rpc(name, {
+            p_id: session.data.id, p_token:token, ...args,
         });
+        if(!accountOK() || generation!==epoch || token!==window.PTHSecureData.token())throw Error('session');
         if (error) throw error;
         return data;
     }
     // Serialize requests. Only clear the exact revision acknowledged by the server.
     function sync(force = false) {
-        if (syncing) {
-            dirty = dirty || force;
-            return syncing;
-        }
-        if (!storageKey) return;
-        if (
-            !force &&
-            summary.contacts != null &&
-            lastSync &&
-            Date.now() - lastSync < SYNC_INTERVAL &&
-            !items.some((x) => x._pending)
-        )
-            return;
-        syncing = reconcile()
-            .catch((e) => {
-                syncError =
-                    e.code === 'PGRST202'
-                        ? 'Falta activar la actualización en Supabase'
-                        : e.message?.includes('conflict')
-                          ? 'Cambio en otro dispositivo. Revisa la copia antes de reintentar.'
-                          : 'Sin sincronizar · reintenta con Actualizar';
-            })
-            .finally(() => {
-                syncing = null;
-                saveLocal();
-                render();
-                if (dirty) {
-                    dirty = false;
-                    return sync(true);
-                }
-            });
+        if(!storageKey || !accountOK() || navigator.onLine===false) return;
+        if(syncing){ dirty ||= force; return syncing; }
+        if(!force && summary.contacts!=null && lastSync && Date.now()-lastSync<SYNC_INTERVAL &&
+           !items.some(x=>x._pending))return;
+        const epoch=generation;
+        syncing = reconcile().catch(e=>{
+            if(!accountOK()||generation!==epoch)return;
+            syncError = e.message?.includes('conflict')
+                ? 'Cambio en otro dispositivo. Guarda tu copia antes de recargar.'
+                : 'Sin sincronizar · Reintentar';
+        }).finally(()=>{
+            if(generation!==epoch)return;
+            syncing=null;
+            if(!accountOK())return;
+            render();
+            if(dirty){dirty=false;return sync(true)}
+        });
         return syncing;
     }
-    async function reconcile() {
-        syncError = '';
-        const pending = items.filter((x) => x._pending);
-        for (let i = 0; i < pending.length; i += 50) {
-            const batch = pending.slice(i, i + 50).map(({ _pending, ...x }) => x);
-            const result = await rpc({ p_rows: batch });
-            for (const ack of result.saved) {
-                const local = items.find((x) => x.id === ack.id);
-                local.rev = ack.rev;
-                if (local.updated_at === ack.updated_at) delete local._pending;
+
+    async function reconcile(){
+        syncError='';
+        const pending=items.filter(x=>x._pending);
+        const local=new Map(items.map(x=>[x.id,x]));
+        for(let i=0;i<pending.length;i+=50){
+            const batch=pending.slice(i,i+50).map(({_pending,...x})=>x);
+            const result=await rpc({p_rows:batch});
+            for(const ack of result.saved){
+                const row=local.get(ack.id);
+                if(!row)continue;
+                row.rev=ack.rev;
+                if(row.updated_at===ack.updated_at)delete row._pending;
             }
             saveLocal();
         }
-        const remote = new Map();
-        let cursor = null;
-        do {
-            const page = await rpc({ p_after: cursor });
-            if (!cursor) summary = page.summary || {};
-            for (const row of page.rows) remote.set(row.id, row);
-            cursor = page.rows.length === 200 ? page.rows.at(-1).id : null;
-        } while (cursor);
-        for (const row of items) if (row._pending) remote.set(row.id, row);
-        items = [...remote.values()];
-        lastSync = Date.now();
-        saveLocal();
+        const previous=cursor;
+        let next=cursor||'0', first=true, nextQuotes=quotes, stats=summary;
+        const remote=new Map(cursor ? items.map(x=>[x.id,x]) : []);
+        while(true){
+            const page=await rpc({p_cursor:next,p_more:!first},'pth_op_delta');
+            if(!Array.isArray(page?.rows)||!/^\d+$/.test(page.cursor)||page.more&&page.cursor===next)
+                throw Error('invalid page');
+            if(first){stats=page.summary||{};nextQuotes=page.quotes||[]}
+            for(const row of page.rows)remote.set(row.id,row);
+            for(const id of page.removed||[])remote.delete(id);
+            next=page.cursor;
+            if(!page.more)break;
+            first=false;
+        }
+        // An edit made while a read was in flight always wins locally.
+        for(const row of items)if(row._pending)remote.set(row.id,row);
+        const changed=previous!==next || JSON.stringify(nextQuotes)!==JSON.stringify(quotes);
+        items=[...remote.values()];
+        quotes=nextQuotes;cursor=next;summary=stats;lastSync=Date.now();
+        if(changed){indexPhones();saveLocal()}
     }
     function persistNew(item) {
         items.unshift(item);
@@ -170,6 +178,7 @@
         if (!x) return;
         const updated_at = new Date(Math.max(Date.now(), (Date.parse(x.updated_at) || 0) + 1)).toISOString();
         Object.assign(x, patch, { updated_at, _pending: true });
+        if(x.optout)indexPhones();
         saveLocal();
         render();
         return sync(true);
@@ -193,51 +202,7 @@
     }
 
     function isClosed(item) {
-        return item.optout || CLOSED_STATES.has(item.estado);
-    }
-
-    function getStats() {
-        const start = dayStart().getTime();
-        const end = dayEnd().getTime();
-        return {
-            overdue: items.filter((item) => !isClosed(item) && dueTime(item) < start).length,
-            today: items.filter((item) => !isClosed(item) && dueTime(item) >= start && dueTime(item) <= end)
-                .length,
-            interested: items.filter(
-                (item) =>
-                    !isClosed(item) &&
-                    !postSale(item) &&
-                    ['interesado', 'esperando_pago'].includes(item.estado),
-            ).length,
-        };
-    }
-
-    function filteredItems() {
-        const start = dayStart().getTime();
-        const end = dayEnd().getTime();
-        const list = items.filter((item) => {
-            const due = dueTime(item);
-            if (searchProduct)
-                return !isClosed(item) && !postSale(item) && clean(item.producto) === clean(searchProduct);
-            if (guided) return !isClosed(item) && due <= Date.now();
-            if (activeFilter === 'hoy') return !isClosed(item) && due <= end;
-            if (activeFilter === 'atrasados') return !isClosed(item) && due < start;
-            if (activeFilter === 'proximos') return !isClosed(item) && due > end;
-            if (activeFilter === 'interesados')
-                return (
-                    !isClosed(item) &&
-                    !postSale(item) &&
-                    ['interesado', 'esperando_pago'].includes(item.estado)
-                );
-            if (activeFilter === 'cerrados') return isClosed(item);
-            return true;
-        });
-        return list.sort(
-            (a, b) =>
-                Number(dueTime(a) > Date.now()) - Number(dueTime(b) > Date.now()) ||
-                score(b) - score(a) ||
-                dueTime(a) - dueTime(b),
-        );
+        return item.optout || blocked(item) || CLOSED_STATES.has(item.estado);
     }
 
     function initials(name) {
@@ -249,16 +214,6 @@
             .toUpperCase();
     }
 
-    function dueLabel(item) {
-        if (!item.proximo_contacto) return 'Sin fecha';
-        const due = new Date(item.proximo_contacto);
-        const start = dayStart().getTime();
-        const end = dayEnd().getTime();
-        if (due.getTime() < start) return 'Atrasado';
-        if (due.getTime() <= end) return due.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
-        return due.toLocaleDateString('es', { day: '2-digit', month: 'short' });
-    }
-
     function statusOptions(selected) {
         return Object.entries(STATE_LABELS)
             .map(
@@ -268,72 +223,195 @@
             .join('');
     }
 
-    function cardHTML(item) {
-        const overdue = !isClosed(item) && dueTime(item) < dayStart().getTime();
-        return `
-            <article class="pth-followup-card ${overdue ? 'is-overdue' : ''}" data-id="${escapeHtml(item.id)}">
-                <div class="pth-followup-card-head">
-                    <div class="pth-followup-avatar">${escapeHtml(initials(item.cliente))}</div>
-                    <div class="pth-followup-card-copy">
-                        <h4 class="pth-followup-name">${escapeHtml(item.cliente)}</h4>
-                        <p class="pth-followup-product">${escapeHtml(item.producto || item.telefono)}</p>
-                    </div>
-                    <span class="pth-followup-due">${escapeHtml(dueLabel(item))}</span>
-                </div>
-                ${context(item)}
-                ${item.nota_corta ? '<p class="pth-followup-note">' + escapeHtml(item.nota_corta) + '</p>' : ''}
-                <div class="pth-followup-card-actions">
-                ${isClosed(item) ? '' : '<button class="is-whatsapp" data-action="whatsapp">WhatsApp</button><button data-action="snooze" data-days="1">Mañana</button><button data-action="snooze" data-days="3">+3 días</button>'}
-                ${item.optout ? '' : button('edit', 'Editar')}${button('more', 'Historial y ofertas')}
-                </div>
-                ${item._pending ? '<p class="pth-followup-mode">Pendiente de sincronizar · guardado en este dispositivo</p>' : ''}
-            </article>`;
+    const pageSize=20, esc=escapeHtml;
+    const byId=id=>document.getElementById(id);
+    const $=selector=>root.querySelector(selector);
+    const mobile=matchMedia('(max-width:800px)');
+    let selection='', query='', facet='', limit=pageSize, offset=0, lastStats='', timer, nextTick=0;
+    const drafts=new Map(), omittedLinks=new Set(), dayFormat=new Intl.DateTimeFormat('es',{day:'numeric',month:'short'});
+    const clockFormat=new Intl.DateTimeFormat('es',{hour:'numeric',minute:'2-digit',hour12:true});
+    const quoteDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Havana'});
+    const visible=()=>Boolean(root?.open && !document.hidden);
+    function opportunities(){
+        const today=quoteDay.format(new Date());
+        return items.concat(quotes.map(q=>({
+            id:'q-'+q.id, quote:q, cliente:q.title, producto:byProductId.get(q.product)?.nombre,
+            estado:'nuevo',stage:'quote',proximo_contacto:q.due===today?dayStart().toISOString():
+                q.due<today?new Date(dayStart()-1).toISOString():q.due+'T12:00:00'
+        })));
     }
-
-    function render() {
-        if (!root) return;
-        const stats = getStats();
-        const list = filteredItems();
-        const overdue = root.querySelector('[data-stat="overdue"]');
-        const today = root.querySelector('[data-stat="today"]');
-        const interested = root.querySelector('[data-stat="interested"]');
-        if (overdue) overdue.textContent = stats.overdue;
-        if (today) today.textContent = stats.today;
-        if (interested) interested.textContent = stats.interested;
-
-        const listNode = root.querySelector('.pth-followup-list');
-        if (listNode) {
-            listNode.innerHTML =
-                workHeader(list) +
-                (list.length
-                    ? (guided ? list.slice(0, 1) : list).map(cardHTML).join('')
-                    : '<div class="pth-followup-empty">' +
-                      (syncError
-                          ? 'Revisa la sincronización'
-                          : guided
-                            ? 'No quedan contactos para ahora'
-                            : 'Sin oportunidades en esta sección') +
-                      '</div>');
+    function getStats(){
+        const start=dayStart().getTime(),now=Date.now();
+        const stats={overdue:0,today:0,interested:0,next:0,closed:0,done:0,offers:0};
+        const seen=new Set();
+        nextTick=dayEnd().getTime()+1;
+        for(const x of opportunities()){
+            if(logs(x).some(l=>Date.parse(l.at)>=start))seen.add(phoneKey(x.telefono)||x.id);
+            if(isClosed(x)){stats.closed++;continue}
+            const due=dueTime(x);
+            if(due>now){stats.next++;nextTick=Math.min(nextTick,due)}
+            else if(x.quote)stats.offers++;
+            else if(due<start)stats.overdue++;
+            else stats.today++;
+            if(interested(x))stats.interested++;
         }
-        root.querySelectorAll('.pth-followup-tab').forEach((button) => {
-            button.classList.toggle('is-active', button.dataset.filter === activeFilter);
-        });
-        updateLauncherBadge(stats.overdue + stats.today);
-        setSyncLabel(
-            syncError ||
-                (items.some((x) => x._pending)
-                    ? 'Cambios pendientes'
-                    : lastSync
-                      ? 'Sincronizado ' + relativeTime(lastSync)
-                      : 'Preparando…'),
-        );
-        window.dispatchEvent(
-            new CustomEvent('pth:followups-updated', {
-                detail: { stats: { ...stats } },
-            }),
-        );
+        stats.done=seen.size;
+        stats.now=stats.overdue+stats.today+stats.offers;
+        return stats;
     }
-
+    function interested(x){
+        return !isClosed(x)&&!postSale(x)&&['interesado','esperando_pago'].includes(x.estado);
+    }
+    function filteredItems(){
+        const now=Date.now(), start=dayStart().getTime(),term=normalize(query);
+        const number=query.replace(/\D/g,'');
+        const search=window.PTHCatalogSearch?.match(query);
+        const list=[];
+        for(const x of opportunities()){
+            const closed=isClosed(x),due=dueTime(x);
+            if(searchProduct && (x.quote||closed||postSale(x)||clean(x.producto)!==clean(searchProduct)))continue;
+            if(query && !(term&&normalize(x.cliente).includes(term) ||
+                term&&normalize(x.producto).includes(term) ||
+                number&&/^[+\d\s().-]+$/.test(query)&&phoneKey(x.telefono).includes(number) ||
+                search&&search({nombre:x.producto||'',categoria:''})))continue;
+            if(!query&&!searchProduct&&!facet){
+                if(activeFilter==='hoy'&&(closed||due>now))continue;
+                if(activeFilter==='proximos'&&(closed||due<=now))continue;
+                if(activeFilter==='cerrados'&&!closed)continue;
+            }
+            if(facet && (closed || !({
+                atrasados:due<start, interesados:interested(x), quote:!!x.quote,
+                cita:x.stage==='cita', pago:x.estado==='esperando_pago', posventa:postSale(x),
+                vuelve:signal(x)==='De nuevo disponible', baja:signal(x)==='Bajó de precio',
+            })[facet]))continue;
+            list.push({x,due,rank:closed?-1:score(x),group:closed?2:due<=now?0:1});
+        }
+        return list.sort((a,b)=>a.group-b.group ||
+            (a.group===0?b.rank-a.rank||a.due-b.due:a.group===1?a.due-b.due:
+                (Date.parse(b.x.updated_at)||0)-(Date.parse(a.x.updated_at)||0))).map(r=>r.x);
+    }
+    function dueLabel(x){
+        if(x.quote)return x.quote.due===quoteDay.format(new Date())?'Hoy':dayFormat.format(new Date(x.quote.due+'T12:00:00'));
+        const t=isClosed(x)?Date.parse(x.updated_at):dueTime(x);
+        if(!Number.isFinite(t))return 'Sin fecha';
+        const today=dayStart(),yesterday=new Date(today);
+        yesterday.setDate(today.getDate()-1);
+        if(t<yesterday.getTime()||t>dayEnd().getTime())return dayFormat.format(t);
+        return (t<today?'Ayer, ':'')+clockFormat.format(t);
+    }
+    const btn=(a,t,i='',c='',value='')=>'<button type="button" data-action="'+a+'" data-value="'+esc(value)+'" class="'+c+'">'+(i?icon(i):'')+esc(t)+'</button>';
+    const ic=(a,k,label,c='')=>'<button type="button" class="ico '+c+'" data-action="'+a+'" aria-label="'+esc(label)+'">'+icon(k)+'</button>';
+    const reason=x=>{
+        if(blocked(x))return ['No contactar','ban','finish'];
+        if(isClosed(x))return [STATE_LABELS[x.estado],'check',x.sale?'sold':'finish'];
+        if(x.quote)return ['Cotización','note',''];
+        if(postSale(x))return ['Posventa','person',''];
+        const notice=signal(x);
+        if(notice==='Bajó de precio'){
+            const saved=catalogState[clean(x.producto)]?.discount;
+            return [saved>0?'Bajó $'+saved.toLocaleString('en-US',{maximumFractionDigits:2}):notice,'tag','cutprice'];
+        }
+        if(notice)return ['Volvió a entrar','box','restock'];
+        if(x.stage==='cita')return ['Cita acordada','calendar',''];
+        if(x.stage==='recompra')return ['Recompra','history',''];
+        if(x.stage==='silencio')return ['Sin respuesta','clock','pay'];
+        if(x.estado==='esperando_pago')return ['Pendiente de pago','clock','pay'];
+        return [STATE_LABELS[x.estado]||'Seguimiento','person',''];
+    };
+    function tag(x){const [label,i,c]=reason(x);return '<span class="tag '+c+'">'+icon(i)+esc(label)+'</span>'}
+    function picture(x){
+        const p=product(x);
+        if(p?.thumbnail && window.PTHProductImages && typeof fixDriveUrl==='function'){
+            return '<div class="picture">'+window.PTHProductImages.thumbnail(fixDriveUrl(p.thumbnail),'op-photo')+'</div>';
+        }
+        return '<div class="initials">'+esc(initials(x.cliente||'Cliente'))+'</div>';
+    }
+    function amount(x){
+        const p=product(x);
+        if(x.quote||isClosed(x)||postSale(x)||!p)return '';
+        return available(p)?'$'+Number(p.precio).toLocaleString('en-US',{maximumFractionDigits:2})+' USD':'Agotado';
+    }
+    const opts={atrasados:'Atrasados',interesados:'Interesados',cita:'Citas acordadas',vuelve:'Volvieron al catálogo',
+        baja:'Bajadas de precio',pago:'Pendientes de pago',quote:'Cotizaciones',posventa:'Posventa'};
+    function cardHTML(x){
+        const closed=isClosed(x),late=!closed&&dueTime(x)<dayStart();
+        return '<article data-id="'+esc(x.id)+'" class="pth-followup-card entry '+(x.id===selection?'sel':'')+'">'+
+          '<button type="button" class="row" data-action="select" aria-pressed="'+(x.id===selection)+'">'+picture(x)+
+          '<span class="copy"><span class="line"><strong class="who cut">'+esc(x.cliente||'Cliente')+
+          '</strong><span class="when '+(late?'late':'')+'">'+esc(dueLabel(x))+'</span></span><span class="prod cut">'+
+          esc(x.quote?.count>1?x.quote.count+' equipos':x.producto||x.telefono||'Revisar oferta')+
+          '</span><span class="line">'+tag(x)+'<strong class="rowprice">'+esc(amount(x))+'</strong></span></span></button>'+
+          (mobile.matches&&!closed&&!guided?'<div class="ctl">'+(x.quote?btn('quote','Revisar','note','light'):btn('whatsapp','WhatsApp','wa','whats'))+
+          btn('schedule','Agendar','calendar','sub')+ic('actions','more','Más acciones para '+x.cliente,'dots')+'</div>':'')+
+          (x._pending?'<small class="draft">Pendiente de sincronizar</small>':'')+'</article>';
+    }
+    function affiliateOption(x,p){
+        const key=signature(x,p);
+        return '<label class="linkopt"><input type="checkbox" data-link="'+esc(key)+'"'+
+            (omittedLinks.has(key)?'':' checked')+'> Incluir mi enlace del equipo</label>';
+    }
+    function detail(x){
+        if(!x)return '<div class="empty"><h3>Sin contactos en esta vista</h3><p>Busca en toda la agenda o añade una consulta.</p>'+btn('new','Nuevo contacto','plus','main')+'</div>';
+        const p=product(x),closed=isClosed(x),sell=available(p)&&!x.quote&&!closed;
+        const related=!closed&&!x.quote&&p&&!available(p)&&!postSale(x)?alternatives(x):'';
+        const key=signature(x,p);
+        const actions=x.quote?btn('quote','Ver cotización','note','main')+btn('schedule','Agendar','calendar','ghost')+btn('quote-done','Atendida','check','light'):
+            btn('send','WhatsApp','wa','whats')+btn('schedule','Agendar','calendar','ghost')+
+            (sell?btn('cart','Crear pedido','cart','light'):btn('more','Historial','history','light'));
+        return '<section data-id="'+esc(x.id)+'"><div class="top"><div class="person"><div class="initials">'+esc(initials(x.cliente||'Cliente'))+
+            '</div><div><h2>'+esc(x.cliente||'Cliente')+'</h2><p class="quiet">'+esc(x.quote?'Revisar el '+x.quote.due:x.telefono)+' · '+esc(dueLabel(x))+'</p></div></div>'+
+            (!closed?ic('actions','more','Opciones de contacto','ghost'):'')+'</div>'+
+            '<div class="detailprod">'+(p?picture(x):'')+'<div class="product">'+tag(x)+'<h3>'+
+            esc(x.quote?.count>1?x.quote.count+' equipos':x.producto||'Consulta general')+'</h3>'+
+            '<div class="price">'+esc(amount(x))+'</div>'+
+            (sell&&!postSale(x)&&p.comision!=null?'<div class="gain">Comisión estimada <b>'+esc(money(p.comision))+'</b></div>':'')+
+            (sell?btn('story','Tarjeta de Magic Studio','pen','art'):'')+'</div></div>'+
+            (x.nota_corta?'<div class="note flex">'+icon('note')+'<p>'+esc(x.nota_corta)+'</p></div>':'')+
+            related+(!closed?(!x.quote?'<div class="msg"><div class="line"><h3>Mensaje de WhatsApp</h3><span>'+icon('pen')+' Editable</span></div>'+
+            '<textarea data-draft data-version="'+esc(key)+'" aria-label="Mensaje de WhatsApp" rows="3">'+esc(drafts.get(key)??message(x))+'</textarea>'+
+            (sell&&!postSale(x)?affiliateOption(x,p):'')+'</div>':'')+
+            '<div class="cta">'+actions+'</div>':'')+
+            (!x.quote?'<div class="history spread">'+btn('more','Historial y ofertas','history')+
+            (!blocked(x)&&!x.sale?btn('edit','Editar','pen'):'')+'</div>':'')+'</section>';
+    }
+    function render(){
+        if(!accountOK())return;
+        const stats=getStats();
+        updateLauncherBadge(stats.now);
+        const state=JSON.stringify(stats);
+        if(lastStats!==state){
+            lastStats=state;
+            window.dispatchEvent(new CustomEvent('pth:followups-updated',{detail:{stats}}));
+        }
+        if(!root?.open)return;
+        const list=filteredItems();
+        if(!list.length)guided=false;
+        offset=Math.min(offset,Math.max(list.length-1,0));
+        if(guided)selection=list[offset]?.id;
+        if(!list.some(x=>x.id===selection))selection=list[0]?.id;
+        $('.tabs').innerHTML=[['hoy','Ahora',stats.now],['proximos','Próximos',stats.next],['cerrados','Cerrados',null]]
+            .map(([v,t,n])=>'<button type="button" data-filter="'+v+'" class="'+(!facet&&!query&&!searchProduct&&activeFilter===v?'on':'')+'">'+t+
+                (n===null?'':'<span class="num">'+n+'</span>')+'</button>').join('');
+        $('.find [data-action="filter"]').classList.toggle('applied',Boolean(facet));
+        $('.extras').innerHTML=facet||query||searchProduct?btn('clear',opts[facet]||searchProduct||'Toda la agenda','close','light')+'<small>'+list.length+' resultados</small>':'';
+        const target=$('.rows'),prior=target.scrollTop;
+        const chosen=list.find(x=>x.id===selection);
+        const right=$('.right'),editing=right.contains(document.activeElement)&&document.activeElement.matches('textarea')&&right.firstElementChild?.dataset.id===selection;
+        root.classList.toggle('guided',guided);
+        if(!editing)right.innerHTML=(!mobile.matches||guided)?detail(chosen):'';
+        target.innerHTML=guided?(chosen?'<div class="flex">'+btn('guide','Ver lista','grid','ghost')+
+            '<small>'+(offset+1)+' de '+list.length+'</small>'+btn('skip','Siguiente','arrow','light')+'</div>':
+            '<div class="empty">No quedan contactos para ahora. '+btn('guide','Ver lista','grid')+'</div>'):
+            list.length?list.slice(0,limit).map(cardHTML).join('')+(list.length>limit?btn('load','Ver más ('+(list.length-limit)+')','down','wide light'):''):
+            '<div class="empty"><h3>'+(query||facet||searchProduct?'Sin coincidencias':'Sin pendientes en esta sección')+'</h3>'+
+            (query||facet||searchProduct?btn('clear','Quitar filtros','close'):btn('new','Nuevo contacto','plus'))+'</div>';
+        target.scrollTop=prior;
+        const total=stats.done+stats.now;
+        $('.progress').innerHTML='<div class="line"><b>Atendidos hoy</b><span>'+stats.done+' de '+total+'</span></div><div class="track"><i style="width:'+100*stats.done/(total||1)+'%"></i></div>';
+        setSyncLabel(syncError || (navigator.onLine===false?'Sin conexión':items.some(x=>x._pending)?'Cambios pendientes':
+            lastSync?'Sincronizado '+relativeTime(lastSync):'Actualizando…'));
+        window.PTHMiniPhotos?.watch(root);
+    }
     function relativeTime(timestamp) {
         const minutes = Math.max(0, Math.round((Date.now() - timestamp) / 60000));
         if (minutes < 2) return 'ahora';
@@ -379,13 +457,13 @@
             .join('');
 
         return `
-            <form class="pth-followup-form" data-pedido-id="${escapeHtml(item?.pedido_id || '')}" data-edit-id="${escapeHtml(item?.id || '')}">
+            <form class="pth-followup-form" data-version="${esc(item?.updated_at)}" data-pedido-id="${escapeHtml(item?.pedido_id || '')}" data-edit-id="${escapeHtml(item?.id || '')}">
                 <div class="pth-followup-topline">
                     <div>
                         <p class="pth-followup-kicker">Acción comercial</p>
                         <h3>${item ? 'Editar seguimiento' : 'Nuevo seguimiento'}</h3>
                     </div>
-                    <button type="button" class="pth-followup-icon-btn" data-action="close-form">✕</button>
+                    <button type="button" class="pth-followup-icon-btn" data-action="close-form" aria-label="Cerrar formulario">✕</button>
                 </div>
                 ${
                     orders.length && !item
@@ -397,37 +475,77 @@
                         : ''
                 }
                 <div class="pth-followup-form-grid">
-                    <label class="pth-followup-field"><span>Cliente</span><input name="cliente" required maxlength="100" value="${escapeHtml(item?.cliente || '')}"></label>
-                    <label class="pth-followup-field"><span>Teléfono</span><input name="telefono" ${item?.sale ? 'readonly' : ''} required maxlength="30" inputmode="tel" value="${escapeHtml(item?.telefono || '')}"></label>
+                    <label class="pth-followup-field"><span>Cliente *</span><input name="cliente" required maxlength="100" value="${escapeHtml(item?.cliente || '')}"></label>
+                    <label class="pth-followup-field"><span>Teléfono *</span><input name="telefono" ${item?.sale ? 'readonly' : ''} required maxlength="30" inputmode="tel" value="${escapeHtml(item?.telefono || '')}"></label>
                 </div>
                 ${!item ? '<label class="pth-followup-field"><span>Motivo del recordatorio</span><select name="reason"><option value="manual">Elegir fecha</option><option value="consulta">Consulta · 3 horas</option><option value="precio">Pidió precio · 24 horas</option><option value="pago">Pago · 24 horas</option></select></label>' : ''}
                 <label class="pth-followup-field"><span>Producto de interés</span><input name="producto" maxlength="160" value="${escapeHtml(item?.producto || '')}"></label>
                 <div class="pth-followup-form-grid">
-                    <label class="pth-followup-field"><span>Próximo contacto</span><input type="datetime-local" name="proximo_contacto" required value="${next}"></label>
+                    <label class="pth-followup-field"><span>Próximo contacto *</span><input type="datetime-local" name="proximo_contacto" required value="${next}"></label>
                     <label class="pth-followup-field"><span>Estado</span><select name="estado">${statusOptions(item?.estado || 'nuevo')}</select></label>
                 </div>
                 <label class="pth-followup-field"><span>Nota breve</span><textarea name="nota_corta" maxlength="300" placeholder="Qué necesita, objeción o próximo paso…">${escapeHtml(item?.nota_corta || '')}</textarea></label>
                 <div class="pth-followup-actions">
                     <button type="submit" class="pth-followup-primary">${item ? 'Guardar cambios' : 'Crear recordatorio'}</button>
-                    ${item?.id ? '<button type="button" class="pth-followup-primary is-whatsapp" data-action="whatsapp-form">Contactar por WhatsApp</button>' : ''}
+                    ${item?.id ? '<button type="button" class="pth-followup-primary is-whatsapp" data-action="whatsapp-form">Guardar y preparar WhatsApp</button>' : ''}
                     <button type="button" class="pth-followup-secondary" data-action="close-form">Cancelar</button>
                 </div>
                 <p class="pth-followup-mode">Solo se guardan datos comerciales mínimos. No incluye comisión, CI ni dirección.</p>
             </form>`;
     }
 
-    function openForm(item = null) {
-        const wrap = root.querySelector('.pth-followup-form-wrap');
-        wrap.innerHTML = formHTML(item);
-        wrap.classList.add('is-open');
+const icons={
+plus:'M5 12h14M12 5v14',moon:'M20.8 13A8.9 8.9 0 0 1 11 3 9 9 0 1 0 20.8 13Z',
+sun:'M12 2v2m0 16v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0',
+stats:'M3 3v17h18M8 15v-4M13 15V5M18 15V8',search:'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0M16 16l5 5',
+grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',
+more:'M5 12h.1m6.9 0h.1m6.9 0h.1',check:'M4 12l5 5L20 6',close:'M6 6l12 12M6 18L18 6',
+cart:'M2 3h2l3 13h11l3-10H6M10 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0m9 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+filter:'M3 6h3m4 0h11M3 12h10m4 0h4M3 18h5m4 0h9M6 4h4v4H6zM13 10h4v4h-4zM8 16h4v4H8z',
+tag:'M3 3h9l9 9-9 9-9-9zM8 8h.1',note:'M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2zM8 8h8M8 12h5M14 21v-6h6',
+box:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7 5l9 5',
+calendar:'M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1M7 3v4M17 3v4M3 10h18M8 15h2',
+down:'M6 9l6 6 6-6',pen:'M14 5l5 5M4 16l13-13a1.5 1.5 0 0 1 2 0l2 2a1.5 1.5 0 0 1 0 2L8 20l-5 1z',
+history:'M3 5v5h5M3.5 10a9 9 0 1 1 1 7M12 7v5l3 2',
+wa:'M3 21.2l1.4-4.8a9 9 0 1 1 3.4 3.3Z',
+bell:'M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 21h4',link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
+help:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17h.1',
+ban:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M6 6l12 12',
+arrow:'M4 12h16M14 6l6 6-6 6',person:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1'
+};
+function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path '+(k==='more'?'style="stroke-width:4"':'')+' d="'+icons[k]+'"/>'+(k==='wa'?'<path fill="currentColor" stroke="none" d="M8 7.3c.4-.4 1.2-.3 1.5.2l1 2.2c.2.4-.2.8-.7 1.5.7 1.4 1.7 2.3 3.3 3l1-1.1c.2-.3.6-.3.9-.2l2.1 1c.5.3.3 1.3-.1 1.9-1 1.5-3.1 1.3-5.6-.2-1.8-1-4.7-4.1-4.4-6.3.1-.8.5-1.5 1-2z"/>':'')+'</svg>'}
+    const layout=`<header><div class="wrap bar">
+<div class="flex logo"><img alt="" src="/assets/icon-logo-96.webp">Para Tu Hogar</div>
+<div class="toolset"><button class="home desktop" data-action="close">${icon("grid")} Catálogo</button><span class="split desktop"></span><button class="ico mobile" data-action="results" aria-label="Resultados">${icon("stats")}</button><button class="ico" data-action="theme" aria-label="Cambiar tema">${icon("moon")}</button><button class="ico mobile" data-action="settings" aria-label="Más opciones">${icon("more")}</button><button class="ico" data-action="close" aria-label="Cerrar agenda">${icon("close")}</button></div></div></header>
+<main class="wrap agenda-main"><div class="headline"><h1>Mis oportunidades</h1><div class="toolset">
+<button class="desktop ghost" data-action="results">${icon("stats")} Resultados</button><button class="main" data-action="new">${icon("plus")} Nuevo<span class="desktop">contacto</span></button><button class="desktop ghost ico" data-action="settings" aria-label="Más opciones">${icon("more")}</button></div></div>
+<section class="board"><div class="box listbox"><nav class="tabs" aria-label="Cuándo atender"></nav><div class="find"><label class="search">${icon("search")}<input  placeholder="Cliente, equipo o teléfono" type="search" autocomplete="off" aria-label="Buscar en toda la agenda"></label><button class="ico ghost" aria-label="Filtros" data-action="filter">${icon("filter")}</button></div><div class="extras"></div><div class="rows pth-followup-list"></div><div class="progress"></div></div>
+<section class="box right" aria-label="Detalle del seguimiento"></section></section></main>
+<footer class="wrap spread"><button type="button" data-action="sync" class="pth-followup-sync"></button><button type="button" data-action="guide">${icon("arrow")} Atender uno a uno</button><button type="button" data-action="help">${icon("help")} Cómo funciona</button></footer><dialog class="sheet" aria-label="Opciones de seguimiento"><div class="dialog"></div></dialog>`;
+    const help=`<p>En <b>Ahora</b> verás las citas vencidas y los contactos que ya toca atender. Usa «Atender uno a uno» para revisarlos en orden. «Próximos» incluye más tarde y otros días.</p>
+    <p>Pulsa Nuevo para anotar lo que te pidió cada cliente. Las cotizaciones nuevas tendrán un recordatorio para el día siguiente, que puedes cambiar o quitar.</p>
+    <p>Revisa el mensaje antes de abrir WhatsApp. Al volver, registra la respuesta. «No envié el mensaje» deja la tarea pendiente. Agendar por tu cuenta tampoco registra un contacto.</p>
+    <p>Si le interesa, el seguimiento será mañana. Si no responde, volverá en tres días y se cerrará tras dos intentos. Si pide que no le escribas, pulsa «No volver a contactar».</p>
+    <p>Cuando compre, vincula el pedido para medir las entregas y comisiones de los últimos 30 días. Solo cuentan pedidos creados dentro de los 14 días posteriores a un contacto registrado.</p>`;
+    function sheet(html){
+        const wrap=$('.sheet');
+        $('.dialog').innerHTML=html;
+        if(!wrap.open)wrap.showModal();
+        wrap.scrollTop=0;
+        window.PTHMiniPhotos?.watch(wrap);
     }
-
-    function closeForm() {
-        const wrap = root.querySelector('.pth-followup-form-wrap');
-        wrap.classList.remove('is-open');
-        wrap.innerHTML = '';
+    function panel(x,html,title=''){
+        sheet('<div class="top"><h2>'+esc(title||x.cliente||'Seguimiento')+'</h2>'+ic('close-form','close','Cerrar')+'</div>'+
+            '<div class="op-sheet" data-id="'+esc(x.id)+'">'+html+'</div>');
     }
-
+    function openForm(item=null){
+        sheet(formHTML(item));
+        $('.sheet form [name=producto]').setAttribute('list','pth-op-products');
+        $('.sheet form').insertAdjacentHTML('beforeend','<datalist id="pth-op-products">'+
+            [...products.values()].map(p=>'<option value="'+esc(p.nombre)+'"></option>').join('')+'</datalist>');
+    }
+    function closeForm(){if(root&&$('.sheet').open){window.PTHMiniPhotos?.stop($('.sheet'));$('.sheet').close()}}
     function fillFromOrder(select) {
         const order = existingOrders().find((row) => String(row.id) === String(select.value));
         if (!order) return;
@@ -452,7 +570,7 @@
         if (!payload.cliente || !payload.telefono || !payload.proximo_contacto) return;
 
         if (blocked(payload)) return alert('Este teléfono está excluido.');
-        if (!phoneKey(payload.telefono)) return alert('Escribe un teléfono válido.');
+        if (!/^[1-9]\d{8,14}$/.test(phoneKey(payload.telefono))) return alert('Escribe un teléfono válido.');
         if (
             !CLOSED_STATES.has(payload.estado) &&
             items.some(
@@ -473,11 +591,17 @@
         }
         if (prev && prev.proximo_contacto?.slice(0, 16) !== payload.proximo_contacto.slice(0, 16))
             payload.stage = 'cita';
+        if(editId&&(!prev||blocked(prev)||prev.sale||form.dataset.version!==String(prev.updated_at||'')))
+            return alert('La ficha cambió. Vuelve a abrirla para revisar los datos.');
+        if(form.dataset.compose&&CLOSED_STATES.has(payload.estado))
+            return alert('Para contactar por WhatsApp, el seguimiento debe estar abierto.');
+        closeForm();
         if (editId) {
-            await persistUpdate(editId, payload);
+            persistUpdate(editId, payload);
+            if(form.dataset.compose)compose(prev);
         } else {
             const now = new Date().toISOString();
-            await persistNew({
+            persistNew({
                 id: createId(),
                 gestor: owner,
                 subgestor: session.data?.parent_id ? owner : null,
@@ -487,11 +611,10 @@
                 updated_at: now,
             });
         }
-        closeForm();
     }
 
     const logs = (x) => x.history || [];
-    const blocked = (x) => items.some((y) => y.optout && phoneKey(y.telefono) === phoneKey(x.telefono));
+    const blocked = x => !!x.telefono && excluded.has(phoneKey(x.telefono));
     const postSale = (x) =>
         x.stage === 'posventa' || (!x.stage && /^(Posventa:|Cliente protegido importado)/.test(x.nota_corta));
     const clean = (s) =>
@@ -500,31 +623,36 @@
                 .replace(/^\d+x\s*/i, '')
                 .replace(/\[USD\]/gi, ''),
         );
-    let products = new Map();
+    let products = new Map(), byProductId=new Map();
     function refreshCatalog() {
         if (typeof productosRaw === 'undefined' || !productosRaw.length) return;
         products = new Map(productosRaw.map((p) => [clean(p.nombre), p]));
+        byProductId = new Map(productosRaw.map(p=>[String(p.id),p]));
         const prev = readJSON(storageKey + '_catalog', {});
         const next = {};
         for (const [key, p] of products) {
             const old = prev[key];
             const price = Number(p.precio),
                 available = isProductCurrentlyAvailable(p);
-            let alert = old?.alert,
-                ts = old?.ts;
+            let alert = old?.alert, discount = old?.discount, ts = old?.ts;
+            if(!available || price!==old?.price)alert=discount=ts=undefined;
             if (available && old && (!old.available || (price > 0 && price < old.price))) {
                 alert = !old.available ? 'De nuevo disponible' : 'Bajó de precio';
+                if(old.available)discount=Number((old.price-price).toFixed(2));
                 ts = Date.now();
             }
-            next[key] = { price, available, alert, ts };
+            next[key] = { price, available, alert, ts, discount };
         }
+        const serialized=JSON.stringify(next);
+        if(serialized===JSON.stringify(catalogState))return false;
         catalogState = next;
         try {
-            localStorage.setItem(storageKey + '_catalog', JSON.stringify(next));
+            localStorage.setItem(storageKey + '_catalog', serialized);
         } catch {}
+        return true;
     }
     let catalogState = {};
-    const product = (x) => products.get(clean(x.producto));
+    const product = (x) => x.quote?byProductId.get(x.quote.product):products.get(clean(x.producto));
     const available = (p) => !!p && isProductCurrentlyAvailable(p);
     function signal(x) {
         const c = catalogState[clean(x.producto)];
@@ -569,60 +697,76 @@
             '</p>'
         );
     }
-    function panel(x, html) {
-        const wrap = root.querySelector('.pth-followup-form-wrap');
-        wrap.innerHTML =
-            '<div class="pth-followup-form op-sheet" data-id="' +
-            escapeHtml(x.id) +
-            '"><h3>' +
-            escapeHtml(x.cliente) +
-            '</h3>' +
-            html +
-            '</div>';
-        wrap.classList.add('is-open');
-        wrap.scrollTop = 0;
+    function alternatives(x){
+        const p=product(x);
+        if(!p||!p.categoria||blocked(x)||x.quote)return '';
+        const related=[...products.values()].filter(q=>q!==p&&q.categoria===p.categoria&&available(q)&&
+            !window.PTHCheckoutForm?.isWholesale?.(q))
+            .sort((a,b)=>Math.abs(a.precio-p.precio)-Math.abs(b.precio-p.precio)).slice(0,3);
+        return related.length?'<details class="related" '+(!available(p)?'open':'')+
+            '><summary>Otras opciones disponibles</summary>'+related.map(q=>btn('offer',q.nombre+' · '+money(q.precio),'wa','wide light',q.nombre)).join('')+'</details>':'';
     }
-    function message(x, p) {
-        const first = String(x.cliente || '')
-            .trim()
-            .split(' ')[0];
-        const name = /\d|^cliente$/i.test(first) ? '' : ' ' + first;
-        const title = x.producto || 'el producto';
-        let body = '¿Sigues buscando ' + title + '? Puedo comprobar precio y entrega para tu zona.';
-        if (postSale(x))
-            body = x.delivery
-                ? '¿Cómo te fue con ' + (x.producto || 'tu compra') + '? ¿Todo funciona bien?'
-                : '¿Ya recibiste tu pedido de ' +
-                  (x.producto || 'ParaTuHogar') +
-                  '? ¿Necesitas ayuda con algo?';
-        if (x.stage === 'recompra')
-            body = 'Tenemos novedades para el hogar. ¿Te gustaría que te enviara algunas opciones?';
-        if (x.estado === 'esperando_pago') body = '¿Necesitas ayuda para completar el pago de ' + title + '?';
-        if (available(p)) {
-            const url = new URL(getPermanentProductUrl(p, true));
-            url.searchParams.set('ref', owner);
-            url.searchParams.set('contact', String(getAgentPhone() || '').replace(/\D/g, ''));
-            body =
-                (signal(x) && p === product(x) ? signal(x) + '. ' : '') +
-                p.nombre +
-                ' está disponible por ' +
-                money(p.precio) +
-                '. ¿Te confirmo la entrega?\n' +
-                url;
+    function signature(x,p){
+        return JSON.stringify([x.id,x.updated_at,x.telefono,p?.id,p?.precio,p?.disponible,signal(x)]);
+    }
+    function message(x,alternative){
+        const first=String(x.cliente||'').trim().split(/\s+/)[0];
+        const name=/\d|^cliente$/i.test(first)?'':', '+first;
+        const p=alternative||product(x);
+        const title=p?.nombre||x.producto||'el equipo';
+        let body='¿Sigues buscando '+title+'? Puedo comprobar el precio y la entrega en tu zona.';
+        if(!alternative&&postSale(x))body=x.delivery?'¿Cómo te fue con tu compra? ¿Todo funciona bien?':'¿Ya recibiste tu pedido? ¿Necesitas ayuda con algo?';
+        else if(!alternative&&x.stage==='recompra')body='Tenemos novedades para el hogar. ¿Te gustaría recibir algunas opciones?';
+        else if(alternative)body='También tenemos '+title+' a '+money(p.precio)+'. ¿Quieres que te envíe los detalles?';
+        else if(p&&!available(p))body='El equipo que consultaste está agotado. ¿Quieres que te muestre otras opciones?';
+        else if(x.estado==='esperando_pago')body='¿Quieres que revisemos tu pedido de '+title+'? Recuerda que pagas al recibir.';
+        else if(p){
+            const info=title+' a '+money(p.precio);
+            if(signal(x)==='De nuevo disponible')body='Ya tenemos otra vez '+info+'. ¿Te confirmo la mensajería para tu zona?';
+            else if(signal(x)==='Bajó de precio')body='Bajó el precio de '+title+'. Ahora cuesta '+money(p.precio)+'. ¿Te interesa?';
+            else if(x.stage==='cita')body='Como acordamos, te escribo por '+title+'. ¿Te ayudo con alguna duda?';
+            else body='Tenemos '+info+'. ¿Te confirmo el costo de la entrega?';
         }
-        return 'Hola' + name + ', soy ' + owner + ' de ParaTuHogar. ' + body;
+        const profile={...session.data,nombre:owner};
+        const seller=window.PTHAffiliate?.publicName(profile)||owner.split(' ')[0];
+        return 'Hola'+name+' 👋 Soy '+seller+' de Para Tu Hogar. '+body;
     }
-    function whatsapp(x, p) {
-        if (blocked(x)) return alert('Este cliente pidió no recibir mensajes.');
-        const phone = phoneKey(x.telefono);
-        if (!/^[1-9]\d{8,14}$/.test(phone)) return alert('Revisa el teléfono y su código de país.');
-        if (!p && !postSale(x) && x.estado === 'interesado' && x.stage !== 'recompra') p = product(x);
-        window.open(
-            'https://wa.me/' + phone + '?text=' + encodeURIComponent(message(x, p)),
-            '_blank',
-            'noopener',
-        );
-        sessionStorage.setItem(storageKey + '_return', x.id);
+    function linkFor(p){
+        const url=new URL(getPermanentProductUrl(p,true));
+        const profile={...session.data,nombre:owner,telefono:getAgentPhone()};
+        if(window.PTHAffiliate)return PTHAffiliate.link(url.href,profile);
+        url.searchParams.set('ref',session.data.id);
+        return url.href;
+    }
+    function compose(x,p){
+        if(blocked(x)||isClosed(x))return;
+        const chosen=p||product(x);
+        panel(x,'<p>'+esc(chosen?.nombre||x.producto||'Consulta')+'</p><label>Mensaje de WhatsApp<textarea rows="6" data-version="'+esc(signature(x,chosen))+'" data-compose'+(p?'':' data-draft')+'>'+
+            esc(p?message(x,p):drafts.get(signature(x,chosen))??message(x))+'</textarea></label>'+
+            (available(chosen)&&(p||!postSale(x))?affiliateOption(x,chosen):'')+
+            btn('send','Abrir WhatsApp','wa','wide whats',p?.nombre)+
+            '<small>Revisa el mensaje y envíalo en WhatsApp. La comisión y tus notas son privadas.</small>');
+    }
+    function whatsapp(x,node){
+        const card=node.closest('[data-id]'), field=card.querySelector('textarea');
+        const p=node.dataset.value?products.get(clean(node.dataset.value)):product(x);
+        if (blocked(x)||isClosed(x))return alert('Este seguimiento está cerrado.');
+        if(field.dataset.version!==signature(x,p)){
+            closeForm();render();
+            return alert('Cambió la ficha o el producto. Revisa el mensaje antes de abrir WhatsApp.');
+        }
+        const phone=phoneKey(x.telefono);
+        if(!/^[1-9]\d{8,14}$/.test(phone))return alert('Revisa el teléfono y su código de país.');
+        if(!field.value.trim()){field.focus();return}
+        let text=field.value.trim();
+        if(card.querySelector('[data-link]')?.checked){
+            if(!available(p))return alert('El equipo ya no está disponible. Revisa las alternativas.');
+            text+='\n'+linkFor(p);
+        }
+        const url='https://wa.me/'+phone+'?text='+encodeURIComponent(text);
+        if (window.__shopDemo)window.__shopDemo(text);
+        else window.open(url,'_blank','noopener,noreferrer');
+        try{sessionStorage.setItem(storageKey+'_return',x.id)}catch{}
         outcome(x);
     }
     const choices = {
@@ -645,15 +789,14 @@
         '">' +
         escapeHtml(text) +
         '</button>';
-    function outcome(x) {
-        panel(
-            x,
-            '<p>¿Qué pasó en WhatsApp?</p><div class="op-grid">' +
-                Object.entries(choices)
-                    .map(([k, v]) => button('outcome', v, k))
-                    .join('') +
-                '</div>',
-        );
+    function outcome(x){
+        if(blocked(x)||isClosed(x))return;
+        const option=(k,i)=>btn('outcome',choices[k],i,k==='excluir'?'wide danger':'wide sub',k);
+        panel(x,'<h4>¿Qué pasó en WhatsApp?</h4>'+
+            option('interesado','check')+option('cita','calendar')+option('silencio','clock')+option('vendido','link')+
+            '<details><summary>Otros resultados</summary>'+option('enviado','wa')+option('pago','clock')+
+            option('satisfecho','check')+option('no','close')+option('excluir','ban')+'</details>'+
+            btn('outcome',choices.cancelar,'','wide light','cancelar'));
     }
     function ordersFor(x) {
         if (!summary.unique_name) return [];
@@ -728,107 +871,66 @@
         persistUpdate(x.id, patch);
         if (typeof window.renewCustomerProtection === 'function' && !patch.optout)
             window.renewCustomerProtection(x.telefono, owner, 'seguimiento_confirmado');
-        root.querySelector('.pth-followup-list').scrollTop = 0;
+        if(root?.open)$('.rows').scrollTop=0;
     }
-    function more(x) {
-        const p = product(x);
-        const related = p
-            ? [...products.values()]
-                  .filter((y) => y !== p && y.categoria === p.categoria && available(y))
-                  .slice(0, 3)
-            : [];
-        panel(
-            x,
-            button('close-form', 'Volver') +
-                context(x) +
-                (available(p) && !blocked(x)
-                    ? button('offer', 'Compartir oferta', p.nombre) +
-                      button('cart', 'Preparar pedido') +
-                      button('studio', 'Crear en Studio')
-                    : '') +
-                (related.length && !blocked(x)
-                    ? '<p>Otras opciones de la categoría · enviar por WhatsApp</p>' +
-                      related
-                          .map((y) => button('offer', y.nombre + ' · ' + money(y.precio), y.nombre))
-                          .join('')
-                    : '') +
-                '<p>Historial de contactos</p>' +
-                logs(x)
-                    .slice()
-                    .reverse()
-                    .map(
-                        (l) =>
-                            '<div>' +
-                            escapeHtml(new Date(l.at).toLocaleDateString('es') + ' · ' + choices[l.key]) +
-                            '</div>',
-                    )
-                    .join('') +
-                '<p>Pedidos cargados</p>' +
-                ordersFor(x)
-                    .map((o) => '<div>' + escapeHtml(o.producto + ' · ' + o.estado) + '</div>')
-                    .join(''),
-        );
+    function more(x){
+        const p=product(x);
+        panel(x,context(x)+
+            (available(p)&&!isClosed(x)&&!blocked(x)?btn('offer','Preparar oferta','wa','wide whats',p.nombre)+
+             btn('cart','Crear pedido','cart','wide light')+btn('studio','Abrir Magic Studio','pen','wide ghost'):'')+
+            (!isClosed(x)?alternatives(x):'')+
+            '<h4>Historial de contactos</h4>'+
+            (logs(x).slice().reverse().map(l=>'<p class="log">'+esc(new Date(l.at).toLocaleDateString('es')+' · '+(choices[l.key]||l.key))+'</p>').join('')||'<small>Sin contactos registrados.</small>')+
+            '<h4>Pedidos cargados</h4>'+
+            (ordersFor(x).map(o=>'<p>'+esc(o.producto+' · '+o.estado)+'</p>').join('')||'<small>Sin pedidos para este teléfono.</small>'));
     }
-    function extraAction(action, node, x) {
-        const v = node.dataset.value,
-            p = product(x);
-        if (action === 'more') more(x);
-        if (action === 'back') outcome(x);
-        if (action === 'outcome') finish(x, v);
-        if (action === 'sale') finish(x, 'vendido', v);
-        if (action === 'date') {
-            const d = new Date(node.parentElement.querySelector('input').value);
-            if (!(d > Date.now())) return alert('Elige una fecha futura.');
-            finish(x, 'cita', d.toISOString());
+    function actions(x){
+        const p=product(x);
+        panel(x,(x.quote?
+          btn('quote','Revisar y compartir','note','wide light')+btn('schedule','Cambiar fecha','calendar','wide sub')+btn('quote-done','Marcar como atendida','check','wide sub'):
+          (available(p)?btn('cart','Crear pedido','cart','wide light')+btn('story','Compartir tarjeta de Magic Studio','pen','wide sub')+
+            btn('studio','Abrir editor en Magic Studio','grid','wide sub'):'')+
+          btn('outcome','Vincular venta existente','link','wide sub','vendido')+btn('result','Registrar respuesta','check','wide sub')+
+          btn('edit','Editar seguimiento','pen','wide sub')+btn('more','Historial y ofertas','history','wide sub')+
+          btn('outcome','No volver a contactar','ban','wide danger','excluir')));
+    }
+    function schedule(x){
+        panel(x,'<h4>Agendar seguimiento</h4>'+btn('snooze',x.quote?'Mañana':'Mañana a las 10:00','calendar','wide light','1')+
+            btn('snooze','En tres días','clock','wide sub','3')+
+            '<label>Otra fecha'+(x.quote?'':' y hora')+'<input type="'+(x.quote?'date':'datetime-local')+'" required></label>'+
+            btn('reschedule','Guardar cita','check','wide main'));
+    }
+    async function changeQuote(x,date,node){
+        if(!accountOK()||!x.quote||node.disabled)return;
+        node.disabled=true;
+        const actor=session.data.id,epoch=generation;
+        try{
+            const {api}=await import('./sales-api.mjs');
+            if(!accountOK()||epoch!==generation)return;
+            await api('follow',{id:x.quote.id,due:date},actor);
+            if(!accountOK()||epoch!==generation)return;
+            if(date)quotes=quotes.map(q=>q.id===x.quote.id?{...q,due:date}:q);
+            else quotes=quotes.filter(q=>q.id!==x.quote.id);
+            saveLocal();if(node.isConnected)closeForm();
+            render();sync(true);
+        }catch{if(accountOK())alert('No se pudo actualizar la cotización. Revisa la conexión y vuelve a intentarlo.')}
+        finally{node.disabled=false}
+    }
+    function makeOrder(x,p){
+        if(!accountOK()||!available(p)||blocked(x)||isClosed(x))return;
+        if(cart.length||window.PTHPendingCheckoutUI?.cartLocked?.()||
+            ['ci','nombre','tel','dir','houseNumber','notas'].some(k=>byId('check-'+k)?.value?.trim()))
+            return alert('Termina o vacía el pedido anterior antes de preparar otro.');
+        close();
+        selectedProduct=p;
+        addItemToCart();
+        if(!cart.some(row=>row.nombre===p.nombre))return;
+        for(const [field,value] of [['nombre',x.cliente],['tel',x.telefono]]){
+            const control=byId('check-'+field);
+            control.value=value||'';
+            control.dispatchEvent(new Event('input',{bubbles:true}));
         }
-        if (action === 'offer') whatsapp(x, products.get(clean(v)));
-        if (action === 'studio' && available(p)) window.location.assign('/studio.html?q='+encodeURIComponent(p.nombre));
-        if (action === 'cart' && available(p) && !blocked(x)) {
-            if (
-                cart.length ||
-                document.getElementById('check-ci').value ||
-                document.getElementById('check-nombre').value ||
-                document.getElementById('check-tel').value
-            )
-                return alert('Termina o vacía el pedido anterior antes de preparar otro.');
-            close();
-            selectedProduct = p;
-            addItemToCart();
-            document.getElementById('check-nombre').value = x.cliente;
-            document.getElementById('check-tel').value = x.telefono;
-            verificarDuenioAlEscribir(x.telefono);
-        }
-    }
-    function workHeader(list) {
-        const done = items.filter((x) => logs(x).some((l) => Date.parse(l.at) >= dayStart())).length;
-        const due = items.filter((x) => !isClosed(x) && dueTime(x) <= Date.now()).length;
-        const total = done + due;
-        const controls =
-            (syncError.includes('otro dispositivo') ? button('recover', 'Guardar copia y recargar') : '') +
-            button('guide', guided ? 'Ver lista' : 'Empezar a vender') +
-            button('results', 'Resultados') +
-            button('alerts', 'Avisos');
-        const estimate = list
-            .filter((x) => !isClosed(x) && !postSale(x) && available(product(x)))
-            .reduce((n, x) => n + (Number(product(x).comision) || 0), 0);
-        return (
-            '<div class="op-day">' +
-            (estimate
-                ? '<p class="op-reason">Comisión potencial de esta lista · ' + money(estimate) + '</p>'
-                : '') +
-            '<strong>' +
-            done +
-            ' atendidos hoy · ' +
-            due +
-            ' por atender ahora</strong><progress value="' +
-            done +
-            '" max="' +
-            (total || 1) +
-            '"></progress><div>' +
-            controls +
-            '</div></div>' +
-            (searchProduct ? '<p class="op-reason">' + escapeHtml(searchProduct) + '</p>' : '')
-        );
+        verificarDuenioAlEscribir(x.telefono);
     }
     function showResults() {
         panel(
@@ -861,7 +963,7 @@
             !localStorage.getItem(storageKey + '_alerts')
         )
             return;
-        const due = items.filter((x) => !isClosed(x) && dueTime(x) <= Date.now()).length;
+        const due = getStats().now;
         const today = new Date().toDateString();
         if (!due || localStorage.getItem(storageKey + '_sent') === today) return;
         try {
@@ -870,6 +972,7 @@
         } catch {}
     }
     async function alerts() {
+        const epoch=generation;
         const key = storageKey + '_alerts';
         if (localStorage.getItem(key)) {
             localStorage.removeItem(key);
@@ -877,13 +980,16 @@
         }
         if (!('Notification' in window) || (await Notification.requestPermission()) !== 'granted')
             return alert('Este navegador no permite avisos.');
+        if(!accountOK()||epoch!==generation)return;
         localStorage.setItem(key, '1');
         alert('Recibirás un resumen diario mientras la web esté abierta en este dispositivo.');
         notifyDue();
     }
     async function scheduleProtectedCustomer({ cliente, telefono, producto, pedido_id }) {
-        if (!phoneKey(telefono) || !storageKey) return;
+        if (!accountOK() || !phoneKey(telefono) || !storageKey) return;
+        const epoch=generation;
         await sync();
+        if(epoch!==generation||!accountOK())return;
         if (
             syncError ||
             items.some((x) => phoneKey(x.telefono) === phoneKey(telefono) && (!isClosed(x) || x.optout))
@@ -906,8 +1012,10 @@
         });
     }
     async function importProtectedCustomers(customers = []) {
-        if (!customers.length || !storageKey) return;
+        if (!accountOK() || !customers.length || !storageKey) return;
+        const epoch=generation;
         await sync();
+        if(epoch!==generation||!accountOK())return;
         if (syncError || !lastSync || !summary.unique_name) return;
         const known = new Set(items.map((x) => phoneKey(x.telefono)));
         let imported = 0;
@@ -940,16 +1048,13 @@
         return { imported };
     }
 
-    function snooze(item, days) {
-        persistUpdate(item.id, { proximo_contacto: after(Number(days)) });
-    }
     function openCustomer(phone) {
-        if (!root) return;
+        if(!accountOK())return;
+        open();
         const normalizedPhone = phoneKey(phone);
         const item = items.find((row) => phoneKey(row.telefono) === normalizedPhone);
-        root?.classList.add('is-open');
-        document.body.style.overflow = 'hidden';
-        if (item?.optout) return more(item);
+
+        if (item && (blocked(item)||item.sale)) return more(item);
         if (item) openForm(item);
         else {
             openForm();
@@ -972,138 +1077,154 @@
         URL.revokeObjectURL(link.href);
     }
 
-    function handleClick(event) {
-        const actionNode = event.target.closest('[data-action]');
-        if (!actionNode) return;
-        const action = actionNode.dataset.action;
-        if (
-            action === 'recover' &&
-            confirm(
-                'Se descargará una copia de los cambios pendientes y se recuperará la versión del servidor. ¿Continuar?',
-            )
-        ) {
-            exportBackup();
-            items = items.filter((x) => !x._pending);
-            return sync(true);
-        }
-        if (action === 'guide') {
-            guided = !guided;
-            searchProduct = '';
-            activeFilter = 'hoy';
-            render();
-            return;
-        }
-        if (action === 'results') return showResults();
-        if (action === 'alerts') return alerts();
-        if (action === 'close') return close();
-        if (action === 'new') {
-            openForm();
-            if (searchProduct) root.querySelector('[name=producto]').value = searchProduct;
-            return;
-        }
-        if (action === 'close-form') return closeForm();
-        if (action === 'sync') return sync(true);
-        if (action === 'export') return exportBackup();
-        if (action === 'dismiss-help') {
-            const guide = root.querySelector('.op-guide');
-            guide.open = false;
-            guide.querySelector('summary').focus();
-            return;
-        }
-        if (action === 'whatsapp-form') {
-            const editId = actionNode.closest('form')?.dataset.editId;
-            const formItem = items.find((row) => row.id === editId);
-            if (formItem) whatsapp(formItem);
-            return;
-        }
-        const card = actionNode.closest('[data-id]');
-        const item = items.find((row) => row.id === card?.dataset.id);
-        if (!item) return;
-        extraAction(action, actionNode, item);
-        if (action === 'whatsapp') whatsapp(item);
-        if (action === 'snooze') snooze(item, actionNode.dataset.days);
-        if (action === 'edit') openForm(item);
+    function resetView(filter='hoy',name=''){
+        query='';facet=['atrasados','interesados'].includes(filter)?filter:'';
+        activeFilter=['proximos','cerrados'].includes(filter)?filter:'hoy';
+        searchProduct=name;guided=false;offset=0;selection='';limit=pageSize;
+        if(root){$('.search input').value='';$('.rows').scrollTop=0;$('.agenda-main').scrollTop=0}
     }
-
-    function buildUI() {
-        root = document.createElement('div');
-        root.className = 'pth-followup-overlay';
-        root.innerHTML = `
-            <section class="pth-followup-panel" role="dialog" aria-modal="true" aria-label="Mis oportunidades">
-                <header class="pth-followup-header">
-                    <div class="pth-followup-topline">
-                        <div><p class="pth-followup-kicker">ParaTuHogar · Ventas</p><h2 class="pth-followup-title">Mis oportunidades</h2></div>
-                        <button class="pth-followup-icon-btn" data-action="close" aria-label="Cerrar">✕</button>
-                    </div>
-                    <div class="pth-followup-stats">
-                        <div class="pth-followup-stat is-overdue"><small>Atrasados</small><strong data-stat="overdue">0</strong></div>
-                        <div class="pth-followup-stat is-today"><small>Para hoy</small><strong data-stat="today">0</strong></div>
-                        <div class="pth-followup-stat is-interest"><small>Interesados</small><strong data-stat="interested">0</strong></div>
-                    </div>
-                </header>
-                <details class="op-guide">
-                    <summary>¿Cómo usar Mis oportunidades?</summary>
-                    <div class="op-guide-body" tabindex="0">
-                        <p>Usa esta agenda para recordar qué quería cada cliente, cuándo volver a escribirle y qué ventas conseguiste.</p>
-                        <h3>1. Añade una consulta</h3>
-                        <p>Aquí pueden aparecer clientes de compras anteriores. Si te preguntan por WhatsApp o Facebook, toca <b>+ Nuevo</b>. La agenda no lee tus chats.</p>
-                        <p>Por ejemplo, Ana pregunta por una cafetera. Escribe su nombre, teléfono y producto. Elige <b>Pidió precio</b> para volver en 24 horas o elige una fecha. Anota «Quiere saber cuánto cuesta la entrega» y pulsa <b>Crear recordatorio</b>.</p>
-                        <h3>2. Decide a quién escribir</h3>
-                        <p>En <b>Hoy</b> verás las citas del día y los contactos atrasados. Pulsa <b>Empezar a vender</b> para atender de uno en uno a quienes ya les toca. En <b>Próximos</b> puedes revisar las citas de otros días.</p>
-                        <h3>3. Personaliza el mensaje</h3>
-                        <p>Pulsa <b>WhatsApp</b>. Revisa el texto y envíalo tú. Por ejemplo, «Hola, Ana. ¿Quieres que te confirme cuánto cuesta llevarte la cafetera?».</p>
-                        <h3>4. Al volver, elige qué pasó</h3>
-                        <ul>
-                            <li><b>Acordar fecha.</b> Si cobra el viernes, pregúntale a qué hora le viene bien y guarda la cita.</li>
-                            <li><b>Le interesa</b> o <b>Pendiente de pago.</b> Se programa un recordatorio para mañana.</li>
-                            <li><b>No respondió.</b> Reintenta en tres días. Tras dos intentos seguidos sin respuesta se cierra la ficha.</li>
-                            <li><b>No envié el mensaje.</b> La tarea sigue pendiente y no se registra un contacto.</li>
-                            <li><b>No le interesa.</b> Cierra esta oportunidad. Si pide que no le escribas más, elige <b>No volver a contactar</b>.</li>
-                        </ul>
-                        <h3>5. Aprovecha cada venta</h3>
-                        <p>Si Ana compra, elige <b>Vincular venta</b> y selecciona su pedido. En <b>Resultados</b> revisa las entregas vinculadas y las comisiones de los últimos 30 días. Solo cuentan pedidos creados hasta 14 días después de un contacto registrado.</p>
-                        <p>Después de la entrega, pregunta cómo le fue. Si eliges <b>Cliente satisfecho</b>, tendrás un recordatorio en 30 días. En <b>Historial y ofertas</b> busca opciones que le sirvan y pregúntale si quiere recibirlas.</p>
-                        <button type="button" class="pth-followup-primary" data-action="dismiss-help">Cerrar guía y volver a mi agenda</button>
-                    </div>
-                </details>
-                <div class="pth-followup-toolbar">
-                    <div class="pth-followup-actions">
-                        <button class="pth-followup-primary" data-action="new">+ Nuevo</button>
-                        <button class="pth-followup-secondary" data-action="sync">Actualizar</button>
-                        <button class="pth-followup-secondary" data-action="export">Copia</button>
-                        <span class="pth-followup-sync">Preparando…</span>
-                    </div>
-                    <nav class="pth-followup-tabs">
-                        <button class="pth-followup-tab is-active" data-filter="hoy">Hoy</button>
-                        <button class="pth-followup-tab" data-filter="atrasados">Atrasados</button>
-                        <button class="pth-followup-tab" data-filter="proximos">Próximos</button>
-                        <button class="pth-followup-tab" data-filter="interesados">Interesados</button>
-                        <button class="pth-followup-tab" data-filter="cerrados">Cerrados</button>
-                    </nav>
-                </div>
-                <main class="pth-followup-list"></main>
-                <div class="pth-followup-form-wrap"></div>
-            </section>`;
-        document.body.appendChild(root);
-        const guide = root.querySelector('.op-guide');
-        guide.addEventListener('toggle', () => {
-            guide.querySelector('.op-guide-body').scrollTop = 0;
-            if (guide.open) guide.closest('.pth-followup-panel').scrollTop = 0;
-        });
-
-        root.addEventListener('click', handleClick);
-        root.addEventListener('click', (event) => {
-            const tab = event.target.closest('[data-filter]');
-            if (tab) {
-                guided = false;
-                searchProduct = '';
-                activeFilter = tab.dataset.filter;
-                render();
-            } else if (event.target === root) {
-                close();
+    function options(){
+        const active=localStorage.getItem(storageKey+'_alerts');
+        panel({cliente:'Opciones de la agenda'},
+            btn('guide',guided?'Ver lista':'Atender uno a uno','arrow','wide light')+
+            btn('results','Resultados','stats','wide sub')+
+            btn('sync','Actualizar','history','wide sub')+
+            btn('alerts',active?'Desactivar avisos':'Activar resumen diario','bell','wide sub')+
+            btn('export','Descargar copia privada','note','wide sub')+
+            btn('help','Cómo funciona','help','wide sub')+
+            (syncError.includes('otro dispositivo')?btn('recover','Guardar copia y recargar','','wide danger'):''));
+    }
+    function handleClick(event){
+        if(!accountOK()){teardown();return}
+        const node=event.target.closest('button');
+        if(!node)return;
+        if(node.dataset.filter){resetView(node.dataset.filter);render();return}
+        const a=node.dataset.action, v=node.dataset.value;
+        if(!a)return;
+        if(a==='close')return close();
+        if(a==='close-form')return closeForm();
+        if(a==='theme'){byId('pth-theme')?.click();themeIcon();return}
+        if(a==='settings')return options();
+        if(a==='results')return showResults();
+        if(a==='help')return panel({cliente:'Cómo funciona'},help+btn('close-form','Volver a mi agenda','','wide main'));
+        if(a==='alerts'){closeForm();return alerts()}
+        if(a==='sync'){closeForm();setSyncLabel('Actualizando…');refreshCatalog();render();return sync(true)}
+        if(a==='export')return exportBackup();
+        if(a==='recover'&&confirm('Se descargará una copia de los cambios pendientes y se recuperará la versión del servidor. ¿Continuar?')){
+            exportBackup();items=items.filter(x=>!x._pending);cursor='';indexPhones();saveLocal();closeForm();render();return sync(true);
+        }
+        if(a==='filter')return panel({cliente:'Filtrar agenda'},Object.entries({'':'Todos',...opts}).map(([k,t])=>btn('apply',t,facet===k?'check':'','wide '+(facet===k?'light':'sub'),k)).join(''));
+        if(a==='apply'||a==='clear'){
+            closeForm();
+            if(a==='clear')resetView();
+            else{facet=v;guided=false;activeFilter='hoy';limit=pageSize;selection=''}
+            render();return;
+        }
+        if(a==='guide'){
+            const start=!guided;
+            closeForm();resetView();guided=start;render();return;
+        }
+        if(a==='skip'){offset=(offset+1)%(filteredItems().length||1);render();return}
+        if(a==='load'){limit+=pageSize;render();return}
+        if(a==='new'){
+            openForm();
+            if(searchProduct)root.querySelector('[name=producto]').value=searchProduct;
+            return;
+        }
+        if(a==='whatsapp-form'){
+            const form=node.form;
+            if(form.reportValidity()){
+                form.dataset.compose='1';
+                submitForm(form);
+                delete form.dataset.compose;
             }
+            return;
+        }
+        const key=node.closest('[data-id]')?.dataset.id;
+        const x=opportunities().find(row=>row.id===key);
+        if(!x)return;
+        const p=product(x);
+        if(a==='select'){
+            selection=x.id;
+            if(mobile.matches){panel(x,detail(x),'Detalle');window.PTHMiniPhotos?.watch($('.sheet'))}
+            else render();
+            return;
+        }
+        if(a==='more')return more(x);
+        if(a==='edit'&&!x.sale&&!blocked(x))return openForm(x);
+        if(blocked(x)||isClosed(x))return;
+        if(a==='actions')return actions(x);
+        if(a==='schedule')return schedule(x);
+        if(a==='quote'&&x.quote){close();openSalesHub('offers',x.quote.id);return}
+        if(a==='quote-done')return changeQuote(x,null,node);
+        if(a==='snooze'||a==='reschedule'){
+            const raw=a==='reschedule'?$('.sheet input').value:'';
+            const d=new Date(a==='snooze'?after(+v):raw);
+            if(!Number.isFinite(+d))return alert('Elige una fecha válida.');
+            if(x.quote){
+                const date=raw||new Date(Date.parse(quoteDay.format(new Date()))+Number(v)*86400000).toISOString().slice(0,10);
+                if(date<=quoteDay.format(new Date()))return alert('Elige un día posterior a hoy.');
+                return changeQuote(x,date,node);
+            }
+            if(d<=Date.now())return alert('Elige una fecha futura.');
+            closeForm();
+            persistUpdate(x.id,{stage:postSale(x)?'posventa':'cita',proximo_contacto:d.toISOString()});
+            return;
+        }
+        if(x.quote)return;
+        if(a==='whatsapp')return compose(x);
+        if(a==='send')return whatsapp(x,node);
+        if(a==='result'||a==='back')return outcome(x);
+        if(a==='outcome')return finish(x,v);
+        if(a==='sale'){
+            if(!ordersFor(x).some(o=>String(o.id)===v)||items.some(o=>o.sale===v))return alert('Ese pedido no está disponible para vincular.');
+            return finish(x,'vendido',v);
+        }
+        if(a==='date'){
+            const d=new Date($('.sheet input').value);
+            if(!(d>Date.now()))return alert('Elige una fecha futura.');
+            return finish(x,'cita',d.toISOString());
+        }
+        if(a==='offer'&&available(products.get(clean(v))))return compose(x,products.get(clean(v)));
+        if(a==='story'&&available(p)){closeForm();return openStoryComposer(p.nombre,true)}
+        if(a==='studio'&&available(p)){
+            const url=new URL('/studio.html',location.origin);url.searchParams.set('equipo',p.id);
+            window.open(url.href,'_blank','noopener,noreferrer');return;
+        }
+        if(a==='cart')return makeOrder(x,p);
+    }
+    function themeIcon(){
+        if(!root)return;
+        const button=$('[data-action=theme]');
+        button.hidden=!byId('pth-theme');
+        button.innerHTML=icon(document.documentElement.classList.contains('dark')?'sun':'moon');
+    }
+    function buildUI(){
+        root=document.createElement('dialog');
+        root.className='pth-agenda';
+        root.setAttribute('aria-label','Mis oportunidades');
+        root.innerHTML=layout;
+        document.body.append(root);
+        root.addEventListener('click',handleClick);
+        root.addEventListener('cancel',e=>{if(e.target===root){e.preventDefault();close()}});
+        $('.sheet').addEventListener('click',e=>{if(e.target===$('.sheet'))closeForm()});
+        $('.sheet').addEventListener('close',()=>{if(root&&!$('.sheet').open)$('.dialog').replaceChildren()});
+        $('.search input').addEventListener('input',e=>{
+            query=e.target.value.trim();guided=false;limit=pageSize;selection='';
+            $('.rows').scrollTop=0;
+            render();
+        });
+        root.addEventListener('input',e=>{
+            if(!e.target.matches('[data-draft]'))return;
+            const id=e.target.closest('[data-id]').dataset.id,x=items.find(t=>t.id===id);
+            if(x)drafts.set(e.target.dataset.version,e.target.value);
         });
         root.addEventListener('change', (event) => {
+            if(event.target.matches('[data-link]')){
+                const key=event.target.dataset.link;
+                if(event.target.checked)omittedLinks.delete(key);
+                else omittedLinks.add(key);
+            }
             if (event.target.name === 'source_order') fillFromOrder(event.target);
             if (event.target.name === 'reason') {
                 const form = event.target.form;
@@ -1124,7 +1245,7 @@
         });
         root.addEventListener('submit', (event) => {
             event.preventDefault();
-            submitForm(event.target);
+            if(accountOK())submitForm(event.target);
         });
     }
 
@@ -1141,51 +1262,66 @@
         reference.insertAdjacentElement('afterend', button);
     }
 
-    function open(filter, name = '') {
-        if (!root) init();
-        if (!root) return alert('Entra en la vista de gestor para abrir tu agenda.');
-        guided = false;
-        searchProduct = name;
-        refreshCatalog();
-        if (session?.data?.id && typeof supabaseClient !== 'undefined') rpc({ p_open: true }).catch(() => {});
-        if (!root) return;
-        root.querySelector('.op-guide').open = false;
-        root.querySelector('.pth-followup-panel').scrollTop=0;
-        if (['hoy', 'atrasados', 'proximos', 'interesados', 'cerrados'].includes(filter)) {
-            activeFilter = filter;
-            render();
+    let savedScroll='', controller, generation;
+    function open(filter='hoy',name=''){
+        if(!storageKey)init();
+        if(!accountOK()||!storageKey)return alert('Entra en la vista de gestor para abrir tu agenda.');
+        if(!root)buildUI();
+        resetView(filter,name);refreshCatalog();themeIcon();
+        if(!root.open){
+            savedScroll=document.body.style.overflow;
+            document.body.style.overflow='hidden';
+            root.showModal();
+            rpc({p_open:true}).catch(()=>{});
         }
-        root.classList.add('is-open');
         render();
-        const pending = items.find((x) => x.id === sessionStorage.getItem(storageKey + '_return'));
-        if (pending) outcome(pending);
-        document.body.style.overflow = 'hidden';
+        const pending=items.find(x=>x.id===sessionStorage.getItem(storageKey+'_return'));
+        if(pending)outcome(pending);
         sync(false);
     }
-
-    function close() {
-        root.classList.remove('is-open');
-        closeForm();
-        document.body.style.overflow = '';
+    function close(){
+        if(!root?.open)return;
+        closeForm();window.PTHMiniPhotos?.stop(root);
+        root.close();document.body.style.overflow=savedScroll;
+        $('.rows').replaceChildren();$('.right').replaceChildren();
+        drafts.clear();omittedLinks.clear();
     }
-
-    function init() {
-        if (root) return;
-        session = readJSON('pth_session', null);
-        if (!session?.name || !session.data?.id || (session.isAdmin && window.isAdmin !== false)) return;
-        owner = String(session.name);
-        storageKey = `pth_followups_v2_${session.data.id}`;
-        loadLocal();
-        refreshCatalog();
-        window.addEventListener('online', () => sync(true));
-        setInterval(() => {
-            refreshCatalog();
-            render();
-            notifyDue();
-            sync();
-        }, 60000);
-        const detail=document.getElementById('detail-name');
-        if(detail && !document.getElementById('op-product')){
+    function teardown(){
+        alive=false;syncing=null;dirty=false;
+        clearInterval(timer);controller?.abort();close();root?.remove();root=null;
+        items=[];quotes=[];summary={};excluded.clear();products.clear();byProductId.clear();catalogState={};drafts.clear();omittedLinks.clear();
+        lastStats='';lastSync=0;storageKey='';syncError='';generation=null;
+        byId('op-product')?.remove();
+        updateLauncherBadge(0);
+    }
+    function init(){
+        if(storageKey&&accountOK())return;
+        const profile=readJSON('pth_session',null);
+        if(!profile?.name||!profile.data?.id||(profile.isAdmin&&window.isAdmin!==false))return;
+        session=profile;alive=true;
+        if(!accountOK())return;
+        owner=String(session.name);
+        storageKey='pth_followups_v2_'+session.data.id;
+        generation=Symbol();controller=new AbortController();
+        const options={signal:controller.signal};
+        loadLocal();refreshCatalog();buildLauncher();render();
+        window.addEventListener('online',()=>sync(true),options);
+        window.addEventListener('offline',render,options);
+        window.addEventListener('pth:catalogue-ready',()=>{refreshCatalog();render()},options);
+        window.addEventListener('pth:quotes-updated',()=>{lastSync=0;sync(true)},options);
+        mobile.addEventListener('change',()=>{if(root?.open)render()},options);
+        function tick(){
+            if(!accountOK()||document.hidden)return;
+            const changed=refreshCatalog();
+            if(changed||Date.now()>=nextTick)render();
+            else if(root?.open&&lastSync&&!syncError&&!items.some(x=>x._pending))setSyncLabel('Sincronizado '+relativeTime(lastSync));
+            if(localStorage.getItem(storageKey+'_alerts'))notifyDue();
+            sync(false);
+        }
+        timer=setInterval(tick,60000);
+        document.addEventListener('visibilitychange',tick,options);
+        const detail=byId('detail-name');
+        if(detail&&!byId('op-product')){
             const button=document.createElement('button');
             button.id='op-product';
             button.className='mb-3 rounded-xl bg-blue-50 px-4 py-3 text-xs font-bold text-blue-800';
@@ -1193,15 +1329,25 @@
             button.onclick=()=>open('interesados',selectedProduct.nombre);
             detail.before(button);
         }
-        buildLauncher();
-        buildUI();
-        render();
         sync(false);
     }
 
+    window.addEventListener('pth:session-changed',()=>{
+        if(!accountOK())teardown();
+        if(!storageKey)queueMicrotask(init);
+    });
+    window.addEventListener('storage',e=>{
+        if(!e.key||['pth_secure_token','pth_session'].includes(e.key)){
+            if(!e.key||!accountOK()||readJSON('pth_session',{})?.data?.id!==session?.data?.id)teardown();
+        }else if(e.key===storageKey && e.newValue && !syncing && !items.some(x=>x._pending)){
+            const saved=readJSON(storageKey,{});
+            if(saved.cursor!==cursor&&!saved.items?.some(x=>x._pending))sync(true);
+        }
+    });
+
     window.PTHFollowups = {
         excluded: telefono => blocked({telefono}),
-        catalogChanges: () => [...products].filter(([key])=>catalogState[key]?.alert && catalogState[key].ts>Date.now()-7*86400000).map(([,p])=>String(p.id)),
+        catalogChanges: () => [...products].filter(([key])=>catalogState[key]?.available && catalogState[key].alert && catalogState[key].ts>Date.now()-7*86400000).map(([,p])=>String(p.id)),
         getStats: () => ({ ...getStats() }),
         open,
         forProduct: (name) => open('interesados', name),

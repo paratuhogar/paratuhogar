@@ -27,7 +27,10 @@ export async function open(initial='store',orderId){
  window.addEventListener('pth:session-changed',end);
  window.addEventListener('storage',end);
  box.addEventListener('close',()=>{window.removeEventListener('storage',end);window.removeEventListener('pth:session-changed',end)});
- const send=(op,data={})=>{if(!context())throw Error('La sesión cambió.');return api(op,data,actor)};
+ const send=(op,data={})=>{if(!context())throw Error('La sesión cambió.');return api(op,data,actor).then(result=>{
+  if(context()&&(op==='follow'||op==='drop'||op==='set'&&data.kind==='quote'))window.dispatchEvent(new Event('pth:quotes-updated'));
+  return result
+ })};
  const available=()=>productosRaw.filter(valid);
  async function copyStore(){
   const url=await shortStore(account);
@@ -54,7 +57,8 @@ export async function open(initial='store',orderId){
    try{daily=await send('daily')}catch{daily=null}
    if(!context()||revision!==ticket)return;
   }
-  return Promise.resolve(f()).then(()=>{if(revision===ticket)body.scrollTop=0});
+  body.scrollTop=0;
+  return f();
  }
  nav.onclick=e=>{const key=e.target.closest('button')?.dataset.do;if(key)run(()=>{orderId=null;return go(key.slice(4))})};
  async function reload(tab=page){
@@ -188,7 +192,7 @@ export async function open(initial='store',orderId){
    '<div class="tools"><input name="term" type="search" placeholder="Buscar equipo" aria-label="Buscar equipo"><select aria-label="Filtrar categoría" name="cat">'+options({'':'Todas las categorías',...opts(categories)})+'</select></div>'+
    '<div class="tools">'+button('budget','Menos de $100')+button('picks','Recomendados')+(draft.length?button('cart','Usar mi carrito'):'')+button('clear','Limpiar')+'</div><div class="sh-pick"></div>'+
    '<div class="delivery"><p>Mensajería estimada · Opcional</p><div class="tools"><select name="area" aria-label="Municipio"></select><select name="place" aria-label="Reparto"></select></div></div>'+
-   '<p id="set-total"></p><div class="tools"><button type="submit" class="primary">Crear enlace</button>'+button('studio','Diseñar en Magic Studio')+'</div></form>'+
+   '<p id="set-total"></p><small>Al crear una cotización tendrás un recordatorio para mañana en Mis oportunidades. Puedes cambiarlo o quitarlo en Recordar.</small><div class="tools"><button type="submit" class="primary">Crear enlace</button>'+button('studio','Diseñar en Magic Studio')+'</div></form>'+
    '<div id="set-link"></div>'+bold('Mis enlaces','Al retirar un enlace, la selección deja de estar disponible.')+
    me.sets.map(s=>line(s.title,(s.kind==='quote'?'Cotización':'Colección')+' · '+s.items.length+' equipos','<div class="tools">'+button('share:'+s.id,'Compartir')+(s.kind==='quote'?button('remind:'+s.id,'Recordar'):'')+button('drop:'+s.id,'Retirar')+'</div>')).join('');
   const f=$('form',body).elements,holder=$('.sh-pick',body);
@@ -266,6 +270,11 @@ export async function open(initial='store',orderId){
   }
   zones();
   if(!Object.keys(tarifasMensajeria||{}).length)loadTarifasMensajeria().then(()=>{if(holder.isConnected)zones()}).catch(()=>{});
+  if(orderId){
+   replay=me.sets.find(s=>s.kind==='quote'&&s.id===orderId);
+   orderId=null;
+   if(!replay)message('Esta cotización ya no está disponible.',true);
+  }
   if(replay){const offered=replay;replay=null;await present(offered)}
   f.term.oninput=f.cat.onchange=f.type.onchange=render;
   holder.oninput=e=>{if(e.target.dataset.qty){chosen.set(e.target.dataset.qty,Number(e.target.value));total()}};
@@ -378,7 +387,7 @@ export async function open(initial='store',orderId){
   const checklist=[[account.nombre_publico&&account.telefono,'Completar mi perfil','profile'],[me.settings,'Personalizar mi tienda','store'],[has('link'),'Copiar mi enlace','copy'],[has('created'),'Crear mi primera publicación','cards'],[has('shared'),'Compartir una publicación','cards'],[myOrdersData.some(o=>o.estado==='Entregado'),'Primera entrega','orders']];
   const n=checklist.filter(r=>r[0]).length;
   body.innerHTML=briefing(hot,todo)+
-   requests(me.requests)+line(todo.today+' seguimientos de hoy',todo.overdue+' por revisar · '+todo.interested+' interesados',button('follow','Atender'))+
+   requests(me.requests)+line(todo.today+' seguimientos para ahora',todo.overdue+' por revisar · '+todo.interested+' interesados',button('follow','Atender'))+
    (ready.length?line(ready.length+' entregas sin testimonio','Pide una opinión con permiso del cliente.',button('ask','Pedir opinión')):'')+
    '<details '+(n<6?'open':'')+'><summary>Mi primera venta · '+n+' de 6</summary><progress value="'+n+'" max="6"></progress>'+
    checklist.map(([done,label,key])=>button(key,(done?'✓ ':'○ ')+label)).join('')+'<small>Las acciones de compartir y copiar se recuerdan en este dispositivo.</small></details>'+
