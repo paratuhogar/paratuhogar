@@ -26,4 +26,19 @@ test('Havana calendar validation accepts UTC microseconds even when Intl falls b
  d.period.startAt='2026-11-20T04:00:00+00:00';
  assert.throws(()=>rankingDTO(d,own));
 });
+test('SQL and edge use the same Cuban midnight even with conflicting timezone databases',t=>{
+ const d=rolling();
+ d.period.havanaOffsets={start:-14400,current:-14400,next:-14400};
+ const Native=Intl.DateTimeFormat;
+ t.mock.method(Intl,'DateTimeFormat',function(_,opts){return new Native('en-US',{...opts,timeZone:'Etc/GMT+5'})});
+ const dto=rankingDTO(d,own);
+ assert.equal(dto.period.cacheUntil,d.period.cacheUntil);
+ assert.equal('havanaOffsets' in dto.period,false);
+ for(const edit of [
+  p=>p.havanaOffsets=null,p=>p.havanaOffsets.next=-18000,p=>p.havanaOffsets.current=0,
+  p=>p.havanaOffsets.start='-14400',p=>p.startAt='2026-09-05T04:00:01Z',p=>p.cacheUntil='2026-10-05T05:00:00Z'
+ ]){
+  const bad=structuredClone(d);edit(bad.period);assert.throws(()=>rankingDTO(bad,own),{status:503});
+ }
+});
 export {rolling};

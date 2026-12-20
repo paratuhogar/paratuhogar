@@ -20,18 +20,30 @@ export function rankingDTO(source,actorId){
   typeof self.participates!=='boolean'||typeof self.identityReliable!=='boolean'||
   !Array.isArray(source.top)||source.top.length>3||!Array.isArray(source.nearby)||source.nearby.length>5)fail('No se pudo comprobar la clasificación.',503);
  if(rolling){
-  // A locale can fall back to another date order on the edge runtime. Compare
-  // Havana calendar fields, never a localized display string, with SQL dates.
-  const date=new Intl.DateTimeFormat('en',{timeZone:'America/Havana',calendar:'gregory',numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit'});
-  const local=stamp=>{
-   const parts=Object.fromEntries(date.formatToParts(new Date(stamp)).map(({type,value})=>[type,value]));
-   return [parts.year,parts.month,parts.day].join('-');
-  };
-  if(period.key!==period.endDate||local(source.updatedAt)!==period.endDate||local(period.startAt)!==period.startDate||
-   Date.parse(period.endAt)!==Date.parse(source.updatedAt)||Date.parse(period.endDate)-Date.parse(period.startDate)!==29*86400000||
-   !Number.isFinite(Date.parse(period.cacheUntil))||Date.parse(period.cacheUntil)<=Date.parse(period.endAt)||Date.parse(period.cacheUntil)-Date.parse(period.endAt)>26*3600000)fail('Ventana inválida.',503);
-  const tomorrow=new Date(Date.parse(period.endDate)+86400000).toISOString().slice(0,10);
-  if(local(Date.parse(period.startAt)-1)===period.startDate||local(period.cacheUntil)!==tomorrow||local(Date.parse(period.cacheUntil)-1)!==period.endDate)fail('Medianoche inválida.',503);
+  const start=Date.parse(period.startAt),end=Date.parse(period.endAt),next=Date.parse(period.cacheUntil);
+  const firstDay=Date.parse(period.startDate),lastDay=Date.parse(period.endDate),day=86400000;
+  if(period.key!==period.endDate||end!==Date.parse(source.updatedAt)||lastDay-firstDay!==29*day||
+   !Number.isFinite(next)||next<=end||next-end>26*3600000)fail('Ventana inválida.',503);
+  const offsets=period.havanaOffsets;
+  if(offsets!==undefined){
+   // Use PostgreSQL's Havana rules, including the first midnight on the
+   // repeated day. These fields come only from the private RPC, never the caller.
+   const valid=seconds=>seconds===-14400||seconds===-18000;
+   if(!valid(offsets?.start)||!valid(offsets.current)||!valid(offsets.next)||
+    start+offsets.start*1000!==firstDay||next+offsets.next*1000!==lastDay+day||
+    Math.floor((end+offsets.current*1000)/day)*day!==lastDay)fail('Medianoche inválida.',503);
+  }else{
+   // Older databases don't return offsets. Always compare calendar fields,
+   // never a locale-dependent formatted date.
+   const date=new Intl.DateTimeFormat('en',{timeZone:'America/Havana',calendar:'gregory',numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit'});
+   const local=stamp=>{
+    const parts=Object.fromEntries(date.formatToParts(new Date(stamp)).map(({type,value})=>[type,value]));
+    return [parts.year,parts.month,parts.day].join('-');
+   };
+   const tomorrow=new Date(lastDay+day).toISOString().slice(0,10);
+   if(local(end)!==period.endDate||local(start)!==period.startDate||local(start-1)===period.startDate||
+    local(next)!==tomorrow||local(next-1)!==period.endDate)fail('Medianoche inválida.',503);
+  }
  }
  const extended = {};
  if(source.leaderCount !== undefined) {

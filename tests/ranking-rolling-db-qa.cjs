@@ -2,14 +2,13 @@
 const {PGlite}=require('@electric-sql/pglite');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const before=fs.readFileSync('supabase/migrations/20261004102540_monthly_ranking_recognition.sql','utf8');
-const file=fs.readdirSync('supabase/migrations').find(f=>f.includes('rolling_30_day_created_delivered_ranking'));
-const rolling=file?fs.readFileSync('supabase/migrations/'+file,'utf8'):null;
+const rolling=fs.readFileSync('supabase/migrations/20261220030122_ranking_havana_bounds.sql','utf8');
 const own='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',child='33333333-3333-4333-8333-333333333333',admin='44444444-4444-4444-8444-444444444444';
 (async()=>{
+ const {rankingDTO}=await import('../supabase/functions/secure-data/ranking.mjs');
  const db=new PGlite();let checks=0;const check=(actual,expected)=>{assert.deepEqual(actual,expected);checks++};
  async function install(now){
-  if(rolling)await db.exec(rolling.replaceAll('current_timestamp',`timestamptz '${now}'`));
-  else{const summary=before.slice(before.indexOf('create or replace function public.pth_ranking_summary'));await db.exec(summary.replaceAll('current_timestamp',`timestamptz '${now}'`));}
+  await db.exec(rolling.replaceAll('current_timestamp',`timestamptz '${now}'`));
  }
  async function summary(id=own){return (await db.query(`select public.pth_ranking_summary('${id}') r`)).rows[0].r;}
  try{
@@ -44,8 +43,13 @@ const own='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-
    ['2026-11-01T04:00:00Z','2026-10-03T04:00:00Z','2026-11-02T05:00:00Z'],
    ['2026-11-01T05:30:00Z','2026-10-03T04:00:00Z','2026-11-02T05:00:00Z'],
    ['2026-11-30T12:00:00Z','2026-11-01T04:00:00Z','2026-12-01T05:00:00Z'],
+   ['2026-12-20T02:37:07Z','2026-11-20T05:00:00Z','2026-12-20T05:00:00Z'],
+   ['2027-03-14T04:59:59Z','2027-02-12T05:00:00Z','2027-03-14T05:00:00Z'],
+   ['2027-03-14T05:00:00Z','2027-02-13T05:00:00Z','2027-03-15T04:00:00Z'],
+   ['2027-04-12T12:00:00Z','2027-03-14T05:00:00Z','2027-04-13T04:00:00Z'],
    ['2027-03-22T12:00:00Z','2027-02-21T05:00:00Z','2027-03-23T04:00:00Z']]){
    await install(now);const s=await summary();check(Date.parse(s.period.startAt),Date.parse(start));check(Date.parse(s.period.cacheUntil),Date.parse(cache));check(Date.parse(s.period.endAt),Date.parse(now));
+   check(rankingDTO(s,own).period.key,s.period.endDate);
   }
   await install('2026-10-04T12:00:00Z');check((await db.query("select proacl::text acl from pg_proc where oid='public.pth_ranking_summary(uuid)'::regprocedure")).rows[0].acl,aclBefore);
   for(const role of ['anon','authenticated']){await db.exec(`set role ${role};`);await assert.rejects(summary(),/permission denied/);checks++;await db.exec('reset role;');}

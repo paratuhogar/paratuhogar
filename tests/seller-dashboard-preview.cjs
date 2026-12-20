@@ -15,6 +15,7 @@ test('seller dashboard keeps all orders and opens an independent public storefro
  const raw=summary(a.id);
  raw.period={kind:'created-delivered-30d',timeZone:'America/Havana',key:'2026-12-19',startDate:'2026-11-20',endDate:'2026-12-19',
   startAt:'2026-11-20T05:00:00+00:00',endAt:'2026-12-20T02:37:07.981106+00:00',cacheUntil:'2026-12-20T05:00:00+00:00'};
+ raw.period.havanaOffsets={start:-18000,current:-18000,next:-18000};
  raw.updatedAt=raw.period.endAt;
  const rpc=f.db.rpc;
  f.db.rpc=async(name,args)=>name==='pth_ranking_summary'&&args.p_actor_id===a.id?{data:raw,error:null}:rpc(name,args);
