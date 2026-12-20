@@ -166,9 +166,9 @@
     "slug": "bateria-15kwh-must",
     "nombre": "Bateria 15kWh Must",
     "categoria": "ENERGIA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/bateria-15kwh-must/",
-    "updated_at": "2026-11-23T16:08:12.256396+00:00"
+    "updated_at": "2026-12-20T18:36:17.047527+00:00"
   },
   {
     "id": "32b69ed7-e790-4761-89ae-c010f162d30e",
@@ -553,9 +553,9 @@
     "slug": "cable-solar-mc4-a-xt60i",
     "nombre": "Cable solar adaptador de 10m MC4 a XT60i",
     "categoria": "ENERGIA",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/cable-solar-mc4-a-xt60i/",
-    "updated_at": "2026-12-05T16:21:51.01698+00:00"
+    "updated_at": "2026-12-20T18:13:40.356562+00:00"
   },
   {
     "id": "3f23ab56-bf35-4e78-959d-4195053a15af",
@@ -843,7 +843,7 @@
     "categoria": "COCINA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/cocina-de-induccion-elfo-1000w/",
-    "updated_at": "2026-12-17T22:09:52.837108+00:00"
+    "updated_at": "2026-12-20T19:23:51.005934+00:00"
   },
   {
     "id": "61902347-8910-41b8-9e9d-767e623a94a6",
@@ -4470,7 +4470,7 @@
     "categoria": "MISCELANEA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/soporte-metalico-para-4-paneles/",
-    "updated_at": "2026-12-17T22:05:57.498561+00:00"
+    "updated_at": "2026-12-20T19:26:56.157323+00:00"
   },
   {
     "id": "6f7f4046-f8d4-4bf8-91b2-5d9127a41a65",
