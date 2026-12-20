@@ -2,6 +2,50 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {shopDb,people} from './fixtures/shop-db.cjs';
 import {createHandler,normalize} from '../supabase/functions/sales-hub/handler.mjs';
+import {offerMessages} from '../js/sales-messages.mjs';
+
+test('a budget collection uses current inventory and never exposes internal pricing',()=>{
+ const items=Array.from({length:24},(_,id)=>({id,qty:1}));
+ const s={kind:'collection',items,title:'Equipos por menos de $100'};
+ const url='https://paratuhogar.org/?s=demo234';
+ const products=items.map(({id})=>({nombre:'Equipo '+id,disponible:'SI',precio:id+15,comision:987,garantia:id?'15 días':'0 días'}));
+ const share=()=>offerMessages(s,id=>products[id],url);
+ const {short,detailed,link}=share();
+ assert.equal(link,url);
+ assert.match(short,/\*24 equipos por menos de \$100\*/);
+ assert.match(short,/Desde \$15 USD/);
+ assert.ok(short.length<320);
+ assert.equal(detailed.split('• ').length-1,24);
+ assert.match(detailed,/Sin garantía/);
+ for(const msg of [short,detailed]){
+  assert.ok(msg.includes(url)&&msg.includes('Paga al recibir'));
+  assert.doesNotMatch(msg,/987|comisión|gestor|garantía 0/i);
+ }
+ products[0].disponible='NO';
+ products[1].precio=100;
+ assert.doesNotMatch(share().short,/por menos de|\$15 USD/);
+ assert.match(share().short,/23 equipos disponibles · Desde \$17 USD/);
+ assert.match(share().detailed,/Equipo 0 · Sin disponibilidad/);
+ s.items=items.slice(0,1);
+ assert.doesNotMatch(share().short,/Infinity|NaN|Desde|por menos de/);
+ products[0].disponible='SI';
+ assert.match(share().short,/1 equipo por menos de \$100/);
+});
+
+test('quotes recompute quantities, keep delivery separate and omit unconfirmed totals',()=>{
+ const s={kind:'quote',items:[{id:'a',qty:2}],title:'*Para mi cocina*'};
+ const product={nombre:'Olla',precio:'32.5',disponible:'SI',garantia:'1 mes'};
+ const share=shipping=>offerMessages(s,()=>product,'https://paratuhogar.org/?s=demo456',shipping);
+ assert.match(share(5).detailed,/2 × Olla · \$65 USD · Garantía 1 mes/);
+ assert.match(share(5).short,/Total estimado: \$70 USD/);
+ assert.match(share(0).detailed,/sin costo adicional/);
+ assert.match(share().detailed,/Mensajería por confirmar/);
+ assert.doesNotMatch(share().detailed,/Total estimado|\*\*/);
+ product.precio=null;
+ assert.doesNotMatch(share(5).short,/Total estimado|\$0 USD/);
+ product.disponible='NO';
+ assert.doesNotMatch(share(5).detailed,/Total estimado|\$65 USD/);
+});
 const [a,b,admin]=people.map(x=>x.id);
 const review={op:'review',kind:'product',order:'orden-0',product:'pA',alias:'L.',quote:'Me ayudaron a medir la zona.',permission:true,main:false,share:false};
 test('private seller settings, delivered ownership, independent scopes, changes, revocation',async t=>{

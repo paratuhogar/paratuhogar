@@ -23,6 +23,12 @@ dialog.sh[open]{display:flex;flex-direction:column}dialog.sh::backdrop{backgroun
 .sh nav button{white-space:nowrap;flex-shrink:0;min-height:38px;padding:8px 12px}
 .sh button:disabled{opacity:.6;cursor:default}
 .sh .tools,.sh .sh-themes{flex-wrap:wrap;margin:9px 0}
+.sh #set-link:not(:empty){border-top:1px solid var(--line);margin-top:18px;padding-top:15px;scroll-margin-block:12px}
+.sh .sh-formats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.sh .sh-formats button{padding:7px 4px;min-height:45px}
+.sh #set-link textarea{line-height:1.4;max-height:clamp(125px,96dvh - 485px,335px);resize:vertical}
+.sh #set-link textarea[readonly]{color:var(--action)}
+@media(max-width:510px){.sh #set-link .tools .send{flex-basis:100%}.sh #set-link .tools button{padding-inline:5px}}
 .sh .tools>*{flex:1 1 130px}.sh .tools button{flex:1 1 auto}
 .sh label:not(.check),.sh summary{display:block;font-size:14px;font-weight:800;margin:12px 0 5px}.sh summary{cursor:pointer;display:list-item}
 .sh input:not([type=checkbox]),.sh textarea,.sh select{display:block;appearance:auto;width:100%;font-size:16px;font-weight:550;min-height:44px;padding:9px 11px;border-radius:11px;border:1px solid var(--line);background:var(--wash);color:var(--ink);margin-top:5px}

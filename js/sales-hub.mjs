@@ -1,4 +1,5 @@
 import {$,esc,money,api,photo,panel,copy,whatsapp,link,thumb,valid} from './sales-api.mjs';
+import {offerMessages} from './sales-messages.mjs';
 const layouts={vitrina:'Vitrina',lista:'Lista rápida',destacado:'Destacado',ofertas:'Ofertas',premium:'Premium'};
 const tones={azul:'#164883',verde:'#096b56',violeta:'#6142a1',vino:'#983154',grafito:'#324256'};
 const reasons=['Precio','Mensajería','Demora','Sin existencias','Sin respuesta','Otra oferta','Duplicado','Otro'];
@@ -195,16 +196,53 @@ export async function open(initial='store',orderId){
   function populate(list){
    chosen.clear();for(const p of list.slice(0,24))chosen.set(String(p.id),Math.min(20,p.qty||1));f.term.value=f.cat.value='';render();
   }
-  function present(s,details=''){
-   const url=catalog();url.searchParams.set('seleccion',s.id);
-   const msg='*Para Tu Hogar*\n*'+s.title+'*\n\n'+s.items.map(i=>{const p=product(i.id);return i.qty+' × '+(p?.nombre||'Equipo retirado')+' · '+(valid(p)?money(p.precio*i.qty)+' · Garantía '+(p.garantia||'por consultar'):'Sin disponibilidad')}).join('\n')+
-    '\n\n'+(details||'Mensajería según la zona.')+'\nPago al recibir. Revisa precios y disponibilidad antes de confirmar.\n'+url.href;
-   const box=$('#set-link',body);
-   box.innerHTML='<label>Texto editable para el cliente<textarea rows="6"></textarea></label><div class="tools"><button class="send primary">WhatsApp</button><button class="copy">Copiar enlace</button></div>';
-   $('textarea',box).value=msg;
-   $('.send',box).onclick=()=>whatsapp($('textarea',box).value);
-   $('.copy',box).onclick=()=>run(async()=>{await copy(url.href);message('Enlace preparado.')});
-   box.scrollIntoView({block:'nearest'});
+  async function present(s,shipping=null){
+   if(!context()||!s)return;
+   const host=$('#set-link',body);
+   host.textContent='Preparando el enlace corto…';
+   host.scrollIntoView({block:'nearest'});
+   let url;
+   try{
+    const target=new URL(PTHAffiliate.link('https://paratuhogar.org/',account));
+    target.searchParams.set('seleccion',s.id);
+    url=await window.PTHShortLinks.shorten(target.href,{gestor:account.nombre,expectedRef:actor});
+   }catch{
+    if(!context()||!host.isConnected)return;
+    host.innerHTML='<p role="alert">Tu selección está guardada. No se pudo generar el enlace corto. Comprueba la conexión.</p><button type="button">Reintentar enlace</button>';
+    $('button',host).onclick=()=>run(()=>present(s,shipping));
+    host.scrollIntoView({block:'nearest'});return;
+   }
+   if(!context()||!host.isConnected)return;
+   const drafts=offerMessages(s,product,url,shipping);
+   const formats={short:'Mensaje corto',detailed:'Mensaje detallado',link:'Solo enlace'};
+   host.innerHTML=bold('Compartir por WhatsApp')+
+    '<div class="sh-formats" role="group" aria-label="Formato del mensaje">'+Object.entries(formats).map(([key,label])=>'<button type="button" data-format="'+key+'">'+label+'</button>').join('')+'</div>'+
+    '<label><span></span><textarea></textarea></label><div class="tools"><button class="send primary">WhatsApp</button><button class="copy-text">Copiar mensaje</button><button class="copy">Copiar enlace</button></div>';
+   const field=$('textarea',host),buttons=host.querySelectorAll('[data-format]');
+   let current;
+   function select(key){
+    if(current&&current!=='link')drafts[current]=field.value;
+    current=key;
+    for(const b of buttons){
+     const active=b.dataset.format===key;
+     b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));
+    }
+    const only=key==='link';
+    $('label span',host).textContent=only?'Enlace corto':'Texto editable para el cliente';
+    field.readOnly=only;field.rows=only?2:14;field.value=drafts[key];field.scrollTop=0;
+    $('.copy-text',host).hidden=only;
+   }
+   for(const b of buttons)b.onclick=()=>select(b.dataset.format);
+   select(s.kind==='quote'?'detailed':'short');
+   function text(){
+    const value=field.value.trim();
+    if(!value)throw Error('Escribe un mensaje antes de compartir.');
+    return value;
+   }
+   $('.send',host).onclick=()=>run(()=>whatsapp(text()));
+   $('.copy-text',host).onclick=()=>run(async()=>{await copy(text());message('Mensaje preparado.')});
+   $('.copy',host).onclick=()=>run(async()=>{await copy(url);message('Enlace preparado.')});
+   host.scrollIntoView({block:'start'});
   }
   function zones(){
    f.area.innerHTML=options({'':'Municipio',...opts(Object.keys(tarifasMensajeria||{}).sort())});
@@ -225,8 +263,8 @@ export async function open(initial='store',orderId){
    if(!chosen.size)throw Error('Selecciona al menos un equipo.');
    if(f.type.value==='quote'&&new Set(lines().map(p=>PTHCheckoutForm.isWholesale(p))).size>1)throw Error('Separa los equipos mayoristas para esta cotización.');
    const set={kind:f.type.value,title:f.title.value.trim(),items:[...chosen].map(([id,qty])=>({id,qty}))};
-   const details=f.type.value==='quote'?$('#set-total',body).textContent.split(' · ').slice(1).join(' · '):'';
-   const {id}=await send('set',set);await reload('offers');present({...set,id},details);message('Enlace creado. Revisa el mensaje antes de compartir.');
+   const shipping=set.kind==='quote'&&f.place.value?estimate().shipping:null;
+   const {id}=await send('set',set);await reload('offers');await present({...set,id},shipping);
   });
  }
  function requests(data){

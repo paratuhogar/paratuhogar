@@ -7,7 +7,7 @@ async function start(){
  const db=await shopDb();
  const {createHandler}=await import('../supabase/functions/sales-hub/handler.mjs');
  const {summary}=await import('../tests/fixtures/ranking.mjs');
- const storage=new Map();
+ const storage=new Map(),shortLinks=new Map();
  const roles=['gestor','admin'];
  const assets=new Set(['gestores.html','studio.html','assets/icon-logo-96.webp','img_productos/Arrocera1LconVaporeraDecakila.jpg','img_productos/Arrocera1.8LconVaporeraDecakila.jpg',...products.map(p=>p.thumbnail.slice(1)),
  ...fs.readdirSync(path.resolve(__dirname,'../assets/fonts')).filter(n=>n.endsWith('.woff2')).map(n=>'assets/fonts/'+n)]);
@@ -36,6 +36,21 @@ async function start(){
     <a target="_blank" rel="noopener" href="/studio.html?equipo=pA&amp;equipo=pB">Magic Studio →<small>Abre Publicaciones para crear una tarjeta de testimonio. En el móvil entra por el menú superior.</small></a>
     <p>La demostración simula WhatsApp. Los enlaces y códigos QR de prueba solo sirven en este equipo. No se envían pedidos reales.</p></html>`);return true;
    }
+   if(url.pathname==='/rest/v1/short_links'){
+    res.setHeader('Content-Type','application/json');
+    res.setHeader('Cache-Control','no-store');
+    if(req.method==='POST'){
+     let raw='';
+     for await(const chunk of req){raw+=chunk;if(raw.length>4096){res.writeHead(413);res.end();return true}}
+     const [row]=JSON.parse(raw);
+     if(shortLinks.has(row.slug)){res.writeHead(409);res.end(JSON.stringify({code:'23505'}));return true}
+     shortLinks.set(row.slug,row);res.writeHead(201);res.end();return true;
+    }
+    const q=url.searchParams;
+    const row=q.has('slug')?shortLinks.get(q.get('slug').slice(3)):
+     [...shortLinks.values()].find(r=>q.get('gestor')==='eq.'+r.gestor&&q.get('original_url')==='eq.'+r.original_url);
+    res.end(JSON.stringify(row?[row]:[]));return true;
+   }
    if(url.pathname==='/functions/v1/sales-hub'){
     let bytes=0;const parts=[];
     for await(const chunk of req){bytes+=chunk.length;if(bytes>560000){res.writeHead(413);res.end();return true}parts.push(chunk)}
@@ -48,6 +63,14 @@ async function start(){
    return false;
   },
   transform(data,file,origin){
+   // Exercise the real shortener, but keep both ends of the demo on loopback.
+   if(file==='js/storefront-support.min.js')return Buffer.from(String(data)+`
+    ;(()=>{
+     const links=window.PTHShortLinks,{shorten,resolve}=links;
+     const local=value=>{const u=new URL(value);return location.origin+u.pathname+u.search+u.hash};
+     links.shorten=async(...args)=>local(await shorten(...args));
+     links.resolve=async slug=>{const hit=await resolve(slug);return {...hit,url:local(hit.url)}};
+    })();`);
    if(file==='js/mini-photos.js')return Buffer.from(String(data).replace('async function preview(slot, url) {',"async function preview(slot, url) { if(url?.startsWith('/img_productos/')) return url;"));
    if(['js/storefront.min.js','js/studio-designs.js'].includes(file))return Buffer.from(String(data).replace(/https:\/\/raw\.githubusercontent\.com\/[^\x60"']+?\/img_productos\//g,'/img_productos/'));
    if(!file.endsWith('.html'))return data;
