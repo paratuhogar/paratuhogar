@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<title>Vista previa de Para Tu Hogar</title>
+<style>
+  @font-face{font-family:Manrope;src:url(../assets/fonts/Manrope.ttf);font-weight:200 800}
+  *{box-sizing:border-box}
+  body{margin:0;width:1200px;height:630px;position:relative;overflow:hidden;background:white;color:white;font:800 36px Manrope,sans-serif}
+  #photo{position:absolute;right:25px;top:25px;width:555px;height:580px;object-fit:contain}
+  .cover #photo{right:0;top:0;width:680px;height:100%;object-fit:cover;object-position:57% center}
+  .back{position:absolute;inset:0;pointer-events:none}
+  .copy{position:absolute;left:62px;top:58px;height:514px;width:512px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between}
+  header,footer{display:flex;align-items:center;gap:18px;letter-spacing:-1.4px}
+  header{font-size:42px}
+  header img{width:84px;height:84px;border-radius:50%;background:white;padding:4px}
+  h1{margin:0;line-height:1.11;letter-spacing:-.045em;white-space:pre-line;flex:none;max-width:510px;text-wrap:balance}
+  em{color:#ffd85e;font-style:normal}
+  footer{font-size:34px;letter-spacing:-.8px;gap:12px;color:#ffdd72}
+  footer svg{width:44px;height:44px}
+</style>
+<img id="photo" alt="">
+<svg class="back" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="blue" x2=".95" y2="1"><stop stop-color="#1a549e"/><stop offset="1" stop-color="#06224e"/></linearGradient>
+    <linearGradient id="trim" x2="0" y2="1"><stop stop-color="#7ee8ee"/><stop offset="1" stop-color="#2492d7"/></linearGradient>
+  </defs>
+  <path d="M0 0H650 Q570 320 648 630 H0Z" fill="url(#trim)"/>
+  <path d="M0 0H632 Q568 320 623 630 H0Z" fill="url(#blue)"/>
+</svg>
+<main class="copy">
+  <header><img src="../icons/icon-192.png" alt="">Para Tu Hogar</header>
+  <h1></h1>
+  <footer>
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M16 2L28 7V15Q28 24 16 30Q4 24 4 15V7Z"/><path d="M10 16L14 20L22 12"/></svg>
+    <span>Paga al recibir</span>
+  </footer>
+</main>
+</html>

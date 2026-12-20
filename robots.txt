@@ -13,4 +13,18 @@ Disallow: /*?registro=
 Disallow: /*?ref=
 Disallow: /*?contact=
 
+# Public previews only. The HTML contains no customer or referral information.
+User-agent: WhatsApp
+Disallow: /
+Allow: /$
+Allow: /?s=
+Allow: /?ref=
+Allow: /?registro=
+Allow: /?v=
+Allow: /index.html$
+Allow: /gestores.html
+Allow: /producto/
+Allow: /categoria/
+Allow: /assets/social/
+
 Sitemap: https://paratuhogar.org/sitemap.xml

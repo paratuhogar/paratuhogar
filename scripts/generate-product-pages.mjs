@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFile, writeFile, mkdir, stat, readdir } from 'node:fs/promises';
 import { resolve, dirname, join } from 'node:path';
+import {socialPreview} from './social-preview.mjs';
 import process from 'node:process';
 import {categoryEditorial,editorialGuidesFor,renderGuidePage} from './seo-category-editorial.mjs';
 import {refreshCategoryEditorial} from './preview-category-editorial.mjs';
@@ -309,7 +310,7 @@ function renderProduct(template, product, products, reviews, slugMap, indexable,
         ? 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1'
         : 'noindex,follow,max-image-preview:large',
       CANONICAL_URL: attr(canonical),
-      SOCIAL_IMAGE: attr(mainImage),
+      SOCIAL_META: socialPreview({canonical, name, photo:mainImage, available:available && hasValidPrice(product)}),
       PRODUCT_NAME: htmlEscape(name),
       PRICE_AMOUNT: price.toFixed(2),
       PRICE_DISPLAY: price.toLocaleString('en-US', { maximumFractionDigits: 2 }),
@@ -437,6 +438,7 @@ async function main() {
     const html = render(categorySource, {
       CATEGORY_EDITORIAL_CSS:editorial.css?`\n/* PTH_EDITORIAL_DRAFT_CSS_START */\n${editorial.css}\n/* PTH_EDITORIAL_DRAFT_CSS_END */`:'',
       CATEGORY_EDITORIAL_HTML:editorial.html?`\n<!-- PTH_EDITORIAL_DRAFT_INTRO_START -->\n${editorial.html}\n<!-- PTH_EDITORIAL_DRAFT_INTRO_END -->`:'',
+      SOCIAL_META: socialPreview({canonical, name:categoryLabel}),
       SEO_TITLE: htmlEscape(title),
       SEO_DESCRIPTION: attr(description),
       CANONICAL_URL: attr(canonical),
