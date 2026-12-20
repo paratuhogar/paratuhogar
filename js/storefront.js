@@ -2704,8 +2704,8 @@ function loadGestorOrder() {
     const css = document.createElement('link'), script = document.createElement('script');
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
-    css.href = '/css/gestor-order.css?v=20261219-filtros1';
-    script.src = '/js/gestor-order.js?v=20261220-venta2';
+    css.href = '/css/gestor-order.css?v=20261220-envio2';
+    script.src = '/js/gestor-order.js?v=20261220-envio2';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
@@ -4210,6 +4210,7 @@ function toggleCartModal(show) {
 
     // 1. Abre o cierra el modal
     cartModal.classList.toggle('hidden', !show);
+    if (!show) window.PTHGestorOrder?.checkout?.(false);
     if (!show) { pasteAttempt++; window.PTHPaste?.clear(); window.PTHShop?.checkout(false); }
 
     if(show) {
@@ -4221,6 +4222,7 @@ function toggleCartModal(show) {
         // 2. Dibuja los productos del carrito
         renderCart();
 
+        window.PTHGestorOrder?.checkout?.(true);
         window.PTHShop?.checkout(true);
         // 3. LÓGICA DE VISIBILIDAD DE HERRAMIENTAS GESTOR (Pegar y CRM)
         const session = localStorage.getItem('pth_session');
@@ -12367,6 +12369,7 @@ function applyTariffRows(data, live) {
     // Si el admin está logueado, dibujamos la tabla
     if (live) renderAdminMensajeria();
     window.PTHShop?.tariffsChanged?.();
+    window.PTHGestorOrder?.tariffsChanged?.();
     recalcularTotalFinal();
 }
 

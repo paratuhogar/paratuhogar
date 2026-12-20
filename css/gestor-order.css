@@ -221,3 +221,66 @@ body.qo-mobile #admin-nav #btn-client-followup span:nth-child(2)::after {content
 @media(prefers-color-scheme:dark){
  .qo-card,#qo-summary,#qo-menu {color-scheme:light}
 }
+
+/* Seller quotes reuse the current catalogue and the checkout's delivery rules. */
+#qo-toolbar{flex-wrap:wrap}
+#qo-zone[hidden],#qo-delivery [hidden],#qo-quote-note:empty{display:none!important}
+#qo-zone,.qo-rate{display:flex;align-items:center;gap:7px;min-width:0;border-radius:11px;background:var(--select,#edf4ff);color:var(--qo-blue);font-size:14px;font-weight:800}
+#qo-zone{width:100%;flex-basis:100%;border:1px solid var(--qo-line)}
+.qo-mobile #qo-zone{margin-top:9px}
+#qo-toolbar #qo-zone-change{padding-left:11px;flex:1;min-width:0;justify-content:flex-start}
+#qo-zone-change span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qo-zone-change b{margin-left:auto;font-size:12px}
+#qo-zone-clear{width:40px}
+.qo-rate{grid-column:1/-1;min-height:44px;justify-content:flex-start;padding:7px 11px;letter-spacing:-.18px;text-align:left;line-height:1.3}
+.qo-rate span{font-size:13px}
+.qo-rate b{margin-left:auto;font-size:15px;text-align:right;color:var(--link,#103e7d)}
+.qo-rate svg:last-child{width:16px;margin-left:auto}
+.qo-rate b+svg:last-child{margin-left:0}
+.qo-rate:hover{box-shadow:inset 0 0 0 1px var(--qo-blue)}
+@media(min-width:768px){.grid-cols-1 .qo-rate{grid-column:2;grid-row:3}.grid-cols-1 .qo-photo{grid-row:1/4}}
+@container (max-width:315px){.qo-rate{padding-inline:7px;gap:4px;font-size:13px}.qo-rate b,.qo-rate span{font-size:12px}}
+html:has(#qo-delivery[open]){overflow:hidden!important}
+#qo-delivery{--q-link:var(--link,#144885);--q-edge:var(--edge,#d4e0ef);--q-soft:var(--raised,#f2f6fc);--q-dim:var(--secondary,#465d7d);position:fixed;inset:0;margin:auto auto 0;width:min(100%,460px);max-width:100%;max-height:96dvh;background:var(--panel,white);color:var(--primary,#102345);padding:10px 18px max(12px,env(safe-area-inset-bottom));border:none;border-radius:24px 24px 0 0;overscroll-behavior:contain;overflow:auto;font-size:14px;font-weight:700;line-height:1.4;box-shadow:0 -12px 44px #112b5322}
+#qo-delivery::backdrop{background:#0f244a70}
+#qo-delivery::before{content:"";display:block;width:39px;height:4px;margin:0 auto 7px;background:var(--q-edge);border-radius:8px}
+#qo-delivery :is(header,.qo-item,.qo-cost>div,button){display:flex;align-items:center;gap:8px}
+#qo-delivery header,.qo-cost>div{justify-content:space-between}
+#qo-delivery header{margin-bottom:9px}
+#qo-delivery h2{font-size:21px;letter-spacing:-.7px;font-weight:850}
+#qo-delivery button{justify-content:center;min-height:45px;font-size:14px;font-weight:800;letter-spacing:-.25px;border-radius:12px;background:var(--q-soft);color:var(--q-link);padding:6px;line-height:1.3}
+#qo-delivery button:disabled{opacity:.52;cursor:default}
+#qo-delivery svg{width:20px;height:20px;flex:none}
+#qo-delivery #qo-delivery-close{border-radius:50%;width:38px;min-height:38px;flex:none}
+#qo-delivery .qo-item{border-bottom:1px solid var(--q-edge);padding-bottom:12px;gap:11px}
+.qo-item>div{width:56px;height:56px;flex:none;background:#f5f8fc;border-radius:10px;padding:4px}
+.qo-item img,.qo-item picture{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;display:block}
+.qo-item strong{font-size:15px;letter-spacing:-.35px;overflow-wrap:anywhere}
+.qo-item small{display:block;font-size:12px;font-weight:650;color:var(--q-dim);margin-top:3px;letter-spacing:0}
+#qo-delivery :is(.qo-fields,.qo-services,.qo-quote-tools){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.qo-fields{margin:13px 0}
+.qo-fields label,#qo-delivery legend{font-size:13px;font-weight:800;min-width:0}
+.qo-fields select{margin-top:5px;appearance:auto;background-image:none;display:block;width:100%;height:46px;font-size:16px;padding:0 8px;border:1px solid var(--q-edge);color:inherit;border-radius:12px;font-weight:650;white-space:nowrap;text-overflow:ellipsis}
+#qo-delivery .qo-services{margin-top:6px}
+#qo-delivery .qo-services button{border:1px solid var(--q-edge);font-size:13px;justify-content:flex-start;padding-inline:9px;gap:5px;background:transparent;color:inherit}
+#qo-delivery .qo-services button:before{content:"";width:14px;height:14px;flex:none;border:1.5px solid var(--q-dim);border-radius:50%}
+#qo-delivery .qo-services button[aria-pressed=true]{background:var(--select,#edf5ff);border-color:var(--link,#3374ce);color:var(--q-link)}
+#qo-delivery .qo-services button[aria-pressed=true]:before{border:4px solid var(--q-link)}
+.qo-services b{margin-left:auto}
+.qo-cost{background:var(--q-soft);border-radius:15px;padding:13px 15px;margin-top:13px;color:var(--q-dim);font-size:13px}
+.qo-cost b{color:var(--primary,#112541);text-align:right}
+.qo-cost>div+div{margin-top:6px}
+#qo-delivery .qo-cost>div:last-child{border-top:1px dashed var(--q-edge);margin-top:10px;padding-top:8px;color:var(--q-link);font-size:16px;font-weight:800;letter-spacing:-.3px}
+#qo-quote-total{font-size:21px;letter-spacing:-.6px;text-align:right}
+#qo-quote-note{font-size:12px;color:var(--q-dim);line-height:1.5;margin-top:9px}
+#qo-delivery #qo-send-quote{margin:13px 0 9px;background:#067550;color:white;width:100%;font-size:15px;min-height:48px}
+#qo-delivery #qo-add-quote{background:var(--action,#174d97);color:white}
+#qo-delivery #qo-back-catalogue{margin:4px auto 0;background:transparent;min-height:40px}
+@media(max-width:365px){
+ #qo-delivery{padding-inline:12px}
+ #qo-delivery h2{font-size:19px}
+ #qo-delivery .qo-services button{padding-inline:5px;gap:3px;font-size:12px}
+ #qo-delivery .qo-quote-tools button{font-size:12px;gap:4px}
+ #qo-quote-total{font-size:17px}
+}
+@media(min-width:768px){#qo-delivery{margin:auto;border-radius:22px}#qo-delivery::before{display:none}}

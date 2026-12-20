@@ -595,7 +595,13 @@
     },true);
     form.addEventListener('change',e=>{
       // A different zone needs an address review even for a saved customer.
-      if(e.target===field('municipio') || e.target===field('localidad'))useSaved=false;
+      if(e.target===field('municipio') || e.target===field('localidad')){
+        useSaved=false;
+        if(seller() && expressShippingSelected() && !checkoutExpressOffer() && !readNewCheckoutOutcome()?.attempt){
+          field('shipping-service').value='ordinary';
+          recalcularTotalFinal();
+        }
+      }
       if (e.target===field('recogida')) refreshCheckout();
     });
     form.addEventListener('reset',clearPrivate);

@@ -63,6 +63,7 @@
     function bind(next) {
         if (owner === next) return;
         owner = next;
+        delivery?.clear();
         request++;
         stockVersion = undefined;
         stock = owner ? root.PTHStockDates.read(owner) : {dates:{}};
@@ -109,7 +110,7 @@
     const sorts = {defecto:'Relevancia', comision_desc:'Mayor ganancia', precio_asc:'Menor precio', nuevo:'Nuevos y reactivados'};
     const smallScreen = root.matchMedia('(max-width:767px)');
     const section = byId('sec-catalogo');
-    let sheet, nav, searchHome, searchPlaceholder, shortcuts, more, draft, mobile = false;
+    let delivery, sheet, nav, searchHome, searchPlaceholder, shortcuts, more, draft, mobile = false;
     const equipment = n => n + (n === 1 ? ' equipo' : ' equipos');
     const categoryName = cat => cat === 'TODOS' ? 'Categorías' : cat === 'MUNDO FRIO' ? 'Mundo frío'
         : cat.slice(0,1) + cat.slice(1).toLowerCase().replace(/\bb2b\b/g,'B2B');
@@ -266,6 +267,227 @@
         if (target) available(target)?.click();
         if (category) { filterByCategory(category); firstResults(); }
     }
+    // One-unit estimates live only in the seller's current catalogue. Quoting
+    // never writes into the cart, the CRM, saved drafts or pending submissions.
+    function createDelivery() {
+        const rules = root.PTHCheckoutForm;
+        const truck = icon('M2 17V5h12v12H8m-6 0h2M14 9h5l3 5v3h-2m-4 0h-2M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0');
+        const usd = value => '$' + value.toLocaleString('en-US',{maximumFractionDigits:2}) + ' USD';
+        const label = fee => fee == null ? 'Por confirmar' : fee === 0 ? 'Gratis' : usd(fee);
+        let zone = null, product = null, lastId = '';
+        const strip = document.createElement('div');
+        strip.id = 'qo-zone';
+        strip.hidden = true;
+        strip.innerHTML = `<button type="button" id="qo-zone-change">${icon('M20 10q0 6-8 12-8-6-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0')}<span></span><b>Cambiar</b></button>
+            <button type="button" id="qo-zone-clear" aria-label="Quitar zona del catálogo">${glyph('close')}</button>`;
+        toolbar.append(strip);
+        const box = document.createElement('dialog');
+        box.id = 'qo-delivery';
+        box.setAttribute('aria-labelledby','qo-delivery-title');
+        box.innerHTML = `<header><h2 id="qo-delivery-title">Calcular mensajería</h2>
+            <button type="button" id="qo-delivery-close" aria-label="Cerrar">${glyph('close')}</button></header>
+            <div class="qo-item"></div>
+            <div class="qo-fields"><label>Municipio<select id="qo-municipio"></select></label>
+              <label>Localidad<select id="qo-localidad"></select></label></div>
+            <button type="button" id="qo-reload">Volver a cargar las tarifas</button>
+            <fieldset><legend>Servicio de mensajería</legend><div class="qo-services">
+              <button type="button" id="qo-ordinary">Ordinaria<b></b></button>
+              <button type="button" id="qo-express">Exprés<b></b></button></div></fieldset>
+            <div class="qo-cost" aria-live="polite">
+              <div>Producto<b id="qo-quote-price"></b></div>
+              <div><span id="qo-quote-kind"></span><b id="qo-quote-fee"></b></div>
+              <div>Total al recibir<strong id="qo-quote-total"></strong></div>
+            </div>
+            <p role="status" id="qo-quote-note"></p>
+            <button type="button" id="qo-send-quote">${whatsapp}Compartir por WhatsApp</button>
+            <div class="qo-quote-tools"><button type="button" id="qo-copy-quote">${icon('M9 8h10q2 0 2 2v10q0 2-2 2H9q-2 0-2-2V10q0-2 2-2ZM15 5V4q0-2-2-2H5Q3 2 3 4v10q0 2 1 2')}Copiar texto</button>
+              <button type="button" id="qo-add-quote"></button></div>
+            <button type="button" id="qo-back-catalogue">Ver catálogo ${glyph('right')}</button>`;
+        document.body.append(box);
+        const area = byId('qo-municipio'), place = byId('qo-localidad');
+        const ordinary = byId('qo-ordinary'), express = byId('qo-express'), note = byId('qo-quote-note');
+        const add = byId('qo-add-quote'), send = byId('qo-send-quote'), copy = byId('qo-copy-quote');
+        const check = name => byId('check-'+name);
+        const current = () => owner && owner === currentOwner();
+        const live = p => p && Number.isFinite(Number(p.precio)) && productosRaw.includes(p) && isProductCurrentlyAvailable(p) && !rules.requiresPickup(p);
+        const locked = () => root.PTHPendingCheckoutUI?.localForm() || root.PTHPendingCheckoutUI?.cartLocked() || readNewCheckoutOutcome()?.attempt;
+        function rates(p) {
+            if (!zone) return {base:null,offer:null,fast:false,fee:null};
+            const input = {lines:[{...p,qty:1}],municipio:zone.municipio,localidad:zone.localidad,tariffs:tarifasMensajeria};
+            const offer = navigator.onLine && !offlineStorefront.usingCopy() ? rules.expressOffer(input) : null;
+            const base = rules.shipping(input), fast = zone.express && !!offer;
+            return {base,offer,fast,fee:fast ? offer.price : base};
+        }
+        function buttonText(p) {
+            let text;
+            if (!zone) text = rules.freeDelivery(p) ? 'Envío ordinario gratis' : 'Calcular mensajería';
+            else {
+                const {fast,fee} = rates(p);
+                const service = fast ? 'Exprés' : zone.express ? 'Ordinaria' : 'Entrega';
+                text = fee == null ? 'Tarifa por confirmar'
+                    : `<span>${service} ${fee===0?'gratis':'+$'+fee}</span><b>Total ${usd(Number(p.precio)+fee)}</b>`;
+            }
+            return truck+text+glyph('right');
+        }
+        function refreshCards() {
+            strip.hidden = !zone;
+            strip.querySelector('span').textContent = zone ? zone.localidad+', '+zone.municipio : '';
+            for (const button of grid.querySelectorAll('[data-qa="delivery"]')) {
+                const p = controls.get(button.closest('.qo-card').dataset.equipment);
+                if (p) button.innerHTML = buttonText(p);
+            }
+        }
+        function clear() {
+            zone = product = null;
+            lastId = '';
+            box.close();
+            box.querySelector('.qo-item').replaceChildren();
+            for (const el of box.querySelectorAll('.qo-cost b,.qo-cost strong,.qo-services b,#qo-quote-kind,#qo-quote-note')) el.textContent = '';
+            area.replaceChildren();
+            place.replaceChildren();
+            refreshCards();
+        }
+        function selectOptions(node, data, selected) {
+            const keys = Object.keys(data || {}).sort((a,b)=>a.localeCompare(b,'es'));
+            const empty = new Option('Elegir…','');
+            empty.disabled = true;
+            node.replaceChildren(empty,...keys.map(value=>new Option(value,value)));
+            node.value = keys.includes(selected) ? selected : '';
+            node.disabled = !keys.length;
+        }
+        function populate() {
+            selectOptions(area,tarifasMensajeria,zone?.municipio || (box.open && area.value));
+            selectOptions(place,tarifasMensajeria[area.value],zone?.localidad);
+            byId('qo-reload').hidden = !area.disabled;
+        }
+        function draw() {
+            if (!current() || !live(product)) { box.close(); return; }
+            const {base,offer,fast,fee} = rates(product);
+            ordinary.setAttribute('aria-pressed',String(!fast));
+            express.setAttribute('aria-pressed',String(fast));
+            ordinary.querySelector('b').textContent = base==null?'':label(base);
+            express.querySelector('b').textContent = offer?usd(offer.price):'';
+            express.disabled = !offer;
+            box.querySelector('fieldset').hidden = !offer;
+            byId('qo-quote-kind').textContent = fast?'Exprés · '+offer.minutes+' min estimados':'Mensajería ordinaria';
+            byId('qo-quote-fee').textContent = zone ? label(fee) : 'Sin calcular';
+            byId('qo-quote-total').textContent = !zone?'—':fee==null?'Por confirmar':usd(Number(product.precio)+fee);
+            send.disabled = copy.disabled = fee==null;
+            add.disabled = !!locked();
+            add.textContent = cart.some(line=>key(line)===key(product))?'Ver pedido':'+ Añadir al pedido';
+            note.textContent = area.disabled?'No se han cargado las tarifas.':!zone?'Elige el municipio y la localidad para ver el total.'
+                :fee==null?'No hay una tarifa confirmada para esta zona.'
+                :offlineStorefront.usingCopy()?'Estimación con las tarifas guardadas. Confirma al conectarte.'
+                :zone.express && !fast?'Este producto solo tiene mensajería ordinaria para esta zona.'
+                :cart.length?'El precio es por una unidad. En el pedido se calcula el envío de todos los productos.':'';
+        }
+        function open(p) {
+            if (!current() || !live(p)) return;
+            product = p;
+            lastId = key(p);
+            box.querySelector('.qo-item').innerHTML = `<div>${root.PTHProductImages.render(fixDriveUrl(p.thumbnail),p.nombre,'object-contain','list')}</div>
+                <strong>${html(p.nombre)}<small>1 unidad · ${usd(Number(p.precio))}</small></strong>`;
+            byId('qo-quote-price').textContent = usd(Number(p.precio));
+            populate();
+            draw();
+            box.showModal();
+            box.scrollTop = 0;
+            root.PTHMiniPhotos?.watch(box);
+        }
+        function tariffsChanged() {
+            if (!current()) return;
+            if (zone && !tarifasMensajeria[zone.municipio]?.[zone.localidad]) zone = null;
+            if (box.open && !live(product)) box.close();
+            if (box.open) {
+                populate();
+                draw();
+            }
+            refreshCards();
+        }
+        function choose(fast = false) {
+            if (!current() || !live(product)) return box.close();
+            zone = area.value && place.value ? {municipio:area.value,localidad:place.value,express:fast} : null;
+            draw();
+            refreshCards();
+        }
+        area.onchange = () => { selectOptions(place,tarifasMensajeria[area.value],''); choose(); };
+        place.onchange = ordinary.onclick = () => choose();
+        express.onclick = () => choose(true);
+        byId('qo-zone-change').onclick = () => {
+            const p = productosRaw.find(item=>key(item)===lastId && live(item)) || productosRaw.find(live);
+            if (p) open(p);
+        };
+        byId('qo-zone-clear').onclick = clear;
+        byId('qo-back-catalogue').onclick = byId('qo-delivery-close').onclick = () => box.close();
+        byId('qo-reload').onclick = async event => {
+            const retry = event.currentTarget;
+            retry.disabled = true;
+            try { await loadTarifasMensajeria(); } finally { retry.disabled = false; }
+        };
+        function message() {
+            if (!current() || !live(product) || !zone) return '';
+            const {fast,fee} = rates(product);
+            if (fee==null) return '';
+            return ['¡Hola! '+product.nombre+' · '+usd(Number(product.precio)),
+                'Mensajería '+(fast?'exprés':'ordinaria')+' a '+zone.localidad+', '+zone.municipio+': '+label(fee),
+                'Total al recibir: '+usd(Number(product.precio)+fee),
+                ...(offlineStorefront.usingCopy()?['Estimación sujeta a confirmación.']:[]),
+                '¿Te gustaría que te lo reserve?'].join('\n');
+        }
+        send.onclick = () => {
+            const text = message();
+            if (text) root.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');
+        };
+        copy.onclick = async () => {
+            const text = message();
+            if (!text) return;
+            try {
+                await navigator.clipboard.writeText(text);
+                if (box.open && text===message()) note.textContent = 'Cotización copiada.';
+            } catch {
+                if (box.open && text===message()) root.prompt('Copia la cotización',text);
+            }
+        };
+        add.onclick = () => {
+            if (!current() || !live(product) || locked()) return;
+            const p = product;
+            if (!cart.some(line=>key(line)===key(p))) change(p,'add');
+            if (!cart.some(line=>key(line)===key(p))) return;
+            box.close();
+            toggleCartModal(true);
+        };
+
+        // Only prefill an untouched delivery. Customer edits and pickup take
+        // precedence, even when the seller browses other quotes in between.
+        function checkout(show) {
+            if (!current() || locked()) return;
+            const municipality = check('municipio'), locality = check('localidad'), service = check('shipping-service');
+            if (show) {
+                if (!zone || !cart.length || municipality.value || check('recogida').checked ||
+                    !tarifasMensajeria[zone.municipio]?.[zone.localidad]) return;
+                municipality.value = zone.municipio;
+                actualizarLocalidades();
+                locality.value = zone.localidad;
+                service.value = zone.express && checkoutExpressOffer()?'express':'ordinary';
+                recalcularTotalFinal();
+            } else {
+                if (!cart.length) {
+                    clear();
+                    municipality.value = '';
+                    actualizarLocalidades();
+                    return;
+                }
+                zone = !check('recogida').checked && municipality.value && locality.value
+                    ? {municipio:municipality.value,localidad:locality.value,express:service.value==='express'} : null;
+                refreshCards();
+            }
+        }
+        byId('checkout-form').addEventListener('reset',clear);
+        root.addEventListener('online',tariffsChanged);
+        root.addEventListener('offline',tariffsChanged);
+        return {open,clear,buttonText,checkout,tariffsChanged,close:()=>box.close()};
+    }
+
     function card(p, name, price, review, unavailable) {
         const id = key(p), url = html(getPermanentProductUrl(p));
         controls.set(id, p);
@@ -276,7 +498,7 @@
         if (returned && !unavailable) badges = badges.replace('Disponible','Reactivado').replace(/<span[^>]*>Nuevo<\/span>/,'');
         const gain = offlineStorefront.usingCopy() ? 'Disponible al conectar' : '$' + (Number(p.comision) || 0);
         const warranty = window.PTHCheckoutForm.warrantyLabel(p.garantia);
-        const delivery = window.PTHCheckoutForm.pickupOnly(p) ? 'Solo recogida en almacén' : window.PTHCheckoutForm.freeDelivery(p) ? 'Envío ordinario gratis' : String(p.mensajeria || 'Mensajería por confirmar').replace(/^Mensajer[ií]a por costo adicional$/i,'Envío con costo extra');
+        const pickup = root.PTHCheckoutForm.requiresPickup(p);
         return `<article class="qo-card" data-equipment="${html(id)}">
             <a class="qo-photo" href="${url}" data-qa="detail" aria-label="Ampliar ${name}">
                 ${root.PTHProductImages.render(fixDriveUrl(p.thumbnail), p.nombre, 'h-full w-full object-contain', 'list')}
@@ -291,7 +513,8 @@
                 <p class="qo-gain">${icon('M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3')}Tu ganancia <b>${gain}</b></p>
             </div>
             <div class="qo-meta"><span>${icon('M3 5l9-3 9 3v6q-1 7-9 11-8-4-9-11zM8 11l3 3 5-6')}${html(warranty)}</span>
-                <span>${icon('M2 17V5h12v12H8m-6 0h2M14 9h5l3 5v3h-2m-4 0h-2M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0')}${html(delivery)}</span></div>
+                ${pickup || unavailable ? '<span>'+(pickup?'Solo recogida en almacén':'No disponible')+'</span>':''}</div>
+            ${pickup || unavailable ? '' : `<button type="button" class="qo-rate" data-qa="delivery" aria-haspopup="dialog" aria-label="Calcular mensajería · ${name}">${delivery.buttonText(p)}</button>`}
             <div class="qo-actions">
                 <button type="button" data-qa="add" ${unavailable?'disabled':''} aria-label="Añadir al pedido · ${name}">${unavailable?'No disponible':'+ Añadir al pedido'}</button>
                 <div class="qo-step" hidden>
@@ -392,7 +615,7 @@
         const active = section.classList.contains('qo-active') && section.style.display !== 'none'
             && isGestorCatalogMode() && !nav.classList.contains('hidden');
         const compact = active && smallScreen.matches;
-        if (!active) { sheet.close(); menu.close(); }
+        if (!active) { sheet.close(); menu.close(); delivery?.close(); }
         if (compact === mobile) return;
         mobile = compact;
         restoreScroll();
@@ -454,6 +677,7 @@
         result.innerHTML = `<div id="qo-chips"></div><div><span id="qo-total" role="status"></span>
             <button type="button" data-filters aria-haspopup="dialog">${glyph('sort')}<span id="qo-sort"></span>${glyph('down')}</button></div>`;
         byId('catalog-toolbar-shell').after(toolbar,result);
+        delivery = createDelivery();
         if (byId('pth-low-data-panel')) toolbar.before(byId('pth-low-data-panel'));
         sheet = document.createElement('dialog');
         sheet.id = 'qo-sheet';
@@ -533,6 +757,7 @@
             if (!p || !productosRaw.includes(p)) return;
             const action = button.dataset.qa;
             if (action === 'detail') return openProductCard(event,p.nombre);
+            if (action === 'delivery') return delivery.open(p);
             if (action === 'favorite') return toggleFavorite(p,button);
             if (action === 'share') return shareProductWhatsApp(p.nombre);
             if (action === 'more') return showOptions(p,button);
@@ -542,5 +767,6 @@
         root.addEventListener('pth:session-changed', () => { bind(currentOwner()); updateLayout(); });
         root.PTHGestorOrder.ready = true;
     }
-    root.PTHGestorOrder = {start, prepare, card, sync, reset, collection};
+    root.PTHGestorOrder = {start, prepare, card, sync, reset, collection,
+        checkout:show=>delivery?.checkout(show), tariffsChanged:()=>delivery?.tariffsChanged()};
 })(window);
