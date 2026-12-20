@@ -2424,7 +2424,12 @@ function openDetailImagePreview(fromHistory = false) {
         });
         document.body.appendChild(preview);
     }
-    document.getElementById('detail-image-preview-img').src = detailGalleryImages[detailGalleryIndex];
+    const enlarged = document.getElementById('detail-image-preview-img');
+    const original = detailGalleryImages[detailGalleryIndex];
+    const source = window.PTHProductImages.detailSource(original);
+    enlarged.dataset.detailFile = document.getElementById('detail-main-img').dataset.detailFile;
+    enlarged.onerror = source === original ? null : () => { enlarged.onerror = null; enlarged.src = original; };
+    enlarged.src = source;
     if (!fromHistory && preview.classList.contains('hidden') && selectedProduct) pushProductView('image', selectedProduct);
     preview.classList.remove('hidden');
     preview.classList.add('flex');

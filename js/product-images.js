@@ -4,6 +4,10 @@
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function key(url){try{return decodeURIComponent(String(url).split('/').pop().split('?')[0]).replace(/[\s'"]/g,'');}catch(_){return '';}}
  const safePath=path=>/^\/img_productos\/optimized\/[a-f0-9]{16}-(360|720)\.(avif|webp)$/.test(path||'');
+ function detailSource(original){
+  const file=root.PTH_IMAGE_VARIANTS?.[key(original)]?.webpDetail;
+  return /^\/img_productos\/optimized\/[a-f0-9]{16}-1664\.webp$/.test(file||'')?file:original;
+ }
  function candidates(row,type){
   const seen=new Set();return [360,720].flatMap(size=>{
    const width=row['width'+size],url=row[type+size];
@@ -17,6 +21,7 @@
  async function detail(img,original){
   const ticket=String(Number(img.dataset.photoTicket||0)+1);
   img.dataset.photoTicket=ticket;
+  img.dataset.detailFile=key(original);
   const current=()=>img.isConnected&&img.dataset.photoTicket===ticket;
   const saving=root.PTHDataSaving?.enabled();
   const row=()=>root.PTH_IMAGE_VARIANTS?.[key(original)];
@@ -40,6 +45,8 @@
   if(!saving&&root.navigator.onLine!==false&&
      /^https:\/\/raw\.githubusercontent\.com\/paratuhogar\/paratuhogar-fotos\/main\/img_productos\/[^/?#]+\.(?:jpe?g|png|webp|avif)$/i.test(original)){
    choices.splice(safePath(row()?.webp720)?1:0,0,original);
+   const full=detailSource(original);
+   if(full!==original)choices.unshift(full);
   }
   const next=()=>{
    if(!current())return;
@@ -100,5 +107,5 @@
   if(root.PTHLoadPhotoMap)await root.PTHLoadPhotoMap();
   replacePhoto(button);
  }
- root.PTHProductImages={thumbnail,detail,render,fallback,load,replacePhoto};
+ root.PTHProductImages={thumbnail,detail,detailSource,render,fallback,load,replacePhoto};
 })(window);

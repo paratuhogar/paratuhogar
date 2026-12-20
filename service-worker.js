@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2026-12-19-ficha1';
+const PTH_CACHE_VERSION = 'pth-public-static-2026-12-19-caja1';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -13,9 +13,9 @@ const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
   '/js/vendor/supabase-2.57.4.js',
   '/js/checkout-form-shared.js?v=20261219-entrega1',
   '/js/offline-checkout-copy.js?v=20261112-medium1',
-  '/js/storefront.min.js?v=20261219-ficha1',
+  '/js/storefront.min.js?v=20261219-caja1',
   '/js/storefront-extras.min.js?v=20261218-perfil1',
-  '/js/pending-checkout-storefront.js?v=20261219-ficha1',
+  '/js/pending-checkout-storefront.js?v=20261219-caja1',
   '/js/pwa.js?v=20261128-fast3',
   '/css/tailwind.min.css?v=20261128-fast3',
   '/css/storefront-support.css?v=20261128-perf2', '/css/shop-flow.css?v=20261219-vista2',
@@ -44,8 +44,8 @@ const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, '/js/quick-catalogue.min.js?v=202
   '/js/public-catalog-api.js?v=20261218-mini3',
   '/js/offline-catalog.js?v=20261002-lowdata2',
   '/css/offline-catalog.css?v=20261002-lowdata1',
-  '/js/image-variants.js?v=20261128-perf2',
-  '/js/product-images.js?v=20261219-ficha1'];
+  '/js/image-variants.js?v=20261219-caja1',
+  '/js/product-images.js?v=20261219-caja1'];
 const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/gestor-panel.js?v=20261219-entrega1',
   '/js/gestor-order.js?v=20261219-reenvio1',
@@ -80,11 +80,11 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/vendor/qrcode-generator-2.0.4.js',
   '/js/subgestor-review.js?v=20261103-numbering1',
   '/css/subgestor-review.css?v=20261103-numbering1',
-  '/js/pending-checkout-storefront.js?v=20261219-ficha1',
+  '/js/pending-checkout-storefront.js?v=20261219-caja1',
   PTH_SHELL_URL,
   PTH_OFFLINE_URL,
   '/js/secure-data.js?v=20261218-venta1',
-  '/js/storefront.min.js?v=20261219-ficha1',
+  '/js/storefront.min.js?v=20261219-caja1',
   '/css/low-connectivity.css?v=20261003-pending2',
   '/js/storefront-extras.min.js?v=20261218-perfil1',
   '/js/internal-assets.js?v=20261219-ficha1',
@@ -95,7 +95,7 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/manifest.webmanifest',
   '/css/tailwind.min.css?v=20261002-lowdata1',
   '/css/client-followup.css?v=4',
-  '/js/image-variants.js?v=20261128-perf2',
+  '/js/image-variants.js?v=20261219-caja1',
   '/js/pwa.js?v=20261128-fast3',
   '/log.jpeg',
   '/icons/product-placeholder.svg',
@@ -216,7 +216,7 @@ self.addEventListener('fetch', event => {
   // pricing, screenshots or authenticated requests enter this runtime cache.
   if (request.destination === 'image' && !url.search
       && !request.headers?.has('authorization')
-      && /^\/img_productos\/optimized\/[a-f0-9]{16}-(360|720)\.(avif|webp)$/.test(url.pathname)) {
+      && /^\/img_productos\/optimized\/[a-f0-9]{16}-((360|720)\.(avif|webp)|1664\.webp)$/.test(url.pathname)) {
     event.respondWith((async () => {
       let cache;
       try {

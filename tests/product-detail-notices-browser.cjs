@@ -147,6 +147,28 @@ const capture=async(page,name)=>{
    assert.equal(await p.locator('.detail-x').isVisible(),width>=768);
    assert.equal(await p.locator('#detail-related-section').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(30, 49, 75)');
    await capture(p,'detalle-'+width);
+   // Wide DC-box photo: neither the 144px preview nor the full PNG is the
+   // normal detail. Framing must follow the selected image, not the dialog.
+   const box=await p.evaluate(async()=>{
+    const img=document.getElementById('detail-main-img');
+    const url=fixDriveUrl('cajacombinadoraspanelsolar.png');
+    const saving=window.PTHDataSaving;
+    const measure=async()=>{
+     await PTHProductImages.detail(img,url);
+     await img.decode();
+     return {src:img.getAttribute('src'),width:img.naturalWidth,ratio:img.width/img.height,fit:getComputedStyle(img).objectFit};
+    };
+    const full=await measure();
+    window.PTHDataSaving={enabled:()=>true};
+    const small=await measure();
+    window.PTHDataSaving=saving;
+    return {full,small,zoom:PTHProductImages.detailSource(url)};
+   });
+   assert.equal(box.full.width,1664);
+   assert.equal(box.full.fit,'cover');
+   assert.ok(box.full.ratio>=.95&&box.full.ratio<1.8);
+   assert.equal(box.zoom,box.full.src);
+   assert.equal(box.small.width,360);
    const state=await p.evaluate(async original=>{
     const img=document.getElementById('detail-main-img');
     const src='/img_productos/optimized/1111111111111111-720.webp';
@@ -169,6 +191,7 @@ const capture=async(page,name)=>{
     return {fallback,saving,latest:img.getAttribute('src')};
    },photos[0]);
    assert.equal(state.fallback,photos[0]);
+   assert.equal(await p.locator('#detail-main-img').evaluate(img=>getComputedStyle(img).objectFit),'scale-down');
    assert.equal(state.saving,'/icons/product-placeholder.svg');
    assert.equal(state.latest,state.saving);
    await p.reload({waitUntil:'domcontentloaded'});

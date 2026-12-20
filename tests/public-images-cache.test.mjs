@@ -12,6 +12,13 @@ function setup({failStorage=false,badResponse=false}={}){
  return {request,entries,fetches:()=>fetches};
 }
 const image='/img_productos/optimized/0123456789abcdef-360.avif';
+test('the full WebP for a selected product is also cached only by immutable path',async()=>{
+ const f=setup(),path='/img_productos/optimized/0123456789abcdef-1664.webp';
+ await f.request(path);await f.request(path);
+ assert.equal(f.fetches(),1);
+ assert.equal(f.request(path+'?private=1'),undefined);
+ assert.equal(f.request(path.replace('1664','1600')),undefined);
+});
 test('public immutable thumbnails are reused and capped at 100 entries',async()=>{
  const f=setup();await f.request(image);await f.request(image);assert.equal(f.fetches(),1);
  for(let i=0;i<110;i++)await f.request(`/img_productos/optimized/${i.toString(16).padStart(16,'0')}-720.webp`);

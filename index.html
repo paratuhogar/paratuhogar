@@ -207,7 +207,7 @@
     <!-- Supabase -->
     <script src="js/vendor/supabase-2.57.4.js" defer></script>
     <script src="js/secure-data.js?v=20261218-venta1" defer></script>
-    <template id="pth-photo-map"><script src="js/image-variants.js?v=20261128-perf2"></script></template>
+    <template id="pth-photo-map"><script src="js/image-variants.js?v=20261219-caja1"></script></template>
     <script>
     (function () {
         const path = document.getElementById('pth-photo-map').content.querySelector('script').getAttribute('src');
@@ -233,7 +233,7 @@
         if (!document.documentElement.hasAttribute('data-pth-light')) window.PTHLoadPhotoMap();
     })();
     </script>
-    <script src="js/product-images.js?v=20261219-ficha1" defer></script>
+    <script src="js/product-images.js?v=20261219-caja1" defer></script>
 
     <!-- Las librerías pesadas de gestor/administración se cargan únicamente
          cuando existe una sesión interna. Un cliente público ya no descarga
@@ -256,7 +256,7 @@
         })(document.documentElement);
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261219-vista2" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261219-ficha1" defer></script>
+    <script src="js/storefront.min.js?v=20261219-caja1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -677,6 +677,31 @@
             width: var(--royal-width) !important;
             height: var(--royal-height) !important;
             object-fit: contain; transform: var(--royal-center);
+        }
+        /* The DC box occupies the middle 49% of a landscape photo.
+           Use the side margins, keeping the full height and the original proportions. */
+        :is(#productos-container article > a, #pth-quick .qphoto, #pth-sales-start .qphoto):is(
+            [data-photo-url$="cajacombinadoraspanelsolar.png" i],
+            :has([data-original$="/cajacombinadoraspanelsolar.png" i], [data-mini-url$="/cajacombinadoraspanelsolar.png" i], [data-photo-url$="/cajacombinadoraspanelsolar.png" i])
+        ) {position:relative;overflow:hidden}
+        :is(#productos-container article > a, #pth-quick .qphoto, #pth-sales-start .qphoto)
+        :is(img[data-original$="/cajacombinadoraspanelsolar.png" i], img[data-mini-url$="/cajacombinadoraspanelsolar.png" i],
+            [data-photo-url$="cajacombinadoraspanelsolar.png" i] > img):not([src$="product-placeholder.svg"]) {
+            position:absolute;inset:50% auto auto 50%;transform:translate(-51.8%,-50%);
+            max-width:none;width:180%!important;height:100%!important;object-fit:contain;padding:0;
+        }
+        #detail-main-img[data-detail-file="cajacombinadoraspanelsolar.png" i]:not([src^="data:"],[src$=".svg"]),
+        #detail-image-preview-img[data-detail-file="cajacombinadoraspanelsolar.png" i] {
+            width:100%;height:auto;max-height:100%;aspect-ratio:1;object-fit:cover;object-position:54% center;
+        }
+        #detail-image-preview #detail-image-preview-img[data-detail-file="cajacombinadoraspanelsolar.png" i] {
+            width:min(100%,88dvh,928px);
+        }
+        @media(max-width:1023px){
+            #detail-modal div:has(> #detail-main-img[data-detail-file="cajacombinadoraspanelsolar.png" i]) {
+                height:min(94vw,400px);padding:39px 16px 10px;
+            }
+            #detail-main-img[data-detail-file="cajacombinadoraspanelsolar.png" i] {max-width:430px}
         }
         /* Reserve the seller toolbar footprint while optional controls arrive. */
         .qo-pending #gestor-command-center {padding:54px 14px 10px}
@@ -3663,7 +3688,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261219-ficha1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261219-caja1" defer></script>
 
 
 

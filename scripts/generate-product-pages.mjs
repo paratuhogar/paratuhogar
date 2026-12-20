@@ -155,7 +155,7 @@ function render(template, values) {
   return template.replace(/\{\{([A-Z0-9_]+)\}\}/g, (_, key) => values[key] ?? '');
 }
 
-function renderProduct(template, product, products, reviews, slugMap, indexable) {
+function renderProduct(template, product, products, reviews, slugMap, indexable, variants) {
   const slug = slugMap.get(product);
 
   const name = String(product.nombre || product.name || 'Producto ParaTuHogar').trim();
@@ -164,6 +164,11 @@ function renderProduct(template, product, products, reviews, slugMap, indexable)
   const available = isAvailable(product);
   const images = getImages(product);
   const mainImage = images[0] || `${SITE_URL}/log.jpeg`;
+  const gallery = images.map(url => {
+    const file = variants[url.split('/').pop()]?.webpDetail;
+    return /^\/img_productos\/optimized\/[a-f0-9]{16}-1664\.webp$/.test(file || '') ? file : url;
+  });
+  const box = gallery[images.findIndex(url => /\/cajacombinadoraspanelsolar\.png$/i.test(url))];
   const canonical = `${SITE_URL}/producto/${slug}/`;
   const categoryCanonical = `${SITE_URL}/categoria/${slugify(category) || 'productos'}/`;
   const reviewedCopy = reviewedProductCopy(product);
@@ -249,7 +254,7 @@ function renderProduct(template, product, products, reviews, slugMap, indexable)
     }
   }
 
-  const thumbnails = images.map((image, index) =>
+  const thumbnails = gallery.map((image, index) =>
     `<button class="thumb" type="button" data-src="${attr(image)}" data-alt="${attr(`${name}, foto ${index + 1}`)}" aria-label="Ver foto ${index + 1}"><img src="${attr(image)}" alt="" width="72" height="72" ${index ? 'loading="lazy"' : ''}></button>`
   ).join('');
   const specificationsSection = specs.length ? `<section class="section"><h2>Especificaciones</h2><div class="specs">${
@@ -302,7 +307,8 @@ function renderProduct(template, product, products, reviews, slugMap, indexable)
       JSON_LD: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
       CATEGORY: htmlEscape(category),
       CATEGORY_URL: attr(categoryCanonical),
-      MAIN_IMAGE: attr(mainImage),
+      MAIN_IMAGE: attr(gallery[0] || mainImage),
+      PHOTO_FOCUS: box ? '.gallery img[src="' + attr(box) + '"]{object-fit:cover;object-position:54% center}' : '',
       THUMBNAILS: thumbnails,
       HERO_CLASS: isSolarPanel(product) ? ' energy-panel' : '',
       PANEL_NAVIGATION: isSolarPanel(product) ? `<nav class="panel-navigation" aria-label="Explorar energía solar"><a href="#informacion-equipo">Ver características del panel</a><a href="${attr(categoryCanonical)}">Comparar equipos de energía</a></nav>` : '',
@@ -358,11 +364,17 @@ async function main() {
     slugMap.set(product, slug);
   }
   const generated = [];
+  // The public gallery can also be built without the optional catalogue map.
+  const map = await readFile(join(ROOT,'js/image-variants.js'),'utf8').catch(error => {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  });
+  const variants = JSON.parse(map.match(/PTH_IMAGE_VARIANTS=Object\.freeze\((.*)\);/)?.[1] || '{}');
   for (const product of products) {
     const publicationId = product.id ? `id:${product.id}` : `slug:${slugMap.get(product)}`;
     if (isAvailable(product)) published.add(publicationId);
     const indexable = hasValidPrice(product) && published.has(publicationId);
-    const page = renderProduct(template, product, products, reviews, slugMap, indexable);
+    const page = renderProduct(template, product, products, reviews, slugMap, indexable, variants);
     const directory = join(OUTPUT_ROOT, page.slug);
     await mkdir(directory, { recursive: true });
     await writeFile(join(directory, 'index.html'), page.html, 'utf8');

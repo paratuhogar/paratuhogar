@@ -39,6 +39,25 @@ function runGenerator(dir) {
 
 const productSchema = html => JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'].find(item => item['@type'] === 'Product');
 
+test('DC box uses the full WebP on the product page and keeps its framing after a navigation refresh', async t => {
+  const dir = await generate(t);
+  await cp(new URL('js/image-variants.js', root), join(dir,'js/image-variants.js'));
+  await writeFile(join(dir,'products.json'), JSON.stringify([
+    {...fixtures[0], thumbnail:'cajacombinadoraspanelsolar.png', image1:'otro.png'}
+  ]));
+  runGenerator(dir);
+  const page = join(dir,'producto/bateria-disponible/index.html');
+  const html = await readFile(page,'utf8');
+  const src = html.match(/id="main-product-image" src="([^"]+)"/)[1];
+  assert.match(src,/^\/img_productos\/optimized\/[a-f0-9]{16}-1664\.webp$/);
+  assert.ok(html.includes('.gallery img[src="' + src + '"]{object-fit:cover'));
+  assert.ok(html.includes('data-src="' + src + '"'));
+  assert.match(html,/data-src="[^"]+\/otro\.png"/);
+  assert.match(productSchema(html).image[0],/\/cajacombinadoraspanelsolar\.png$/);
+  execFileSync(process.execPath,['scripts/generate-product-pages.mjs','--refresh-navigation'],{cwd:dir});
+  assert.equal(await readFile(page,'utf8'),html);
+});
+
 test('agotado temporal conserva indexación y sitemap sin ofrecer una compra disponible', async t => {
   const dir = await generate(t);
   const html = await readFile(join(dir, 'producto/bateria-temporalmente-agotada/index.html'), 'utf8');
