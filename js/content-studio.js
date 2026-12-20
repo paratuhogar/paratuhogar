@@ -111,6 +111,34 @@
     this.categories(); this.verified(loaded.verifiedAt); this.render(); this.message(manual ? 'Catálogo actualizado. Revisa los precios antes de preparar.' : 'Selecciona equipos y revisa el diseño.');
    } catch (error) { if (!this.expired && error.name !== 'AbortError') { if ([401, 403].includes(error.status)) this.expire(); else { this.render(); this.message(error.message + ' Conservamos tu selección; vuelve a comprobar antes de preparar.', true); } } }
    finally { this.loading = false; this.buttons(); }
+   if(!manual&&!this.story&&!this.dailyStarted&&this.profile&&this.editor?.library){
+    this.dailyStarted=true;
+    const key=new URLSearchParams(location.search).get('hoy');
+    if(!key)return;
+    try{
+     const storage='pth_daily_'+this.profile.id;
+     const request=JSON.parse(localStorage.getItem(storage)||'null');
+     if(!request||request.key!==key||Math.abs(Date.now()-request.at)>120000)return;
+     localStorage.removeItem(storage);
+     const library=this.editor.library;
+     await library.initialSync;
+     if(!library.valid()||library.touched||this.preparing||this.batch.ready)return;
+     if(!library.loaded||!this.selected.size||request.ids.length!==this.selected.size||!request.ids.every(id=>this.selected.has(id))){
+      this.message('Revisa tu selección y tu estilo antes de preparar las tarjetas.',true);return;
+     }
+     this.node('[data-mode]').value='series';this.modeUI();
+     // Apply the saved style for this batch without overwriting an edited variant.
+     const editor=this.editor;
+     if(editor.data.favorite){
+      [editor.theme.value,editor.format.value]=editor.data.favorite.split('.');
+      editor.style={...editor.get(),...structuredClone(editor.data.savedStyle||{})};
+      editor.original=false;editor.sync();
+     }
+     this.editor.workspace?.go(1);
+     await this.prepare(0);
+     if(this.batch.ready&&library.valid())this.editor.workspace?.go(2);
+    }catch{this.message('Revisa las tarjetas y pulsa Preparar para continuar.',true)}
+   }
   }
   verified(at) { this.node('[data-verified]').textContent = 'Precios comprobados: ' + new Date(at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) + '. Se vuelven a consultar antes de preparar.'; }
   categories() {

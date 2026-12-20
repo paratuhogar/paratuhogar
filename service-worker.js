@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2026-12-20-venta2';
+const PTH_CACHE_VERSION = 'pth-public-static-2026-12-20-venta3';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -8,21 +8,21 @@ const PTH_ORDER_SHELL_URL = '/offline-order.html';
 const PTH_APP_SHELL_URL = '/index.html';
 // This is the checked-in public template: no rendered customer/API data.
 const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
-  '/js/storefront-support.min.js?v=20261220-venta2',
+  '/js/storefront-support.min.js?v=20261220-venta3',
   '/css/home-fonts.css?v=20261128-fast3',
   '/js/vendor/supabase-2.57.4.js',
   '/js/checkout-form-shared.js?v=20261220-venta2',
   '/js/offline-checkout-copy.js?v=20261112-medium1',
-  '/js/storefront.min.js?v=20261220-venta2',
+  '/js/storefront.min.js?v=20261220-venta3',
   '/js/storefront-extras.min.js?v=20261218-perfil1',
-  '/js/pending-checkout-storefront.js?v=20261220-venta2',
+  '/js/pending-checkout-storefront.js?v=20261220-venta3',
   '/js/pwa.js?v=20261128-fast3',
   '/css/tailwind.min.css?v=20261128-fast3',
-  '/css/storefront-support.css?v=20261128-perf2', '/css/shop-flow.css?v=20261219-vista2',
+  '/css/storefront-support.css?v=20261128-perf2', '/css/shop-flow.css?v=20261220-venta3',
   '/js/internal-assets.js?v=20261220-shop1',
   '/log.jpeg', '/icons/product-placeholder.svg'];
 // Public templates, local SDK and display code only. No private responses.
-const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, '/js/quick-catalogue.min.js?v=20261220-venta2', PTH_SHELL_URL, PTH_OFFLINE_URL, PTH_ORDER_SHELL_URL,
+const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, '/js/quick-catalogue.min.js?v=20261220-venta3', PTH_SHELL_URL, PTH_OFFLINE_URL, PTH_ORDER_SHELL_URL,
   '/css/work-support.css?v=20261220-panel1',
   '/js/storefront-tools.min.js?v=20261220-panel1',
   '/icons/brand-whatsapp.svg', '/icons/brand-facebook.svg',
@@ -51,7 +51,7 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/gestor-order.js?v=20261220-venta2',
   '/js/order-whatsapp.js?v=20261219-reenvio1',
   '/css/gestor-order.css?v=20261219-filtros1',
-  '/js/sales-start.min.js?v=20261220-venta2',
+  '/js/sales-start.min.js?v=20261220-venta3',
   '/assets/fonts/store-icons.woff2?v=20261218-speed1',
   '/css/coupons.css?v=20261125-couponscope1',
   '/assets/fonts/pth-9212d0bd4f6e9bf3.woff2',
@@ -80,11 +80,11 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/vendor/qrcode-generator-2.0.4.js',
   '/js/subgestor-review.js?v=20261103-numbering1',
   '/css/subgestor-review.css?v=20261103-numbering1',
-  '/js/pending-checkout-storefront.js?v=20261220-venta2',
+  '/js/pending-checkout-storefront.js?v=20261220-venta3',
   PTH_SHELL_URL,
   PTH_OFFLINE_URL,
   '/js/secure-data.js?v=20261218-venta1',
-  '/js/storefront.min.js?v=20261220-venta2',
+  '/js/storefront.min.js?v=20261220-venta3',
   '/css/low-connectivity.css?v=20261003-pending2',
   '/js/storefront-extras.min.js?v=20261218-perfil1',
   '/js/internal-assets.js?v=20261220-shop1',

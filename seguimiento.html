@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Mi pedido · Para Tu Hogar</title>
+<style>
+:root{color-scheme:light dark;font:16px/1.55 system-ui,sans-serif;color:#132949;background:#f2f6fc;--surface:white;--accent:#164b8d;--pale:#eaf3ff}
+body{margin:0}main{max-width:27rem;margin:6vh auto;padding:24px}article{background:var(--surface);padding:22px;border-radius:22px;box-shadow:0 12px 42px #00112c12}header{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}img{border-radius:50%}h1{font-size:26px;margin:24px 0 12px}#result p{padding:16px;border-radius:12px;background:var(--pale);color:var(--accent);font-weight:750;margin:8px 0}button{font:inherit;cursor:pointer;background:#174f96;color:white;padding:12px 18px;border:none;border-radius:14px;font-weight:bold;width:100%;margin-top:16px}button:disabled{opacity:.68}small{display:block;margin-top:12px}a{color:var(--accent)}@media(prefers-color-scheme:dark){:root{background:#0a1222;color:#eaf2ff;--surface:#17283d;--accent:#99ccff;--pale:#0d1d32}}
+</style></head><body><main>
+<article><header><img alt="" src="/assets/icon-logo-96.webp" width="42" height="42">Para Tu Hogar</header>
+<h1>Estado de tu pedido</h1><div id="result" role="status">Consultando…</div><small id="checked"></small><button id="update">Actualizar estado</button>
+<small>Enlace privado válido por 60 días. Si tienes dudas, escribe a tu comercial.</small>
+</article><p><a href="/">Volver a la tienda</a></p></main>
+<script type="module">import {statusPage} from './js/order-tracking.mjs';statusPage();</script>
+</body></html>

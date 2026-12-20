@@ -22,7 +22,11 @@ async function shopDb(){
  for(const p of people)await db.query('insert into gestores(id,nombre,rol) values ($1,$2,$3)',[p.id,p.nombre,p.rol]);
  for(const p of products)await db.query('insert into productos values ($1,$2,$3)',[p.id,p.nombre,p.disponible]);
  for(const o of orders)await db.query('insert into pedidos values ($1,$2,$3,$4,null,$5,$6)',[o.id,o.estado,o.fecha,o.gestor,o.origen,o.producto]);
- const call=async(actor,args)=>(await db.query('select public.pth_shop_action($1,$2) result',[actor,JSON.stringify(args)])).rows[0].result;
+ await db.exec(`alter table public.pedidos add column submission_token text;
+ create table public.inventario_eventos(producto_id text,tipo text,valor_anterior text,valor_nuevo text,confiable boolean,ocurrido_en timestamptz);`);
+ const more=fs.readFileSync(path.join(__dirname,'../../supabase/migrations/20261220134000_shopping_assistant.sql'),'utf8');
+ await db.exec(more.slice(0,more.indexOf('select cron.schedule')).replace('where id=any(ids)','where id=any(ids::text[])')+'commit;');
+ const call=async(actor,args)=>(await db.query('select public.'+(['ticket','status','daily','goals','follow'].includes(args.op)?'pth_shop_plus':'pth_shop_action')+'($1,$2) result',[actor,JSON.stringify(args)])).rows[0].result;
  return {db,call,close:()=>db.close()};
 }
 module.exports={shopDb,people,products,orders};

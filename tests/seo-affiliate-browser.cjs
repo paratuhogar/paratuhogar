@@ -34,7 +34,7 @@ window.fixtureReady=true;
   let body=fs.readFileSync(file);
   // Redirect only production CTA endpoint plumbing to this local component fixture.
   if(file.endsWith('.html'))body=Buffer.from(String(body).split('https://paratuhogar.org/?search=').join(origin+'/?search='));
-  res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.html')?'text/html':'application/octet-stream'});res.end(body);
+  res.writeHead(200,{'Content-Type':/\.m?js$/.test(file)?'text/javascript':file.endsWith('.html')?'text/html':'application/octet-stream'});res.end(body);
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({executablePath:process.env.PTH_CHROMIUM||undefined,headless:true,args:['--no-sandbox']});
@@ -68,6 +68,46 @@ window.fixtureReady=true;
   await page.goto(origin+'/categoria/energia/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.PTHSeoAffiliate);
   assert.equal(await page.evaluate(()=>PTHAffiliate.read()),null);assert.equal(new URL(await page.locator('.card a').first().getAttribute('href')).search,'');
   await page.goto(origin+'/?search=Equipo&accion=execute-code',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.fixtureReady);assert.equal(await page.evaluate(()=>cart.length),0);await context.close();
+  const sold=fs.readdirSync(path.join(root,'producto')).find(dir=>{
+   const file=path.join(root,'producto',dir,'index.html');
+   return fs.existsSync(file)&&fs.readFileSync(file,'utf8').includes('disabled js-attributed-link" data-action="pedir"');
+  });
+  assert.ok(sold);
+  for(const owner of [null,id]){
+   const ctx=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block'});
+   const p=await ctx.newPage(),calls=[],errors=[];
+   p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(5000);
+   await ctx.route('**/*',r=>{
+    const u=new URL(r.request().url());
+    if(u.origin===origin)return r.continue();
+    if(u.pathname!=='/functions/v1/sales-hub')return r.abort();
+    const body=r.request().postDataJSON();
+    calls.push(body);
+    return r.fulfill({json:{data:body.op==='status'?{states:['Pedido recibido','Entregado']}:{ok:true}},headers:{'access-control-allow-origin':'*'}});
+   });
+   await p.goto(origin+'/producto/'+sold+'/'+(owner?'?ref='+owner:''));
+   await p.getByText('Avisarme cuando vuelva',{exact:true}).click();
+   await p.fill('input[type=tel]','+53 50000000');
+   await p.getByText('Solicitar aviso',{exact:true}).click();
+   assert.equal(calls.length,0);
+   await p.check('form input[type=checkbox]');
+   await p.getByText('Solicitar aviso',{exact:true}).click();
+   await p.getByText(/Solicitud recibida/).waitFor();
+   assert.equal(calls.length,1);
+   assert.equal(calls[0].owner,owner);
+   assert.equal(calls[0].op,'interest');
+   assert.ok(calls[0].permission&&calls[0].product);
+   await p.goto(origin+'/seguimiento.html#'+id);
+   await p.getByText('Entrega 2 · Entregado').waitFor();
+   assert.deepEqual(calls[1],{op:'status',id});
+   assert.equal(requests.filter(r=>r.path.includes(id)).length,0);
+   await p.click('#update');await p.getByText('Entrega 1 · Pedido recibido').waitFor();
+   assert.deepEqual(calls[2],calls[1]);
+   await p.goto(origin+'/seguimiento.html?test#invalid');
+   await p.getByText(/enlace ha vencido/).waitFor();
+   assert.equal(calls.length,3);assert.deepEqual(errors,[]);
+   await ctx.close();
+  }
   assert.ok(requests.every(r=>r.method==='GET'&&!/functions\/v1|rest\/v1/.test(r.path)));
   console.log('PASS generated category/product navigation at390/1280, UUID/contact, canonical, direct visits, removal/expiration, consultation focus, local order preparation, repeated link, invalid action; no API writes/external traffic.');
  }finally{await browser.close();await new Promise(r=>server.close(r));}

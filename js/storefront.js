@@ -3301,6 +3301,12 @@ function getCheckoutFailureMessage(error) {
     }});
     async function confirmPendingCheckout(receipts,options={}) {
         window.PTHCheckoutConfirmation?.show({owner:checkoutScope(),table:options.table||readNewCheckoutOutcome()?.table||'pedidos',phone:options.phone||checkoutReceiptPhone(),message:options.message,receipts:receipts.map(row=>({...row,reference:row.reference||row.orden_dia||row.id}))});
+        const proof=options.proof||readNewCheckoutOutcome()?.attempt;
+        if(/^pthn[12]\.\d{13}\.p\./.test(proof||'')){
+            const section=document.querySelector('#pth-checkout-confirmations section');
+            const collection=checkoutScope()==='visitor'&&window.PTHShop?.inSelection?.()?new URLSearchParams(location.search).get('seleccion'):null;
+            import('./order-tracking.mjs').then(m=>m.attachTracking(section,proof,collection)).catch(()=>{});
+        }
         await window.PTHPendingCheckoutUI?.confirmed(receipts);
         if(window.PTHPendingCheckoutUI?.active()&&!window.PTHPendingCheckoutUI.guard())document.getElementById('checkout-form').reset();
     }
@@ -3796,7 +3802,7 @@ document.getElementById('checkout-form').onsubmit = async function(e) {
     const quote = await waitForCheckout(window.PTHSecureData.checkout({ ...request, operation: 'quote' }));
     if (quote.error) throw quote.error;
     if (checkoutScope() !== submissionOwner || window.PTHPendingCheckoutUI?.guard() || window.PTHSecureData.token() !== submissionSession) throw Object.assign(new Error('Session changed'),{code:'SESSION_CHANGED'});
-    if (quote.data.complete) await confirmPendingCheckout(quote.data.confirmed,{table:request.table,phone:whatsappDestino});
+    if (quote.data.complete) await confirmPendingCheckout(quote.data.confirmed,{proof:quote.data.attempt,table:request.table,phone:whatsappDestino});
     if (checkoutScope() !== submissionOwner || window.PTHPendingCheckoutUI?.guard() || window.PTHSecureData.token() !== submissionSession) throw Object.assign(new Error('Session changed'),{code:'SESSION_CHANGED'});
     if (quote.data.complete) {
         notifyNewCheckout('El servidor ya confirmó este envío: ' + quote.data.confirmed.map(row => row.reference).join(', ') + '. No se creó otro pedido.');
@@ -3879,7 +3885,7 @@ document.getElementById('checkout-form').onsubmit = async function(e) {
         // Messages must use acknowledged references, never freshly reserved
         // numbers from a retry. Recovered receipts reload the scoped vale.
         const fresh=!previousOutcome;
-        await confirmPendingCheckout(result.data.confirmed,{table:request.table,phone:whatsappDestino,message:fresh?mensajeRaw.trim():null});
+        await confirmPendingCheckout(result.data.confirmed,{proof:quote.data.attempt,table:request.table,phone:whatsappDestino,message:fresh?mensajeRaw.trim():null});
     }
     if (checkoutScope() !== submissionOwner || window.PTHPendingCheckoutUI?.guard() || window.PTHSecureData.token() !== submissionSession) throw Object.assign(new Error('Session changed'),{code:'SESSION_CHANGED'});
     if (!result.data?.complete) throw Object.assign(new Error('Unconfirmed write'),{code:'ORDER_OUTCOME_UNKNOWN'});

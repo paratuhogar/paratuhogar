@@ -9,7 +9,7 @@ async function start(){
  const {summary}=await import('../tests/fixtures/ranking.mjs');
  const storage=new Map(),shortLinks=new Map();
  const roles=['gestor','admin'];
- const assets=new Set(['gestores.html','studio.html','assets/icon-logo-96.webp','img_productos/Arrocera1LconVaporeraDecakila.jpg','img_productos/Arrocera1.8LconVaporeraDecakila.jpg',...products.map(p=>p.thumbnail.slice(1)),
+ const assets=new Set(['gestores.html','studio.html','assets/fonts/Manrope.ttf','icons/icon-192.png','assets/icon-logo-96.webp','img_productos/Arrocera1LconVaporeraDecakila.jpg','img_productos/Arrocera1.8LconVaporeraDecakila.jpg',...products.map(p=>p.thumbnail.slice(1)),
  ...fs.readdirSync(path.resolve(__dirname,'../assets/fonts')).filter(n=>n.endsWith('.woff2')).map(n=>'assets/fonts/'+n)]);
  for(const [,file] of fs.readFileSync(path.resolve(__dirname,'../gestores.html'),'utf8').matchAll(/<img [^>]*src="(img_productos\/[\w.\-]+\.jpg)"/g))assets.add(file);
  let handler,login,fixture;

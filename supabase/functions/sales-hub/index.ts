@@ -9,8 +9,8 @@ async function session(authorization:string){
   headers:{authorization,apikey:Deno.env.get('SUPABASE_ANON_KEY')!,'content-type':'application/json'},body:'{"action":"session"}'});
  return res.ok?(await res.json()).data?.profile?.id:null;
 }
-async function call(p_actor:string|null,args:object){
- const {data,error}=await service.rpc('pth_shop_action',{p_actor,args});
+async function call(p_actor:string|null,args:{op:string}){
+ const {data,error}=await service.rpc(['ticket','status','daily','goals','follow'].includes(args.op)?'pth_shop_plus':'pth_shop_action',{p_actor,args});
  if(error)throw error;
  return data;
 }

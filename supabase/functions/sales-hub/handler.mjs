@@ -1,7 +1,7 @@
 // Inputs to the service-role RPC are reconstructed here. No client-provided actor.
 import { maxBytes } from './media.mjs';
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
-const publicOps=new Set(['shop','interest','event','stories','image']);
+const publicOps=new Set(['shop','interest','event','stories','image','ticket','status']);
 const origins=new Set(['https://paratuhogar.org','https://www.paratuhogar.org','https://paratuhogar.github.io']);
 function assert(value,message='Revisa los campos de la solicitud.',status=400){
  if(!value)throw Object.assign(new Error(message),{publicStatus:status});
@@ -34,7 +34,16 @@ export function normalize(input){
  if(publicOps.has(op)&&input.owner)a.owner=uid(input.owner);
  switch(op){
   case 'shop': if(input.id)a.id=uid(input.id);if(input.product)a.product=id(input.product);break;
-  case 'stories':case 'admin':case 'mine':break;
+  case 'ticket':
+   assert(typeof input.proof==='string'&&/^pthn[12]\.\d{13}\.p\.\d{1,2}(?:\.[a-f0-9]{64}){5}$/.test(input.proof));
+   a.proof=input.proof;if(input.id)a.id=uid(input.id);break;
+  case 'status':a.id=uid(input.id);break;
+  case 'goals':
+   for(const k of ['week','month']){assert(Number.isInteger(input[k])&&input[k]>=0&&input[k]<=1000000);a[k]=input[k]}break;
+  case 'follow':
+   a.id=uid(input.id);a.due=input.due||null;
+   if(a.due)assert(typeof a.due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(a.due)&&Number.isFinite(Date.parse(a.due))&&new Date(a.due).toISOString().startsWith(a.due));break;
+  case 'daily':case 'stories':case 'admin':case 'mine':break;
   case 'withdraw':case 'drop':case 'done':case 'image':a.id=uid(input.id);break;
   case 'save':a.settings=settings(input.settings);break;
   case 'review':
@@ -86,7 +95,7 @@ export function createHandler({session,call,images,localOrigin,rateKey}){
    const input=await read(req),args=normalize(input);
    const actor=(!publicOps.has(args.op)||args.op==='image'&&auth)?await session(auth):null;
    if(!publicOps.has(args.op)||auth&&args.op==='image')assert(uuid.test(actor),'Vuelve a iniciar sesión.',401);
-   if(['event','interest'].includes(args.op))args.bucket=await rateKey(req,args.op);
+   if(['event','interest','ticket','status'].includes(args.op))args.bucket=await rateKey(req,args.op);
    let upload;
    if(args.op==='review'&&input.file){
     assert(typeof input.file==='string'&&input.file.startsWith('data:image/jpeg;base64,'));

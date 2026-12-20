@@ -12,6 +12,17 @@ async function run(){
   const ctx=await browser.newContext({viewport:{width:390,height:850},serviceWorkers:'block'});
   ctx.setDefaultTimeout(6500);
   await ctx.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  // The demo uses sessionStorage for accounts. Only the daily selection spans tabs.
+  await ctx.addInitScript(()=>{
+   if(!location.href.startsWith('http://127.0.0.1:'))return;
+   const shared=window.localStorage;
+   for(const method of ['getItem','setItem','removeItem']){
+    const op=Storage.prototype[method];
+    Storage.prototype[method]=function(key,...rest){
+     return op.call(String(key).startsWith('pth_daily_')?shared:this,key,...rest);
+    };
+   }
+  });
   ctx.on('page',p=>{
    pages.push(p);
    p.on('pageerror',e=>errors.push(e.message));
@@ -170,9 +181,32 @@ async function run(){
   await order.click('#store-dialog .primary');
   await order.waitForSelector('#cart-modal');
   assert.equal(await order.evaluate(()=>cart[0].qty),2);
+  await act(seller,'remind:'+quoteId);
+  await seller.locator('.sh input[name=due]').waitFor();
+  await seller.click('.sh form button.primary');
+  await status(seller,'Recordatorio guardado');
   await act(seller,'tab-today');
   await seller.locator('.sh main').filter({hasText:'Ventilador de techo'}).waitFor();
+  await seller.locator('.sh details').filter({hasText:'Mis metas'}).locator('summary').click();
+  await seller.fill('.sh [name=week]','100');
+  await seller.fill('.sh [name=month]','500');
+  await seller.click('.sh details form button.primary');
+  await status(seller,'Metas guardadas');
   await shot(seller,'asistente');
+  await ctx.route('**/functions/v1/studio-library',r=>r.fulfill({json:{revision:2,items:{favorite:{key:'essential.portrait',brand:{},style:{photoSize:94}}}}}));
+  const [dailyPage]=await Promise.all([ctx.waitForEvent('page',{timeout:8000}),act(seller,'prepare')]);
+  await dailyPage.waitForURL('**/studio.html?**');
+  try {
+   await dailyPage.waitForFunction(()=>window.PTHStudioPage?.batch?.ready,null,{timeout:15000});
+   const selection=new URL(dailyPage.url()).searchParams.getAll('equipo');
+   assert.ok(selection.length>0);
+   assert.equal(await dailyPage.evaluate(()=>window.PTHStudioPage.selected.size),selection.length);
+   assert.equal(await dailyPage.inputValue('[data-mode]'),'series');
+   assert.equal(await dailyPage.inputValue('[data-format]'),'portrait');
+   assert.equal(await dailyPage.evaluate(()=>PTHStudioPage.editor.style.photoSize),94);
+   assert.equal(await dailyPage.evaluate(()=>PTHStudioPage.batch.ready.files.length),selection.length);
+  }catch(e){console.warn(await dailyPage.evaluate(()=>[document.body.innerText.slice(-420),!!window.PTHStudioPage,window.PTHStudioPage?.editor?.library?.loaded]));throw e}
+  await dailyPage.close();
   await btn(seller,'cards').last().click();
   await seller.waitForSelector('.sh #download[href]');
   await seller.click('.sh #next');

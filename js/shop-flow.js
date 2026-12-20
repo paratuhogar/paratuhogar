@@ -34,7 +34,7 @@
   const units = n => n + (n===1?' equipo':' equipos');
   const grid = byId('productos-container'), form = byId('checkout-form'), modal = byId('cart-modal');
   const favKey = 'pth_customer_favorites_v1';
-  let saved = new Set(), favorites = false, budget = '', client = false;
+  let saved = new Set(), favorites = false, budget = '', includeShipping=false, client = false;
   try { saved = new Set(JSON.parse(localStorage.getItem(favKey)||'[]')); } catch {}
   const key = p => String(p.id || p.nombre);
   const label = p => text(p.nombre);
@@ -133,7 +133,12 @@
       byId('sf-search').value=byId('search-bar').value;
       if(!byId('category-list').querySelector('.sf-cat-pic'))decorateCategories();
       if(favorites) list=list.filter(p=>saved.has(key(p)));
-      if(budget) list=list.filter(p=>Number(p.precio)<=Number(budget));
+      if(budget) list=list.filter(p=>{
+        if(!includeShipping)return Number(p.precio)<=Number(budget);
+        const fee=rate(p);
+        return fee!==null&&Number(p.precio)+fee<=Number(budget);
+      });
+      byId('sf-budget-note').textContent=!includeShipping?'':place()?'Total por equipo con envío ordinario. La recogida cuesta $0.':'Elige tu zona para incluir equipos con envío de pago. Por ahora solo se muestran los de envío gratis o recogida.';
       const hide=activeCategory!=='TODOS'||!!budget||favorites||!!byId('sf-search').value;
       if(community)list=community.arrange(list,hide,byId('sort-selector-public').value);
       byId('sf-count').textContent=favorites ? 'Favoritos · '+list.length : units(list.length);
@@ -143,7 +148,7 @@
     return list;
   }
   function reset() {
-    budget=''; favorites=false;
+    budget=''; favorites=false;includeShipping=false;byId('sf-include').checked=false;
     byId('sf-options').hidden=true;
   }
   function advisor() {
@@ -215,6 +220,10 @@
   function deliveryLabel(p){
     if(window.PTHCheckoutForm.requiresPickup(p))return 'Solo recogida en almacén';
     if(window.PTHCheckoutForm.freeDelivery(p))return 'Envío ordinario gratis';
+    if(includeShipping&&budget&&place()){
+      const amount=rate(p);
+      if(amount!==null)return 'Con envío '+money(Number(p.precio)+amount)+' USD';
+    }
     if(!place())return 'Calcular mensajería';
     const cost=rate(p);
     return cost===null?'Mensajería por confirmar':cost===0?'Mensajería gratis':'Mensajería +'+money(cost)+' USD';
@@ -231,15 +240,31 @@
     return productosRaw.filter(q=>q.nombre!==p.nombre && q.categoria===p.categoria && isProductCurrentlyAvailable(q)
       && window.PTHCheckoutForm.isWholesale(q)===window.PTHCheckoutForm.isWholesale(p));
   }
+  function accessory(p){
+    const name=PTHCatalogSearch.normalize(p.nombre);
+    const pairs=[
+      [/mousepad/,/mouse gaming|teclado.*mouse/],[/mouse gaming|teclado.*mouse/,/mousepad/],
+      [/cocina de gas/,/calderos aluminio/],[/calderos aluminio/,/cocina de gas/],
+      [/cafetera/,/tostadora|sandwichera|batidora/],[/sandwichera|batidora|tostadora/,/cafetera/],
+      [/arrocera/,/olla de presion|olla reina/],[/olla de presion|olla reina/,/arrocera/],
+      [/lavadora/,/plancha de ropa/],[/plancha de ropa/,/lavadora/]
+    ];
+    const rule=pairs.find(([re])=>re.test(name))?.[1];
+    return rule&&productosRaw.find(q=>q.id!==p.id&&isProductCurrentlyAvailable(q)&&!window.PTHCheckoutForm.isWholesale(q)&&
+      rule.test(PTHCatalogSearch.normalize(q.nombre))&&!cart.some(item=>item.id===q.id));
+  }
   function detailDelivery(){
     const section=byId('sf-detail-cost'),p=selectedProduct;
     if(!section||!client||!p||byId('detail-modal').classList.contains('hidden'))return;
     community?.detail(p);
+    const companion=accessory(p);
     section.innerHTML=`<div class="sf-pricebox">${deliveryCard(p)}</div>`+
-       (related(p).length?`<button type="button" data-compare class="sf-compare">${icon('compare')} Comparar con otro equipo</button>`:'');
+       (related(p).length?`<button type="button" data-compare class="sf-compare">${icon('compare')} Comparar con otro equipo</button>`:'')+
+       (companion?`<button type="button" class="sf-compare" data-companion="${text(companion.id)}">Completa tu compra · ${label(companion)} · ${money(companion.precio)} USD →</button>`:'');
   }
   function updateRates(){
     if(!client)return;
+    if(budget&&includeShipping)applySort();
     byId('sf-zone-name').textContent=place()?place()+' · '+value('municipio'):'Elegir zona de entrega';
     for(const node of grid.querySelectorAll('.sf-card')){
       const p=item(node.dataset.name);
@@ -305,7 +330,10 @@
       <div class="sf-row sf-location"><button type="button" id="sf-choose">${icon('pin')} <span id="sf-zone-name">Elegir zona de entrega</span> ${icon('down')}</button><span>${icon('shield')} Pago al recibir</span></div>
       <div class="sf-row"><label>${icon('search')}<input type="search" id="sf-search" aria-label="Buscar equipos y modelos" placeholder="Buscar equipos y modelos"></label>
       <button id="sf-filter" aria-controls="sf-options" aria-label="Filtrar por precio">${icon('filter')}</button></div>
-      <div id="sf-options" hidden><label>Precio máximo en USD<input type="number" min="0" id="sf-max" inputmode="decimal" placeholder="Sin límite"></label><button id="sf-reset">Limpiar filtros</button></div>
+      <div id="sf-options" hidden><label>Precio máximo en USD<input type="number" min="0" id="sf-max" inputmode="decimal" placeholder="Sin límite"></label><button id="sf-reset">Limpiar filtros</button>
+        <label class="sf-plus"><input type="checkbox" id="sf-include">Incluir mensajería</label>
+        <button type="button" id="sf-budget-zone">Elegir zona</button>
+        <small id="sf-budget-note" role="status"></small></div>
     </div>`);
     byId('sf-choose').onclick=()=>options('zone');
     byId('public-filters-bar').insertAdjacentHTML('beforebegin','<button type="button" id="sf-promo" hidden><small>Especial de cocina</small><b>Más sabor en cada comida</b><span>Explorar cocina →</span></button>');
@@ -332,6 +360,11 @@
       if(!options.hidden) byId('sf-max').focus();
     };
     byId('sf-max').oninput=e=>{budget=e.target.valueAsNumber>=0?e.target.value:'';applySort();};
+    byId('sf-include').onchange=e=>{
+      includeShipping=e.target.checked;applySort();
+      if(includeShipping&&!place())options('zone');
+    };
+    byId('sf-budget-zone').onclick=()=>options('zone');
     byId('sf-reset').onclick=showAllAvailableCatalogProducts;
     byId('sf-saved').onclick=()=>{
       favorites=!favorites; applySort();
@@ -341,6 +374,8 @@
     byId('sf-detail-cost').onclick=e=>{
       if(e.target.closest('[data-zone]'))options('zone',selectedProduct);
       if(e.target.closest('[data-compare]'))options('compare',selectedProduct);
+      const companion=e.target.closest('[data-companion]');
+      if(companion){const p=accessory(selectedProduct);if(p&&String(p.id)===companion.dataset.companion)openDetail(p.nombre,false,false,p.id)}
     };
     byId('detail-main-img').parentElement.insertAdjacentHTML('beforeend','<div id="sf-favorite-detail"></div>');
     byId('sf-favorite-detail').onclick=()=>{if(selectedProduct)changeFavorite(selectedProduct);};

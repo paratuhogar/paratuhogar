@@ -44,7 +44,7 @@
    this.resume=()=>{if(!document.hidden&&Date.now()-(this.checked||0)>10000)this.run(true)};
    root.addEventListener('online',this.reconnect);
    document.addEventListener('visibilitychange',this.resume);
-   this.cache();this.run(true);
+   this.cache();this.initialSync=this.run(true);
   }
   valid(){
    const app=this.editor.app;

@@ -52,3 +52,9 @@ for(const seller of [false,true])test('accent-free unordered catalogue terms for
   assert.deepEqual(Array.from(f.context.getFilteredCatalogProducts(),p=>p.id),[expected.id]);
  }
 });
+test('intelligent search tolerates typing errors without modifying numeric model codes',()=>{
+ const match=fixture(false).context.PTHCatalogSearch.match;
+ for(const q of ['aire acondicionado','aires acondicionados','split','splti']) assert.ok(match(q)({nombre:'Split EKO'}));
+ for(const q of ['nevera Royal','Royal nevera','roayl nebera','refrigerdor royal']) assert.ok(match(q)({nombre:'Nevera ROYAL'}),q);
+ assert.equal(match('STR-LVS8')({nombre:'Lavadora STR-LVS9'}),false);
+});

@@ -20,6 +20,7 @@ export async function open(initial='store',orderId){
  box.innerHTML='<header><h2>Mi tienda y ventas</h2><button aria-label="Cerrar">✕</button></header><nav></nav><main></main><footer role="status"></footer>';
  const body=$('main',box),nav=$('nav',box),status=$('footer',box);
  $('header button',box).onclick=()=>box.close();
+ let daily=null,replay=null;
  let page=initial,me,original,design,adminData,revision=0,busy=false;
  const context=()=>box.open&&PTHSecureData.accountId()===actor&&PTHSecureData.token()===session;
  function end(){if(!context())box.close()}
@@ -41,7 +42,7 @@ export async function open(initial='store',orderId){
   finally{busy=false;box.removeAttribute('aria-busy');end()}
  }
  function go(where){page=where;return display()}
- function display(){
+ async function display(){
   if(!context())return;
   const tabs=initial==='admin'||initial==='reason'?{admin:'Revisión'}:{store:'Mi tienda',reviews:'Testimonios',offers:'Cotizar y compartir',today:'Hoy',stats:'Resultados',invite:'Invitar',...(me.admin?{admin:'Revisión'}:{})};
   nav.innerHTML=Object.entries(tabs).map(([k,v])=>button('tab-'+k,v,page===k?'selected':'')).join('');
@@ -49,6 +50,10 @@ export async function open(initial='store',orderId){
   body.replaceChildren();body.onsubmit=body.onclick=body.onchange=body.oninput=null;
   const ticket=++revision;
   const f={store,admin,reason,reviews,today,stats,invite,offers}[page]||store;
+  if(page==='today'||page==='stats'){
+   try{daily=await send('daily')}catch{daily=null}
+   if(!context()||revision!==ticket)return;
+  }
   return Promise.resolve(f()).then(()=>{if(revision===ticket)body.scrollTop=0});
  }
  nav.onclick=e=>{const key=e.target.closest('button')?.dataset.do;if(key)run(()=>{orderId=null;return go(key.slice(4))})};
@@ -68,9 +73,16 @@ export async function open(initial='store',orderId){
  }
  function form(save){body.onsubmit=e=>{e.preventDefault();run(()=>save(e.target))}}
  function mark(step){try{localStorage.setItem('pth_sales_'+actor+'_'+step,'1')}catch{}}
- function studio(ids){
+ function studio(ids,automatic=false){
   const url=new URL('/studio.html',location.origin);
   ids.forEach(id=>url.searchParams.append('equipo',id));
+  if(automatic&&ids.length){
+   try{
+    const key=crypto.randomUUID();
+    localStorage.setItem('pth_daily_'+actor,JSON.stringify({key,at:Date.now(),ids:ids.map(String)}));
+    url.searchParams.set('hoy',key);
+   }catch{message('Selecciona Preparar en Magic Studio.')}
+  }
   window.open(url.href,'_blank','noopener,noreferrer');
  }
  function store(){
@@ -178,7 +190,7 @@ export async function open(initial='store',orderId){
    '<div class="delivery"><p>Mensajería estimada · Opcional</p><div class="tools"><select name="area" aria-label="Municipio"></select><select name="place" aria-label="Reparto"></select></div></div>'+
    '<p id="set-total"></p><div class="tools"><button type="submit" class="primary">Crear enlace</button>'+button('studio','Diseñar en Magic Studio')+'</div></form>'+
    '<div id="set-link"></div>'+bold('Mis enlaces','Al retirar un enlace, la selección deja de estar disponible.')+
-   me.sets.map(s=>line(s.title,(s.kind==='quote'?'Cotización':'Colección')+' · '+s.items.length+' equipos','<div class="tools">'+button('share:'+s.id,'Compartir')+button('drop:'+s.id,'Retirar')+'</div>')).join('');
+   me.sets.map(s=>line(s.title,(s.kind==='quote'?'Cotización':'Colección')+' · '+s.items.length+' equipos','<div class="tools">'+button('share:'+s.id,'Compartir')+(s.kind==='quote'?button('remind:'+s.id,'Recordar'):'')+button('drop:'+s.id,'Retirar')+'</div>')).join('');
   const f=$('form',body).elements,holder=$('.sh-pick',body);
   const lines=()=>[...chosen].map(([id,qty])=>({...product(id),qty}));
   const estimate=()=>PTHCheckoutForm.estimate({lines:lines(),pickup:lines().some(PTHCheckoutForm.requiresPickup),municipio:f.area.value,localidad:f.place.value,tariffs:tarifasMensajeria});
@@ -254,12 +266,14 @@ export async function open(initial='store',orderId){
   }
   zones();
   if(!Object.keys(tarifasMensajeria||{}).length)loadTarifasMensajeria().then(()=>{if(holder.isConnected)zones()}).catch(()=>{});
+  if(replay){const offered=replay;replay=null;await present(offered)}
   f.term.oninput=f.cat.onchange=f.type.onchange=render;
   holder.oninput=e=>{if(e.target.dataset.qty){chosen.set(e.target.dataset.qty,Number(e.target.value));total()}};
   render();
   use({pick:id=>{if(chosen.has(id))chosen.delete(id);else if(chosen.size<24)chosen.set(id,1);else throw Error('Elige hasta 24 equipos.');render()},
    cart:()=>populate(draft),picks:()=>populate(original.picks.map(product).filter(valid)),budget:()=>{f.title.value='Equipos por menos de $100';f.type.value='collection';populate(all.filter(p=>p.precio<100))},clear:()=>populate([]),
    studio:()=>{if(!chosen.size)throw Error('Selecciona al menos un equipo.');studio([...chosen.keys()])},
+   remind:id=>reminder(id),
    share:id=>present(me.sets.find(s=>s.id===id)),
    drop:async id=>{if(confirm('¿Retirar este enlace?')){await send('drop',{id});await reload()}}});
   form(async()=>{
@@ -288,13 +302,16 @@ export async function open(initial='store',orderId){
  function recommendations(){
   const all=available(),recent=all.filter(p=>isRecentCatalogProduct(p)),best=all.slice().sort((a,b)=>b.comision-a.comision);
   const popular=all.map(p=>({p,n:myOrdersData.filter(o=>o.estado==='Entregado'&&Date.now()-Date.parse(o.fecha)<30*864e5&&o.producto?.includes(p.nombre+' [USD]')).length})).filter(r=>r.n).sort((a,b)=>b.n-a.n);
-  const changes=window.PTHFollowups?.catalogChanges?.()||[];
+  const changes=[...(daily?.changes||[]).map(r=>r.id),...(window.PTHFollowups?.catalogChanges?.()||[])];
   const unique=new Map();
   function group(values,label,n=2){for(const p of values){if(!valid(p)||unique.has(p.id))continue;unique.set(p.id,{p,label});if(!--n)break}}
-  group(popular.map(r=>r.p),'Con más entregas tuyas en 30 días',3);
+  const history=new Map();
+  for(const sale of me.orders)history.set(sale.product,(history.get(sale.product)||0)+1);
+  group([...history].sort((a,b)=>b[1]-a[1]).map(([k])=>product(k)),'Según tus entregas anteriores',2);
+  group(popular.map(r=>r.p),'Con más entregas tuyas en 30 días',2);
   group(changes.map(product),'Bajó de precio o volvió al catálogo');
   group(recent,'Novedad');group(best,'Mayor comisión',3);
-  return [...unique.values()];
+  return [...unique.values()].slice(0,5);
  }
  async function cards(kind,review){
   const art=await import('./sales-art.mjs');
@@ -307,12 +324,60 @@ export async function open(initial='store',orderId){
   }
   await art.gallery({kind,review,account,products,context,mark});
  }
+ async function reminder(id){
+  const s=me.sets.find(s=>s.id===id&&s.kind==='quote');
+  if(!s)return;
+  daily=await send('daily');if(!context())return;
+  const date=daily.due?.[id]||new Date(Date.parse(daily.today)+86400000).toISOString().slice(0,10);
+  body.innerHTML=bold('Recordar cotización',s.title)+'<form><label>Fecha del aviso en Hoy<input type="date" name="due" required value="'+esc(date)+'"></label><div class="tools"><button class="primary">Guardar recordatorio</button>'+
+   (daily.due?.[id]?button('clear','Marcar como atendida'):'')+button('back','Volver')+'</div></form>';
+  const save=async due=>{await send('follow',{id,due});await go('today');message(due?'Recordatorio guardado en Hoy.':'Seguimiento completado.')};
+  form(f=>save(f.elements.due.value));use({clear:()=>save(null),back:()=>go(page)});
+ }
+ function briefing(hot,todo){
+  const name=String(account.nombre||'').trim().split(/\s+/)[0];
+  const hour=Number(new Date().toLocaleString('en-GB',{hour:'2-digit',timeZone:'America/Havana',hourCycle:'h23'}));
+  const hello=hour<12?'Buenos días':hour<19?'Buenas tardes':'Buenas noches';
+  const changed=kind=>(daily?.changes||[]).filter(c=>c.kind===kind&&valid(product(c.id)));
+  const due=me.sets.filter(s=>daily?.due?.[s.id]).sort((a,b)=>daily.due[a.id].localeCompare(daily.due[b.id]));
+  const pending=due.filter(s=>daily.due[s.id]<=daily.today);
+  const verified=commissionAccount?.ordersReady&&commissionPayoutDetailsLoaded&&commissionAccount.id===actor;
+  const totals=verified?getCommissionCenterData():null;
+  const metric=(n,title)=>'<div><strong>'+esc(n)+'</strong><span>'+esc(title)+'</span></div>';
+  const today=daily?.today;
+  const monday=today&&new Date(Date.parse(today)-((new Date(today).getUTCDay()+6)%7)*86400000).toISOString().slice(0,10);
+  const earned=from=>totals?.delivered.reduce((sum,o)=>{
+   const date=new Date(o.fecha_entrega||o.fecha);
+   const d=Number.isFinite(+date)?date.toLocaleDateString('sv-SE',{timeZone:'America/Havana'}):'';
+   return sum+(d>=from&&d<=today?getOrderCommission(o):0);
+  },0);
+  const goal=(key,title,from)=>{
+   const value=daily.goals?.[key]||0,n=earned(from);
+   return '<label>'+title+' · USD<input name="'+key+'" type="number" min="0" max="1000000" step="1" value="'+value+'"></label>'+
+    (n!=null&&value?'<progress max="'+value+'" value="'+Math.min(value,n)+'"></progress><small>'+money(n)+' de '+money(value)+'</small>':'');
+  };
+  return '<section class="sh-brief">'+bold(hello+(name?', '+name:'')+' 👋','Tu día de ventas · Hora de Cuba')+
+   '<div class="sh-metrics">'+metric(daily?changed('reposicion').length:'—','Volvieron hoy')+metric(hot.length,'Para publicar')+metric(todo.today+todo.overdue,'Seguimientos')+
+   metric(daily?changed('precio').length:'—','Bajaron de precio')+metric(pending.length,'Cotizaciones por revisar')+
+   metric(totals?money(totals.pendingTotal):'—','Comisiones pendientes')+'</div>'+
+   (hot.length?button('prepare','Preparar mis publicaciones de hoy','primary')+'<small>Magic Studio preparará una tarjeta por equipo con tu estilo guardado y tu enlace. Tú decides qué compartir.</small>':'')+'</section>'+
+   (!daily?button('retry','Reintentar el resumen de hoy'):due.map(s=>line(s.title,(daily.due[s.id]<=today?'Revisar · ':'Próxima · ')+daily.due[s.id],button('remind:'+s.id,'Seguimiento')+button('repeat:'+s.id,'Ver cotización'))).join('')+
+    '<details><summary>Mis metas de comisiones</summary><form>'+goal('week','Semana desde el lunes',monday)+goal('month','Mes en curso',today.slice(0,7)+'01')+
+    '<small>Comisiones de entregas en el período. Usa 0 para quitar una meta.</small><button class="primary">Guardar metas</button></form></details>'+
+    ['reposicion','precio'].map(k=>changed(k).length?'<details><summary>'+(k==='precio'?'Bajaron de precio':'De nuevo disponibles')+'</summary>'+changed(k).map(c=>line(product(c.id).nombre,money(product(c.id).precio),button('one:'+c.id,'Diseñar'))).join('')+'</details>':'').join(''));
+ }
+ async function repeat(id){
+  const set=me.sets.find(s=>s.id===id);
+  if(!set)return;
+  replay=set;
+  await go('offers');
+ }
  function today(){
   const todo=getGestorFollowupStats(),hot=recommendations(),has=key=>localStorage.getItem('pth_sales_'+actor+'_'+key)==='1';
   const ready=verified().filter(v=>v.order&&!me.reviews.some(r=>r.order_key===v.order_key&&r.product===v.product));
   const checklist=[[account.nombre_publico&&account.telefono,'Completar mi perfil','profile'],[me.settings,'Personalizar mi tienda','store'],[has('link'),'Copiar mi enlace','copy'],[has('created'),'Crear mi primera publicación','cards'],[has('shared'),'Compartir una publicación','cards'],[myOrdersData.some(o=>o.estado==='Entregado'),'Primera entrega','orders']];
   const n=checklist.filter(r=>r[0]).length;
-  body.innerHTML=bold('Mi asistente de ventas','Atiende primero las solicitudes de clientes. Solo se enviará el mensaje que tú confirmes.')+
+  body.innerHTML=briefing(hot,todo)+
    requests(me.requests)+line(todo.today+' seguimientos de hoy',todo.overdue+' por revisar · '+todo.interested+' interesados',button('follow','Atender'))+
    (ready.length?line(ready.length+' entregas sin testimonio','Pide una opinión con permiso del cliente.',button('ask','Pedir opinión')):'')+
    '<details '+(n<6?'open':'')+'><summary>Mi primera venta · '+n+' de 6</summary><progress value="'+n+'" max="6"></progress>'+
@@ -320,7 +385,8 @@ export async function open(initial='store',orderId){
    bold('¿Qué publico hoy?','Selección de equipos disponibles. Puedes cambiar los modelos en Magic Studio.')+
    hot.map(({p,label})=>line(p.nombre,label+' · '+money(p.precio),button('one:'+p.id,'Diseñar'))).join('')+
    '<div class="tools">'+button('cards','Preparar estados','primary')+button('studio','Abrir selección en Magic Studio')+'</div>';
-  use({...replies(me.requests),follow:()=>{box.close();openGestorFollowups('hoy')},ask:()=>editor('product',ready[0].order_key,true),
+  form(async f=>{daily=await send('goals',{week:Number(f.elements.week.value),month:Number(f.elements.month.value)});if(context()){today();message('Metas guardadas en tu cuenta.')}});
+  use({prepare:()=>studio(hot.map(r=>r.p.id),true),remind:reminder,retry:()=>go('today'),repeat,...replies(me.requests),follow:()=>{box.close();openGestorFollowups('hoy')},ask:()=>editor('product',ready[0].order_key,true),
    studio:()=>studio(hot.map(r=>r.p.id)),one:id=>studio([id]),cards:()=>cards('daily',me.reviews.find(r=>r.kind==='product'&&r.status==='approved'&&r.share)),
    store:()=>go('store'),copy:async()=>{await copyStore();if(context())today()},orders:()=>{box.close();PTHDashboard.enter('pedidos')},
    profile:()=>{box.close();document.getElementById('gestor-profile-open')?.click()}});
@@ -333,7 +399,10 @@ export async function open(initial='store',orderId){
    '<div class="sh-metrics">'+[['Visitas',total('visit')],['Fichas abiertas',total('view')],['Aperturas de WhatsApp',total('ask')],['Añadidos al carrito',total('cart')],['Pedidos por enlace',orders],['Entregados',delivered]].map(([label,n])=>'<div><small>'+label+'</small><strong>'+n+'</strong></div>').join('')+'</div>'+
    bold('De pedido a entrega',orders?Math.round(100*delivered/orders)+' % de los pedidos creados por enlace ya se entregaron.':'Todavía no hay pedidos por enlace.')+
    bold('Equipos más consultados')+(top.map(t=>line(product(t.product).nombre,t.n+' aperturas',button('offer:'+t.product,'Publicar'))).join('')||'<p>Aquí verás las fichas que abran tus visitantes.</p>');
-  use({offer:id=>studio([id])});
+  const best=me.sets.filter(s=>s.kind==='collection').sort((a,b)=>(daily?.wins?.[b.id]||0)-(daily?.wins?.[a.id]||0));
+  body.insertAdjacentHTML('beforeend',bold('Ventas por colección','Últimos 30 días. Cada pedido cuenta una vez al entregar al menos un equipo de la colección desde su enlace. El registro comienza al activar esta función.')+
+   (daily?best.map(s=>line(s.title,(daily.wins[s.id]||0)+' ventas entregadas',button('repeat:'+s.id,'Repetir oferta'))).join('')||'<p>Aún no tienes colecciones.</p>':button('retry','Reintentar')));
+  use({offer:id=>studio([id]),repeat,retry:()=>go('stats')});
  }
  async function invite(){
   body.textContent='Preparando tu invitación…';

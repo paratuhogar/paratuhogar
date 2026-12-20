@@ -156,3 +156,35 @@ test('media adapter uses isolated JPEG keys and enforces size and removal',async
  await images.remove(a);
  await assert.rejects(images.read(a));
 });
+
+test('daily goals and reminders are private, delivery counts need a real matching order, status discloses no buyer data', async()=>{
+ const {db,call,close}=await shopDb();
+ try{
+  const [a,b]=people;
+  const goals=await call(a.id,{op:'goals',week:120,month:350});
+  assert.equal(goals.goals.week,120);assert.equal((await call(b.id,{op:'daily'})).goals,null);
+  const {id}=await call(a.id,{op:'set',title:'Lavado',kind:'collection',items:[{id:'pA',qty:1}]});
+  const quote=await call(a.id,{op:'set',title:'Consulta',kind:'quote',items:[{id:'pB',qty:1}]});
+  assert.equal((await call(a.id,{op:'follow',id:quote.id,due:'2026-12-20'})).due[quote.id],'2026-12-20');
+  await assert.rejects(call(b.id,{op:'follow',id:quote.id,due:null}));
+  await assert.rejects(call(null,{op:'daily'}));
+  const proof='pthn2.1797800000000.p.1'+('.'+'1'.repeat(64)).repeat(5);
+  const ticket=normalize({op:'ticket',proof,id});
+  assert.throws(()=>normalize({op:'ticket',proof:'12345'}));
+  const send=payload=>call(null,{...payload,bucket:'test-gateway'});
+  assert.deepEqual(await send(ticket),{});
+  const orderId='12345678-0000-4000-8000-123456789abc';
+  await db.query("insert into pedidos(id,estado,fecha,gestor,origen,producto,submission_token) values($1,'Pendiente',now(),$2,'Enlace Compartido','1x Lavadora LG 9 kg [USD]',$3)",[orderId,a.nombre,proof]);
+  const receipt=await send(ticket);
+  assert.ok(receipt.id);assert.deepEqual(await send(ticket),receipt);
+  const status=()=>send({op:'status',id:receipt.id});
+  assert.deepEqual(await status(),{states:['Pedido recibido']});
+  assert.deepEqual((await call(a.id,{op:'daily'})).wins,{});
+  await db.query("update pedidos set estado='Entregado' where id=$1",[orderId]);
+  assert.deepEqual(await status(),{states:['Entregado']});
+  assert.equal((await call(a.id,{op:'daily'})).wins[id],1);
+  assert.deepEqual((await call(b.id,{op:'daily'})).wins,{});
+  await db.exec("update private.shop_tracking set issued=now()-interval '61 days'");
+  assert.deepEqual(await status(),{});
+ }finally{await close()}
+});

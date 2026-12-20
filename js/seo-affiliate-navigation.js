@@ -120,4 +120,21 @@
  });
  updateLinks();
  root.PTHSeoAffiliate = {ready: resolveShort()};
+ // This button is added only to an unavailable product, including archived pages.
+ const sold=d.querySelector?.('a.disabled[data-action="pedir"]');
+ if(sold){
+  const button=d.createElement('button');
+  button.className='btn buy';button.type='button';button.textContent='Avisarme cuando vuelva';
+  sold.replaceWith(button);
+  button.onclick=async()=>{
+   button.disabled=true;
+   try{
+    const [module]=await Promise.all([import('./restock.mjs'),root.PTHSeoAffiliate.ready]);
+    if(pendingShort)throw Error();
+    const owner=A.current()?.id||A.checkoutReference();
+    module.openRequest(button,A.uuid(owner)?owner:null);
+   }catch{button.textContent='Reintentar aviso'}
+   finally{button.disabled=false}
+  };
+ }
 })(window);

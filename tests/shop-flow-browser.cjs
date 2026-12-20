@@ -151,6 +151,15 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
     assert.match(target,/5350000023/);assert.match(target,/ROYAL/);assert.doesNotMatch(target,/gestor/i);
     await click('#detail-modal [aria-label="Volver al catálogo"]');
     assert.match(await p.innerText('#sf-cart'),/376 USD/);
+    if(!await p.isVisible('#sf-max'))await click('#sf-filter');
+    await p.fill('#sf-max','375');
+    const royal=p.locator('.sf-card').filter({hasText:/ROYAL/});
+    assert.equal(await royal.count(),1);
+    await p.check('#sf-include');
+    assert.equal(await royal.count(),0);
+    await p.fill('#sf-max','376');
+    assert.equal(await royal.count(),1);
+    await click('#sf-reset');
     // The fixture's small item is billed at the supplier's $6 rate in Playa.
     for(let i=0;i<3;i++)await click('[data-shop="add"]');
     await p.waitForFunction(()=>document.querySelector('#sf-cart .sf-extra-fee').textContent.includes('$9 USD'));
@@ -220,9 +229,20 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
    if(width===390){
      const before=fixture.f.writes;
      await p.evaluate(()=>{generarComprobanteVenta=()=>{};});
+     const ticket='00000000-0000-4000-8000-000000000005';
+     let proof;
+     await p.route('**/functions/v1/sales-hub',r=>{
+       const data=r.request().postDataJSON();
+       if(data?.op!=='ticket')return r.fallback();
+       proof=data.proof;
+       return r.fulfill({json:{data:{id:ticket}},headers:{'access-control-allow-origin':'*'}});
+     });
      await click('#final-submit-btn');
      await p.waitForFunction(()=>document.getElementById('pth-checkout-confirmations'));
      assert.equal(fixture.f.writes,before+1);
+     const track=await p.locator('#pth-checkout-confirmations [data-track] a').getAttribute('href');
+     assert.equal(track,'/seguimiento.html#'+ticket);
+     assert.match(proof,/^pthn[12]\./);
      assert.equal(fixture.f.rows.pedidos.at(-1).total,376);
      await p.waitForFunction(()=>cart.length===0);
      if(!seller)await checkPublic();
