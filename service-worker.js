@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2026-12-19-caja1';
+const PTH_CACHE_VERSION = 'pth-public-static-2026-12-20-push1';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -8,14 +8,14 @@ const PTH_ORDER_SHELL_URL = '/offline-order.html';
 const PTH_APP_SHELL_URL = '/index.html';
 // This is the checked-in public template: no rendered customer/API data.
 const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
-  '/js/storefront-support.min.js?v=20261219-noche1',
+  '/js/storefront-support.min.js?v=20261220-push1',
   '/css/home-fonts.css?v=20261128-fast3',
   '/js/vendor/supabase-2.57.4.js',
   '/js/checkout-form-shared.js?v=20261219-entrega1',
   '/js/offline-checkout-copy.js?v=20261112-medium1',
   '/js/storefront.min.js?v=20261219-caja1',
   '/js/storefront-extras.min.js?v=20261218-perfil1',
-  '/js/pending-checkout-storefront.js?v=20261219-caja1',
+  '/js/pending-checkout-storefront.js?v=20261220-push1',
   '/js/pwa.js?v=20261128-fast3',
   '/css/tailwind.min.css?v=20261128-fast3',
   '/css/storefront-support.css?v=20261128-perf2', '/css/shop-flow.css?v=20261219-vista2',
@@ -80,7 +80,7 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/vendor/qrcode-generator-2.0.4.js',
   '/js/subgestor-review.js?v=20261103-numbering1',
   '/css/subgestor-review.css?v=20261103-numbering1',
-  '/js/pending-checkout-storefront.js?v=20261219-caja1',
+  '/js/pending-checkout-storefront.js?v=20261220-push1',
   PTH_SHELL_URL,
   PTH_OFFLINE_URL,
   '/js/secure-data.js?v=20261218-venta1',
@@ -104,6 +104,52 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
 ];
 
 importScripts('/js/admin-push-worker.js?v=20261002-reminders1');
+
+// The provider gets only an encrypted topic list and a random batch ID.
+// Never display user-supplied copy or navigate to a URL from a payload.
+const sellerPushText = {
+  referral:'Tienes un nuevo pedido por tu enlace.',
+  available:'Tienes una comisión disponible para cobrar.',
+  commission:'Se generó una nueva comisión.',
+  delivered:'Se entregó uno de tus pedidos.',
+  paid:'Se registró el pago de una comisión.',
+  interest:'Volvió un equipo que te habían pedido. Revisa tus oportunidades.',
+  back:'Hay equipos de nuevo en existencia.',
+  empty:'Hay equipos que se agotaron.',
+  drop:'Bajó el precio de un equipo.',
+  raise:'Subió la comisión de un equipo.',
+  new:'Hay novedades en el catálogo.',
+  test:'¡Listo! Este dispositivo ya recibe tus avisos.'
+};
+self.addEventListener('push',event=>{
+  let data;
+  try { data=event.data?.json(); } catch { return; }
+  if(data?.version!==2||!Array.isArray(data.kinds))return;
+  const kinds=Object.keys(sellerPushText).filter(key=>data.kinds.includes(key));
+  const test=kinds.length===1&&kinds[0]==='test';
+  if(!kinds.length||(!test&&!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(data.batch)))return;
+  const batch=test?'test':data.batch;
+  const delivered=kinds.includes('delivered')&&kinds.includes('available');
+  const body=delivered&&kinds[0]==='available'?'Pedido entregado. Tienes una comisión disponible para cobrar.':sellerPushText[kinds[0]];
+  const more=kinds.some(k=>k!==kinds[0]&&!(k==='commission'&&kinds.includes('available'))&&!(delivered&&k==='delivered'));
+  event.waitUntil(self.registration.showNotification('Para Tu Hogar',{
+    body:body+(more?' Abre para ver los demás avisos.':''),
+    icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',
+    tag:'pth-seller-'+batch,data:{sellerBatch:batch}
+  }));
+});
+self.addEventListener('notificationclick',event=>{
+  const batch=event.notification.data?.sellerBatch;
+  if(!/^(test|[0-9a-f-]{36})$/.test(batch||''))return;
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow(new URL('/index.html?aviso='+batch,self.location.origin).href));
+});
+self.addEventListener('message',event=>{
+  if(event.data?.type==='PTH_SELLER_PUSH_READY')event.ports?.[0]?.postMessage(true);
+  if(event.data?.type==='PTH_PUSH_LOGOUT'||event.data?.type==='PTH_CLEAR_SELLER_ALERTS'){
+    event.waitUntil(self.registration.getNotifications().then(rows=>rows.filter(n=>n.tag?.startsWith('pth-seller-')).forEach(n=>n.close())));
+  }
+});
 
 self.addEventListener('install', event => {
   event.waitUntil(

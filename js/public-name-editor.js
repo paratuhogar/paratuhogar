@@ -74,6 +74,20 @@
     const owner = account = {id:user.id,name:user.nombre,token:api.token()};
     document.getElementById('gestor-profile-open').onclick = open;
     load(owner).catch(()=>{}); // The dialog offers a retry if the network is down.
+    if(!root.location?.search?.includes('aviso='))return;
+    const link=new URL(root.location.href);
+    const notice=link.searchParams.get('aviso');
+    if(/^(test|[a-f0-9-]{36})$/.test(notice||'')){
+        link.searchParams.delete('aviso');
+        root.history.replaceState(root.history.state,'',link.href);
+        setTimeout(()=>{
+            if(current(owner)&&!dialog?.open&&!document.querySelector('dialog[open]')){
+                open();
+                const button=dialog?.querySelector('[aria-controls=sp-alerts]');
+                if(button){button.dataset.notice=notice;button.click();}
+            }
+        },300);
+    }
  }
  function mount(container,user) {
     if (!container || !user?.id) return;
@@ -91,11 +105,12 @@
     panel.setAttribute('aria-labelledby','profile-heading');
     panel.innerHTML = `
       <header><h2 id="profile-heading">Mi perfil</h2>
-        <button type="button" class="sp-close" aria-label="Cerrar perfil"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+        <button type="button" class="sp-close" aria-label="Cerrar perfil"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M6 18L18 6"/></svg></button>
       </header>
       <nav aria-label="Secciones de Mi perfil">
         <button type="button" aria-pressed="true" aria-controls="sp-public">Perfil público</button>
         <button type="button" aria-pressed="false" aria-controls="sp-offers">WhatsApp</button>
+        <button type="button" aria-pressed="false" aria-controls="sp-alerts">Avisos</button>
         <button type="button" aria-pressed="false" aria-controls="sp-security">Seguridad</button>
       </nav>
       <form id="sp-public">
@@ -131,6 +146,7 @@
         <footer hidden><button type="submit">Guardar cambios</button></footer>
       </form>
       <form id="sp-offers" hidden></form>
+      <section id="sp-alerts" hidden aria-label="Avisos de ventas"></section>
       <form id="sp-security" hidden>
         <fieldset>
           <input type="text" autocomplete="username" name="username" hidden>
@@ -214,6 +230,18 @@
         form.hidden = button.getAttribute('aria-controls')!==form.id;
         security.hidden = button.getAttribute('aria-controls')!==security.id;
         const offers=find('#sp-offers');
+        const alerts=find('#sp-alerts');
+        alerts.hidden=button.getAttribute('aria-controls')!==alerts.id;
+        if(!alerts.hidden&&!alerts.dataset.loading){
+            alerts.dataset.loading='1';
+            alerts.textContent='Comprobando los avisos de este dispositivo…';
+            import('./seller-push.mjs?v=20261220-push1').then(module=>{
+                if(active())return module.mount(alerts,owner,active,button.dataset.notice);
+            }).catch(()=>{
+                delete alerts.dataset.loading;
+                alerts.textContent='Revisa la conexión. Cambia de pestaña y vuelve a Avisos para reintentar.';
+            });
+        }
         offers.hidden=button.getAttribute('aria-controls')!==offers.id;
         if(!offers.hidden&&!offers.dataset.loading){
             offers.textContent='Cargando preferencias…';

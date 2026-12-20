@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
-(async()=>{const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});try{
+(async()=>{const browser=await chromium.launch({executablePath:process.env.PTH_CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});try{
  for(const scenario of ['config-timeout','browser-timeout','permission-timeout','registration-timeout','subscription-timeout','save-timeout','cleanup-timeout','pilot-timeout','disable-timeout']){
   const page=await browser.newPage({viewport:{width:390,height:844}});
   await page.route('**/*',route=>new URL(route.request().url()).pathname==='/js/admin-push.mjs'

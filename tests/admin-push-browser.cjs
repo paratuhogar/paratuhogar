@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
-(async()=>{const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});try{
+(async()=>{const browser=await chromium.launch({executablePath:process.env.PTH_CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});try{
  for(const scenario of ['ready','inactive-existing','angel-ready','angel-existing','angel-reminder','angel-reminder-existing','marcel-reminder','marcel-reminder-existing','disabled','disabled-config','paused-existing','denied','save-failure','session-change']){
  const page=await browser.newPage({viewport:{width:390,height:844}});
  await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.pathname==='/js/admin-push.mjs')return route.fulfill({contentType:'application/javascript',body:fs.readFileSync(path.join(root,'js/admin-push.mjs'))});return route.fulfill({contentType:'text/html',body:'<main id="settings"></main>'});});
