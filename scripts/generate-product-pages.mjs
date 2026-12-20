@@ -155,6 +155,14 @@ function render(template, values) {
   return template.replace(/\{\{([A-Z0-9_]+)\}\}/g, (_, key) => values[key] ?? '');
 }
 
+const isDcBox = url => /\/cajacombinadoraspanelsolar\.png$/i.test(url);
+function cardPhoto(url, variants) {
+  if (!isDcBox(url)) return `src="${attr(url)}"`;
+  const file = variants[url.split('/').pop()]?.webp720;
+  const src = /^\/img_productos\/optimized\/[a-f0-9]{16}-720\.webp$/.test(file || '') ? file : url;
+  return `src="${attr(src)}" style="height:auto;object-fit:cover;object-position:54% center"`;
+}
+
 function renderProduct(template, product, products, reviews, slugMap, indexable, variants) {
   const slug = slugMap.get(product);
 
@@ -168,7 +176,7 @@ function renderProduct(template, product, products, reviews, slugMap, indexable,
     const file = variants[url.split('/').pop()]?.webpDetail;
     return /^\/img_productos\/optimized\/[a-f0-9]{16}-1664\.webp$/.test(file || '') ? file : url;
   });
-  const box = gallery[images.findIndex(url => /\/cajacombinadoraspanelsolar\.png$/i.test(url))];
+  const box = gallery[images.findIndex(isDcBox)];
   const canonical = `${SITE_URL}/producto/${slug}/`;
   const categoryCanonical = `${SITE_URL}/categoria/${slugify(category) || 'productos'}/`;
   const reviewedCopy = reviewedProductCopy(product);
@@ -265,7 +273,7 @@ function renderProduct(template, product, products, reviews, slugMap, indexable,
     related.map(item => {
       const itemSlug = slugMap.get(item);
       const image = getImages(item)[0] || `${SITE_URL}/log.jpeg`;
-      return `<a class="card" href="/producto/${attr(itemSlug)}/"><img src="${attr(image)}" alt="${attr(item.nombre)}" width="320" height="320" loading="lazy"><div class="cardbody"><h3>${htmlEscape(item.nombre)}</h3><strong>$${(Number(item.precio) || 0).toFixed(0)} USD</strong></div></a>`;
+      return `<a class="card" href="/producto/${attr(itemSlug)}/"><img ${cardPhoto(image, variants)} alt="${attr(item.nombre)}" width="320" height="320" loading="lazy"><div class="cardbody"><h3>${htmlEscape(item.nombre)}</h3><strong>$${(Number(item.precio) || 0).toFixed(0)} USD</strong></div></a>`;
     }).join('')
   }</div></section>` : '';
   const reviewsSection = productReviews.length ? `<section class="section"><h2>Opiniones de compras verificadas</h2><div class="reviews">${
@@ -417,7 +425,7 @@ async function main() {
     const cards = categoryProducts.map(product => {
       const productSlug = slugMap.get(product);
       const image = getImages(product)[0] || `${SITE_URL}/log.jpeg`;
-      return `<article class="card"><a href="/producto/${attr(productSlug)}/"><img src="${attr(image)}" alt="${attr(product.nombre)}" width="420" height="420" loading="lazy"><div><h2>${htmlEscape(product.nombre)}</h2><strong>$${(Number(product.precio) || 0).toFixed(0)} USD</strong><span>Ver detalles</span></div></a></article>`;
+      return `<article class="card"><a href="/producto/${attr(productSlug)}/"><img ${cardPhoto(image, variants)} alt="${attr(product.nombre)}" width="420" height="420" loading="lazy"><div><h2>${htmlEscape(product.nombre)}</h2><strong>$${(Number(product.precio) || 0).toFixed(0)} USD</strong><span>Ver detalles</span></div></a></article>`;
     }).join('');
     const editorial=guides.length?categoryEditorial(categorySlug,categoryProducts,slugMap):{html:'',css:'',guideHTML:''};
     // Link previously public panels even while out of stock; never expose drafts.

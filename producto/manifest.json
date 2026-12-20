@@ -596,11 +596,11 @@
   {
     "id": "779c21f6-9fa7-4eb1-b0d7-b97414fccd7d",
     "slug": "caja-combinadora-para-paneles-solares",
-    "nombre": "Caja combinadora para paneles solares",
+    "nombre": "Caja combinadora DC",
     "categoria": "MISCELANEA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/caja-combinadora-para-paneles-solares/",
-    "updated_at": "2026-07-30T11:07:42.997639+00:00"
+    "updated_at": "2026-12-20T01:26:43.122091+00:00"
   },
   {
     "id": "70b82920-2543-4b7a-8e07-0b6780d1c762",
