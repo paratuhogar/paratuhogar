@@ -1,0 +1,58 @@
+#seller-idea {
+  --ink:#102846; --muted:#516884; --accent:#164c92; --line:#b9cce2; --surface:#fff; --tint:#f3f7fc;
+  width:min(456px,calc(100% - 24px)); max-width:none; max-height:90vh; max-height:90dvh;
+  color:var(--ink); background:var(--surface); border:0; border-radius:23px;
+  padding:22px clamp(18px,5vw,28px) 24px; margin:auto; overflow-y:auto; overscroll-behavior:contain;
+  box-shadow:0 20px 68px #061f423d; text-align:left; font:inherit;
+}
+#seller-idea::backdrop {background:#071c37a8}
+html.dark #seller-idea {
+  --ink:#f1f6ff; --muted:#bacbe1; --accent:#93c2ff; --surface:#142338; --tint:#0d1b2d; --line:#415b78;
+  color-scheme:dark; outline:1px solid var(--line)
+}
+#seller-idea [hidden],#seller-idea :empty:is(p){display:none}
+#seller-idea .idea-top,#seller-idea .idea-top div,#seller-idea label,#seller-idea .idea-actions,#seller-idea button,#seller-idea #idea-privacy {
+  display:flex; align-items:center; gap:9px
+}
+#seller-idea .idea-top,#seller-idea label {justify-content:space-between}
+#seller-idea .idea-top {margin:-6px -6px 14px 0}
+#seller-idea .idea-top div {font-size:16px; letter-spacing:-.5px; font-weight:800; color:var(--accent)}
+#seller-idea .idea-top img {width:33px; height:33px; border-radius:50%}
+#seller-idea h2 {
+  margin:0; font-weight:800; font-size:clamp(23px,5.7vw,29px); line-height:1.18; letter-spacing:-.85px;
+  color:var(--ink); text-wrap:balance; outline:none
+}
+#seller-idea h2 span {white-space:nowrap; color:var(--accent)}
+#seller-idea p {font-size:15px; color:var(--muted); line-height:1.55; margin:12px 0 21px}
+#seller-idea label {color:var(--ink); font-weight:800; font-size:15px; margin-bottom:8px}
+#seller-idea label span {color:var(--muted); font-size:12px; font-weight:600; font-variant-numeric:tabular-nums}
+#seller-idea textarea {
+  display:block; width:100%; min-height:90px; border:1px solid var(--line); border-radius:13px;
+  background:var(--tint); color:var(--ink); padding:13px; line-height:1.45; resize:vertical; font-size:16px
+}
+#seller-idea textarea::placeholder {color:var(--muted); opacity:1}
+#seller-idea :is(button,textarea):focus-visible {outline:3px solid var(--accent); outline-offset:3px}
+#seller-idea svg {width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none}
+#seller-idea #idea-privacy {margin:8px 0 18px; font-size:13px; gap:6px}
+#seller-idea #idea-privacy svg {width:15px; height:15px}
+#seller-idea #idea-status {margin:-4px 0 14px; color:var(--ink); font-size:14px; font-weight:700}
+#seller-idea button {
+  min-width:44px; min-height:46px; padding:10px 16px; color:#fff; background:#174d94;
+  border-radius:12px; border:none; justify-content:center; font-size:15px; font-weight:750; cursor:pointer
+}
+#seller-idea button:disabled {opacity:.65;cursor:default}
+#seller-idea button:enabled:hover {filter:brightness(1.1)}
+#seller-idea .idea-top button {font-size:27px; font-weight:400; padding:0; background:var(--tint); color:var(--ink); min-height:44px; border-radius:50%}
+#seller-idea .idea-actions {flex-direction:row-reverse; gap:12px}
+#seller-idea .idea-actions button[type=submit] {flex:1}
+#seller-idea .idea-actions button[data-close] {color:var(--accent); background:transparent}
+@media(max-width:370px){
+  #seller-idea button {font-size:14px; padding-inline:10px}
+  #seller-idea .idea-actions {gap:6px}
+  #seller-idea p {font-size:14px}
+}
+@media(max-height:540px){
+  #seller-idea {max-height:96dvh;padding-block:12px}
+  #seller-idea .idea-top {margin-bottom:6px}
+  #seller-idea textarea {height:88px}
+}

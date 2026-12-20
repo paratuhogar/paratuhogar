@@ -28,12 +28,15 @@ function render(){
  const counts={};for(const row of rows)counts[row.status]=(counts[row.status]||0)+1;
  $('summary').textContent=`${rows.length} envíos cargados${next!==null?' (hay más)':''}. `+Object.entries(counts).map(([state,n])=>`${stateLabels[state]||state}: ${n}`).join(' · ');
  for(const row of rows.filter(r=>[r.title,r.need,r.workflow,r.benefit].some(v=>v.toLocaleLowerCase().includes(search)))){
-  const article=element('article','');article.append(element('h3',`${row.kind==='problema'?'Problema':'Mejora'} · ${row.title}`),element('p',`${stateLabels[row.status]||row.status} · ${new Date(row.created_at).toLocaleString('es',{timeZone:'America/Havana'})} (Cuba) · ${row.page}`),element('p',`Referencia: ${row.id}`),element('p',`${row.kind==='problema'?'Qué querías hacer':'Qué te gustaría poder hacer'}: ${row.need}`),element('p',`${row.kind==='problema'?'Qué ocurrió':'Cómo lo haces ahora'}: ${row.workflow}`));
-  if(row.benefit)article.append(element('p',`Beneficio esperado: ${row.benefit}`));
+  const brief=row.kind==='mejora'&&row.title==='Idea para vender más'&&row.workflow==='Pregunta breve del catálogo'&&row.page==='/';
+  const article=element('article','');article.append(element('h3',`${row.kind==='problema'?'Problema':'Mejora'} · ${row.title}`),element('p',`${stateLabels[row.status]||row.status} · ${new Date(row.created_at).toLocaleString('es',{timeZone:'America/Havana'})} (Cuba) · ${row.page}`),element('p',`Referencia: ${row.id}`));
+  if(brief)article.append(element('p',row.need));
+  else article.append(element('p',`${row.kind==='problema'?'Qué querías hacer':'Qué te gustaría poder hacer'}: ${row.need}`),element('p',`${row.kind==='problema'?'Qué ocurrió':'Cómo lo haces ahora'}: ${row.workflow}`));
+  if(!brief&&row.benefit)article.append(element('p',`Beneficio esperado: ${row.benefit}`));
   if(row.response)article.append(element('p',`Respuesta: ${row.response}`));
   const imageButton=element('button','Ver captura privada');imageButton.type='button';
   imageButton.onclick=async()=>{imageButton.disabled=true;try{const data=await api({operation:'screenshot',id:row.id});if(data.screenshot){const image=document.createElement('img');image.alt='Captura adjunta al reporte';image.src=data.screenshot;article.append(image);imageButton.remove();}else imageButton.textContent='Sin captura';}catch(e){message(e.message);imageButton.disabled=false;}};
-  article.append(imageButton);
+  if(!brief)article.append(imageButton);
   if(owner){
    const details=element('details','');details.append(element('summary','Clasificar / responder'));
    const state=field('Estado',row.status,statuses),priority=field('Prioridad',row.priority,['baja','normal','alta']),response=field('Respuesta visible para el gestor',row.response),note=field('Nota privada: beneficio, esfuerzo, riesgos y recomendación',row.owner_note),duplicate=field('Referencia original (solo si es duplicado)',row.duplicate_of);

@@ -6,7 +6,7 @@ const tab=source.slice(source.indexOf('function changeAdminTab(tab)'),source.ind
 const dates=source.slice(source.indexOf('function formatTeamReportDate('),source.indexOf('async function loadAdminReports()'));
 const render=source.slice(source.indexOf('function renderAdminReports()'),source.indexOf('let categoriasAdminBD',source.indexOf('function renderAdminReports()')));
 const section=html.slice(html.indexOf('<section id="cnt-feedback"'),html.indexOf('<div id="cnt-buzon"'));
-(async()=>{const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});try{
+(async()=>{const browser=await chromium.launch({executablePath:process.env.PTH_CHROMIUM||undefined});try{
  for(const width of [360,390,1280])for(const role of ['owner','admin','gestor','subgestor']){
  const page=await browser.newPage({viewport:{width,height:850}});let listCalls=0,screenshotCalls=0;
  await page.addInitScript(()=>localStorage.setItem('pth_secure_token','a'.repeat(64)));
@@ -15,7 +15,8 @@ const section=html.slice(html.indexOf('<section id="cnt-feedback"'),html.indexOf
  if(u.pathname==='/functions/v1/secure-data'){
   const b=route.request().postDataJSON();let data;
   if(b.action==='session')data={profile:{id:role,rol:role==='owner'?'admin':role==='subgestor'?'gestor':role,parent_id:role==='subgestor'?'parent':null}};
-  if(b.operation==='list'){listCalls++;data={owner:role==='owner',next:null,rows:[{id:'11111111-1111-4111-8111-111111111111',kind:'mejora',title:'<script>bad()</script>',need:'Necesidad de prueba',workflow:'Hoy copio uno a uno',benefit:'Ahorrar tiempo',page:'/index.html',created_at:'2026-10-01T12:30:00Z',status:'nuevo',priority:'normal',response:'',owner_note:'Nota reservada',revision:0}]};}
+  if(b.operation==='list'){listCalls++;data={owner:role==='owner',next:null,rows:[{id:'11111111-1111-4111-8111-111111111111',kind:'mejora',title:'<script>bad()</script>',need:'Necesidad de prueba',workflow:'Hoy copio uno a uno',benefit:'Ahorrar tiempo',page:'/index.html',created_at:'2026-10-01T12:30:00Z',status:'nuevo',priority:'normal',response:'',owner_note:'Nota reservada',revision:0},
+   {id:'11111111-1111-4111-8111-111111111112',kind:'mejora',title:'Idea para vender más',need:'Oferta <script>bad()</script>',workflow:'Pregunta breve del catálogo',benefit:'Vender más',page:'/',created_at:'2026-12-20T12:30:00Z',status:'nuevo',priority:'normal',response:'',owner_note:'',revision:0}]};}
   if(b.operation==='screenshot'){screenshotCalls++;data={screenshot:null};}
   return route.fulfill({contentType:'application/json',body:JSON.stringify({data,error:null}),headers:{'Access-Control-Allow-Origin':'http://127.0.0.1:8080'}});
  }
@@ -28,6 +29,14 @@ const section=html.slice(html.indexOf('<section id="cnt-feedback"'),html.indexOf
  await frame.locator('#message').filter({hasText:role==='owner'?'Sección privada.':'Tu cuenta no tiene acceso'}).waitFor();
  assert.equal(await frame.locator('#feedback-form').isVisible(),false);
  if(role==='owner'){
+  assert.equal(await frame.locator('#reports article').count(),2);
+  await frame.locator('#search').fill('Idea para vender más');
+  assert.equal(await frame.locator('#reports article').count(),1);
+  const idea=await frame.locator('#reports article').innerText();
+  assert.match(idea,/Oferta <script>bad\(\)<\/script>/);
+  assert.doesNotMatch(idea,/Beneficio esperado|Cómo lo haces|Ver captura/);
+  assert.equal(await frame.locator('#reports script').count(),0);
+  await frame.locator('#search').fill('Necesidad de prueba');
   assert.equal(await frame.locator('#reports article').count(),1);assert.equal(await frame.locator('#reports script').count(),0);
   await frame.locator('#reports summary').click();assert.equal(await frame.locator('#reports select').first().inputValue(),'nuevo');
   assert.match(await frame.locator('#reports article').innerText(),/0?8:30/);assert.equal(screenshotCalls,0);

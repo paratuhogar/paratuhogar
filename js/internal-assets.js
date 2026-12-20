@@ -87,7 +87,29 @@
   if(!tools||!Object.hasOwn(tools,name)||typeof tools[name]!=='function')throw Error('Herramienta no disponible.');
   return Reflect.apply(tools[name],receiver,args);
  }
+ // Optional invitation. Only start after the seller's catalogue is usable.
+ let ideaTimer;
+ function scheduleIdea(){
+  clearTimeout(ideaTimer);
+  const owner=session();
+  if(!owner.token||!owner.id)return;
+  const key='pth_idea_shown_v1:'+owner.id;
+  try{if(root.localStorage.getItem(key))return}catch{}
+  const check=async()=>{
+   if(!same(owner))return;
+   const user=root.currentUserData;
+   if(!user||user.id!==owner.id||!['gestor','subgestor'].includes(user.rol)||root.isAdmin)return;
+   if(!root.PTHStoreReady||!document.getElementById('admin-nav')?.getClientRects().length)return;
+   try{
+    const {invite}=await import('./seller-idea.mjs');
+    if(same(owner))invite(owner,key);
+   }catch{} // An optional question must never block a sale.
+  };
+  ideaTimer=root.setTimeout(check,4500);
+ }
+ root.addEventListener('pth:catalogue-ready',scheduleIdea);
  function scheduleSession(){
+  scheduleIdea();
   const owner=session();if(!owner.token){clearRetry();return;}
   if(retryOwner&&!same(retryOwner))clearRetry();
   const run=()=>{if(same(owner)){load('session').catch(error=>console.warn(error.message));Promise.all([load('workStyles'),load('privateWidgets')]).then(()=>clearRetry(owner)).catch(()=>offerRetry(owner));}};
