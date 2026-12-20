@@ -235,7 +235,7 @@
         if(!alerts.hidden&&!alerts.dataset.loading){
             alerts.dataset.loading='1';
             alerts.textContent='Comprobando los avisos de este dispositivo…';
-            import('./seller-push.mjs?v=20261220-push1').then(module=>{
+            import('./seller-push.mjs?v=20261220-push2').then(module=>{
                 if(active())return module.mount(alerts,owner,active,button.dataset.notice);
             }).catch(()=>{
                 delete alerts.dataset.loading;

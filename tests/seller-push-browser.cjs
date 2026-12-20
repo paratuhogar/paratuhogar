@@ -57,6 +57,7 @@ test('Mi perfil → Avisos is opt-in and lazy, supports test, editing, history, 
   const save=alerts.locator('[data-save]'),pilot=alerts.locator('[data-test]');
   await tab.click();
   await save.waitFor();
+  await alerts.getByText(/catálogo se agrupan cada 30 minutos/).waitFor();
   assert.equal(await p.evaluate(()=>window.prompts),0);
   assert.equal(modules,1);
   assert.deepEqual(calls,['config']);
@@ -68,6 +69,8 @@ test('Mi perfil → Avisos is opt-in and lazy, supports test, editing, history, 
   assert.equal(settings.topics.length,10);
   assert.equal(settings.topics.includes('empty'),false);assert.equal(settings.quiet,true);
   await pilot.click();await alerts.getByText(/Prueba enviada/).waitFor();
+  assert.equal(calls.filter(op=>op==='test').length,1);
+  assert.match(await alerts.locator('[role=status]').innerText(),/Para Tu Hogar · Notificaciones/);
   await alerts.locator('[data-quiet]').uncheck();
   await save.click();await alerts.getByText(/Preferencias guardadas/).waitFor();assert.equal(settings.quiet,false);
   for(const width of [320,360,390,1120]){

@@ -1,6 +1,10 @@
 import {pushConfiguration,validatePushEndpoint} from '../secure-data/push.mjs';
 const origins=new Set(['https://paratuhogar.org','https://www.paratuhogar.org','https://paratuhogar.github.io']);
 const topics=new Set(['referral','delivered','commission','available','paid','new','back','empty','drop','raise','interest']);
+const priority=new Set(['referral','delivered','commission','available','paid']);
+export function pushUrgency(payload){
+ return payload.kinds.some(k=>priority.has(k))?'high':'normal';
+}
 const digest=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,'0')).join('');
 function authorized(received,secret){
  if(received?.length!==43||secret?.length!==43)return false;

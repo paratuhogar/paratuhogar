@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2026-12-20-push1';
+const PTH_CACHE_VERSION = 'pth-public-static-2026-12-20-push2';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -8,14 +8,14 @@ const PTH_ORDER_SHELL_URL = '/offline-order.html';
 const PTH_APP_SHELL_URL = '/index.html';
 // This is the checked-in public template: no rendered customer/API data.
 const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
-  '/js/storefront-support.min.js?v=20261220-push1',
+  '/js/storefront-support.min.js?v=20261220-push2',
   '/css/home-fonts.css?v=20261128-fast3',
   '/js/vendor/supabase-2.57.4.js',
   '/js/checkout-form-shared.js?v=20261219-entrega1',
   '/js/offline-checkout-copy.js?v=20261112-medium1',
   '/js/storefront.min.js?v=20261219-caja1',
   '/js/storefront-extras.min.js?v=20261218-perfil1',
-  '/js/pending-checkout-storefront.js?v=20261220-push1',
+  '/js/pending-checkout-storefront.js?v=20261220-push2',
   '/js/pwa.js?v=20261128-fast3',
   '/css/tailwind.min.css?v=20261128-fast3',
   '/css/storefront-support.css?v=20261128-perf2', '/css/shop-flow.css?v=20261219-vista2',
@@ -80,7 +80,7 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/vendor/qrcode-generator-2.0.4.js',
   '/js/subgestor-review.js?v=20261103-numbering1',
   '/css/subgestor-review.css?v=20261103-numbering1',
-  '/js/pending-checkout-storefront.js?v=20261220-push1',
+  '/js/pending-checkout-storefront.js?v=20261220-push2',
   PTH_SHELL_URL,
   PTH_OFFLINE_URL,
   '/js/secure-data.js?v=20261218-venta1',
@@ -100,42 +100,59 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/log.jpeg',
   '/icons/product-placeholder.svg',
   '/icons/icon-192.png',
+  '/icons/seller-badge-96.png',
   '/icons/icon-512.png'
 ];
 
 importScripts('/js/admin-push-worker.js?v=20261002-reminders1');
 
-// The provider gets only an encrypted topic list and a random batch ID.
-// Never display user-supplied copy or navigate to a URL from a payload.
-const sellerPushText = {
-  referral:'Tienes un nuevo pedido por tu enlace.',
-  available:'Tienes una comisión disponible para cobrar.',
-  commission:'Se generó una nueva comisión.',
-  delivered:'Se entregó uno de tus pedidos.',
-  paid:'Se registró el pago de una comisión.',
-  interest:'Volvió un equipo que te habían pedido. Revisa tus oportunidades.',
-  back:'Hay equipos de nuevo en existencia.',
-  empty:'Hay equipos que se agotaron.',
-  drop:'Bajó el precio de un equipo.',
-  raise:'Subió la comisión de un equipo.',
-  new:'Hay novedades en el catálogo.',
-  test:'¡Listo! Este dispositivo ya recibe tus avisos.'
+// Only topic names and an opaque batch ID are sent to the device. Do not
+// display untrusted copy, identifiers, links, prices or customer information.
+const sellerSales = {
+  referral:['Pedidos','Recibiste un pedido por tu enlace. Revisa los detalles en Mis pedidos.'],
+  available:['Comisiones','Tienes una comisión disponible para cobrar. Revisa tu saldo.'],
+  paid:['Comisiones','Se registró un pago de comisiones. Consulta el movimiento en tu cuenta.'],
+  commission:['Comisiones','Se generó una comisión por una entrega. Consulta tu saldo.'],
+  delivered:['Pedidos','Uno de tus pedidos figura como entregado. Revisa el estado en Mis pedidos.']
 };
+const sellerCatalog = {
+  interest:'reposiciones con clientes interesados',
+  back:'reposiciones',new:'equipos nuevos',empty:'equipos agotados',
+  drop:'bajadas de precio',raise:'aumentos de comisión'
+};
+function sellerMessage(kinds,test){
+  if(test)return ['Notificaciones','Has activado los avisos de tu cuenta comercial. Puedes cambiarlos en Mi perfil → Avisos.'];
+  const sales=Object.keys(sellerSales).filter(k=>kinds.includes(k));
+  const catalog=Object.keys(sellerCatalog).filter(k=>kinds.includes(k));
+  if(sales.length){
+    const [first]=sales;
+    const [area,summary]=sellerSales[first];
+    const combined=first==='available'&&sales.includes('delivered');
+    const body=combined?'Pedido entregado. Tienes una comisión disponible para cobrar.':summary;
+    const more=sales.some(k=>k!==first&&!(combined&&k==='delivered')&&!(first==='available'&&k==='commission'));
+    return [area,body+(more||catalog.length?' Hay más novedades en Avisos.':'')];
+  }
+  if(!catalog.length)return;
+  if(catalog.length===1&&catalog[0]==='interest')return ['Catálogo','Volvió un equipo con clientes interesados. Revisa tus seguimientos.'];
+  const labels=catalog.slice(0,2).map(k=>sellerCatalog[k]);
+  if(catalog.length>2)labels.push('otros cambios');
+  const last=labels.pop();
+  return ['Catálogo','Resumen de '+(labels.length?labels.join(', ')+' y ':'')+last+'. Consulta los equipos en Avisos.',true];
+}
 self.addEventListener('push',event=>{
   let data;
   try { data=event.data?.json(); } catch { return; }
   if(data?.version!==2||!Array.isArray(data.kinds))return;
-  const kinds=Object.keys(sellerPushText).filter(key=>data.kinds.includes(key));
-  const test=kinds.length===1&&kinds[0]==='test';
-  if(!kinds.length||(!test&&!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(data.batch)))return;
+  const test=data.kinds.length===1&&data.kinds[0]==='test';
+  if(!test&&(typeof data.batch!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(data.batch)))return;
+  const message=sellerMessage(data.kinds,test);
+  if(!message)return;
+  const [area,body,digest]=message;
   const batch=test?'test':data.batch;
-  const delivered=kinds.includes('delivered')&&kinds.includes('available');
-  const body=delivered&&kinds[0]==='available'?'Pedido entregado. Tienes una comisión disponible para cobrar.':sellerPushText[kinds[0]];
-  const more=kinds.some(k=>k!==kinds[0]&&!(k==='commission'&&kinds.includes('available'))&&!(delivered&&k==='delivered'));
-  event.waitUntil(self.registration.showNotification('Para Tu Hogar',{
-    body:body+(more?' Abre para ver los demás avisos.':''),
-    icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',
-    tag:'pth-seller-'+batch,data:{sellerBatch:batch}
+  event.waitUntil(self.registration.showNotification('Para Tu Hogar · '+area,{
+    body,lang:'es',icon:'/icons/icon-192.png',badge:'/icons/seller-badge-96.png',
+    tag:digest?'pth-seller-catalog':'pth-seller-'+batch,
+    renotify:false,data:{sellerBatch:batch}
   }));
 });
 self.addEventListener('notificationclick',event=>{

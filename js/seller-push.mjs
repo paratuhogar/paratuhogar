@@ -89,9 +89,10 @@ export async function mount(host,owner,current,notice){
  <div><h3>Avisos en este dispositivo</h3><p role="status" aria-live="polite">Comprobando la conexión…</p></div></div>
  <div data-settings hidden>
  <div class="ap-actions"><button type="button" class="ap-primary" data-save>Activar avisos</button><button type="button" data-test hidden>Probar aviso</button></div>
- <p>Recibe las novedades aunque la tienda esté cerrada. En la pantalla bloqueada se ocultan los nombres de clientes y los importes.</p>
+ <p>Los pedidos y las comisiones tienen prioridad. Los cambios del catálogo se agrupan cada 30 minutos, solo si hay novedades.</p>
+ <p>Los avisos ocultan los datos de clientes y los importes, incluso con la tienda cerrada.</p>
  <details><summary>Elegir qué recibir</summary><div class="ap-grid">${groups.map(([title,options])=>`<fieldset><legend>${title}</legend>${options.map(([id,name])=>`<label>${name}<input type="checkbox" role="switch" value="${id}"></label>`).join('')}</fieldset>`).join('')}</div>
- <p>Los cambios cercanos se agrupan. El aviso de interesados usa tus seguimientos guardados con el nombre exacto del equipo.</p></details>
+ <p>El aviso de interesados usa tus seguimientos guardados con el nombre exacto del equipo.</p></details>
  <label>Silencio de 10 p. m. a 8 a. m. · Cuba<input type="checkbox" role="switch" data-quiet checked></label>
  <p>Durante el silencio guardamos las novedades para la mañana. Al cerrar sesión o vencer tu acceso, se desactivan los avisos.</p>
  </div>
@@ -213,7 +214,7 @@ export async function mount(host,owner,current,notice){
  test.onclick=async()=>{
   if(!active||busy||!authorized())return;
   freeze(true);report('Enviando prueba…');
-  try{await request('test',{endpoint:sub.endpoint});report('Prueba enviada. Busca «Para Tu Hogar» en tus notificaciones.')}
+  try{await request('test',{endpoint:sub.endpoint});report('Prueba enviada. Busca «Para Tu Hogar · Notificaciones» en este dispositivo.')}
   catch(e){failed(e)}finally{freeze(false)}
  };
  stop.onclick=async()=>{

@@ -15,7 +15,8 @@ test('private push outbox, opt-in, duplicate names, role checks and grouped chan
  const jobs=async(op,id=null,lease=null,code=null,device=null)=>(await db.service(
  'select public.pth_seller_push_work($1,$2,$3,$4,$5) as val',[op,id,lease,code,device])).rows[0].val;
  const collect=()=>db.service('select pth_seller_push.collect()');
- const advance=()=>q("update pth_seller_push.devices set since=now()-interval '6 min'");
+ const advance=()=>q("update pth_seller_push.devices set since=now()-interval '2 hours'");
+ const previousWindow=()=>q("update pth_seller_push.jobs set created_at=now()-interval '31 minutes' where state='sent'");
  try{
  await q(`
  alter table gestores add password text default 'test';
@@ -26,7 +27,7 @@ test('private push outbox, opt-in, duplicate names, role checks and grouped chan
  create table pth_secure_sessions(token_hash text primary key, gestor_id uuid, mensajero_id uuid, expires_at timestamptz default now()+interval '2 days',
   credential_hash text default encode(sha256(convert_to('test','UTF8')),'hex'));
  create table pth_push_subscriptions(endpoint text,gestor_id uuid,session_hash text,revoked_at timestamptz,expires_at timestamptz);
- create table inventario_eventos(id bigserial,producto_id text,tipo text,valor_nuevo text,valor_anterior text,confiable bool default true,ocurrido_en timestamptz default now()-interval '3 min');
+ create table inventario_eventos(id bigserial,producto_id text,tipo text,valor_nuevo text,valor_anterior text,confiable bool default true,ocurrido_en timestamptz default now()-interval '65 min');
  create table precios_personalizados(producto_id uuid,gestor text,nuevo_precio numeric,visible_subgestor bool);
  create table seguimientos_clientes(gestor text,subgestor text,estado text,nota_corta text,producto text);
  create table solicitudes_cobro(id uuid,gestor_id uuid,estado text,pagado_en timestamptz);
@@ -37,6 +38,7 @@ test('private push outbox, opt-in, duplicate names, role checks and grouped chan
  await q('begin;'+readFileSync(__dirname+'/../supabase/migrations/20261220015912_seller_push.sql','utf8')+';commit;');
  const scheduler=readFileSync(__dirname+'/../supabase/migrations/20261220020412_seller_push_schedule.sql','utf8');
  await q(scheduler.split('-- Separate from')[0]);
+ await q('begin;'+readFileSync(__dirname+'/../supabase/migrations/20261220022829_seller_push_catalog_digest.sql','utf8')+';commit;');
  assert.equal((await q("select count(*)::int n from pg_policies where schemaname='pth_seller_push' and permissive='RESTRICTIVE'")).rows[0].n,3);
  await q("insert into gestores(id,nombre,parent_id) values($1,'Uno',null),($2,'Uno',null),($3,'Hijo',$1)",[A,B,C]);
  await q("insert into pth_secure_sessions(token_hash,gestor_id) values('a',$1),('b',$2),('c',$3)",[A,B,C]);
@@ -62,6 +64,7 @@ test('private push outbox, opt-in, duplicate names, role checks and grouped chan
  assert.equal(results.length,2);
  assert.deepEqual(await jobs('claim'),[]);
  const a=results.find(r=>r.endpoint===endpoint+'a'),b=results.find(r=>r.endpoint===endpoint+'b');
+ assert.equal(results[0].id,a.id,'sale takes priority over catalog-only jobs');
  assert.deepEqual(a.kinds.sort(),['available','commission','delivered','new','raise','referral']);
  assert.deepEqual(b.kinds.sort(),['new','raise']);
  assert.equal(await jobs('check',a.id,a.lease,null,a.device),true);
@@ -77,29 +80,40 @@ test('private push outbox, opt-in, duplicate names, role checks and grouped chan
  await jobs('finish',retry.id,retry.lease,410);assert.equal((await settings('b','status')).active,false);
  await q("update precios_personalizados set visible_subgestor=true,nuevo_precio=100");
  await q("insert into seguimientos_clientes values('Hijo','Hijo','interesado',null,'Royal')");
- await q("insert into inventario_eventos(producto_id,tipo) values($1,'reposicion')",[P]);
+ await q("insert into inventario_eventos(producto_id,tipo,ocurrido_en) values($1,'reposicion',now()-interval '45 min')",[P]);
  await q("insert into solicitudes_cobro values(gen_random_uuid(),$1,'pagado',now())",[A]);
  await collect();
  const next=await jobs('claim');
  assert.ok(next.find(x=>x.endpoint===endpoint+'c').kinds.includes('interest'));
- assert.ok(next.find(x=>x.endpoint===endpoint+'a').kinds.includes('paid'));
+ assert.deepEqual(next.find(x=>x.endpoint===endpoint+'a').kinds,['paid'],'payment is immediate while the next catalog batch waits');
  await q("update gestores set estado='bloqueado' where id=$1",[A]);
  for(const j of next)assert.equal(await jobs('check',j.id,j.lease,null,j.device),false);
  assert.equal((await settings('c','config')).error,401);
  await q("update gestores set estado='activo' where id=$1",[A]);
  assert.equal((await settings('c','remove')).removed,true);
  for(const j of next)await jobs('finish',j.id,j.lease,201);
+ await previousWindow();
  const order=randomUUID(),reservation=randomUUID();
  await q("insert into pedidos(id,cliente,gestor,comision_total,estado,fecha_entrega) values ($1,'Privado','Uno',12,'Entregado',now())",[order]);
  await q('insert into pth_customers.confirmed_orders values ($1,$2,null)',[order,A]);
  await q("insert into solicitudes_cobro values($1,$2,'pendiente',null)",[reservation,A]);
  await q('insert into solicitudes_cobro_detalle values($1,$2)',[order,reservation]);
  await q("update productos set disponible='NO' where id=$1",[P]);
- await q("insert into inventario_eventos(producto_id,tipo,ocurrido_en) values($1,'agotado',now()-interval '2 min')",[P]);
+ await q("insert into inventario_eventos(producto_id,tipo,ocurrido_en) values($1,'agotado',date_bin(interval '30 min',now(),timestamptz '2000-01-01 00:00+00'))",[P]);
  await collect();
  const [reserved]=await jobs('claim');
- assert.deepEqual(reserved.kinds.sort(),['commission','delivered','empty']);
+ assert.deepEqual(reserved.kinds.sort(),['commission','delivered'],'stock changes in the open interval wait, deliveries do not');
  await jobs('finish',reserved.id,reserved.lease,201);
+ await q("update inventario_eventos set ocurrido_en=now()-interval '31 minutes' where tipo='agotado'");
+ const other=randomUUID();
+ await q("insert into productos(id,nombre) values($1,'Otro')",[other]);
+ await q("insert into inventario_eventos(producto_id,tipo,ocurrido_en) values($1,'nuevo',now()-interval '32 min')",[other]);
+ await collect();await collect();
+ const digest=await jobs('claim');
+ assert.equal(digest.length,1);
+ assert.deepEqual(digest[0].kinds.sort(),['empty','new']);
+ await jobs('finish',digest[0].id,digest[0].lease,201);
+ assert.deepEqual((await settings('a','history')).history[0].items.map(x=>x.product),[P,other]);
  await q("update solicitudes_cobro set estado='rechazado' where id=$1",[reservation]);
  await collect();
  const [released]=await jobs('claim');

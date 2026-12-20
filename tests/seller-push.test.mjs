@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {createSellerPush} from '../supabase/functions/seller-push/handler.mjs';
+import {createSellerPush,pushUrgency} from '../supabase/functions/seller-push/handler.mjs';
 
 const origin='https://paratuhogar.org',token='a'.repeat(64);
 const env={PTH_PUSH_ENABLED:'true',PTH_PUSH_VAPID_SUBJECT:origin,PTH_PUSH_VAPID_PUBLIC_KEY:'B'.repeat(87),
@@ -67,11 +67,18 @@ test('dispatch revalidates immediately before delivery and emits no private fiel
   assert.deepEqual(sent,live?[{version:2,batch,kinds:['referral','new']},{version:2,kinds:['test']}]:[]);
  }
 });
+test('only sales, collections and orders have high delivery priority, including mixed digests',()=>{
+ for(const kind of ['available','commission','paid','delivered','referral']){
+  assert.equal(pushUrgency({kinds:['new',kind]}),'high');
+ }
+ assert.equal(pushUrgency({kinds:['interest','back','drop','raise','new','empty']}),'normal');
+ assert.equal(pushUrgency({kinds:['test']}),'normal');
+});
 test('both worker listeners coexist, filter sensitive data and reject arbitrary navigation',async()=>{
  const listeners={},notifications=[],opened=[];
  const scope={URL,self:{location:{origin},clients:{openWindow:u=>opened.push(u)},
   addEventListener:(event,fn)=>(listeners[event]??=[]).push(fn),
-  registration:{showNotification:(title,n)=>notifications.push(n),getNotifications:async()=>notifications}}};
+  registration:{showNotification:(title,n)=>notifications.push({title,...n}),getNotifications:async()=>notifications}}};
  const run=f=>runInNewContext(readFileSync(new URL('../'+f,import.meta.url),'utf8'),scope);
  scope.importScripts=u=>run(u.slice(1).split('?')[0]);
  run('service-worker.js');
@@ -86,4 +93,25 @@ test('both worker listeners coexist, filter sensitive data and reject arbitrary 
  assert.doesNotMatch(JSON.stringify(notification),/99|Nombre|example/);
  await emit('notificationclick',{notification:{...notification,close(){}}});
  assert.deepEqual(opened,[origin+'/index.html?aviso='+batch]);
+ await push({version:2,kinds:['test'],name:'Nombre'});
+ const test=notifications.at(-1);
+ assert.equal(test.title,'Para Tu Hogar · Notificaciones');
+ assert.match(test.body,/cuenta comercial.*Mi perfil → Avisos/);
+ assert.equal(test.icon,'/icons/icon-192.png');
+ assert.equal(test.badge,'/icons/seller-badge-96.png');
+ assert.equal(test.data.sellerBatch,'test');
+ await push({version:2,kinds:['new','back','empty','Nombre'],batch});
+ const digest=notifications.at(-1);
+ assert.equal(digest.title,'Para Tu Hogar · Catálogo');
+ assert.match(digest.body,/reposiciones, equipos nuevos y otros cambios/);
+ assert.doesNotMatch(digest.body,/Nombre/);
+ const next=batch.replace(/^1/,'2');
+ await push({version:2,kinds:['drop'],batch:next});
+ assert.equal(notifications.at(-1).tag,digest.tag);
+ assert.equal(notifications.at(-1).data.sellerBatch,next);
+ assert.equal(notifications.at(-1).renotify,false);
+ await push({version:2,kinds:['empty','referral','new','available'],batch});
+ assert.notEqual(notifications.at(-1).tag,digest.tag);
+ assert.match(notifications.at(-1).body,/pedido por tu enlace.*más novedades/);
+ assert.equal(notifications.at(-1).title,'Para Tu Hogar · Pedidos');
 });
