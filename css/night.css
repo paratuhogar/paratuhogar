@@ -57,7 +57,18 @@ html.dark .sf-checkout em {color:var(--error)}
 html.dark #sf-promo:not([hidden]){background:#2e2c35!important;color:var(--primary)!important}
 html.dark #sf-promo small{color:var(--alert)}
 html.dark #sf-promo span{background:var(--select)}
-html.dark :is(#detail-main-img,.sf-pair-photo) {background:#f3f6fa!important}
+html.dark #detail-main-img {background:white!important}
+html.dark .sf-pair-photo {background:#f3f6fa!important}
+html.dark #detail-modal :is(.detail-close,#detail-related-section,#detail-technical-sheet) {
+  background:var(--raised)!important;border-color:var(--edge)!important;color:var(--primary)!important
+}
+html.dark #detail-modal #detail-technical-sheet-actions {border-color:var(--edge)}
+html.dark #detail-related-products p.truncate {color:var(--link)}
+html.dark #detail-modal #admin-comm-badge {background:var(--forest);color:var(--positive);box-shadow:none}
+html.dark #detail-modal [data-detail-thumbnail] {background:#f3f6fa!important;border-color:var(--edge)!important}
+html.dark #detail-modal [data-detail-thumbnail].ring-2 {border-color:var(--link)!important;box-shadow:0 0 0 2px var(--link)}
+html.dark #detail-modal #detail-client-benefits>div {border-color:var(--edge)}
+html.dark #detail-modal #detail-client-consult {background:var(--forest)!important;border-color:#368573!important}
 
 /* Seller catalogue and compact menus */
 html.dark #sec-catalogo.qo-active{--qo-blue:var(--link);--qo-line:var(--edge);--qo-ink:var(--primary)}

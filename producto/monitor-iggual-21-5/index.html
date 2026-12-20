@@ -43,6 +43,26 @@
     .panel-navigation{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}.panel-navigation a{color:var(--blue);font-weight:800;padding:12px 0;text-underline-offset:3px}.hero.energy-panel .product-info{min-width:0;overflow-wrap:anywhere}#informacion-equipo{scroll-margin-top:84px}
     @media(max-width:780px){.shell{width:min(100% - 24px,1180px)}.topin{min-height:62px}.brand{font-size:20px}.brand img{width:38px;height:38px}.hero{grid-template-columns:1fr;gap:24px;padding-top:8px}.hero.energy-panel .product-info{order:-1}.mainimg{border-radius:20px}.facts{grid-template-columns:1fr 1fr}.actions{grid-template-columns:1fr}.related{grid-template-columns:repeat(2,1fr)}.reviews{grid-template-columns:1fr}.specs{grid-template-columns:1fr}.sheet,.foot{align-items:flex-start;flex-direction:column}h1{font-size:36px}.price{font-size:38px}}
   </style>
+  <style id="pth-product-theme">
+    .topin{gap:12px}.brand{margin-right:auto}.catalog{white-space:nowrap}
+    #pth-theme{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;border:1px solid var(--line);color:var(--blue);background:var(--soft);cursor:pointer}
+    .dark #pth-theme .moon,html:not(.dark) #pth-theme .sun{display:none}
+    .mainimg{grid-template:100% / 100%}.thumb[aria-pressed=true]{border:2px solid var(--blue)}
+    .thumbs:has(.thumb:only-child){display:none}
+    .product-info,.section,.crumbs{min-width:0;overflow-wrap:anywhere}
+    @media(max-width:480px){.topin,.brand{gap:6px}.brand{font-size:17px}.brand img{width:32px;height:32px}.catalog{font-size:13px}}
+    @media(max-width:359px){.topin{flex-wrap:wrap;padding:6px 0}.brand{font-size:15px}.catalog{font-size:12px}}
+    html.dark{color-scheme:dark;--blue:#97c5ff;--navy:#eff5ff;--ink:#eff5ff;--muted:#bbcae0;--line:#344966;--soft:#1e314b;background:#0c1524}
+    .dark body,.dark footer{background:#0c1524}
+    .dark .top,.dark .card,.dark .sheet,.dark .review{background:#152338;border-color:var(--line)}
+    .dark .brand img{background:white;border-radius:50%}
+    .dark :is(.summary,.description,.review blockquote){color:#d7e3f4}
+    .dark .btn.buy{background:#235fb3}.dark .btn.disabled{background:var(--soft);color:var(--muted)}
+    .dark .btn.wa,.dark .verified{background:#103f38;color:#78e7c0;border-color:#368573}
+    .dark .status{background:var(--soft);color:var(--ink)}
+    .dark :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  </style>
+  <script>/* theme:start */(function(){"use strict";const t="pth-theme",e=document.documentElement;const n=window.matchMedia("(prefers-color-scheme: dark)");let c,o;try{c=localStorage.getItem(t)}catch(t){}function a(){const t=document.getElementById("pth-theme");if(!t)return;t.title=e.classList.contains("dark")?"Activar modo claro":"Activar modo nocturno";t.setAttribute("aria-label",t.title)}function s(){const t=c==="dark"||c!=="light"&&n.matches;if(t&&!o&&!document.getElementById("pth-product-theme")){o=document.createElement("link");o.rel="stylesheet";o.href="/css/night.css?v=20261219-ficha1";o.onerror=()=>{o.remove();o=null;c="light";s()};document.head.append(o)}e.classList.toggle("dark",t);e.classList.toggle("light",!t);a()}s();n.addEventListener?.("change",s);window.addEventListener("storage",e=>{if(e.key===t||e.key===null){c=e.newValue;s()}});document.addEventListener("DOMContentLoaded",()=>{a();document.getElementById("pth-theme")?.addEventListener("click",()=>{c=e.classList.contains("dark")?"light":"dark";try{localStorage.setItem(t,c)}catch(t){}s()})})})();/* theme:end */</script>
 <!-- PTH_AFFILIATE_NAVIGATION_START -->
 <script id="pth-short-links" type="application/json">{"url":"https://ljqwaovevfatkiigirhf.supabase.co","key":"sb_publishable_DAuFcu0JjUo15yLDAev3MQ_9x5GIVXt"}</script>
 <script defer src="/js/affiliate-links.js?v=20261122-pointref1"></script>
@@ -51,7 +71,15 @@
 <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
 </head>
 <body>
-  <header class="top"><div class="shell topin"><a class="brand" href="/"><img src="/log.jpeg" alt="ParaTuHogar" width="44" height="44">paratuhogar</a><a class="catalog" href="/">Ver catálogo</a></div></header>
+  <header class="top"><div class="shell topin"><a class="brand" href="/"><img src="/log.jpeg" alt="ParaTuHogar" width="44" height="44">paratuhogar</a>
+    <a class="catalog" href="/">Ver catálogo</a>
+    <button id="pth-theme" type="button" aria-label="Activar modo nocturno">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path class="moon" d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>
+        <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+      </svg>
+    </button>
+  </div></header>
   <main class="shell">
     <nav class="crumbs" aria-label="Migas de pan"><a href="/">Inicio</a> · <a href="https://paratuhogar.org/categoria/tecnologia/">TECNOLOGÍA</a> · <span>Monitor Iggual 21.5&quot;</span></nav>
     <article class="hero">
@@ -87,11 +115,16 @@
   <script>
   (() => {
     /* PTH_PRODUCT_GALLERY */
-    document.querySelectorAll('.thumb').forEach(button=>button.addEventListener('click',()=>{
-      const image=document.getElementById('main-product-image');
-      image.src=button.dataset.src;
-      image.alt=button.dataset.alt||image.alt;
-    }));
+    const thumbs=document.querySelectorAll('.thumb');
+    const image=document.getElementById('main-product-image');
+    thumbs.forEach(button=>{
+      button.setAttribute('aria-pressed',String(button.dataset.src===image.getAttribute('src')));
+      button.addEventListener('click',()=>{
+        image.src=button.dataset.src;
+        image.alt=button.dataset.alt||image.alt;
+        thumbs.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+      });
+    });
   })();
   </script>
 </body>

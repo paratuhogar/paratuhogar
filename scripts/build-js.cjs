@@ -9,7 +9,7 @@ const options = { compress: false, mangle: false, format: { comments: false } };
 // Async entry points only: retain names/signatures and every original body.
 // Authentication, checkout submission and commercial calculations stay in core.
 const deferredTools = [
-  'loadProDashboard', 'loadFullDashboard', 'loadAnalyticsPro',
+  'loadProDashboard', 'loadReferralNotices', 'loadFullDashboard', 'loadAnalyticsPro',
   'loadProtectedCustomerCount', 'loadGestorWarrantyCases',
   'loadAdminDataPass', 'loadMensajerosEnAdmin', 'loadTrafficAnalytics',
   'loadAdminReports', 'loadAdminCategorias',
@@ -86,8 +86,17 @@ async function build(check = false) {
   const theme = /\/\* theme:start \*\/[\s\S]*?\/\* theme:end \*\//g;
   if (html.match(theme)?.length !== 1) throw Error('Missing unique theme markers');
   const themeCode = (await minify(fs.readFileSync(path.join(root,'js/theme.js'),'utf8'),{...options,mangle:true})).code;
+  const pagePath = path.join(root,'templates/product-page.html');
+  const page = fs.readFileSync(pagePath,'utf8');
+  if (page.match(theme)?.length !== 1) throw Error('Missing unique product theme markers');
+  const embedTheme = () => '/* theme:start */'+themeCode+'/* theme:end */';
+  const updatedPage = page.replace(theme, embedTheme);
+  if (page !== updatedPage) {
+    if (check) throw Error('Rebuild the product theme with npm run build:js.');
+    fs.writeFileSync(pagePath, updatedPage);
+  }
   const output = html.replace(marker, () => '/* quick-read:start */'+earlyCode+'/* quick-read:end */')
-    .replace(theme, () => '/* theme:start */'+themeCode+'/* theme:end */');
+    .replace(theme, embedTheme);
   if (html !== output) {
     if (check) throw Error('Rebuild the early catalogue request with npm run build:js.');
     fs.writeFileSync(home, output);

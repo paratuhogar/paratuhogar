@@ -244,3 +244,65 @@ html.dark #admin-nav > :is(button, a):focus-visible { outline-color: #fbbf24; }
     #gestor-balance strong { font-size: 15px; }
     #gestor-display-name { font-size: 12px; }
 }
+
+/* Only the order notice stays inline. The one-time message uses the native modal focus trap. */
+#referral-notice:not([hidden]) {
+    width:calc(100% - 32px);max-width:1168px;margin:12px auto;display:flex;align-items:center;
+    gap:12px;font:700 14px/1.5 Manrope,system-ui,sans-serif;
+    padding:10px 14px;border-radius:16px;background:#e1f7ee;color:#075a46
+}
+#referral-notice strong {flex:1}
+#referral-notice button {min-height:42px;padding:6px 12px;border-radius:11px;font-weight:800}
+#referral-notice [data-view] {background:#08614e;color:white}
+#referral-notice button:disabled {opacity:.65}
+html.dark #referral-notice:not([hidden]) {background:#103f38;color:#94f5d6}
+html.dark #referral-notice [data-view] {background:#88ebcb;color:#103f38}
+#referral-welcome {
+    --rw-pad:clamp(20px,6vw,30px);--rw-blue:#194984;--rw-body:#354963;--rw-stroke:#bfd2e9;
+    background:#fff;color:var(--rw-body);font:500 16px/1.45 Manrope,system-ui,sans-serif;
+    border:0;border-radius:25px;margin:auto;padding:0;max-width:460px;width:calc(100% - 32px);
+    max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;
+    box-shadow:0 22px 70px #0005;scrollbar-width:thin
+}
+#referral-welcome::backdrop {background:rgba(5,17,36,.68);backdrop-filter:blur(3px)}
+#referral-welcome header {
+    padding:22px var(--rw-pad) 24px;position:relative;isolation:isolate;overflow:hidden;
+    background:linear-gradient(115deg,#102f5e,#194f92);color:white
+}
+#referral-welcome header::after {
+    content:'';position:absolute;width:265px;height:265px;right:-95px;top:-152px;
+    border:30px solid #ffffff0b;box-shadow:0 0 0 30px #ffffff08;border-radius:50%;z-index:-1
+}
+#referral-welcome .rw-brand {display:flex;gap:9px;align-items:center;font-weight:800;font-size:16px}
+#referral-welcome img {border-radius:50%;background:white;width:34px;height:34px;object-fit:contain}
+#referral-welcome svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#referral-welcome h2 {font-size:clamp(26px,7vw,33px);line-height:1.16;font-weight:800;letter-spacing:-.03em;margin:17px 0 14px;color:white;text-wrap:balance;outline:none}
+#referral-welcome em {color:#ffdf70;white-space:nowrap;font-style:normal}
+#referral-welcome .rw-kicker {display:flex;align-items:center;gap:7px;color:#a9f8d9;font-size:14px;font-weight:800}
+#referral-welcome button {display:flex;justify-content:center;align-items:center;gap:9px;border-radius:14px;min-height:48px;font-size:15px;font-weight:800}
+#referral-welcome [data-close] {position:absolute;top:14px;right:14px;color:white;width:44px;min-height:44px;font:400 27px/1 system-ui;background:#ffffff14;border-radius:50%}
+#referral-welcome .rw-actions {display:grid;gap:12px;padding:20px var(--rw-pad) 10px}
+#referral-welcome strong {color:var(--rw-blue);font-weight:800}
+#referral-welcome mark {display:inline-block;background:#ffdf70;color:#102f5e;font-weight:800;border-radius:4px;padding:0 .25em}
+#referral-welcome p {margin:0}
+#referral-welcome .rw-invite {padding-top:12px;border-top:1px solid var(--rw-stroke);font-size:.93em}
+#referral-welcome [data-share] {background:#087357;color:white}
+#referral-welcome [data-copy] {border:1px solid var(--rw-stroke);color:var(--rw-blue)}
+#referral-welcome [data-skip] {min-height:42px;font-size:14px;color:var(--rw-body)}
+#referral-welcome button:hover {box-shadow:inset 0 0 0 100px #71b0ff26}
+#referral-welcome button:focus-visible {outline:2px solid var(--rw-blue);outline-offset:2px}
+#referral-welcome [data-close]:focus-visible {outline-color:#ffdf70}
+html.dark #referral-welcome {--rw-blue:#a7cfff;--rw-body:#e2eafa;--rw-stroke:#47658b;background:#152338}
+@media(max-width:780px) {
+    #referral-notice:not([hidden]) {font-size:13px;gap:6px;padding:10px}
+    #referral-notice button {padding:5px 9px;font-size:13px}
+}
+@media(max-width:359px),(max-height:770px) {
+    #referral-notice:not([hidden]) {flex-wrap:wrap}
+    #referral-notice strong {flex-basis:100%}
+    #referral-welcome {font-size:14px;--rw-pad:16px}
+    #referral-welcome header {padding-block:15px}
+    #referral-welcome h2 {font-size:24px;margin-block:10px}
+    #referral-welcome .rw-kicker {font-size:12px}
+    #referral-welcome .rw-actions {padding-block:16px 6px;gap:8px}
+}

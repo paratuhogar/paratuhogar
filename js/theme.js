@@ -13,10 +13,10 @@
     }
     function apply() {
         const night = preference === 'dark' || (preference !== 'light' && system.matches);
-        if (night && !sheet) {
+        if (night && !sheet && !document.getElementById('pth-product-theme')) {
             sheet = document.createElement('link');
             sheet.rel = 'stylesheet';
-            sheet.href = '/css/night.css?v=20261219-noche1';
+            sheet.href = '/css/night.css?v=20261219-ficha1';
             sheet.onerror = () => {
                 sheet.remove();
                 sheet = null;

@@ -1,4 +1,4 @@
-/* Display small images in the store. Zoom and downloads keep the original URL. */
+/* Keep the catalogue small. Only the selected detail photo may need its original. */
 (function(root){
  'use strict';
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,20 +19,41 @@
   img.dataset.photoTicket=ticket;
   const current=()=>img.isConnected&&img.dataset.photoTicket===ticket;
   const saving=root.PTHDataSaving?.enabled();
-  const variant=()=>root.PTH_IMAGE_VARIANTS?.[key(original)]?.[saving?'webp360':'webp720'];
+  const row=()=>root.PTH_IMAGE_VARIANTS?.[key(original)];
+  img.onerror=null;
   img.removeAttribute('src');
+  // The miniature is useful while waiting for the map. Never stretch it to the panel.
+  let preview;
   const small=async()=>{
-   const preview=await root.PTHMiniPhotos?.preview(img,original);
-   if(current()&&!img.hasAttribute('src'))img.src=preview||'/icons/product-placeholder.svg';
+   preview??=root.PTHMiniPhotos?.preview(img,original);
+   const src=await preview;
+   if(current()&&!img.hasAttribute('src'))img.src=src||'/icons/product-placeholder.svg';
   };
-  img.onerror=()=>{
+  if(!saving&&!row()&&!root.PTHPhotoMapSettled&&root.PTHLoadPhotoMap){
+   void small();
+   await root.PTHLoadPhotoMap();
+  }
+  if(!current())return;
+  const paths=saving?[row()?.webp360]:[row()?.webp720,row()?.webp360];
+  const choices=paths.filter(safePath);
+  // New products can arrive between two builds of the variants map.
+  if(!saving&&root.navigator.onLine!==false&&
+     /^https:\/\/raw\.githubusercontent\.com\/paratuhogar\/paratuhogar-fotos\/main\/img_productos\/[^/?#]+\.(?:jpe?g|png|webp|avif)$/i.test(original)){
+   choices.splice(safePath(row()?.webp720)?1:0,0,original);
+  }
+  const next=()=>{
+   if(!current())return;
+   const url=choices.shift();
+   if(url){
+    img.onerror=next;
+    img.src=url;
+    return;
+   }
    img.onerror=null;
-   if(current()){img.removeAttribute('src');void small();}
+   img.removeAttribute('src');
+   void small();
   };
-  if(safePath(variant())){img.src=variant();return;}
-  void small();
-  if(!saving&&!root.PTHPhotoMapSettled)await root.PTHLoadPhotoMap?.();
-  if(current()&&safePath(variant()))img.src=variant();
+  next();
  }
  function render(original,alt,classes,mode='grid',requested=false){
   if(!requested&&root.PTHDataSaving?.enabled())return `<button type="button" class="pth-photo-button" data-photo-url="${escape(original)}" data-photo-alt="${escape(alt)}" data-photo-classes="${escape(classes)}" data-photo-mode="${escape(mode)}" onclick="event.preventDefault();event.stopPropagation();PTHProductImages.load(this)">Ver foto · ahorrar datos</button>`;

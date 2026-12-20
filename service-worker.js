@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2026-12-19-noche1';
+const PTH_CACHE_VERSION = 'pth-public-static-2026-12-19-ficha1';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -13,18 +13,18 @@ const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
   '/js/vendor/supabase-2.57.4.js',
   '/js/checkout-form-shared.js?v=20261219-entrega1',
   '/js/offline-checkout-copy.js?v=20261112-medium1',
-  '/js/storefront.min.js?v=20261219-noche1',
+  '/js/storefront.min.js?v=20261219-ficha1',
   '/js/storefront-extras.min.js?v=20261218-perfil1',
-  '/js/pending-checkout-storefront.js?v=20261219-noche1',
+  '/js/pending-checkout-storefront.js?v=20261219-ficha1',
   '/js/pwa.js?v=20261128-fast3',
   '/css/tailwind.min.css?v=20261128-fast3',
   '/css/storefront-support.css?v=20261128-perf2', '/css/shop-flow.css?v=20261219-vista2',
-  '/js/internal-assets.js?v=20261219-noche1',
+  '/js/internal-assets.js?v=20261219-ficha1',
   '/log.jpeg', '/icons/product-placeholder.svg'];
 // Public templates, local SDK and display code only. No private responses.
 const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, '/js/quick-catalogue.min.js?v=20261218-gestores1', PTH_SHELL_URL, PTH_OFFLINE_URL, PTH_ORDER_SHELL_URL,
-  '/css/work-support.css?v=20261219-texto1',
-  '/js/storefront-tools.min.js?v=20261218-speed1',
+  '/css/work-support.css?v=20261219-ficha1',
+  '/js/storefront-tools.min.js?v=20261219-ficha1',
   '/icons/brand-whatsapp.svg', '/icons/brand-facebook.svg',
   '/js/gestor-ranking.js?v=20261128-fast3',
   '/js/points-wallet.js?v=20261128-fast3',
@@ -33,8 +33,8 @@ const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, '/js/quick-catalogue.min.js?v=202
   '/css/points-wallet.css?v=20261122-workui1',
   '/css/points-cash.css?v=20261122-cash1',
   '/css/personal-qr.css?v=20261122-couponsqr1',
-  '/js/theme.js?v=20261219-noche1',
-  '/css/night.css?v=20261219-noche1',
+  '/js/theme.js?v=20261219-ficha1',
+  '/css/night.css?v=20261219-ficha1',
   '/css/offline-order.css?v=20261003-pending2',
   '/js/pending-checkout.js?v=20261122-house1',
   '/js/checkout-paste.js?v=20261219-entrega1', '/js/shop-options.js?v=20261219-entrega1',
@@ -45,7 +45,7 @@ const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, '/js/quick-catalogue.min.js?v=202
   '/js/offline-catalog.js?v=20261002-lowdata2',
   '/css/offline-catalog.css?v=20261002-lowdata1',
   '/js/image-variants.js?v=20261128-perf2',
-  '/js/product-images.js?v=20261218-gestores1'];
+  '/js/product-images.js?v=20261219-ficha1'];
 const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/gestor-panel.js?v=20261219-entrega1',
   '/js/gestor-order.js?v=20261219-reenvio1',
@@ -80,17 +80,17 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/vendor/qrcode-generator-2.0.4.js',
   '/js/subgestor-review.js?v=20261103-numbering1',
   '/css/subgestor-review.css?v=20261103-numbering1',
-  '/js/pending-checkout-storefront.js?v=20261219-noche1',
+  '/js/pending-checkout-storefront.js?v=20261219-ficha1',
   PTH_SHELL_URL,
   PTH_OFFLINE_URL,
   '/js/secure-data.js?v=20261218-venta1',
-  '/js/storefront.min.js?v=20261219-noche1',
+  '/js/storefront.min.js?v=20261219-ficha1',
   '/css/low-connectivity.css?v=20261003-pending2',
   '/js/storefront-extras.min.js?v=20261218-perfil1',
-  '/js/internal-assets.js?v=20261219-noche1',
+  '/js/internal-assets.js?v=20261219-ficha1',
   '/js/feedback-announcement.js?v=20261001-1',
   '/css/feedback-announcement.css?v=20261001-1',
-  '/css/work-navigation.css?v=20261213-service3',
+  '/css/work-navigation.css?v=20261219-ficha1',
   '/css/admin-panel.css?v=20261113-tariffs1',
   '/manifest.webmanifest',
   '/css/tailwind.min.css?v=20261002-lowdata1',
@@ -127,8 +127,8 @@ let pthShellRepair=null;
 const PTH_TEMPLATE_VERSION='20261006-ready1';
 const PTH_TEMPLATE_DEPENDENCIES={
   '/index.html':[...PTH_NORMAL_BOOT.filter(url=>/\.(?:js|mjs|css)(?:\?|$)/.test(url)),'/js/secure-data.js?v=20261218-venta1','/js/pending-checkout.js?v=20261122-house1'],
-  '/offline-catalog.html':['/js/theme.js?v=20261219-noche1','/css/offline-catalog.css?v=20261002-lowdata1','/js/low-connectivity.js?v=20261218-speed1','/js/public-catalog-api.js?v=20261218-mini3','/js/offline-catalog.js?v=20261002-lowdata2'],
-  '/offline-order.html':['/js/theme.js?v=20261219-noche1','/css/tailwind.min.css?v=20261128-fast3','/css/offline-order.css?v=20261003-pending2','/js/secure-data.js?v=20261218-venta1','/js/pending-checkout.js?v=20261122-house1','/js/checkout-form-shared.js?v=20261219-entrega1','/js/offline-checkout-copy.js?v=20261112-medium1','/js/checkout-paste.js?v=20261219-entrega1','/js/pending-checkout-page.js?v=20261219-entrega1'],
+  '/offline-catalog.html':['/js/theme.js?v=20261219-ficha1','/css/offline-catalog.css?v=20261002-lowdata1','/js/low-connectivity.js?v=20261218-speed1','/js/public-catalog-api.js?v=20261218-mini3','/js/offline-catalog.js?v=20261002-lowdata2'],
+  '/offline-order.html':['/js/theme.js?v=20261219-ficha1','/css/tailwind.min.css?v=20261128-fast3','/css/offline-order.css?v=20261003-pending2','/js/secure-data.js?v=20261218-venta1','/js/pending-checkout.js?v=20261122-house1','/js/checkout-form-shared.js?v=20261219-entrega1','/js/offline-checkout-copy.js?v=20261112-medium1','/js/checkout-paste.js?v=20261219-entrega1','/js/pending-checkout-page.js?v=20261219-entrega1'],
   '/offline.html':[]
 };
 function templateAttribute(tag,name){

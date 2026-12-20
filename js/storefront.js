@@ -734,7 +734,7 @@ async function processRegister() {
         if (!adminMode) searchBar.placeholder = 'Buscar';
     }
 
-    setCommissionAccount(!adminMode && !localDisplay ? window.currentUserData : null);
+    const noticeAccount = setCommissionAccount(!adminMode && !localDisplay ? window.currentUserData : null);
     const label = document.getElementById('gestor-label');
     if (label) label.innerText = adminMode ? 'ADMINISTRADOR' : localDisplay ? `AGENTE: ${name.toUpperCase()}` : '';
 
@@ -841,9 +841,10 @@ async function processRegister() {
             window.PTHRanking?.load();
             void loadMyPayoutRequests();
         }
-        Promise.resolve(welcomeNotice).then(() => {
-            if (!localDisplay && window.PTHWorkView.isCurrentSetup(setupVersion)) void window.PTHFeedbackAnnouncement?.show();
+        const initialNotices = Promise.resolve(welcomeNotice).then(() => {
+            if (!localDisplay && window.PTHWorkView.isCurrentSetup(setupVersion)) return window.PTHFeedbackAnnouncement?.show();
         }).catch(() => {});
+        if (noticeAccount) noticeAccount.initialNotices = initialNotices;
     }
 
     const btnLogout = document.getElementById('btn-logout');
@@ -956,6 +957,139 @@ async function readGestorOrders(nombreGestor) {
     return misVentas;
 }
 
+// Deferred with the dashboard, after the catalogue is usable. Never show
+// or acknowledge an ID absent from this session's own order history.
+async function loadReferralNotices(account) {
+    if (!isCommissionAccountCurrent(account) || account.noticesStarted || !account.ordersReady) return;
+    account.noticesStarted = true;
+    const current = () => isCommissionAccountCurrent(account);
+    const request = async (seen,welcomeSeen=false) => {
+        if (!current()) return {purchases:[]};
+        const res = await fetch('https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/order-notices', {
+            method:'POST', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(12000),
+            headers:{Authorization:'Bearer '+account.token,'Content-Type':'application/json'},
+            body:JSON.stringify(welcomeSeen ? {seen,welcomeSeen} : {seen})
+        });
+        if (!res.ok) throw Error('Avisos no disponibles');
+        const {purchases,welcome} = await res.json();
+        if (!Array.isArray(purchases)) throw Error('Avisos no disponibles');
+        return {purchases,welcome};
+    };
+    const welcome = () => {
+        if (!current()) return;
+        const popup = document.createElement('dialog');
+        popup.id = 'referral-welcome';
+        popup.setAttribute('aria-labelledby','rw-title');
+        popup.setAttribute('aria-describedby','rw-info rw-promise');
+        popup.innerHTML = `
+          <header>
+            <div class="rw-brand"><img src="/log.jpeg" width="34" height="34" alt="">Para Tu Hogar</div>
+            <button type="button" data-close aria-label="Cerrar mensaje de afiliación">×</button>
+            <h2 id="rw-title" tabindex="-1">Tu enlace te trae clientes <em>de por vida</em></h2>
+            <p class="rw-kicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5Z"/><path d="m8 12 3 3 5-6"/></svg> Afiliación protegida al 100 %</p>
+          </header>
+          <div class="rw-actions">
+            <p id="rw-info">Si un cliente compra hoy por tu enlace, <strong>la comisión es tuya.</strong><br>Si vuelve a comprar por tu enlace <mark>dentro de 10 años, también.</mark></p>
+            <p id="rw-promise">En Para Tu Hogar respetamos al 100 % tu afiliación desde la primera compra.<br><strong>El cliente es tuyo. Nosotros protegemos esa relación.</strong></p>
+            <p class="rw-invite">Comparte tu enlace en tus grupos y canales. Cada cliente nuevo puede convertirse en una fuente de ingresos durante años.</p>
+            <button type="button" data-share><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a10 10 0 1 1 3 3L2 22Z"/><path d="M8 7c-.7 0-1.5 1.1-1.5 2.2 0 2.8 4.7 7.7 8 7.7 1.2 0 2.7-.8 2.7-2.4l-3-1.5-1.2 1.3c-1.5-.6-3-2-3.6-3.6l1.3-1.2L9.4 7Z" stroke-width="1.2" fill="currentColor"/></svg>Compartir por WhatsApp</button>
+            <button type="button" data-copy><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg>Copiar mi enlace</button>
+            <button type="button" data-skip>Ahora no</button>
+          </div>`;
+        let timer, acknowledged = false;
+        const close = () => {
+            clearTimeout(timer);
+            document.removeEventListener('visibilitychange',open);
+            if (popup.open) popup.close();
+            popup.remove();
+        };
+        const acknowledge = () => {
+            if (!current() || acknowledged) return;
+            acknowledged = true;
+            void request([],true).catch(() => { acknowledged = false; });
+        };
+        const open = () => {
+            clearTimeout(timer);
+            if (!current()) return close();
+            if (document.hidden || popup.open) return;
+            // Do not take focus from a restored cart, product or a checkout in progress.
+            if (['cart-modal','detail-modal','sec-dashboard'].some(id =>
+                document.getElementById(id)?.getClientRects().length)) return close();
+            if (Array.from(document.querySelectorAll('dialog[open], [aria-modal="true"], .fixed.inset-0'))
+                .some(node => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden')) {
+                timer = setTimeout(open,500);
+                return;
+            }
+            document.body.append(popup);
+            popup.showModal();
+            popup.querySelector('h2').focus({preventScroll:true});
+            acknowledge();
+        };
+        popup.addEventListener('cancel',event=>{event.preventDefault();acknowledge();close();});
+        popup.onclick = event => {
+            const button=event.target.closest('button');
+            if (!current() || !button) return;
+            acknowledge();
+            if (button.hasAttribute('data-share')) void shareGestorStoreLink('wa');
+            else if (button.hasAttribute('data-copy')) void copyGestorStoreLink();
+            close();
+        };
+        account.removeWelcome = close;
+        document.addEventListener('visibilitychange',open);
+        open();
+    };
+    const render = purchases => {
+        if (!current()) return;
+        const known = new Set(myOrdersData.map(row => row.id));
+        const matches = purchases.filter(group => Array.isArray(group) && group.some(id => known.has(id)));
+        const ids = matches.flat().filter(id => known.has(id));
+        const banner = document.getElementById('referral-notice');
+        banner.hidden = !matches.length;
+        banner.onclick = null;
+        if (!matches.length) return;
+        const title = banner.querySelector('strong');
+        const one = matches.length === 1;
+        title.textContent = one ? 'Nuevo pedido por tu enlace' : matches.length+' pedidos nuevos por tu enlace';
+        const view = banner.querySelector('[data-view]');
+        view.textContent = one ? 'Ver pedido' : 'Ver pedidos';
+        const controls = banner.querySelectorAll('button');
+        controls.forEach(b => b.disabled = false);
+        banner.onclick = async event => {
+            const action = event.target.closest('button');
+            if (!action || action.disabled || !current()) return;
+            controls.forEach(b => b.disabled = true);
+            try {
+                if (action === view) {
+                    if (!window.PTHDashboard) await loadShopFeature('gestor-panel');
+                    if (!current()) return;
+                    showSection('dashboard','pedidos');
+                    window.PTHDashboard.orders();
+                    account.linkedOrderIds = new Set(ids);
+                    setMyOrdersFilter('NUEVOS_ENLACE',null);
+                    const list = document.getElementById('list-mis-pedidos');
+                    list.scrollTop = 0;
+                    list.scrollIntoView({block:'center'});
+                }
+                render((await request(ids)).purchases);
+            } catch (error) {
+                if (!current()) return;
+                console.warn('No se pudo abrir o marcar el aviso de pedido.',error.name);
+                controls.forEach(b => b.disabled = false);
+                title.textContent = 'El aviso sigue pendiente. Vuelve a intentarlo.';
+            }
+        };
+    };
+    try {
+        const payload = await request([]);
+        render(payload.purchases);
+        if (payload.welcome === true) {
+            await account.initialNotices;
+            welcome();
+        }
+    }
+    catch { account.noticesStarted = false; }
+}
+
 async function loadProDashboard(nombreGestor) {
     const account = commissionAccount;
     if (!isCommissionAccountCurrent(account) || account.name !== nombreGestor) return;
@@ -973,6 +1107,7 @@ async function loadProDashboard(nombreGestor) {
     if (!isCommissionAccountCurrent(account) || revision !== account.ordersRevision) return;
     account.ordersReady = true;
     myOrdersData = misVentas;
+    void loadReferralNotices(account);
 
     // 2. Cálculos Financieros
     const misEntregados = misVentas.filter(p => p.estado === 'Entregado');
@@ -1190,8 +1325,8 @@ function setMyOrdersFilter(status, btn) {
     });
 
     // Activar botón actual
-    btn.classList.remove('bg-gray-100', 'text-gray-500');
-    btn.classList.add('active', 'bg-[#1a4789]', 'text-white', 'shadow-md');
+    btn?.classList.remove('bg-gray-100', 'text-gray-500');
+    btn?.classList.add('active', 'bg-[#1a4789]', 'text-white', 'shadow-md');
 
     // Re-renderizar usando la variable global 'myOrdersData'
     renderMyOrdersList(myOrdersData);
@@ -1204,12 +1339,14 @@ function renderMyOrdersList(lista) {
     const normalize = v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
     const query=normalize(document.getElementById('search-mi-historial')?.value);
     const rows=(lista||[]).filter(p=>(currentMyOrdersFilter==='TODOS'||p.estado===currentMyOrdersFilter
+        ||(currentMyOrdersFilter==='NUEVOS_ENLACE'&&commissionAccount?.linkedOrderIds?.has(p.id))
         ||(currentMyOrdersFilter==='ACTIVOS'&&!['Entregado','Cancelado'].includes(p.estado)))
         && (!query||normalize([p.cliente,p.telefono,p.producto,p.orden_dia].join(' ')).includes(query)));
     const text=escapeDetailText;
     const amount=n=>n!=null&&String(n).trim()&&Number.isFinite(Number(n))
         ? '$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:2})+' USD':'Por confirmar';
-    const linked=rows.filter(p=>p.origen==='Enlace Compartido').length;
+    const byLink=p=>p.origen==='Enlace Compartido'||commissionAccount?.linkedOrderIds?.has(p.id);
+    const linked=rows.filter(byLink).length;
     const notice=linked?`<p class="dp-origin">${linked} ${linked===1?'pedido por enlace':'pedidos por enlace'}</p>`:'';
     const button=(action,label)=>`<button type="button" data-order-action="${action}">${label}</button>`;
     container.innerHTML=notice+(rows.length?rows.map((p,i)=>{
@@ -1219,7 +1356,7 @@ function renderMyOrdersList(lista) {
         const to=phone.length===8?'53'+phone:phone;
         const name=String(p.cliente||'').trim();
         const message=encodeURIComponent('Hola '+name.split(' ')[0]+', te escribo desde Para Tu Hogar sobre tu pedido.');
-        const source=p.origen==='Enlace Compartido'?'Enlace':p.origen==='Manual (Panel)'?'Manual':'Web';
+        const source=byLink(p)?'Enlace':p.origen==='Manual (Panel)'?'Manual':'Web';
         const delivered=p.estado==='Entregado';
         const paid=delivered?(p.pago_gestor==='Pagado'?'Pagada':'Por cobrar'):'';
         return `<article class="dp-order p-4 bg-white text-slate-900" data-order-row="${i}">
@@ -4547,6 +4684,14 @@ function isCommissionAccountCurrent(account) {
 }
 
 function setCommissionAccount(user) {
+    commissionAccount?.removeWelcome?.();
+    const banner = document.getElementById('referral-notice');
+    if (banner) {
+        banner.hidden = true;
+        banner.onclick = null;
+        banner.querySelector('strong').textContent = '';
+    }
+    if (currentMyOrdersFilter === 'NUEVOS_ENLACE') currentMyOrdersFilter = 'TODOS';
     const token = window.PTHSecureData.token();
     const active = user?.id && token && user.id === window.PTHSecureData.accountId();
     commissionAccount = active ? {
@@ -4568,6 +4713,7 @@ function setCommissionAccount(user) {
     document.getElementById('store-header').classList.toggle('pth-sales-header', Boolean(active));
     window.PTHPublicNameEditor?.connect(active ? user : null);
     renderCommissionCenter();
+    return commissionAccount;
 }
 
 window.addEventListener('pth:session-changed', () => {
@@ -4625,6 +4771,7 @@ async function loadMyPayoutRequests(refreshOrders = false) {
         if (refreshOrders && ordersRevision === account.ordersRevision) {
             myOrdersData = orders;
             account.ordersReady = true;
+            void loadReferralNotices(account);
         }
         commissionPayoutRequests = requests.data || [];
         commissionReservedOrderIds = new Set((details.data || []).map(detail => String(detail.pedido_id)));

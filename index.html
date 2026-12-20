@@ -103,7 +103,7 @@
         } catch (_) { /* Unavailable/corrupt storage never hides the public store. */ }
     })();
     </script>
-    <script>/* theme:start */(function(){"use strict";const t="pth-theme",e=document.documentElement;const n=window.matchMedia("(prefers-color-scheme: dark)");let c,o;try{c=localStorage.getItem(t)}catch(t){}function a(){const t=document.getElementById("pth-theme");if(!t)return;t.title=e.classList.contains("dark")?"Activar modo claro":"Activar modo nocturno";t.setAttribute("aria-label",t.title)}function s(){const t=c==="dark"||c!=="light"&&n.matches;if(t&&!o){o=document.createElement("link");o.rel="stylesheet";o.href="/css/night.css?v=20261219-noche1";o.onerror=()=>{o.remove();o=null;c="light";s()};document.head.append(o)}e.classList.toggle("dark",t);e.classList.toggle("light",!t);a()}s();n.addEventListener?.("change",s);window.addEventListener("storage",e=>{if(e.key===t||e.key===null){c=e.newValue;s()}});document.addEventListener("DOMContentLoaded",()=>{a();document.getElementById("pth-theme")?.addEventListener("click",()=>{c=e.classList.contains("dark")?"light":"dark";try{localStorage.setItem(t,c)}catch(t){}s()})})})();/* theme:end */</script>
+    <script>/* theme:start */(function(){"use strict";const t="pth-theme",e=document.documentElement;const n=window.matchMedia("(prefers-color-scheme: dark)");let c,o;try{c=localStorage.getItem(t)}catch(t){}function a(){const t=document.getElementById("pth-theme");if(!t)return;t.title=e.classList.contains("dark")?"Activar modo claro":"Activar modo nocturno";t.setAttribute("aria-label",t.title)}function s(){const t=c==="dark"||c!=="light"&&n.matches;if(t&&!o&&!document.getElementById("pth-product-theme")){o=document.createElement("link");o.rel="stylesheet";o.href="/css/night.css?v=20261219-ficha1";o.onerror=()=>{o.remove();o=null;c="light";s()};document.head.append(o)}e.classList.toggle("dark",t);e.classList.toggle("light",!t);a()}s();n.addEventListener?.("change",s);window.addEventListener("storage",e=>{if(e.key===t||e.key===null){c=e.newValue;s()}});document.addEventListener("DOMContentLoaded",()=>{a();document.getElementById("pth-theme")?.addEventListener("click",()=>{c=e.classList.contains("dark")?"light":"dark";try{localStorage.setItem(t,c)}catch(t){}s()})})})();/* theme:end */</script>
     <style>
         html.dark {color-scheme:dark;background:#0c1524}
         html.dark body {background:#0c1524;color:#edf4ff}
@@ -111,6 +111,13 @@
         #pth-theme:hover {background:#ffffff1a}
         #pth-theme:focus-visible {outline:2px solid #ffdf77}
         .dark #pth-theme .moon,.light #pth-theme .sun {display:none}
+        #detail-main-img {object-fit:scale-down;border-radius:14px}
+        #detail-thumbnails:has(button:only-child),#detail-modal:has(#detail-thumbnails button:only-child) #detail-image-counter {display:none}
+        #detail-modal .detail-close .detail-x {display:none}
+        @media(min-width:768px){
+            #detail-modal .detail-close .detail-back {display:none}
+            #detail-modal .detail-close .detail-x {display:block}
+        }
         @media(max-width:380px){
             body.sf-customer #store-header {padding-inline:6px}
             body.sf-customer #store-header>div,body.sf-customer #store-header .store-actions {gap:1px}
@@ -226,13 +233,13 @@
         if (!document.documentElement.hasAttribute('data-pth-light')) window.PTHLoadPhotoMap();
     })();
     </script>
-    <script src="js/product-images.js?v=20261218-gestores1" defer></script>
+    <script src="js/product-images.js?v=20261219-ficha1" defer></script>
 
     <!-- Las librerías pesadas de gestor/administración se cargan únicamente
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
     <script src="js/storefront-support.min.js?v=20261219-noche1" defer></script>
-    <script src="js/internal-assets.js?v=20261219-noche1" defer></script>
+    <script src="js/internal-assets.js?v=20261219-ficha1" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
     <script>
         (function (root) {
@@ -249,7 +256,7 @@
         })(document.documentElement);
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261219-vista2" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261219-noche1" defer></script>
+    <script src="js/storefront.min.js?v=20261219-ficha1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -829,6 +836,11 @@
         </nav>
 
 
+        <aside id="referral-notice" aria-label="Pedidos por enlace" hidden>
+            <strong role="status"></strong>
+            <button type="button" data-view>Ver pedido</button>
+            <button type="button" aria-label="Marcar aviso como visto" title="Marcar como visto">Visto</button>
+        </aside>
         <!-- 2. CONTENEDOR DEL CATÁLOGO (Solo envuelve cosas del catálogo) -->
         <div id="sec-catalogo">
             <!-- === HERO SECTION COMPLETO (TEXTO + BOTONES + FOTO RESTAURADA) === -->
@@ -2139,16 +2151,16 @@
 
         <div class="bg-white dark:bg-background-dark w-full max-w-6xl min-h-full md:min-h-0 md:rounded-3xl overflow-hidden shadow-2xl flex flex-col lg:flex-row relative lg:max-h-[90vh] lg:h-full">
 
-            <button onclick="closeDetail()" class="fixed left-3 top-3 z-[120] flex min-h-10 items-center gap-1 rounded-full bg-white/95 px-3 text-xs font-black text-slate-700 shadow-lg md:absolute md:left-auto md:right-4 md:top-4 md:h-10 md:w-10 md:justify-center md:px-0 dark:bg-gray-800" aria-label="Volver al catálogo">
-                <span class="material-symbols-outlined text-lg md:hidden">arrow_back</span>
+            <button onclick="closeDetail()" class="detail-close fixed left-3 top-3 z-[120] flex min-h-10 items-center gap-1 rounded-full bg-white/95 px-3 text-xs font-black text-slate-700 shadow-lg md:absolute md:left-auto md:right-4 md:top-4 md:h-10 md:w-10 md:justify-center md:px-0 dark:bg-gray-800" aria-label="Volver al catálogo">
+                <span class="detail-back material-symbols-outlined text-lg md:hidden">arrow_back</span>
                 <span class="md:hidden">Volver</span>
-                <span class="material-symbols-outlined">close</span>
+                <span class="detail-x material-symbols-outlined">close</span>
             </button>
 
             <!-- Imagen Izquierda -->
             <div class="lg:w-1/2 bg-white flex flex-col items-center border-r border-gray-100 dark:border-gray-800">
                 <div class="relative flex h-[250px] w-full items-center justify-center bg-white p-4 sm:h-[320px] lg:min-h-[420px] lg:flex-1">
-                    <img id="detail-main-img" src="" class="h-full w-full cursor-zoom-in object-contain" onclick="openDetailImagePreview()" alt="">
+                    <img id="detail-main-img" class="h-full w-full cursor-zoom-in object-contain" referrerpolicy="no-referrer" onclick="openDetailImagePreview()" alt="">
                     <span id="detail-image-counter" class="absolute bottom-3 right-3 rounded-full bg-slate-900/75 px-2.5 py-1 text-[9px] font-black text-white backdrop-blur">1 / 1</span>
                 </div>
                 <div id="detail-thumbnails" class="flex gap-2 overflow-x-auto scrollbar-hide px-4 pb-4"></div>
@@ -3651,7 +3663,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261219-noche1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261219-ficha1" defer></script>
 
 
 
