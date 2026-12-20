@@ -2245,9 +2245,9 @@
     "slug": "lavadora-automatica-10kg-chiq",
     "nombre": "Lavadora automática 10kg CHIQ",
     "categoria": "LAVADORAS",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/lavadora-automatica-10kg-chiq/",
-    "updated_at": "2026-12-12T23:39:58.221916+00:00"
+    "updated_at": "2026-12-19T22:41:58.542537+00:00"
   },
   {
     "id": "7024c540-57dd-4569-b767-eebf3aa63bb6",
@@ -2875,9 +2875,9 @@
     "slug": "nevera-10-pies-konka",
     "nombre": "Nevera 10 pies Konka",
     "categoria": "MUNDO FRIO",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-10-pies-konka/",
-    "updated_at": "2026-12-17T01:03:56.91773+00:00"
+    "updated_at": "2026-12-19T22:36:14.483756+00:00"
   },
   {
     "id": "485fb70c-1f8b-4fe2-b2ba-4891613f5258",
@@ -3028,9 +3028,9 @@
     "slug": "nevera-5-pies-konka",
     "nombre": "Nevera 5 pies KONKA",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-5-pies-konka/",
-    "updated_at": "2026-12-15T18:10:23.099404+00:00"
+    "updated_at": "2026-12-19T22:35:06.750121+00:00"
   },
   {
     "id": "46b0ae55-8789-450b-ac80-a6c8ea3e9700",
@@ -3082,9 +3082,9 @@
     "slug": "nevera-7-pies-haitech",
     "nombre": "Nevera 5.6 pies Haitech",
     "categoria": "MUNDO FRIO",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-7-pies-haitech/",
-    "updated_at": "2026-11-22T19:07:25.159941+00:00"
+    "updated_at": "2026-12-19T22:38:53.122456+00:00"
   },
   {
     "id": "36adbce8-bc55-4f8b-8b60-3a3a0c903ce6",
@@ -3156,7 +3156,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-8-7-pies-frigidaire-inverter/",
-    "updated_at": "2026-12-10T13:36:22.890776+00:00"
+    "updated_at": "2026-12-19T22:37:57.531614+00:00"
   },
   {
     "id": "b60245c8-ae5f-41e2-b82a-341ac3ceea17",
@@ -3651,7 +3651,7 @@
     "categoria": "ENERGIA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/picas-de-tierra-con-la-grapa/",
-    "updated_at": "2026-12-19T20:24:11.810286+00:00"
+    "updated_at": "2026-12-19T22:34:43.063401+00:00"
   },
   {
     "id": "59b8e725-d497-4552-bd71-aac8ca2398d9",
