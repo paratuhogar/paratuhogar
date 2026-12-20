@@ -208,6 +208,10 @@ html.dark #admin-nav > :is(button, a):focus-visible { outline-color: #fbbf24; }
     #gestor-account:not([hidden]) { padding-left: 10px; gap: 8px; }
     #gestor-balance { margin-right: 3px; gap: 7px; }
 }
+@media (min-width: 1001px) and (max-width: 1099px) {
+    /* Make room for the account name when staff have an extra panel button. */
+    .pth-sales-header:has(#btn-sales-to-admin:not(.hidden)) #gestor-initial { display: none; }
+}
 @media (min-width: 651px) and (max-width: 1000px) {
     .pth-sales-header > div { flex-wrap: wrap; }
     .pth-sales-header .store-brand-search { display: flex; flex: 1 1 calc(100% - 110px); gap: 12px; }

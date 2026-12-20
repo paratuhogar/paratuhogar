@@ -8,7 +8,7 @@ const products=Array.from({length:30},(_,i)=>({id:'p'+i,nombre:'Nevera prueba '+
 const parent={id:'11111111-1111-4111-8111-111111111111',nombre:'Gestor Prueba',rol:'gestor',estado:'activo',telefono:'5350000000',password:'__session__'};
 const child={...parent,id:'22222222-2222-4222-8222-222222222222',nombre:'Sub Prueba',parent_id:parent.id,parent_nombre:parent.nombre};
 const admin={...parent,id:'44444444-4444-4444-8444-444444444444',rol:'admin'};
-const sdk=`window.supabase={createClient(){return {from(table){let single=false;const q={then(ok,no){let data=table==='control_sistema'?{valor:'v1'}:[];if(single&&Array.isArray(data))data=null;return Promise.resolve({data,error:null,count:0}).then(ok,no)}};for(const name of ['select','eq','neq','gt','gte','lt','lte','order','limit','range','in','is','not','or','insert','update','delete','upsert'])q[name]=()=>q;for(const name of ['single','maybeSingle'])q[name]=()=>{single=true;return q};return q;},rpc(){return Promise.resolve({data:[],error:null})},channel(){const q={on:()=>q,subscribe:()=>q};return q;},removeChannel(){}}}};`;
+const sdk=`window.supabase={createClient(){return {from(table){let single=false,code;const store=window.testLinks??=new Map();const q={then(ok,no){let data=table==='control_sistema'?{valor:'v1'}:[];if(table==='short_links'&&code)data=store.get(code)||null;else if(single&&Array.isArray(data))data=null;return Promise.resolve({data,error:null,count:0}).then(ok,no)}};for(const name of ['abortSignal','select','eq','neq','gt','gte','lt','lte','order','limit','range','in','is','not','or','insert','update','delete','upsert'])q[name]=()=>q;if(table==='short_links'){q.insert=rows=>{for(const r of rows)store.set(r.slug,r);return q};q.eq=(k,v)=>{if(k==='slug')code=v;return q}}for(const name of ['single','maybeSingle'])q[name]=()=>{single=true;return q};return q;},rpc(){return Promise.resolve({data:[],error:null})},channel(){const q={on:()=>q,subscribe:()=>q};return q;},removeChannel(){}}}};`;
 (async()=>{const {validateQuery}=await import('../supabase/functions/secure-data/handler.mjs');const browser=await chromium.launch({executablePath:process.env.PTH_CHROMIUM||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});try{
  for(const role of (baseline?['visitor']:['visitor','gestor','subgestor','admin'])){
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),page=await context.newPage();const requests=[],errors=[],secureRequests=[];let navigations=0,heroFinished=false,productsAfterHero,failSalesTools=true,failAlias=true;const profile={...(role==='subgestor'?child:role==='admin'?admin:parent)};
@@ -93,7 +93,13 @@ const sdk=`window.supabase={createClient(){return {from(table){let single=false;
  assert.equal(await page.evaluate(()=>Number(productosRaw[0].comision)),role==='visitor'?0:role==='subgestor'?15:50);
  if(role!=='visitor'){
   assert.equal(await page.locator('#work-feedback-link').getAttribute('href'),'feedback.html');
-  assert.equal(await page.locator('#work-feedback-link').isVisible(),true,'feedback remains accessible for every selling/admin role');
+  if(await page.locator('body.qo-mobile').count()){
+   await page.evaluate(()=>toggleCartModal(false));
+   await page.locator('#qo-more').click({timeout:3500});
+   const feedback=page.locator('#qo-sheet [data-target="work-feedback-link"]');
+   assert.ok(await feedback.isVisible()&&await feedback.isEnabled(),'mobile feedback is accessible from Más');
+   await page.keyboard.press('Escape');
+  }else assert.equal(await page.locator('#work-feedback-link').isVisible(),true,'desktop feedback remains accessible');
   assert.equal(await page.locator('#admin-nav a[href="feedback.html"],#gestor-command-center a[href="feedback.html"]').count(),1,'one private feedback entry, no redundant catalogue strip');
  }
  if(role==='gestor'&&process.env.PTH_CAPTURE_FEEDBACK_ENTRY){
@@ -184,7 +190,7 @@ const sdk=`window.supabase={createClient(){return {from(table){let single=false;
   const storyAlerts=[];page.on('dialog',async dialog=>{storyAlerts.push(dialog.message());await dialog.dismiss();});
   await page.locator('#btn-story-maker').click();
   await page.waitForFunction(()=>document.querySelector('dialog [data-preview] img')?.naturalHeight===1920&&document.fonts.check('16px PTHManrope'));
-  assert.equal(await page.locator('dialog [data-preview] img').getAttribute('alt'),'Story de Nevera prueba 01');
+  assert.equal(await page.locator('dialog [data-preview] img').getAttribute('alt'),'Diseño de Nevera prueba 01');
   assert.equal(await page.locator('dialog [data-select-results]').count(),0,'quick Story has no bulk editor controls');
   await page.evaluate(()=>{navigator.clipboard.writeText=async text=>{window.storyCopied=text;};});
   await page.locator('dialog [data-copy]').click();
@@ -198,15 +204,17 @@ const sdk=`window.supabase={createClient(){return {from(table){let single=false;
   assert.equal(requests.some(u=>/\/producto\/.*\/(?:js|css|assets)\//.test(new URL(u).pathname)),false,'tools and fonts must load from the root');
   assert.deepEqual(storyAlerts,[],'product Story opens without an asset-load alert');
   assert.equal(requests.some(u=>u.includes('content-studio.js')),false,'quick product Story does not load the full editor');
-  await page.locator('dialog [data-close]').click();
+  await page.locator('dialog[open] [data-close]').click();
   assert.equal(await page.locator('dialog [data-preview]').count(),0,'real storefront Stories entrypoint closes cleanly');
   await page.evaluate(()=>closeDetail());
   await page.evaluate(()=>showSection('catalogo'));
-  await page.locator('#productos-container button[title="Crear Story"]').first().click();
+  await page.locator('#productos-container [data-qa=more]').first().click();
+  await page.locator('#qo-menu [data-option=story]').click();
   await page.waitForFunction(()=>document.querySelector('dialog [data-preview] img')?.naturalHeight===1920);
-  await page.locator('dialog [data-close]').click();
+  await page.locator('dialog[open] [data-close]').click();
   // A failed download unlocks retry; double taps request/open the composer once.
-  await page.locator('#btn-copy-bulk').click();
+  await page.locator('#qo-more').click();
+  await page.locator('#qo-sheet [data-target=btn-copy-bulk]').click();
   await page.waitForFunction(()=>document.getElementById('btn-copy-bulk').disabled===false);
   assert.equal(await page.locator('#sales-composer-modal').count(),0);
   assert.ok(storyAlerts.some(message=>message.includes('No se pudo abrir la herramienta')));
@@ -220,7 +228,8 @@ const sdk=`window.supabase={createClient(){return {from(table){let single=false;
   await page.locator('#sales-composer-modal button').filter({hasText:'WhatsApp'}).click();
   assert.match(await page.evaluate(()=>syntheticShares[0]),/^https:\/\/wa.me\//);
   await page.evaluate(()=>closeSalesComposer());
-  await page.locator('#btn-pdf-bulk').click();
+  await page.locator('#qo-more').click();
+  await page.locator('#qo-sheet [data-target=btn-pdf-bulk]').click();
   await page.waitForURL('**/catalog-maker.html?v=20261002-catalog1',{waitUntil:'domcontentloaded'});
   assert.equal(context.pages().length,1,'PDF opens without relying on a delayed popup');
   assert.equal(await page.locator('#product-selector-list input').count(),1);

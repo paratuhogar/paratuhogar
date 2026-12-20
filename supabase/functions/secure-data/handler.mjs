@@ -367,7 +367,7 @@ export function createHandler({db,pushEnv={},pushPilot,checkoutSecret,ciRequired
       const text=await request.text();if(text.length>150000) fail('Solicitud demasiado grande.',413);
       const body=JSON.parse(text);
       // Fixed labels only. Never log payloads, account details or raw errors.
-      if(['login','session','save_seller_price','assign_half_commissions'].includes(body.action)) operation=body.action;
+      if(['login','session','ranking','save_seller_price','assign_half_commissions'].includes(body.action)) operation=body.action;
       if(body.action==='checkout'&&['quote','submit','receipt'].includes(body.operation))operation='checkout.'+body.operation;
       if(body.action==='query'&&['productos','pedidos','precios_personalizados','gestores'].includes(body.table))operation='query.'+body.table;
       // A signed new-attempt receipt remains readable after session expiry.

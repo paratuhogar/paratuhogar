@@ -1121,12 +1121,6 @@ async function loadProDashboard(nombreGestor) {
         .filter(p => p.pago_gestor === 'Pagado')
         .reduce((acc, curr) => acc + getOrderCommission(curr), 0);
 
-    // Actualizar HTML Financiero
-    if(document.getElementById('dash-money-pending')) document.getElementById('dash-money-pending').innerText = `$${porCobrar.toFixed(2)}`;
-    if(document.getElementById('dash-money-paid')) document.getElementById('dash-money-paid').innerText = `$${cobrado.toFixed(2)}`;
-    if(document.getElementById('dash-ok')) document.getElementById('dash-ok').innerText = misEntregados.length;
-    if(document.getElementById('dash-pending')) document.getElementById('dash-pending').innerText = misPendientes.length;
-
     renderGestorHome({
         ventas: misVentas,
         entregados: misEntregados,
@@ -4288,64 +4282,6 @@ function copyOffer() {
     }
 
     // DASHBOARD DE GESTOR (Simplificado para Supabase)
-    // --- FUNCIÓN DASHBOARD BLINDADA ---
-async function loadFullDashboard() {
-    const currentGestor = window.gestorName || gestorName;
-    if (!currentGestor) return;
-
-    // Consultamos pedidos
-    const { data, error } = await supabaseClient
-        .from('pedidos')
-        .select('*')
-        .eq('gestor', currentGestor);
-
-    if (error) {
-        console.error("Error cargando dashboard:", error);
-        return;
-    }
-
-    const entregados = data.filter(p => p.estado === 'Entregado');
-    const pendientes = data.filter(p => p.estado === 'Pendiente' || p.estado === 'Asignado Mensajero' || p.estado === 'Recogida Almacén');
-
-    // Calculamos comisiones
-    const ganancia = entregados.reduce((acc, curr) => acc + getOrderCommission(curr), 0);
-
-    // --- AQUÍ ESTABA EL ERROR: VALIDAMOS QUE EXISTAN LOS ELEMENTOS ANTES DE ESCRIBIR ---
-
-    const elMoney = document.getElementById('dash-money');
-    if (elMoney) elMoney.innerText = `$${ganancia.toFixed(2)}`;
-
-    const elOk = document.getElementById('dash-ok');
-    if (elOk) elOk.innerText = entregados.length;
-
-    const elPending = document.getElementById('dash-pending');
-    if (elPending) elPending.innerText = pendientes.length;
-
-    // Actualizamos también los contadores de la nueva sección "Mis Pedidos Financieros" si existen
-    const elMoneyPending = document.getElementById('dash-money-pending');
-    const elMoneyPaid = document.getElementById('dash-money-paid');
-
-    if (elMoneyPending || elMoneyPaid) {
-        const porCobrar = entregados
-            .filter(p => p.pago_gestor === 'Pendiente' || !p.pago_gestor)
-            .reduce((acc, curr) => acc + getOrderCommission(curr), 0);
-
-        const cobrado = entregados
-            .filter(p => p.pago_gestor === 'Pagado')
-            .reduce((acc, curr) => acc + getOrderCommission(curr), 0);
-
-        if(elMoneyPending) elMoneyPending.innerText = `$${porCobrar.toFixed(2)}`;
-        if(elMoneyPaid) elMoneyPaid.innerText = `$${cobrado.toFixed(2)}`;
-    }
-
-    // Ranking
-    if (typeof renderRankingGestor === "function") {
-        renderRankingGestor(data);
-    }
-}
-
-    function renderRankingGestor() { return window.PTHRanking?.load(); }
-
 function prepareGestorDashboardLayout() {
     const dashboard = document.getElementById('sec-dashboard');
     if (!dashboard || dashboard.dataset.layoutReady === 'true') return;
@@ -4452,10 +4388,17 @@ async function shareGestorStoreLink(network) {
     } catch (error) { tab?.close(); alert(error.message); }
 }
 
-async function openGestorClientView() {
-    const tab = window.open('about:blank', '_blank');
-    try { const link = await verifiedGestorStoreLink(); if (tab) tab.location.replace(link); else window.location.href = link; }
-    catch (error) { tab?.close(); alert(error.message); }
+function openGestorClientView() {
+    const account = window.currentUserData;
+    if (!window.PTHAffiliate.uuid(account?.id) || window.PTHSecureData.accountId() !== account.id || !window.PTHSecureData.token()) {
+        alert('Vuelve a iniciar sesión para abrir tu tienda.');
+        return;
+    }
+    // Open the public UUID destination directly during the click. Never pass
+    // session data to the new tab or add preview flags to the copied short link.
+    const url = new URL(window.PTHAffiliate.link(window.location.origin + '/', account));
+    url.searchParams.set('vista', 'cliente');
+    window.open(url.href, '_blank', 'noopener,noreferrer');
 }
 
 function getGestorFollowupStats() {
@@ -10028,7 +9971,7 @@ async function checkGamificationStatus() {
     // --- MODO DIOS (Para ti) ---
     if (gestor === "Marcel Montano" || gestor === "Diana") {
     window.currentGestorLevel = 5;
-    updateGamificationUI(80);
+
         renderFlashButton();
         applyLockedFeatures();
         return;
@@ -10059,7 +10002,7 @@ async function checkGamificationStatus() {
     window.gestorSalesCount = sales;
 
     // 2. Actualizar la tarjeta azul de arriba
-    updateGamificationUI(sales);
+
 
     // 3. ¡IMPORTANTE! Forzar el desbloqueo de los botones
     renderFlashButton();     // Desbloquea el rayito amarillo
@@ -10068,184 +10011,6 @@ async function checkGamificationStatus() {
     console.log(`Nivel detectado: ${window.currentGestorLevel} con ${sales} ventas.`);
 }
 
-// 2. ACTUALIZACIÓN VISUAL (Tarjeta Dashboard + Modal Carrera)
-// 2. ACTUALIZACIÓN VISUAL (ESTILO SOLO LEVELING)
-// 2. ACTUALIZACIÓN VISUAL MAESTRA (SYSTEM UI)
-// 2. ACTUALIZACIÓN VISUAL (MODO CLARO Y LEGIBLE)
-// 2. ACTUALIZACIÓN VISUAL (MODO SYSTEM + DATOS PRECISOS)
-// 2. ACTUALIZACIÓN VISUAL (MODO LEGIBLE Y ESPAÑOL)
-function updateGamificationUI(sales) {
-    const data = getLevelData(sales);
-
-    // ===============================================
-    // PARTE A: TARJETA DEL DASHBOARD (BANNER)
-    // ===============================================
-    const dashTitle = document.getElementById('dash-lvl-title');
-    const dashBadge = document.getElementById('dash-lvl-badge');
-    const dashMsg = document.getElementById('dash-link-msg');
-    const dashCounter = document.getElementById('dash-lvl-counter');
-    const dashBar = document.getElementById('dash-lvl-progress');
-    // Buscamos el botón dentro del contenedor padre o por clase si es necesario,
-    // pero aquí inyectaremos el HTML del botón directamente para asegurar que se vea bien.
-
-    if (dashTitle) {
-        // Título traducido y poderoso
-        const tituloEspanol = data.name === "Shadow Monarch" ? "MONARCA DE LAS SOMBRAS" : data.name.toUpperCase();
-        dashTitle.innerText = tituloEspanol;
-        dashBadge.innerText = `NIVEL ${data.lvl}`;
-
-        // Mensaje de Sistema en Español
-        const dias = data.duration / 24;
-        const tiempoTexto = data.lvl === 5 ? "∞ (ETERNO)" : `${dias} DÍAS`;
-        dashMsg.textContent = 'Enlace sin fecha de vencimiento. La memoria depende del navegador del cliente.';
-
-        // Barra
-        dashCounter.innerText = `${sales} / ${data.next} VENTAS`;
-        const percent = Math.min(100, (sales / data.next) * 100);
-        dashBar.style.width = `${percent}%`;
-
-        // Colores según nivel
-        if (data.lvl === 5) {
-            dashBar.className = "h-full bg-purple-600 shadow-[0_0_20px_#9333ea] w-full transition-all duration-1000";
-            dashTitle.className = "text-transparent bg-clip-text bg-gradient-to-r from-purple-300 to-fuchsia-500 drop-shadow-md";
-        } else {
-            dashBar.className = "h-full bg-cyan-500 shadow-[0_0_20px_#06b6d4] w-full transition-all duration-1000";
-            dashTitle.className = "text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-blue-400 drop-shadow-md";
-        }
-    }
-
-    // ACTUALIZAR BOTÓN "ABRIR SISTEMA" (Hacerlo evidente)
-    // Buscamos el botón que llama a openGamificationModal() dentro de la tarjeta
-    const btnSystem = document.querySelector("button[onclick='openGamificationModal()']");
-    if(btnSystem) {
-        // Le damos un estilo de botón sólido y brillante
-        btnSystem.className = "mt-4 w-full py-3 rounded-md bg-gradient-to-r from-purple-700 to-purple-600 hover:from-purple-600 hover:to-purple-500 text-white font-black uppercase tracking-[0.15em] shadow-[0_0_15px_rgba(147,51,234,0.5)] transition-all transform hover:scale-[1.02] border border-purple-400 flex items-center justify-center gap-3";
-        btnSystem.innerHTML = `<span class="material-symbols-outlined animate-pulse">ads_click</span> VER MI PROGRESO`;
-    }
-
-    // ===============================================
-    // PARTE B: MODAL DE NIVELES (TEXTO GRANDE)
-    // ===============================================
-
-    const slName = document.getElementById('sl-player-name');
-if (slName) {
-    slName.innerText = window.gestorName ? window.gestorName.toUpperCase() : "AGENTE";
-    document.getElementById('sl-job-title').innerText = data.name.toUpperCase();
-    document.getElementById('sl-current-rank').innerText = `RANGO ${data.lvl}`;
-    document.getElementById('sl-level-num').innerText = data.lvl;
-
-    const percent = Math.min(100, (sales / data.next) * 100);
-    document.getElementById('sl-xp-bar').style.width = `${percent}%`;
-    document.getElementById('sl-xp-text').innerText = `${sales} / ${data.next}`;
-
-    // --- INICIO DE LA CORRECCIÓN ---
-    const textoTiempo = 'SIN VENCIMIENTO';
-    // --- FIN DE LA CORRECCIÓN ---
-
-    document.getElementById('sl-mana-text').innerText = textoTiempo;
-}
-
-    // CONFIGURACIÓN DE TARJETAS (IGUAL A IMAGEN 1)
-    const levelsConfig = [
-        {
-            lvl: 0, name: "INICIADO", req: "Registro",
-            color: "cyan",
-            features: [
-                { icon: "link", title: "Enlace Básico", desc: "Tienda activa 24h." },
-                { icon: "image", title: "Descarga Foto", desc: "Baja fotos individuales." }
-            ]
-        },
-        {
-            lvl: 1, name: "NOVATO", req: "3 Ventas",
-            color: "orange",
-            features: [
-                { icon: "flash_on", title: "Respuesta Rápida", desc: "Copia precios al instante." },
-                { icon: "fit_screen", title: "Creador Historias", desc: "Diseños para WhatsApp." }
-            ]
-        },
-        {
-    lvl: 2, name: "EXPERTO", req: "10 Ventas",
-    color: "blue",
-    features: [
-        { icon: "auto_fix", title: "Magic Studio", desc: "Generador de anuncios IA." }, // Añadido aquí
-        { icon: "folder_zip", title: "Pack de Fotos", desc: "Descarga todo en 1 clic." }
-    ]
-},
-        {
-            lvl: 3, name: "ÉLITE", req: "20 Ventas",
-            color: "indigo",
-            features: [
-                { icon: "radar", title: "Radar de Ventas", desc: "Descubre qué se vende hoy." },
-                { icon: "autorenew", title: "IA de Textos", desc: "Mejora tu publicidad." }
-            ]
-        },
-        {
-            lvl: 4, name: "MONARCA", req: "40 Ventas",
-            color: "emerald",
-            features: [
-                { icon: "picture_as_pdf", title: "Catálogo PDF", desc: "Tu portafolio profesional." },
-                { icon: "receipt_long", title: "Reporte Contable", desc: "Control total de dinero." }
-            ]
-        },
-        {
-    lvl: 5, name: "EMPERADOR", req: "70+ Ventas",
-    color: "purple",
-    features: [
-        { icon: "workspace_premium", title: "Soporte VIP", desc: "Atención prioritaria 24/7." },
-        { icon: "lock_person", title: "Cliente Eterno", desc: "Comisión de por vida." }
-    ]
-}
-    ];
-
-    const grid = document.getElementById('gamification-grid');
-    if (grid) {
-        grid.innerHTML = levelsConfig.map(l => {
-            const isUnlocked = data.lvl >= l.lvl;
-            const isCurrent = data.lvl === l.lvl;
-
-            // Estilos de borde y fondo
-            let borderClass = `border-${l.color}-500`;
-            let textTitle = isUnlocked ? "text-white" : "text-slate-500";
-            let bgClass = isUnlocked ? `bg-${l.color}-900/10` : "bg-slate-900/40";
-            let shadowClass = isCurrent ? `shadow-[0_0_30px_rgba(255,255,255,0.15)]` : (isUnlocked ? `shadow-[0_0_15px_rgba(0,0,0,0.5)]` : "");
-            let opacity = (isUnlocked && !isCurrent && data.lvl > l.lvl) ? "opacity-70" : "opacity-100";
-
-            return `
-            <div class="relative rounded-xl border-2 ${borderClass} ${bgClass} ${shadowClass} ${opacity} p-6 flex flex-col justify-between h-full transition-all duration-300 hover:scale-[1.01]">
-
-                ${isCurrent ? `<span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-${l.color}-500 text-white text-[10px] font-black px-3 py-1 rounded-full tracking-widest animate-pulse border border-white">TU NIVEL ACTUAL</span>` : ''}
-
-                <div class="flex justify-between items-start mb-4">
-                    <div>
-                        <h4 class="text-3xl font-black uppercase ${textTitle} tracking-wide leading-none mb-1">${l.name}</h4>
-                        <p class="text-xs font-bold text-slate-400 uppercase tracking-[0.15em]">REQUISITO: <span class="text-${l.color}-400">${l.req}</span></p>
-                    </div>
-                    <div class="px-3 py-1 rounded bg-[#020617] border border-slate-700">
-                        <span class="text-xs font-bold text-slate-400">NIVEL ${l.lvl}</span>
-                    </div>
-                </div>
-
-                <div class="space-y-4 mb-2">
-                    ${l.features.map(f => `
-                        <div class="flex items-center gap-4">
-                            <div class="w-10 h-10 rounded-lg bg-black/50 border border-slate-700 flex items-center justify-center shrink-0">
-                                <span class="material-symbols-outlined text-xl ${isUnlocked ? `text-${l.color}-400` : 'text-slate-600'}">${f.icon}</span>
-                            </div>
-                            <div>
-                                <p class="text-base font-bold ${isUnlocked ? 'text-slate-100' : 'text-slate-500'} leading-tight">${f.title}</p>
-                                <p class="text-xs font-medium ${isUnlocked ? 'text-slate-400' : 'text-slate-600'} leading-tight mt-0.5">${f.desc}</p>
-                            </div>
-                        </div>
-                    `).join('')}
-                </div>
-
-                ${!isUnlocked ? `<div class="absolute inset-0 bg-[#020617]/60 flex items-center justify-center backdrop-blur-[1px] rounded-xl"><span class="material-symbols-outlined text-5xl text-slate-600">lock</span></div>` : ''}
-            </div>`;
-        }).join('');
-    }
-}
-
-// --- FUNCIÓN PARA DIBUJAR EL BOTÓN FLASH (CANDADO O RAYO) ---
 function renderFlashButton() {
     const container = document.getElementById('container-flash-btn');
     if (!container) return;
@@ -10278,15 +10043,6 @@ function lockButtonsInCard(card) {
     // Ya vienen con la clase btn-tool-locked del HTML
 }
 
-// Funciones del Modal
-function openGamificationModal() {
-    document.getElementById('modal-gamification').classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
-}
-function closeGamificationModal() {
-    document.getElementById('modal-gamification').classList.add('hidden');
-    document.body.style.overflow = 'auto';
-}
 function alertLockedInfo(title, desc) {
     alert(`🔒 ¡HERRAMIENTA BLOQUEADA!\n\n${title}\n${desc}\n\nSube de nivel para desbloquear.`);
 }

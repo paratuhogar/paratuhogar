@@ -14,4 +14,16 @@ test('rolling-window drift and other sellers leaving cannot fabricate personal m
  const events=window.PTHRanking.milestoneEvents(make(2,6,4),make(3,7,1));assert.equal(events[0].key,'created-delivered-30d-podium');assert.equal(events[1].key,'created-delivered-30d-leader');
  assert.equal(window.PTHRanking.milestoneEvents(make(0,0,null),make(1,1,1,'2026-10-05')).length,3);
 });
+test('Havana calendar validation accepts UTC microseconds even when Intl falls back to US date order',t=>{
+ const Native=Intl.DateTimeFormat;
+ t.mock.method(Intl,'DateTimeFormat',function(_,opts){return new Native('en-US',opts)});
+ const d=rolling();
+ d.period={kind:'created-delivered-30d',timeZone:'America/Havana',key:'2026-12-19',
+  startDate:'2026-11-20',endDate:'2026-12-19',startAt:'2026-11-20T05:00:00+00:00',
+  endAt:'2026-12-20T02:37:07.981106+00:00',cacheUntil:'2026-12-20T05:00:00+00:00'};
+ d.updatedAt=d.period.endAt;
+ assert.equal(rankingDTO(d,own).period.endDate,'2026-12-19');
+ d.period.startAt='2026-11-20T04:00:00+00:00';
+ assert.throws(()=>rankingDTO(d,own));
+});
 export {rolling};

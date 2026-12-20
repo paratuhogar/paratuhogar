@@ -9,7 +9,7 @@ const options = { compress: false, mangle: false, format: { comments: false } };
 // Async entry points only: retain names/signatures and every original body.
 // Authentication, checkout submission and commercial calculations stay in core.
 const deferredTools = [
-  'loadProDashboard', 'loadReferralNotices', 'loadFullDashboard', 'loadAnalyticsPro',
+  'loadProDashboard', 'loadReferralNotices', 'loadAnalyticsPro',
   'loadProtectedCustomerCount', 'loadGestorWarrantyCases',
   'loadAdminDataPass', 'loadMensajerosEnAdmin', 'loadTrafficAnalytics',
   'loadAdminReports', 'loadAdminCategorias',

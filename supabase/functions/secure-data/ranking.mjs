@@ -20,8 +20,13 @@ export function rankingDTO(source,actorId){
   typeof self.participates!=='boolean'||typeof self.identityReliable!=='boolean'||
   !Array.isArray(source.top)||source.top.length>3||!Array.isArray(source.nearby)||source.nearby.length>5)fail('No se pudo comprobar la clasificación.',503);
  if(rolling){
-  const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'});
-  const local=stamp=>date.format(new Date(stamp));
+  // A locale can fall back to another date order on the edge runtime. Compare
+  // Havana calendar fields, never a localized display string, with SQL dates.
+  const date=new Intl.DateTimeFormat('en',{timeZone:'America/Havana',calendar:'gregory',numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit'});
+  const local=stamp=>{
+   const parts=Object.fromEntries(date.formatToParts(new Date(stamp)).map(({type,value})=>[type,value]));
+   return [parts.year,parts.month,parts.day].join('-');
+  };
   if(period.key!==period.endDate||local(source.updatedAt)!==period.endDate||local(period.startAt)!==period.startDate||
    Date.parse(period.endAt)!==Date.parse(source.updatedAt)||Date.parse(period.endDate)-Date.parse(period.startDate)!==29*86400000||
    !Number.isFinite(Date.parse(period.cacheUntil))||Date.parse(period.cacheUntil)<=Date.parse(period.endAt)||Date.parse(period.cacheUntil)-Date.parse(period.endAt)>26*3600000)fail('Ventana inválida.',503);
