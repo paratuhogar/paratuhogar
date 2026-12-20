@@ -51,9 +51,19 @@ export function expressDelivery(products,lines,delivery,tariff){
     fail('DELIVERY_UNAVAILABLE','Exprés no está disponible para este pedido.');
   return {price:cents(price)/100,minutes};
 }
+const deliveryTerm=p=>String(p?.mensajeria||'').trim().replace(/\s+/g,' ');
+const freeDelivery=p=>/^(?:(?:mensajer[ií]a|env[ií]o) )?gratis$/i.test(deliveryTerm(p));
+const pickupOnly=p=>/^recogida en almac[eé]n$/i.test(deliveryTerm(p));
 export function deliveryCost(products,lines,delivery,tariff){
   if(delivery.pickup)return 0;
   if(!tariff)fail('DELIVERY_UNAVAILABLE','No se pudo verificar la tarifa de esta localidad. Revisa la entrega.');
+  if(products.some(pickupOnly))fail('DELIVERY_UNAVAILABLE','Este pedido solo admite recogida en almacén. Separa los equipos si quieres enviar los demás.');
+  const freeIds=new Set(products.filter(freeDelivery).map(p=>p.id));
+  if(freeIds.size){
+    products=products.filter(p=>!freeDelivery(p));
+    if(!products.length)return 0;
+    lines=lines.filter(line=>!freeIds.has(line.producto_id));
+  }
   const large=products.some(p=>p['tamaño_envio']==='Grande');
   const medium=!large&&products.some(p=>p['tamaño_envio']==='Mediano');
   const rate=large?tariff.precio_grande:medium?tariff.precio_mediano:tariff.precio_pequeno;

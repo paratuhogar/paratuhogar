@@ -89,7 +89,7 @@
     };
     if (product) {
       line('b',product.nombre);
-      line('p',[product.categoria, product.garantia && 'Garantía de '+product.garantia, product.mensajeria].filter(Boolean).join(' · '));
+      line('p',[product.categoria, product.garantia && (/^(0(\s*d[ií]as?)?|sin garant[ií]a)$/i.test(product.garantia.trim())?'Sin garantía':'Garantía de '+product.garantia), product.mensajeria].filter(Boolean).join(' · '));
       line('p','Comprobando precio y disponibilidad para abrir la ficha…');
     } else {
       line('b','Preparando la tienda completa…');
@@ -103,8 +103,7 @@
     notice.hidden = false;
   }
   function render() {
-    const q = search.value.trim().toLowerCase();
-    const matches = items.filter(p => !q || p.nombre.toLowerCase().includes(q) || String(p.categoria || '').toLowerCase().includes(q));
+    const matches = items.filter(api.PTHCatalogSearch.match(search.value));
     more.hidden = count >= matches.length;
     const summary = matches.length ? matches.length+' productos' : 'Sin resultados';
     status.textContent = (cached ? 'Copia guardada · Comprobando precios' : 'Ahorro de datos') +

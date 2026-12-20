@@ -108,11 +108,23 @@
     }
     return map;
   }
+  const warrantyLabel=value=>{
+    const term=String(value??'').trim();
+    return /^(?:0(?:\s*d[ií]as?)?|sin garant[ií]a)$/i.test(term)?'Sin garantía':term||'Por confirmar';
+  };
+  const deliveryTerm=p=>String(p?.mensajeria||'').trim().replace(/\s+/g,' ');
+  const freeDelivery=p=>/^(?:(?:mensajer[ií]a|env[ií]o) )?gratis$/i.test(deliveryTerm(p));
+  const pickupOnly=p=>/^recogida en almac[eé]n$/i.test(deliveryTerm(p));
+  const requiresPickup=p=>pickupOnly(p)||isWholesale(p);
   function shipping({lines=[],municipio='',localidad='',pickup=false,tariffs=[]}={}){
     if(pickup)return 0;
-    if(!municipio||!localidad)return null;
+    if(lines.some(pickupOnly)||!municipio||!localidad)return null;
     const map=Array.isArray(tariffs)?tariffMap(tariffs):tariffs;
     const tariff=map?.[municipio]?.[localidad];if(!tariff)return null;
+    if(lines.some(freeDelivery)){
+      lines=lines.filter(p=>!freeDelivery(p));
+      if(!lines.length)return 0;
+    }
     const large=lines.some(item=>item.tamaño_envio==='Grande');
     const medium=!large&&lines.some(item=>item.tamaño_envio==='Mediano');
     const rate=large?tariff.gr:medium?tariff.md:tariff.pq;
@@ -216,5 +228,5 @@
     const clientChoices=bindClients(doc,{clients,onChange});
     togglePickup();return {populateLocalities,togglePickup,read:()=>readForm(doc),map,clients:clientChoices,destroy(){clientChoices.destroy();municipality.onchange=null;locality.onchange=null;pickup.onchange=null;}};
   }
-  return {fieldIds,tariffMap,shipping,expressOffer,expressTariffFields,estimate,isWholesale,readForm,fillClient,bindClients,bind,bindValidationFeedback,refreshValidationFeedback,validateIdentity,setIdentityRequired,validateHouseNumber,checkoutAddress,splitHouseNumber,setHouseNumberRequired};
+  return {fieldIds,tariffMap,warrantyLabel,freeDelivery,pickupOnly,requiresPickup,shipping,expressOffer,expressTariffFields,estimate,isWholesale,readForm,fillClient,bindClients,bind,bindValidationFeedback,refreshValidationFeedback,validateIdentity,setIdentityRequired,validateHouseNumber,checkoutAddress,splitHouseNumber,setHouseNumberRequired};
 });

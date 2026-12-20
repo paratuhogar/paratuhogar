@@ -166,7 +166,7 @@
     function render(){
       if(!check())return;
       const q=search.value.trim().toLowerCase();
-      const results=products.filter(p=>(p.nombre+' '+(p.categoria||'')).toLowerCase().includes(q));
+      const results=products.filter(root.PTHCatalogSearch.match(q));
       const fragment=document.createDocumentFragment();
       if(!results.length)fragment.append('No encontramos ese producto.');
       for(const p of results.slice(0,limit)) {

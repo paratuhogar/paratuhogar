@@ -64,7 +64,7 @@ async function start(){
   },
   transform(data,file,origin){
    // Exercise the real shortener, but keep both ends of the demo on loopback.
-   if(file==='js/storefront-support.min.js')return Buffer.from(String(data)+`
+   if(['js/storefront-support.min.js','js/short-links.js'].includes(file))return Buffer.from(String(data)+`
     ;(()=>{
      const links=window.PTHShortLinks,{shorten,resolve}=links;
      const local=value=>{const u=new URL(value);return location.origin+u.pathname+u.search+u.hash};

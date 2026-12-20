@@ -90,8 +90,8 @@
     strip.hidden=!client || !n;
     byId('sf-advisor').hidden=!client||!!n;
     if(!strip.hidden){
-      const whole=cart.some(window.PTHCheckoutForm.isWholesale);
-      const cost=whole?0:obtenerCostoMensajeriaGlobal();
+      const whole=cart.some(window.PTHCheckoutForm.requiresPickup);
+      const cost=whole||(!expressShippingSelected()&&cart.every(window.PTHCheckoutForm.freeDelivery))?0:obtenerCostoMensajeriaGlobal();
       const kind=whole||pickup()?'Recogida':expressShippingSelected()?'Mensajería exprés':'Mensajería';
       strip.querySelector('small').textContent=cost===null?'Subtotal · '+units(n):'Total · '+units(n);
       strip.querySelector('strong').textContent=money(subtotal()+(cost??0))+' USD';
@@ -161,7 +161,7 @@
       if(photo)slot.querySelector('.sf-person>b').replaceChildren(photo.cloneNode());
     }
   }
-  function ask(product,other,area='') {
+  function ask(product,other,area='',message='') {
     if (!client) return;
     const dialog=byId('sf-dialog');
     const about=other?[product,other]:product?[product]:cart;
@@ -185,6 +185,7 @@
     }
     options.forEach((b,i)=>b.onclick=()=>suggest(i));
     suggest(area?1:0);
+    if(message){input.value=message;options.forEach(b=>b.setAttribute('aria-pressed','false'))}
     dialog.querySelector('form').onsubmit=e=>{
       if(e.submitter?.value!=='open') return;
       if(!input.value.trim()) {e.preventDefault(); input.focus();return;}
@@ -207,18 +208,19 @@
   const place=()=>value('localidad');
   const costLabel=cost=>cost===null?'Por confirmar':cost===0?'Gratis':money(cost)+' USD';
   function rate(p) {
-    if(window.PTHCheckoutForm.isWholesale(p))return 0;
+    if(window.PTHCheckoutForm.requiresPickup(p)||window.PTHCheckoutForm.freeDelivery(p))return 0;
     if(!place())return null;
     return window.PTHCheckoutForm.shipping({lines:[{...p,qty:1}],municipio:value('municipio'),localidad:place(),tariffs:tarifasMensajeria});
   }
   function deliveryLabel(p){
-    if(window.PTHCheckoutForm.isWholesale(p))return 'Recogida gratis';
+    if(window.PTHCheckoutForm.requiresPickup(p))return 'Solo recogida en almacén';
+    if(window.PTHCheckoutForm.freeDelivery(p))return 'Envío ordinario gratis';
     if(!place())return 'Calcular mensajería';
     const cost=rate(p);
     return cost===null?'Mensajería por confirmar':cost===0?'Mensajería gratis':'Mensajería +'+money(cost)+' USD';
   }
   function deliveryCard(p){
-    const whole=window.PTHCheckoutForm.isWholesale(p),cost=rate(p);
+    const whole=window.PTHCheckoutForm.requiresPickup(p),cost=rate(p);
     return `<div class="sf-row"><b>${icon(whole?'shop':'truck')} ${whole?'Recogida en almacén':'Mensajería ordinaria'}</b>
       ${whole?'':`<button type="button" data-zone>${text(place()||'Elegir zona')} ${icon('down')}</button>`}</div>
       ${cost===null?`<small>${place()?'Tarifa por confirmar. Consulta a tu comercial.':'El precio del equipo no incluye la mensajería. Elige municipio y reparto para calcularla.'}</small>`:
@@ -289,8 +291,9 @@
     if(!el)return;
     const cost=obtenerCostoMensajeriaGlobal(),service=expressShippingSelected()?'exprés':'ordinaria';
     const title=pickup()?'Recogida en almacén':'Mensajería '+service;
-    const detail=pickup()?'Sin costo de mensajería':!place()?'Elige tu zona para calcularla':cost===null?'Revisa el reparto o el servicio':place()+' · '+value('municipio');
-    el.innerHTML=`<div><strong>${title}</strong><small>${text(detail)}</small></div><b>${!pickup()&&!place()?'Sin calcular':costLabel(cost)}</b>`;
+    const free=!pickup()&&!expressShippingSelected()&&cart.length&&cart.every(window.PTHCheckoutForm.freeDelivery);
+    const detail=pickup()?'Sin costo de mensajería':free&&!place()?'Elige tu zona de entrega':!place()?'Elige tu zona para calcularla':cost===null?'Revisa el reparto o el servicio':place()+' · '+value('municipio');
+    el.innerHTML=`<div><strong>${title}</strong><small>${text(detail)}</small></div><b>${free?'Gratis':!pickup()&&!place()?'Sin calcular':costLabel(cost)}</b>`;
   }
 
   function buildStore() {
@@ -362,7 +365,7 @@
       switch(button.dataset.shop){
         case 'detail': openProductCard(event,p.nombre);break;
         case 'ask': ask(p);break;
-        case 'zone': if(window.PTHCheckoutForm.isWholesale(p))openProductCard(event,p.nombre);else options('zone',p);break;
+        case 'zone': if(window.PTHCheckoutForm.requiresPickup(p))openProductCard(event,p.nombre);else options('zone',p);break;
         case 'heart': changeFavorite(p);break;
         case 'add': selectedProduct=p;addItemToCart(false,true);break;
         case 'minus': {
@@ -710,12 +713,16 @@
     const forced=field('recogida').parentElement.style.display==='none';
     modal.classList.toggle('sf-pickup',pickup());
     modal.querySelector('#sf-delivery .sf-row').hidden=forced;
-    modal.querySelector('#sf-delivery p').hidden=!forced;
+    const notice=modal.querySelector('#sf-delivery p');
+    notice.hidden=!forced;
+    if(forced)notice.textContent=cart.some(window.PTHCheckoutForm.pickupOnly)
+      ?'Solo recogida en almacén, sin costo.'+(cart.some(p=>!window.PTHCheckoutForm.requiresPickup(p))?' Para recibir los demás equipos a domicilio, haz un pedido separado.':'')
+      :'Recogida en almacén para pedidos mayoristas.';
     for(const b of modal.querySelectorAll('[data-pick]')){
       b.setAttribute('aria-pressed',String(pickup()===Boolean(+b.dataset.pick)));
       b.disabled=field('recogida').disabled;
     }
-    modal.querySelector('[data-pick="0"] small').textContent=pickup()||!value('localidad')?'Según la zona':ship;
+    modal.querySelector('[data-pick="0"] small').textContent=cart.every(window.PTHCheckoutForm.freeDelivery)&&!expressShippingSelected()?'Ordinaria gratis':pickup()||!value('localidad')?'Según la zona':ship;
     if(review && !full)recap();
     else byId('sf-recap').replaceChildren();
     const costBox=byId('sf-delivery-status'), anchor=stage===1&&!full?brief:byId('sf-zone');
@@ -747,7 +754,7 @@
     if (!isGestorCatalogMode() && productosRaw.length) applySort();
     else bar();
   }
-  window.PTHShop={start,prepare,reset,card,ask,checkout,chosen,decorateCategories,tariffsChanged:updateRates};
+  window.PTHShop={start,prepare,reset,card,ask,checkout,chosen,decorateCategories,tariffsChanged:updateRates,inSelection:()=>community?.inSelection?.()};
   const style=byId('shop-style');
   if(style?.sheet) start();
   else style?.addEventListener('load',start,{once:true});

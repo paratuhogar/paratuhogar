@@ -17,10 +17,14 @@ export function reset(){
  for(const id of ['store-welcome','store-voices','store-detail','store-dialog'])document.getElementById(id)?.remove();
  delete document.body.dataset.shopTheme;document.body.style.removeProperty('--store-color');
 }
+export function inSelection(){return only&&!!items&&owner===current()}
 export function arrange(list,filtered,sort){
  const el=$('#store-welcome');if(!el||owner!==current())return list;
- el.hidden=filtered||!el.childElementCount;
- if(filtered)only=false;
+ el.hidden=!el.childElementCount||(filtered&&!items);
+ const title=$('#store-set-title',el);
+ if(title)title.hidden=!only;
+ const option=$('#store-recommended');
+ if(option&&items)option.textContent=only?'En esta selección':'Recomendados';
  const action=$('#store-set',el);if(action)action.textContent=only?'Ver catálogo completo':'Ver selección';
  if(only&&items)list=list.filter(p=>items.has(String(p.id)));
  if(filtered||sort!=='recomendados'||!settings&&!only)return list;
@@ -52,12 +56,12 @@ async function actions(event){
  const btn=event.target.closest('button');if(!customer()||!btn)return;
  const p=productosRaw.find(x=>String(x.id)===btn.dataset.model);
  if(p){openDetail(p.nombre,false,false,p.id);return}
- if(btn.id==='store-set'){only=!only;if(only)showAllAvailableCatalogProducts();applySort();return}
+ if(btn.id==='store-set'){only=!only;showAllAvailableCatalogProducts();return}
  if(btn.dataset.proof||btn.dataset.intent){
   const v=version;
   try{
    const m=await import('./shop-actions.mjs');
-   if(v===version&&customer())await m.action(btn,{owner,items,track});
+   if(v===version&&customer())await m.action(btn,{owner,items,track,active:()=>v===version&&customer()&&owner===current()});
   }catch{alert('No pudimos abrir esta opción. Comprueba la conexión.')}
  }
 }
@@ -119,7 +123,7 @@ export async function start(){
   bar.innerHTML=(intro?'<strong>'+esc(intro)+'</strong>':'')+
    (group?'<a target="_blank" rel="noopener noreferrer" href="'+esc(group)+'">Grupo de clientes ↗</a>':'')+
    (channel?'<a target="_blank" rel="noopener noreferrer" href="'+esc(channel)+'">Canal de WhatsApp ↗</a>':'')+
-   (s?'<h3>'+esc(s.title)+'</h3><button id="store-set">Ver catálogo completo</button>'+
+   (s?'<h3 id="store-set-title">'+esc(s.title)+'</h3><button id="store-set">Ver catálogo completo</button>'+
    (s.kind==='quote'?'<button data-intent="quote">Revisar cotización →</button>':''):set?'<p>Esta selección ya no está disponible. Consulta a tu comercial.</p>':'')+
    (reviewList.length?'<button data-intent="reviews">Opiniones verificadas ↓</button>':'');
   if(s||settings?.picks?.length||settings?.categories?.length||theme==='ofertas'){

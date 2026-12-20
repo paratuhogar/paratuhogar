@@ -1,4 +1,4 @@
-import {$,esc,money,api,photo,panel,copy,whatsapp,link,thumb,valid} from './sales-api.mjs';
+import {$,esc,money,api,photo,panel,copy,whatsapp,shortStore,shortInvite,thumb,valid} from './sales-api.mjs';
 import {offerMessages} from './sales-messages.mjs';
 const layouts={vitrina:'Vitrina',lista:'Lista rápida',destacado:'Destacado',ofertas:'Ofertas',premium:'Premium'};
 const tones={azul:'#164883',verde:'#096b56',violeta:'#6142a1',vino:'#983154',grafito:'#324256'};
@@ -28,7 +28,11 @@ export async function open(initial='store',orderId){
  box.addEventListener('close',()=>{window.removeEventListener('storage',end);window.removeEventListener('pth:session-changed',end)});
  const send=(op,data={})=>{if(!context())throw Error('La sesión cambió.');return api(op,data,actor)};
  const available=()=>productosRaw.filter(valid);
- const catalog=()=>link(account);
+ async function copyStore(){
+  const url=await shortStore(account);
+  if(!context())return;
+  await copy(url);mark('link');message('Enlace corto preparado.');
+ }
  const message=(msg,error=false)=>{status.textContent=msg;status.classList.toggle('warn',error)};
  async function run(work){
   if(busy||!context())return;
@@ -95,8 +99,8 @@ export async function open(initial='store',orderId){
    }
   }
   function list(){
-   const term=$('[name=search]',body).value.toLowerCase();
-   $('.sh-pick',body).innerHTML=available().filter(p=>p.nombre.toLowerCase().includes(term)).map(p=>'<button type="button" data-do="pick:'+esc(p.id)+'"><img loading="lazy" alt="" src="'+thumb(p)+'"><span>'+esc(p.nombre)+'</span><b>＋</b></button>').join('');
+   const matches=window.PTHCatalogSearch.match($('[name=search]',body).value);
+   $('.sh-pick',body).innerHTML=available().filter(matches).map(p=>'<button type="button" data-do="pick:'+esc(p.id)+'"><img loading="lazy" alt="" src="'+thumb(p)+'"><span>'+esc(p.nombre)+'</span><b>＋</b></button>').join('');
    preview();
   }
   design.picks=design.picks.filter(id=>valid(product(id)));
@@ -114,7 +118,7 @@ export async function open(initial='store',orderId){
    pick:id=>{if(design.picks.includes(id))design.picks=design.picks.filter(k=>k!==id);
     else if(design.picks.length<6)design.picks.push(id);else message('Ya tienes seis. Quita uno para añadir otro.',true);preview()},
    portrait:()=>editor('portrait'),view:()=>openGestorClientView(),
-   link:async()=>{await copy(catalog().href);mark('link');message('Enlace preparado para compartir.')}});
+   link:copyStore});
   form(async()=>{await send('save',{settings:design});await reload();message('Diseño guardado en tu cuenta. Abre Ver mi tienda para comprobarlo.')});
  }
  function verified(){
@@ -177,17 +181,18 @@ export async function open(initial='store',orderId){
    me.sets.map(s=>line(s.title,(s.kind==='quote'?'Cotización':'Colección')+' · '+s.items.length+' equipos','<div class="tools">'+button('share:'+s.id,'Compartir')+button('drop:'+s.id,'Retirar')+'</div>')).join('');
   const f=$('form',body).elements,holder=$('.sh-pick',body);
   const lines=()=>[...chosen].map(([id,qty])=>({...product(id),qty}));
-  const estimate=()=>PTHCheckoutForm.estimate({lines:lines(),municipio:f.area.value,localidad:f.place.value,tariffs:tarifasMensajeria});
+  const estimate=()=>PTHCheckoutForm.estimate({lines:lines(),pickup:lines().some(PTHCheckoutForm.requiresPickup),municipio:f.area.value,localidad:f.place.value,tariffs:tarifasMensajeria});
   function total(){
    const q=f.type.value==='quote';
-   $('.delivery',body).hidden=!q;
+   const pickup=lines().some(PTHCheckoutForm.requiresPickup),free=chosen.size&&lines().every(PTHCheckoutForm.freeDelivery);
+   $('.delivery',body).hidden=!q||pickup||free;
    const {equipment,shipping,total}=estimate();
-   $('#set-total',body).textContent=chosen.size+' de 24 equipos'+(q?' · '+money(equipment)+(f.place.value&&shipping!==null&&total!==null?' + '+money(shipping)+' de envío · Total estimado '+money(total):' · Mensajería por confirmar'):'');
+   $('#set-total',body).textContent=chosen.size+' de 24 equipos'+(q?' · '+money(equipment)+(pickup?' · Solo recogida en almacén':free?' · Envío ordinario gratis':f.place.value&&shipping!==null&&total!==null?' + '+money(shipping)+' de envío · Total estimado '+money(total):' · Mensajería por confirmar'):'');
   }
   function render(){
-   const term=f.term.value.toLowerCase();
+   const matches=window.PTHCatalogSearch.match(f.term.value);
    const order=all.slice().sort((a,b)=>Number(chosen.has(String(b.id)))-Number(chosen.has(String(a.id))));
-   holder.innerHTML=order.filter(p=>(!f.cat.value||p.categoria===f.cat.value)&&p.nombre.toLowerCase().includes(term)).map(p=>{
+   holder.innerHTML=order.filter(p=>(!f.cat.value||p.categoria===f.cat.value)&&matches(p)).map(p=>{
     const id=esc(p.id),count=chosen.get(String(p.id));
     return '<div class="tools"><button type="button" data-do="pick:'+id+'" aria-pressed="'+!!count+'"><img alt="" loading="lazy" src="'+thumb(p)+'"><span>'+esc(p.nombre)+' · '+money(p.precio)+'</span><b>'+(count?'✓':'＋')+'</b></button>'+
      (count&&f.type.value==='quote'?'<input type="number" aria-label="Cantidad de '+esc(p.nombre)+'" data-qty="'+id+'" min="1" max="20" required value="'+count+'">':'')+'</div>';
@@ -203,9 +208,7 @@ export async function open(initial='store',orderId){
    host.scrollIntoView({block:'nearest'});
    let url;
    try{
-    const target=new URL(PTHAffiliate.link('https://paratuhogar.org/',account));
-    target.searchParams.set('seleccion',s.id);
-    url=await window.PTHShortLinks.shorten(target.href,{gestor:account.nombre,expectedRef:actor});
+    url=await shortStore(account,{seleccion:s.id});
    }catch{
     if(!context()||!host.isConnected)return;
     host.innerHTML='<p role="alert">Tu selección está guardada. No se pudo generar el enlace corto. Comprueba la conexión.</p><button type="button">Reintentar enlace</button>';
@@ -302,7 +305,7 @@ export async function open(initial='store',orderId){
    if(!review&&kind==='review')throw Error('Este testimonio ya no está autorizado para redes.');
    if(review&&product(review.product)&&!products.includes(product(review.product)))products.push(product(review.product));
   }
-  await art.gallery({kind,review,account,products,url:catalog().href,context,mark});
+  await art.gallery({kind,review,account,products,context,mark});
  }
  function today(){
   const todo=getGestorFollowupStats(),hot=recommendations(),has=key=>localStorage.getItem('pth_sales_'+actor+'_'+key)==='1';
@@ -319,7 +322,7 @@ export async function open(initial='store',orderId){
    '<div class="tools">'+button('cards','Preparar estados','primary')+button('studio','Abrir selección en Magic Studio')+'</div>';
   use({...replies(me.requests),follow:()=>{box.close();openGestorFollowups('hoy')},ask:()=>editor('product',ready[0].order_key,true),
    studio:()=>studio(hot.map(r=>r.p.id)),one:id=>studio([id]),cards:()=>cards('daily',me.reviews.find(r=>r.kind==='product'&&r.status==='approved'&&r.share)),
-   store:()=>go('store'),copy:async()=>{await copy(catalog().href);mark('link');today()},orders:()=>{box.close();PTHDashboard.enter('pedidos')},
+   store:()=>go('store'),copy:async()=>{await copyStore();if(context())today()},orders:()=>{box.close();PTHDashboard.enter('pedidos')},
    profile:()=>{box.close();document.getElementById('gestor-profile-open')?.click()}});
  }
  function stats(){
@@ -332,14 +335,20 @@ export async function open(initial='store',orderId){
    bold('Equipos más consultados')+(top.map(t=>line(product(t.product).nombre,t.n+' aperturas',button('offer:'+t.product,'Publicar'))).join('')||'<p>Aquí verás las fichas que abran tus visitantes.</p>');
   use({offer:id=>studio([id])});
  }
- function invite(){
-  const url=new URL('/gestores.html',location.origin);
-  if(!account.parent_id)url.searchParams.set('invitado_por',actor);
+ async function invite(){
+  body.textContent='Preparando tu invitación…';
+  let url;
+  try{url=await shortInvite(account)}catch{
+   if(!context())return;
+   body.innerHTML=bold('No se pudo preparar la invitación')+button('retry','Reintentar enlace');
+   use({retry:invite});return;
+  }
+  if(!context())return;
   body.innerHTML=bold('Invita a vender con Para Tu Hogar',account.parent_id?'Comparte la página general del programa.':'Este enlace conserva tu invitación para solicitar acceso a tu equipo.')+
    '<textarea rows="5" aria-label="Mensaje de invitación"></textarea><div class="tools">'+button('wa','Preparar WhatsApp','primary')+button('design','Tarjeta y video')+button('link','Copiar enlace')+'</div>'+
    bold('Tu historia puede ayudar a otros','Cuenta cómo conseguiste tu primera venta. No incluyas datos de clientes.')+button('write','Contar mi experiencia');
-  $('textarea',body).value='¿Te gustaría vender sin comprar mercancía? En Para Tu Hogar tienes una tienda con tu enlace, productos y herramientas para compartir. Prueba tu tienda y calcula tus posibles comisiones.\n'+url.href;
-  use({wa:()=>whatsapp($('textarea',body).value),link:()=>copy(url.href),design:()=>cards('invite'),write:()=>editor('story')});
+  $('textarea',body).value='¿Te gustaría vender sin comprar mercancía? En Para Tu Hogar tienes una tienda con tu enlace, productos y herramientas para compartir. Prueba tu tienda y calcula tus posibles comisiones.\n'+url;
+  use({wa:()=>whatsapp($('textarea',body).value),link:()=>copy(url),design:()=>cards('invite'),write:()=>editor('story')});
  }
  function reason(){
   body.innerHTML=bold('El pedido ya se canceló','Registra el motivo sin afectar el pedido.')+reasons.map((r,i)=>button('reason:'+i,r)).join(' ');

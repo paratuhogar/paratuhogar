@@ -186,7 +186,8 @@ function renderProduct(template, product, products, reviews, slugMap, indexable,
     `${name} en ParaTuHogar, Cuba. Consulta precio en USD, fotos reales, garantía, entrega y atención personalizada. Disponibilidad actualizada.`
   );
   const seoTitle = truncate(product.seo_title || reviewedCopy.title || `${name} | Precio y detalles en Cuba`, 60);
-  const warranty = String(product.garantia || 'Garantía disponible').trim();
+  const term = String(product.garantia ?? '').trim();
+  const warranty = /^0(?:\s*d[ií]as?)?$/i.test(term) ? 'Sin garantía' : term || 'Por confirmar';
   const delivery = String(product.mensajeria || 'Entrega coordinada').trim();
   const updated = product.inventario_actualizado_en || product.updated_at || product.fecha_actualizacion;
   const updatedText = updated ? `Inventario actualizado el ${new Intl.DateTimeFormat('es-CU', { dateStyle: 'medium' }).format(new Date(updated))}.` : 'Disponibilidad sujeta a confirmación al realizar el pedido.';

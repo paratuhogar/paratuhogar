@@ -12,6 +12,7 @@ function fixture(seller = false) {
  context.rememberCatalogueView = () => {};
  context.navigator = {onLine:true}; context.offlineStorefront = {usingCopy:()=>false,current:()=>null,fallback:async()=>null,live(){},status(){}};
  context.window = context; vm.createContext(context);
+ vm.runInContext(fs.readFileSync(new URL('../js/catalog-search.js',import.meta.url),'utf8'),context);
  vm.runInContext(slice("let gestorCatalogView = 'grid';", 'function getCatalogProductBadges('), context);
  vm.runInContext(slice('const CATALOG_PAGE_SIZE = 24;', '    // 3. DETALLE DE PRODUCTO'), context);
  vm.runInContext(slice('function applySort()', 'function getProductForQuickAction('), context);
@@ -40,4 +41,14 @@ test('only the explicit empty-state recovery clears filters; ordinary availabili
  const f = fixture(true); f.choose('precio_asc'); f.nodes.get('search-bar').value = 'no match'; f.nodes.get('filter-high-comm').checked = true; f.context.activeCategory = 'COCINA';
  f.context.setGestorCatalogFilter('disponibles'); assert.equal(f.visible().length, 0); assert.equal(f.nodes.get('search-bar').value, 'no match'); assert.equal(f.context.activeCategory, 'COCINA');
  f.context.showAllAvailableCatalogProducts(); assert.equal(f.nodes.get('search-bar').value, ''); assert.equal(f.nodes.get('filter-high-comm').checked, false); assert.equal(f.context.activeCategory, 'TODOS'); assert.equal(f.nodes.get('sort-selector').value, 'precio_asc'); assert.equal(f.visible().length, 24); assert.equal(f.context.total, 85);
+});
+for(const seller of [false,true])test('accent-free unordered catalogue terms for '+(seller?'seller':'customer'),()=>{
+ const f=fixture(seller);
+ const a=f.data[0],b=f.data[1];
+ Object.assign(a,{nombre:'Cafetera eléctrica ÉKO',categoria:'COCINA',disponible:'SI'});
+ Object.assign(b,{nombre:'Split Inverter Royal',categoria:'MUNDO FRIO',disponible:'SI'});
+ for(const [query,expected] of [['EKO electrica',a],['eléctrica cocina cafetera',a],['ROYAL aire acondicionado',b]]){
+  f.nodes.get('search-bar').value=query;
+  assert.deepEqual(Array.from(f.context.getFilteredCatalogProducts(),p=>p.id),[expected.id]);
+ }
 });

@@ -275,8 +275,8 @@
         let badges = getCatalogProductBadges(p).replace('Precio flexible','Flexible');
         if (returned && !unavailable) badges = badges.replace('Disponible','Reactivado').replace(/<span[^>]*>Nuevo<\/span>/,'');
         const gain = offlineStorefront.usingCopy() ? 'Disponible al conectar' : '$' + (Number(p.comision) || 0);
-        const warranty = p.garantia || 'Garantía por confirmar';
-        const delivery = String(p.mensajeria || 'Mensajería por confirmar').replace(/^Mensajer[ií]a por costo adicional$/i,'Envío con costo extra');
+        const warranty = window.PTHCheckoutForm.warrantyLabel(p.garantia);
+        const delivery = window.PTHCheckoutForm.pickupOnly(p) ? 'Solo recogida en almacén' : window.PTHCheckoutForm.freeDelivery(p) ? 'Envío ordinario gratis' : String(p.mensajeria || 'Mensajería por confirmar').replace(/^Mensajer[ií]a por costo adicional$/i,'Envío con costo extra');
         return `<article class="qo-card" data-equipment="${html(id)}">
             <a class="qo-photo" href="${url}" data-qa="detail" aria-label="Ampliar ${name}">
                 ${root.PTHProductImages.render(fixDriveUrl(p.thumbnail), p.nombre, 'h-full w-full object-contain', 'list')}

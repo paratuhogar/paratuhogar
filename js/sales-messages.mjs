@@ -2,7 +2,7 @@ import {money,valid} from './sales-api.mjs';
 
 const clean=value=>String(value??'').replace(/\*/g,'').replace(/\s+/g,' ').trim();
 const units=n=>n+(n===1?' equipo':' equipos');
-function warranty(value){
+export function warranty(value){
  const term=clean(value);
  if(!term)return 'Garantía por consultar';
  if(/^(?:no|0(?:\s*(?:d[ií]as?|mes(?:es)?|a[nñ]os?))?)$/i.test(term))return 'Sin garantía';
@@ -18,7 +18,7 @@ export function offerMessages(set,product,url,shipping=null){
   const priced=available&&Number.isFinite(price)&&price>0;
   const name=clean(p?.nombre)||'Equipo retirado';
   const detail=!available?'Sin disponibilidad':(priced?money(price*qty):'Precio por consultar')+' · '+warranty(p.garantia);
-  return {available,priced,price,qty,line:(quote?qty+' × ':'• ')+name+' · '+detail};
+  return {available,priced,price,qty,p,line:(quote?qty+' × ':'• ')+name+' · '+detail};
  });
  const active=rows.filter(r=>r.available),count=active.length;
  const priced=count>0&&active.every(r=>r.priced);
@@ -47,6 +47,15 @@ export function offerMessages(set,product,url,shipping=null){
   const description=under100?'':units(count)+(count===1?' disponible':' disponibles');
   summary=[description,minimum].filter(Boolean).join(' · ')+'\nGarantía según el producto.';
  }else summary='Escríbeme para consultar otras opciones.';
+ const rules=globalThis.PTHCheckoutForm;
+ if(rules&&count){
+  const pickup=active.filter(r=>rules.requiresPickup(r.p));
+  const free=active.every(r=>rules.freeDelivery(r.p));
+  if(pickup.length||free){
+   delivery=pickup.length?(quote||pickup.length===count?'📍 Solo recogida en almacén, sin costo.':'📍 Algunos equipos solo admiten recogida en almacén. Consulta cada ficha.'):'🚚 Envío ordinario gratis.';
+   if(quote&&priced&&!unavailable)delivery+='\n*Total estimado: '+money(active.reduce((n,r)=>n+r.price*r.qty,0))+'*';
+  }
+ }
  const terms=totals+delivery+'\n💵 *Paga al recibir tu equipo.*';
  const footer=(quote?'👇 *Revisa tu cotización*':'👇 *Ver selección*')+'\n'+url;
  return {

@@ -1,4 +1,5 @@
-import {$,panel,link,money,copy,valid,api,esc} from './sales-api.mjs';
+import {warranty} from './sales-messages.mjs';
+import {$,panel,shortStore,shortInvite,money,copy,valid,api,esc} from './sales-api.mjs';
 export async function mask(file,host){
  if(file.size>10000000||!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error('Elige JPG, PNG o WebP de hasta 10 MB.');
  const bitmap=await createImageBitmap(file),scale=Math.min(1,1280/Math.max(bitmap.width,bitmap.height));
@@ -48,11 +49,10 @@ function stamp(g,url){
  g.fillStyle='white';g.fillRect(480,1024,208,208);g.fillStyle='#132541';
  for(let i=0;i<count;i++)for(let j=0;j<count;j++)if(code.isDark(i,j))g.fillRect(584-size/2+j*u,1128-size/2+i*u,u,u);
 }
-export async function gallery({kind,review,account,products,url,context,mark}){
+export async function gallery({kind,review,account,products,context,mark}){
  if(!context())return;
  const model=review&&products.find(p=>String(p.id)===review.product);
  const invite=kind==='invite';
- if(invite){const u=new URL('/gestores.html',location.origin);if(!account.parent_id)u.searchParams.set('invitado_por',account.id);url=u.href}
  const pages=invite?[{title:'Tu tienda, tu enlace',text:'Comparte equipos desde tu teléfono sin comprar inventario.'},{title:'Diseña tus ofertas',text:'Personaliza tus tarjetas y compártelas por WhatsApp.'},{title:'Empieza hoy',text:'Escanea el código para probar tu tienda y solicitar tu cuenta.'}]:
   [...(kind==='daily'?[{title:'Selección de hoy',text:'Equipos para tu hogar. Consulta el envío a tu zona y paga al recibir.'},...products.filter(valid).slice(0,5).map(p=>({p}))]:[]),
    ...(review?[{review}]:[]),...(kind==='daily'?[{title:'¿Te ayudo a elegir?',text:'Escanea el código para ver los modelos y consultar conmigo.'}]:[])];
@@ -80,18 +80,18 @@ export async function gallery({kind,review,account,products,url,context,mark}){
   g.font='800 48px Manrope, sans-serif';g.fillText('Para Tu Hogar',161,111);
   g.fillStyle='#f4f8ff';g.beginPath();g.roundRect(32,185,656,795,32);g.fill();
   g.fillStyle='#153968';
-  let target=url;
+  const selected=p||(review&&model&&valid(model)?model:null);
+  const target=await (invite?shortInvite(account):shortStore(account,{search:selected?.nombre}));
+  if(!active())return;
   if(p){
-   target=link(account);target.searchParams.set('search',p.nombre);target=target.href;
    g.font='800 44px Manrope,sans-serif';wrap(g,p.nombre,65,260,590,52,3);
    if(image){const s=Math.min(575/image.width,415/image.height);g.drawImage(image,360-image.width*s/2,590-image.height*s/2,image.width*s,image.height*s)}
    g.font='800 57px Manrope,sans-serif';g.fillText(money(p.precio),65,872,590);
-   g.font='600 24px Manrope,sans-serif';g.fillText('Garantía '+(p.garantia||'por consultar')+' · Envío según zona',65,932,590);
+   g.font='600 24px Manrope,sans-serif';g.fillText(warranty(p.garantia)+' · '+(p.mensajeria||'Envío según zona'),65,932,590);
   }else if(review){
    g.fillStyle='#096b56';g.font='800 30px Manrope,sans-serif';g.fillText('✓ Compra verificada',70,259);
    g.fillStyle='#153968';
    const short=review.quote.length<=78,compact=review.quote.length<=165;
-   if(model&&valid(model)){const u=link(account);u.searchParams.set('search',model.nombre);target=u.href}
    if(image){
     const h=short?337:220,scale=Math.min(530/image.width,h/image.height);
     g.drawImage(image,360-image.width*scale/2,286+(h-image.height*scale)/2,image.width*scale,image.height*scale);
@@ -123,11 +123,17 @@ export async function gallery({kind,review,account,products,url,context,mark}){
    }
    const item=files.get(index);file=item.file;
    const a=$('#download',modal);a.href=item.url;a.download=file.name;
-   $('#link',modal).onclick=()=>copy(item.target);
+   $('#link',modal).onclick=()=>{if(active())copy(item.target)};
    $('#pos',modal).textContent=(index+1)+' de '+pages.length;
    $('p',modal).textContent='Descarga o comparte cada tarjeta junto a su enlace personal.';
    mark('created');
-  }finally{lock(false)}
+   lock(false);
+  }catch{
+   if(!active())return;
+   status.textContent='No se pudo preparar la tarjeta y su enlace corto. ';
+   const retry=document.createElement('button');retry.textContent='Reintentar';
+   retry.onclick=render;status.append(retry);
+  }
  }
  lock(true);
  try{[logo]=await Promise.all([bitmap('/assets/icon-logo-96.webp'),qr()]);await render()}
@@ -197,7 +203,7 @@ export async function fromStudio(studio){
     if(!review)throw Error('Este testimonio ya no está autorizado para redes.');
     if(!picker.open||!context())return;
     picker.close();
-    await gallery({kind:'review',review,account,products:studio.products,url:link(account).href,context,mark:step=>{
+    await gallery({kind:'review',review,account,products:studio.products,context,mark:step=>{
      try{localStorage.setItem('pth_sales_'+account.id+'_'+step,'1')}catch{}
     }});
    }catch(error){$('footer',picker).textContent=error.message;b.disabled=false}

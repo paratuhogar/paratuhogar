@@ -47,6 +47,7 @@ function emit(entry, output, check) {
 // Only classic, self-contained helpers. Leave the SDK, signed gateway,
 // mutable photo map and modules shared with standalone offline pages separate.
 const startup = [
+  'catalog-search',
   'mini-photos',
   'icon-names',
   'icon-font',
@@ -104,13 +105,13 @@ async function build(check = false) {
 
   // Private helper instances: never replace the full store's session, referral
   // provenance or pending reads if this optional script arrives late.
-  const quick = ['mini-photos','affiliate-links','low-connectivity','public-catalog-api','quick-catalogue']
+  const quick = ['catalog-search','mini-photos','affiliate-links','low-connectivity','public-catalog-api','quick-catalogue']
     .map(name => fs.readFileSync(path.join(root,'js',name+'.js'),'utf8')).join(';\n');
   const isolated = '(function(window){'+quick+'\n})({location:location,atob:atob.bind(globalThis),localStorage:localStorage,fetch:fetch.bind(globalThis)});';
   emit('quick-catalogue', (await minify(isolated, { ...options, mangle:true })).code+'\n', check);
   // The fast sales view shares the signed gateway and the existing cart
   // draft and thumbnail helpers. The deferred gateway attaches the SDK later.
-  const sales = ['low-connectivity','mini-photos','catalog-stock-dates','sales-start']
+  const sales = ['catalog-search','low-connectivity','mini-photos','catalog-stock-dates','sales-start']
     .map(name => fs.readFileSync(path.join(root,'js',name+'.js'),'utf8')).join(';\n');
   const boot = '(function(){if(!window.PTHSecureData || window.PTHStoreReady)return;'+sales+'\n})();';
   emit('sales-start', (await minify(boot, { ...options, mangle:true })).code+'\n', check);

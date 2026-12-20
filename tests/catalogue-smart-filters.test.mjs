@@ -23,6 +23,7 @@ function fixture(products, seller = true) {
     };
     context.window = context;
     vm.createContext(context);
+    vm.runInContext(fs.readFileSync(new URL('../js/catalog-search.js',import.meta.url),'utf8'),context);
     vm.runInContext(slice('function isProductCurrentlyAvailable(', 'function parseCommercialNumber('), context);
     vm.runInContext(slice("let gestorCatalogView = 'grid';", 'function getCatalogProductBadges('), context);
     vm.runInContext(slice('const CATALOG_PAGE_SIZE = 24;', '    // 3. DETALLE DE PRODUCTO'), context);

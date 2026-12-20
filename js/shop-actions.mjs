@@ -1,5 +1,5 @@
-import {$,api,esc,valid,money,panel,copy,whatsapp,photo} from './sales-api.mjs';
-export async function action(btn,{owner,items,track}){
+import {$,api,esc,valid,money,panel,copy,whatsapp,photo,shortStore} from './sales-api.mjs';
+export async function action(btn,{owner,items,track,active}){
  const mode=btn.dataset.intent;
  if(mode==='reviews'){$('#store-voices')?.scrollIntoView({block:'center'});return}
  const box=panel('Para Tu Hogar');box.id='store-dialog';
@@ -26,12 +26,22 @@ export async function action(btn,{owner,items,track}){
    catch(error){$('.primary',f).disabled=false;$('[role=status]',box).textContent=error.message}
   };
  }else if(mode==='recommend'){
-  const url=new URL('/',location.origin);
-  if(owner)url.searchParams.set('ref',owner);
-  const text='Te recomiendo *Para Tu Hogar*. Puedes consultar los equipos y pagar al recibir.\n'+url.href;
-  show('Recomendar tienda','<p>'+esc(text)+'</p><button class="primary">Compartir por WhatsApp</button><button class="copy">Copiar mensaje</button>');
-  $('.primary',box).onclick=()=>{track('recommend');whatsapp(text)};
-  $('.copy',box).onclick=async()=>{await copy(text);$('.copy',box).textContent='Mensaje copiado'};
+  async function prepare(){
+   show('Recomendar tienda','<p>Preparando enlace…</p>');
+   let url;
+   try{url=owner?await shortStore({id:owner}):location.origin+'/'}
+   catch{
+    if(!box.open||!active())return;
+    show('No se pudo preparar el enlace','<button class="primary">Reintentar</button>');
+    $('.primary',box).onclick=prepare;return;
+   }
+   if(!box.open||!active())return;
+   const text='Te recomiendo *Para Tu Hogar*. Puedes consultar los equipos y pagar al recibir.\n'+url;
+   show('Recomendar tienda','<p>'+esc(text)+'</p><button class="primary">Compartir por WhatsApp</button><button class="copy">Copiar mensaje</button>');
+   $('.primary',box).onclick=()=>{if(active()){track('recommend');whatsapp(text)}};
+   $('.copy',box).onclick=async()=>{if(active()){await copy(text);$('.copy',box).textContent='Mensaje copiado'}};
+  }
+  await prepare();
  }else if(mode==='quote'){
   const rows=[...items].map(([id,qty])=>({p:productosRaw.find(x=>String(x.id)===id),qty}));
   const ok=rows.every(({p})=>valid(p)&&Number.isFinite(Number(p.precio)));

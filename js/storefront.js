@@ -2148,7 +2148,7 @@ function matchesGestorCatalogFilter(product, filter = gestorCatalogFilter, selle
 }
 
 function catalogSearchText(value) {
-    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    return window.PTHCatalogSearch.normalize(value);
 }
 
 // The sheet previews the same collection used for rendering, before pagination.
@@ -2158,20 +2158,14 @@ function getFilteredCatalogProducts({
 } = {}) {
     const seller = isGestorCatalogMode();
     const query = (document.getElementById('search-bar')?.value || '').trim().toLowerCase();
-    const terms = seller && query ? catalogSearchText(query).split(/\s+/) : [];
+    const matches = window.PTHCatalogSearch.match(query);
     const filterHighComm = seller && high && !offlineStorefront.usingCopy();
     return productosRaw.filter(product => {
         const category = String(product.categoria || '');
         if (categoryFilter !== 'TODOS' && (seller
             ? (category.trim().toUpperCase() || 'VARIOS') !== categoryFilter
             : !category.toUpperCase().includes(categoryFilter))) return false;
-        if (query) {
-            const name = String(product.nombre || '');
-            if (seller) {
-                const text = catalogSearchText(name + ' ' + category);
-                if (!terms.every(term => text.includes(term))) return false;
-            } else if (!name.toLowerCase().includes(query) && !category.toLowerCase().includes(query)) return false;
-        }
+        if (!matches(product)) return false;
         return (!filterHighComm || hasHighCatalogCommission(product)) && matchesGestorCatalogFilter(product, filter, seller);
     });
 }
@@ -2711,7 +2705,7 @@ function loadGestorOrder() {
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
     css.href = '/css/gestor-order.css?v=20261219-filtros1';
-    script.src = '/js/gestor-order.js?v=20261219-reenvio1';
+    script.src = '/js/gestor-order.js?v=20261220-venta2';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
@@ -2757,7 +2751,8 @@ function renderCatalogProducts(list) {
             <div class="col-span-full rounded-3xl border border-dashed border-slate-300 bg-white py-16 text-center">
                 <span class="material-symbols-outlined text-4xl text-slate-300">search_off</span>
                 <p class="mt-3 text-sm font-black text-slate-700">No encontramos productos con estos filtros</p>
-                <button onclick="showAllAvailableCatalogProducts()" class="mt-3 text-xs font-black text-[#1a4789] hover:underline">Ver todos los disponibles</button>
+                <button onclick="showAllAvailableCatalogProducts()" class="mt-3 text-xs font-black text-[#1a4789] hover:underline">${window.PTHShop?.inSelection?.()?'Quitar filtros de la selección':'Ver todos los disponibles'}</button>
+                ${!seller && term ? '<button type="button" class="block mx-auto mt-3 p-3 rounded-xl bg-primary text-white font-bold" onclick="consultStoreAdvisor(true)">Preguntar a mi comercial</button>' : ''}
             </div>`;
         return;
     }
@@ -2786,7 +2781,7 @@ function renderCatalogProducts(list) {
                         <h3 class="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-snug text-slate-800">${nameLabel}</h3>
                         <p class="text-xl font-black text-primary md:text-2xl">${priceDisplay}</p>
                         <div class="space-y-1 border-t border-slate-100 pt-2 text-[9px] font-bold text-slate-500">
-                            <p class="flex items-center gap-1"><span class="material-symbols-outlined text-xs text-blue-600">verified_user</span><span class="truncate">${escapeDetailText(product.garantia || 'Garantía disponible')}</span></p>
+                            <p class="flex items-center gap-1"><span class="material-symbols-outlined text-xs text-blue-600">verified_user</span><span class="truncate">${escapeDetailText(window.PTHCheckoutForm.warrantyLabel(product.garantia))}</span></p>
                             <p class="flex items-center gap-1"><span class="material-symbols-outlined text-xs text-blue-600">local_shipping</span><span class="truncate">${escapeDetailText(product.mensajeria || 'Entrega coordinada')}</span></p>
                         </div>
                         <div class="mt-auto grid grid-cols-[1fr_44px] gap-2 pt-1">
@@ -2825,7 +2820,7 @@ function renderCatalogProducts(list) {
                         </div>
                     </div>
                     <div class="mt-3 space-y-1.5 text-[10px] font-bold text-slate-500">
-                        <p class="flex items-center gap-1.5"><span class="material-symbols-outlined text-sm">verified</span><span class="truncate">${escapeDetailText(product.garantia || 'Garantía por confirmar')}</span></p>
+                        <p class="flex items-center gap-1.5"><span class="material-symbols-outlined text-sm">verified</span><span class="truncate">${escapeDetailText(window.PTHCheckoutForm.warrantyLabel(product.garantia))}</span></p>
                         <p class="flex items-center gap-1.5"><span class="material-symbols-outlined text-sm">local_shipping</span><span class="truncate">${escapeDetailText(product.mensajeria || 'Mensajería por confirmar')}</span></p>
                         <p class="flex items-center gap-1.5 text-slate-400"><span class="material-symbols-outlined text-sm">update</span><span>${updatedLabel}</span></p>
                     </div>
@@ -2927,7 +2922,7 @@ function openDetail(name, skipSolarCheck = false, fromHistory = false, productId
     const mobilePrice = document.getElementById('detail-mobile-price');
     if (mobilePrice) mobilePrice.innerText = detailPriceDisplay;
     document.getElementById('detail-cat').innerText = p.categoria || '';
-    document.getElementById('detail-warranty').innerText = p.garantia || '1 Mes';
+    document.getElementById('detail-warranty').innerText = window.PTHCheckoutForm.warrantyLabel(p.garantia);
     document.getElementById('detail-shipping').innerText = p.mensajeria || 'Consultar';
 
     // IMÁGENES
@@ -2977,6 +2972,13 @@ function openSharedProduct(product, params) {
     if (!actionable) return;
     if (action === 'pedido') addItemToCart(true);
     else document.getElementById('detail-client-consult')?.focus();
+}
+
+function consultStoreAdvisor(search = false) {
+    const term = search && document.getElementById('search-bar')?.value.trim().slice(0,160);
+    const message = term ? 'Hola, busco «' + term + '». ¿Me ayudas a encontrarlo o a elegir una alternativa?' : '';
+    if (window.PTHShop?.ready && !isGestorCatalogMode()) return window.PTHShop.ask(null,null,'',message);
+    return contactarGestorAtribuido(message);
 }
 
 function consultSelectedProduct() {
@@ -3122,22 +3124,28 @@ function renderCart() {
     container.innerHTML = htmlItems;
     window.PTHMiniPhotos?.watch(container);
     recalcularTotalFinal();
-    // === NUEVO: OCULTAR MENSAJERÍA SI ES B2B ===
+    // La recogida obligatoria se aplica al pedido completo.
     const isB2BOrder = cart.some(item => (item.categoria || "").toUpperCase().includes('MAYORISTA') || (item.categoria || "").toUpperCase().includes('B2B') || (item.categoria || "").toUpperCase().includes('MIPYME'));
 
     const checkRecogida = document.getElementById('check-recogida');
     const containerRecogida = checkRecogida ? checkRecogida.parentElement : null;
     const containerDireccion = document.getElementById('check-dir') ? document.getElementById('check-dir').parentElement : null;
 
-    if(isB2BOrder && checkRecogida) {
+    const forced = isB2BOrder || cart.some(window.PTHCheckoutForm.pickupOnly);
+    if(forced && checkRecogida) {
+        if (!checkRecogida.dataset.forced) checkRecogida.dataset.forced = checkRecogida.checked ? 'pickup' : 'home';
         // Forzar recogida en almacén y ocultar opciones
         checkRecogida.checked = true;
         toggleRecogidaEnAlmacen();
         if(containerRecogida) containerRecogida.style.display = 'none';
         if(containerDireccion) containerDireccion.style.display = 'none';
-        document.getElementById('check-dir').value = "Almacén Inbond (Mayorista B2B)";
+        if (isB2BOrder) document.getElementById('check-dir').value = "Almacén Inbond (Mayorista B2B)";
     } else if (checkRecogida) {
-        // Restaurar si es cliente normal
+        if (checkRecogida.dataset.forced) {
+            checkRecogida.checked = checkRecogida.dataset.forced === 'pickup';
+            delete checkRecogida.dataset.forced;
+            toggleRecogidaEnAlmacen();
+        }
         if(containerRecogida) containerRecogida.style.display = 'flex';
         if(containerDireccion) containerDireccion.style.display = 'block';
     }
@@ -3443,7 +3451,7 @@ document.getElementById('checkout-form').onsubmit = async function(e) {
     }
 
     // Solo alertamos de envío $0 si NO es recogida en almacén
-    if (!isRecogida && envioTotalGlobal === 0) {
+    if (!isRecogida && envioTotalGlobal === 0 && !cart.every(window.PTHCheckoutForm.freeDelivery)) {
         const confirmarGratis = confirm("⚠️ ¡ATENCIÓN: ENVÍO $0! ⚠️\n\nEl costo de mensajería para esta zona está en $0.\n\n¿Estás seguro de procesar el pedido sin cobrar envío?\n\n[Aceptar] = Sí, es correcto. Enviar.\n[Cancelar] = ¡Me olvidé! Volver para corregir.");
         if (!confirmarGratis) return;
     }
@@ -7909,9 +7917,15 @@ document.getElementById('form-nuevo-prod').addEventListener('submit', async func
             }),
             proveedor: document.getElementById('p-proveedor').value || 'General',
             precio_flexible: document.getElementById('p-flexible').value || 'NO',
-            garantia: document.getElementById('p-garantia').value,
+            garantia: document.getElementById('p-garantia').value.trim(),
             pagos: 'USD, CUP, Zelle'
         };
+
+        if (datos.disponible === 'SI' && !datos.garantia) {
+            alert('Indica el plazo de garantía o escribe «Sin garantía» antes de publicar.');
+            document.getElementById('p-garantia').focus();
+            return;
+        }
 
         // ============================================================
         // 1. DETECTOR DE DUPLICADOS INTELIGENTE (Solo si es NUEVO)
@@ -9724,7 +9738,7 @@ const shopFeatures = new Map();
 function loadShopFeature(name) {
     if (!shopFeatures.has(name)) shopFeatures.set(name,new Promise((resolve,reject)=>{
         const script = document.createElement('script');
-        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261220-shop1':'20261219-entrega1');
+        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261220-shop1':name==='shop-options'?'20261220-venta2':'20261219-entrega1');
         script.onload = resolve;
         script.onerror = () => {shopFeatures.delete(name);script.remove();reject(Error('Feature unavailable'));};
         document.head.append(script);

@@ -83,9 +83,9 @@ window.PTHShopOptions = function({mode,p,related,icon,text,photo,rate,costLabel,
       <label>Comparar con<select id="sf-alternative"></select></label><div class="sf-duo">
       ${products.map(v=>`<div><div class="sf-pair-photo">${photo(v)}</div><b>${text(v.nombre)}</b></div>`).join('')}</div>
       ${capacity.every(Boolean)?row('Capacidad',capacity):''}
-      ${row('Garantía',products.map(v=>v.garantia||'Consultar'))}
+      ${row('Garantía',products.map(v=>window.PTHCheckoutForm.warrantyLabel(v.garantia)))}
       ${row('Precio del equipo',products.map(v=>usd(v.precio)))}
-      ${row(whole?'Recogida en almacén':'Mensajería ordinaria',costs.map(costLabel))}
+      ${row('Entrega',products.map((v,i)=>window.PTHCheckoutForm.requiresPickup(v)?'Solo recogida en almacén':'Ordinaria · '+costLabel(costs[i])))}
       ${row('Total estimado',totals.map(n=>n===null?'Por confirmar':usd(n)))}
       <div class="sf-duo">${products.map((v,i)=>`<button type="button" class="sf-primary" data-index="${i}" aria-label="Añadir ${text(v.nombre)}">${icon('plus')} Añadir</button>`).join('')}</div>
       ${diff?`<p class="sf-save">Ahorras ${usd(diff)} con ${text(products[totals[0]<totals[1]?0:1].nombre)}.</p>`:''}

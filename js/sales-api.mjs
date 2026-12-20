@@ -49,7 +49,17 @@ export function whatsapp(text,phone=''){
 export async function copy(text){
  try{await navigator.clipboard.writeText(text)}catch{window.prompt('Copia el texto',text)}
 }
-export function link(p){
- const url=new URL(PTHAffiliate.link(location.origin+'/',p));
- return url;
+export async function shortStore(profile,params={}){
+ if(!PTHAffiliate.uuid(profile?.id))throw Error('Comprueba la cuenta antes de compartir.');
+ const url=new URL(PTHAffiliate.link('https://paratuhogar.org/',profile));
+ if(params.search)url.searchParams.set('search',params.search);
+ if(params.seleccion)url.searchParams.set('seleccion',params.seleccion);
+ return window.PTHShortLinks.shorten(url.href,{gestor:profile.nombre,expectedRef:profile.id});
+}
+export async function shortInvite(account){
+ const url=new URL('https://paratuhogar.org/gestores.html');
+ if(account.parent_id)return url.href;
+ if(!PTHAffiliate.uuid(account.id))throw Error('Comprueba tu cuenta.');
+ url.searchParams.set('invitado_por',account.id);
+ return window.PTHShortLinks.shorten(url.href,{gestor:account.nombre});
 }
