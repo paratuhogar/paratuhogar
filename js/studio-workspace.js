@@ -356,7 +356,7 @@
    if(this.step===2&&!ready&&!this.app.sharing)this.step=count?1:0;
    const prepare=$('[data-prepare]');
    const action=count>1?'Ver anuncios →':'Ver anuncio →';
-   if((!this.app.batch.job?.entries.length||ready)&&prepare.textContent!==action)prepare.textContent=action;
+   if(!this.app.preparing&&!this.app.batch.busy&&(!this.app.batch.job?.entries.length||ready)&&prepare.textContent!==action)prepare.textContent=action;
    const editing=this.step===1, sending=this.step===2, creating=this.page===0;
    this.shell.dataset.step=this.step;
    this.shell.dataset.tool=this.tool;

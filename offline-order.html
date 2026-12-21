@@ -14,7 +14,7 @@
   <script src="/js/checkout-form-shared.js?v=20261220-venta2" defer></script>
   <script src="/js/offline-checkout-copy.js?v=20261112-medium1" defer></script>
   <script src="/js/checkout-paste.js?v=20261219-entrega1" defer></script>
-  <script src="/js/pending-checkout-page.js?v=20261220-venta2" defer></script>
+  <script src="/js/pending-checkout-page.js?v=20261221-boton1" defer></script>
 </head>
 <body>
   <header><a href="/">paratuhogar</a><a href="/offline-catalog.html">Volver al catálogo</a></header>
@@ -52,7 +52,7 @@
         </button>
 
         <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-100">
-            <label class="block text-xs font-black text-indigo-500 uppercase mb-2 ml-1" for="crm-search">Buscar Cliente Recurrente</label>
+            <label for="crm-search" class="block text-xs font-black text-indigo-500 uppercase mb-2 ml-1">Buscar Cliente Recurrente</label>
             <div class="relative">
                 <span class="checkout-icon" aria-hidden="true">⌕</span>
                 <input type="text" id="crm-search" list="crm-datalist"
@@ -180,17 +180,17 @@
             <h4 class="text-gray-400 text-[10px] font-black uppercase tracking-widest mb-3 border-b border-gray-700 pb-2">Resumen de Cuenta</h4>
 
             <div class="flex justify-between items-center mb-2">
-                <span class="text-gray-300 text-sm font-bold">Equipos:</span>
+                <span class="text-gray-300 text-sm font-bold">Equipos (USD)</span>
                 <span id="resumen-equipos" class="text-white text-sm font-black">$0</span>
             </div>
 
             <div class="flex justify-between items-center mb-4">
-                <span class="text-gray-300 text-sm font-bold flex items-center gap-1"><span class="checkout-icon" aria-hidden="true">▰</span> Mensajería:</span>
+                <span class="text-gray-300 text-sm font-bold flex items-center gap-1"><span class="checkout-icon" aria-hidden="true">▰</span> Mensajería (USD)</span>
                 <span id="resumen-envio" class="text-amber-400 text-sm font-black">$0</span>
             </div>
 
             <div class="flex justify-between items-end border-t border-gray-700 pt-3">
-                <span class="text-white font-black uppercase text-sm">Total a Pagar:</span>
+                <span class="text-white font-black uppercase text-sm">Total a pagar (USD)</span>
                 <div class="text-right">
                     <p id="total-convertido" class="text-3xl font-black text-emerald-400 leading-none">$0</p>
                 </div>
@@ -200,6 +200,7 @@
 
 
 <div class="pt-4 mt-6">
+    <span id="checkout-action-status" role="status" aria-atomic="true" class="sr-only"></span>
     <button type="submit" id="final-submit-btn" class="w-full bg-[#25D366] text-white py-5 rounded-2xl font-black text-base uppercase tracking-wider shadow-xl shadow-emerald-900/20 hover:bg-[#20bd5c] transition-all active:scale-95 flex items-center justify-center gap-3">
 
             <span>Confirmar y guardar pendiente</span>

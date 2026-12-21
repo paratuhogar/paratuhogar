@@ -10,9 +10,10 @@ const statuses=['nuevo','en_revision','pendiente_informacion','planificado','res
 const knownPages=new Set(['/','/index.html','/subgestores.html','/gestores.html','/studio.html','/master.html']);
 let page='/feedback.html';
 try{const ref=new URL(document.referrer);if(ref.origin===location.origin&&knownPages.has(ref.pathname))page=ref.pathname;}catch{}
-$('page-label').textContent='Guardamos automáticamente la página desde la que llegaste y la fecha del envío. No hace falta que las escribas.';
+$('page-label').textContent='La fecha y la página se añaden automáticamente.';
 const message=text=>{$('message').textContent=text;};
-function clearPrivate(){generation++;rows=[];screenshot=null;form.reset();$('preview').removeAttribute('src');$('reports').replaceChildren();$('private').hidden=true;dirty=false;}
+function clearPrivate(){generation++;rows=[];cards=new WeakMap();owner=false;next=null;filter='';
+ $('search').value='';$('states').replaceChildren();$('summary').textContent='';$('form-result').textContent='';$('list-result').textContent='';screenshot=null;form.reset();$('preview').removeAttribute('src');$('reports').replaceChildren();$('private').hidden=true;dirty=false;}
 async function api(body){
  if(sessionToken!==PTHSecureData.token()){clearPrivate();throw Error('La sesión cambió. Vuelve a entrar.');}
  const result=await PTHSecureData.feedback(body);
@@ -22,50 +23,150 @@ async function api(body){
 }
 function element(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
 function field(label,value,options){const wrap=element('label',label),input=document.createElement(options?'select':'textarea');if(options)for(const option of options){const el=element('option',stateLabels[option]||option.replaceAll('_',' '));el.value=option;input.append(el);}input.value=value||'';wrap.append(input);return {wrap,input};}
-function render(){
- $('reports').replaceChildren();
- const search=$('search').value.toLocaleLowerCase();
- const counts={};for(const row of rows)counts[row.status]=(counts[row.status]||0)+1;
- $('summary').textContent=`${rows.length} envíos cargados${next!==null?' (hay más)':''}. `+Object.entries(counts).map(([state,n])=>`${stateLabels[state]||state}: ${n}`).join(' · ');
- for(const row of rows.filter(r=>[r.title,r.need,r.workflow,r.benefit].some(v=>v.toLocaleLowerCase().includes(search)))){
-  const brief=row.kind==='mejora'&&row.title==='Idea para vender más'&&row.workflow==='Pregunta breve del catálogo'&&row.page==='/';
-  const article=element('article','');article.append(element('h3',`${row.kind==='problema'?'Problema':'Mejora'} · ${row.title}`),element('p',`${stateLabels[row.status]||row.status} · ${new Date(row.created_at).toLocaleString('es',{timeZone:'America/Havana'})} (Cuba) · ${row.page}`),element('p',`Referencia: ${row.id}`));
-  if(brief)article.append(element('p',row.need));
-  else article.append(element('p',`${row.kind==='problema'?'Qué querías hacer':'Qué te gustaría poder hacer'}: ${row.need}`),element('p',`${row.kind==='problema'?'Qué ocurrió':'Cómo lo haces ahora'}: ${row.workflow}`));
-  if(!brief&&row.benefit)article.append(element('p',`Beneficio esperado: ${row.benefit}`));
-  if(row.response)article.append(element('p',`Respuesta: ${row.response}`));
-  const imageButton=element('button','Ver captura privada');imageButton.type='button';
-  imageButton.onclick=async()=>{imageButton.disabled=true;try{const data=await api({operation:'screenshot',id:row.id});if(data.screenshot){const image=document.createElement('img');image.alt='Captura adjunta al reporte';image.src=data.screenshot;article.append(image);imageButton.remove();}else imageButton.textContent='Sin captura';}catch(e){message(e.message);imageButton.disabled=false;}};
-  if(!brief)article.append(imageButton);
-  if(owner){
-   const details=element('details','');details.append(element('summary','Clasificar / responder'));
-   const state=field('Estado',row.status,statuses),priority=field('Prioridad',row.priority,['baja','normal','alta']),response=field('Respuesta visible para el gestor',row.response),note=field('Nota privada: beneficio, esfuerzo, riesgos y recomendación',row.owner_note),duplicate=field('Referencia original (solo si es duplicado)',row.duplicate_of);
-   response.input.maxLength=2000;note.input.maxLength=4000;duplicate.input.maxLength=36;
-   for(const item of [state,priority,response,note,duplicate])details.append(item.wrap);
-   const save=element('button','Guardar revisión');save.type='button';save.onclick=async()=>{save.disabled=true;try{await api({operation:'triage',id:row.id,revision:row.revision,status:state.input.value,priority:priority.input.value,response:response.input.value,owner_note:note.input.value,duplicate_of:duplicate.input.value.trim()||null});await load();message('Revisión guardada.');}catch(e){message(e.message);}finally{save.disabled=false;}};details.append(save);article.append(details);
-  }
-  $('reports').append(article);
+let filter='',cards=new WeakMap();
+const fold=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function action(text,className=''){
+ const button=element('button',text);
+ button.type='button';button.className=className;
+ return button;
+}
+function review(row){
+ const details=element('details','');
+ details.append(element('summary','Responder y cambiar estado'));
+ const state=field('Estado',row.status,statuses),priority=field('Prioridad',row.priority,['baja','normal','alta']);
+ const response=field('Respuesta que verá el gestor',row.response),note=field('Nota privada · solo para revisión',row.owner_note);
+ const duplicate=field('Referencia del reporte original',row.duplicate_of);
+ response.input.maxLength=2000;note.input.maxLength=4000;duplicate.input.maxLength=36;
+ response.input.placeholder='Explica qué cambió o qué información necesitas.';
+ note.wrap.className='internal-note';
+ const updateDuplicate=()=>{duplicate.wrap.hidden=state.input.value!=='duplicado';};
+ state.input.onchange=updateDuplicate;updateDuplicate();
+ const options=element('div','');options.className='review-options';options.append(state.wrap,priority.wrap);
+ const save=action('Guardar revisión','button-primary'),result=element('span','');
+ result.setAttribute('role','status');
+ save.onclick=async()=>{
+  if(save.disabled)return;
+  const values={status:state.input.value,priority:priority.input.value,response:response.input.value.trim(),
+   owner_note:note.input.value.trim(),duplicate_of:duplicate.wrap.hidden?null:duplicate.input.value.trim()||null};
+  const controls=details.querySelectorAll('select,textarea,button');
+  controls.forEach(c=>c.disabled=true);save.textContent='Guardando…';result.textContent='';
+  try{
+   await api({operation:'triage',id:row.id,revision:row.revision,...values});
+   if(!rows.includes(row))return;
+   Object.assign(row,values,{revision:row.revision+1});
+   cards.delete(row);render();
+   $('list-result').textContent='Revisión guardada.';
+   const saved=cards.get(row);
+   if(saved?.isConnected){
+    saved.querySelector('summary').focus({preventScroll:true});
+    saved.scrollIntoView({block:'nearest'});
+   }else $('list-result').scrollIntoView({block:'nearest'});
+  }catch(e){result.textContent=e.message;}
+  finally{controls.forEach(c=>c.disabled=false);save.textContent='Guardar revisión';}
+ };
+ details.append(options,duplicate.wrap,response.wrap,note.wrap,save,result);
+ return details;
+}
+function report(row){
+ if(cards.has(row))return cards.get(row);
+ const brief=row.kind==='mejora'&&row.title==='Idea para vender más'&&row.workflow==='Pregunta breve del catálogo'&&row.page==='/';
+ const problem=row.kind==='problema',article=element('article',''),meta=element('div','');
+ const badge=element('span',stateLabels[row.status]||row.status);badge.className='status';badge.dataset.state=row.status;
+ meta.className='report-meta';
+ const date=new Date(row.created_at).toLocaleString('es',{timeZone:'America/Havana',dateStyle:'short',timeStyle:'short',hourCycle:'h23'});
+ meta.append(badge,element('strong',problem?'Problema':'Mejora'),element('time',date+' (Cuba)'));
+ article.append(meta,element('h3',brief?row.need:row.title));
+ function line(label,value){
+  const p=element('p','');p.append(element('strong',label+' '),document.createTextNode(value));article.append(p);
  }
- if(!rows.length)$('reports').append(element('p','Todavía no hay envíos.'));
+ if(!brief){
+  line(problem?'Objetivo':'Propuesta',row.need);
+  line(problem?'Qué pasó':'Cómo lo hace ahora',row.workflow);
+  if(row.benefit)line('Beneficio',row.benefit);
+ }
+ if(row.response){
+  const reply=element('div','');reply.className='reply';
+  reply.append(element('strong',owner?'Respuesta para el gestor':'Respuesta del equipo'),element('p',row.response));article.append(reply);
+ }
+ const tools=element('div','');tools.className='report-tools';
+ if(!brief){
+  const imageButton=action('Ver captura privada');
+  imageButton.onclick=async()=>{
+   imageButton.disabled=true;imageButton.textContent='Cargando…';
+   try{
+    const data=await api({operation:'screenshot',id:row.id});
+    if(data.screenshot){
+     const image=document.createElement('img');image.alt='Captura adjunta al reporte';image.src=data.screenshot;
+     tools.before(image);imageButton.remove();
+    }else imageButton.textContent='Sin captura';
+   }catch(e){message(e.message);imageButton.textContent='Reintentar captura';imageButton.disabled=false;}
+  };
+  tools.append(imageButton);
+ }
+ const refButton=action('Ver referencia'),ref=element('small',row.id+' · '+row.page);
+ ref.hidden=true;refButton.setAttribute('aria-expanded','false');
+ refButton.onclick=()=>{
+  ref.hidden=!ref.hidden;refButton.setAttribute('aria-expanded',String(!ref.hidden));
+  refButton.textContent=ref.hidden?'Ver referencia':'Ocultar referencia';
+ };
+ tools.append(refButton,ref);article.append(tools);
+ if(owner)article.append(review(row));
+ cards.set(row,article);
+ return article;
+}
+function render(){
+ const search=fold($('search').value);
+ const counts={};for(const row of rows)counts[row.status]=(counts[row.status]||0)+1;
+ if(!counts[filter])filter='';
+ const states=$('states');states.replaceChildren();
+ for(const item of [states,$('search'),document.querySelector('label[for=search]')])item.hidden=!rows.length;
+ for(const state of ['',...statuses.filter(key=>counts[key])]){
+  const button=action((stateLabels[state]||'Todos')+' · '+(state?counts[state]:rows.length));
+  button.dataset.state=state;button.setAttribute('aria-pressed',String(filter===state));
+  button.onclick=()=>{filter=state;render();states.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});};
+  states.append(button);
+ }
+ const matches=rows.filter(r=>(!filter||r.status===filter)&&[r.title,r.need,r.workflow,r.benefit,r.response,r.id].some(v=>fold(v).includes(search)));
+ $('summary').textContent=rows.length?'Mostrando '+matches.length+' de '+rows.length+(next!==null?' cargados · Hay más envíos':''):'';
+ $('list-result').textContent='';
+ $('reports').replaceChildren(...matches.map(report));
+ if(!matches.length)$('reports').append(element('p',rows.length?'No hay coincidencias. Prueba con otro estado o cambia la búsqueda.':owner?'Aún no hay reportes.':'Aquí verás tus envíos y las respuestas del equipo.'));
  $('more').hidden=next===null;
 }
-async function load(append=false){const current=++generation;$('refresh').disabled=true;$('more').disabled=true;try{const data=await api({operation:'list',offset:append?next:0});if(current!==generation)return;if(reviewOnly&&data.owner!==true){rows=[];owner=false;next=null;$('reports').replaceChildren();$('private').hidden=true;throw Error('Tu cuenta no tiene acceso a la revisión de reportes privados. Tus propios envíos siguen disponibles en Problemas y mejoras desde tu panel.');}rows=append?[...rows,...data.rows.filter(r=>!rows.some(old=>old.id===r.id))]:data.rows;owner=data.owner;next=data.next;$('list-title').textContent=owner?'Revisión de reportes y mejoras':'Mis envíos';$('list-help').textContent=owner?'Consulta los envíos, responde y actualiza su estado. Las notas privadas solo aparecen en esta vista de revisión.':'Aquí verás el estado de lo que enviaste y las respuestas. Las ideas se revisan antes de decidir si se pueden hacer.';render();}finally{$('refresh').disabled=false;$('more').disabled=false;}}
+async function load(append=false){
+ const current=++generation,button=$(append?'more':'refresh'),label=button.textContent;
+ $('refresh').disabled=true;$('more').disabled=true;button.textContent=append?'Cargando…':'Actualizando…';
+ try{
+  const data=await api({operation:'list',offset:append?next:0});
+  if(current!==generation)return;
+  if(reviewOnly&&data.owner!==true){
+   clearPrivate();throw Error('Tu cuenta no tiene acceso a la revisión de reportes privados. Consulta tus envíos en Problemas y mejoras desde tu panel.');
+  }
+  if(!append||owner!==data.owner)cards=new WeakMap();
+  rows=append&&owner===data.owner?[...rows,...data.rows.filter(r=>!rows.some(old=>old.id===r.id))]:data.rows;
+  owner=data.owner;next=data.next;
+  $('list-title').textContent=owner?'Revisión de reportes y mejoras':'Mis envíos y respuestas';
+  $('list-help').textContent=owner?'Filtra por estado y abre «Responder y cambiar estado» en el envío que quieras atender.':'Selecciona un estado o busca tu envío para ver la respuesta del equipo.';
+  render();
+ }finally{button.textContent=label;$('refresh').disabled=false;$('more').disabled=false;}
+}
 $('refresh').onclick=()=>load().catch(e=>message(e.message));$('more').onclick=()=>load(true).catch(e=>message(e.message));$('search').oninput=render;
 form.elements.kind.onchange=()=>{
  const improvement=form.elements.kind.value==='mejora';
- $('kind-guide-title').textContent=improvement?'Una idea para trabajar más fácil o vender más':'Cuando algo no funciona como esperabas';
- $('kind-guide-text').textContent=improvement?'Cuéntanos qué te gustaría poder hacer, cómo lo resuelves hoy y qué ganarías con el cambio. Las ideas se revisan antes de decidir si se pueden hacer.':'Cuéntanos qué querías hacer y qué salió mal. Por ejemplo: un botón no responde o una página no termina de cargar.';
+ $('kind-guide-title').textContent=improvement?'Propón una mejora':'Reporta un problema';
+ $('kind-guide-text').textContent=improvement?'Describe el cambio y qué ganarías con él.':'Describe qué intentaste hacer y qué salió mal.';
  $('title-help').textContent=improvement?'Resume tu idea en una frase para encontrarla fácilmente.':'Resume el problema en una frase para encontrarlo fácilmente.';
- form.elements.title.placeholder=improvement?'Ej.: Compartir varias ofertas de una sola vez':'Ej.: No puedo copiar el enlace de mi tienda';
+ form.elements.title.placeholder=improvement?'Compartir varias ofertas':'No puedo copiar el enlace';
  $('need-label').textContent=improvement?'¿Qué te gustaría poder hacer?':'¿Qué intentabas hacer?';
- $('need-help').textContent=improvement?'Explica qué necesitas para hacer tu trabajo más fácil. Puedes describir la idea aunque no sepas cómo construirla.':'Explica qué querías conseguir y en qué parte de la web estabas.';
+ $('need-help').textContent=improvement?'Cuéntanos qué necesitas.':'Explica qué querías conseguir y en qué parte de la web estabas.';
  form.elements.need.placeholder=improvement?'Ej.: Me gustaría elegir varias ofertas y compartirlas juntas.':'Ej.: Quería copiar el enlace para compartir mi tienda.';
  $('workflow-label').textContent=improvement?'¿Cómo lo haces ahora?':'¿Qué pasó en realidad?';
- $('workflow-help').textContent=improvement?'Cuenta cómo resuelves esa tarea hoy y qué parte te resulta lenta o difícil.':'Cuenta los pasos que seguiste y qué ocurrió. Si apareció un mensaje, escríbelo sin datos privados.';
+ $('workflow-help').textContent=improvement?'¿Qué parte te lleva más tiempo?':'Si viste un error, escribe el mensaje sin datos privados.';
  form.elements.workflow.placeholder=improvement?'Ej.: Hoy tengo que abrir cada producto y copiar su enlace uno por uno.':'Ej.: Pulsé «Copiar enlace», pero no apareció la confirmación.';
  $('benefit-wrap').hidden=!improvement;form.elements.benefit.required=improvement;
  $('submit').textContent=improvement?'Enviar mejora':'Enviar problema';
 };
+form.elements.kind.onchange();
 form.oninput=()=>{dirty=true;};
 function removeImage(){screenshot=null;$('preview').hidden=true;$('preview').removeAttribute('src');$('remove-image').hidden=true;$('screenshot').value='';}
 $('remove-image').onclick=removeImage;
@@ -76,13 +177,20 @@ $('screenshot').onchange=async()=>{const file=$('screenshot').files[0];removeIma
  if(data.length>110000)throw Error('Recorta la captura a la parte necesaria y vuelve a adjuntarla.');
  screenshot=data;$('preview').src=data;$('preview').hidden=false;$('remove-image').hidden=false;dirty=true;
 }catch(e){message(e.message);}finally{imageBusy=false;$('submit').disabled=false;}};
-form.onsubmit=async event=>{event.preventDefault();if(busy||imageBusy||!form.reportValidity())return;busy=true;$('submit').disabled=true;const controls=[...form.elements];controls.forEach(c=>c.disabled=true);message('Enviando…');try{
+form.onsubmit=async event=>{event.preventDefault();if(busy||imageBusy||!form.reportValidity())return;busy=true;$('submit').disabled=true;const controls=[...form.elements];controls.forEach(c=>c.disabled=true);$('submit').textContent='Enviando…';$('submit').setAttribute('aria-busy','true');$('form-result').textContent='';try{
  const values=Object.fromEntries(['kind','title','need','workflow','benefit'].map(k=>[k,form.elements[k].value]));await api({operation:'create',id:requestId,...values,page,screenshot});
- requestId=crypto.randomUUID();form.reset();removeImage();form.elements.kind.onchange();dirty=false;message('Envío recibido. Puedes consultar su estado aquí.');await load();
-}catch(e){message(e.message+' Si el envío quedó pendiente, usa Enviar otra vez; no se creará un duplicado.');}finally{busy=false;controls.forEach(c=>c.disabled=false);}};
+ requestId=crypto.randomUUID();form.reset();removeImage();dirty=false;filter='';$('search').value='';
+ $('submit').textContent='✓ Envío recibido';message('Envío recibido.');
+ try{
+  await load();$('list-result').textContent='Envío recibido. Aquí verás nuestra respuesta.';$('historial').focus();
+ }catch(e){$('form-result').textContent='Recibimos tu envío. Pulsa «Actualizar lista» para verlo.';}
+}catch(e){
+ const error=e.message+' Si el envío quedó pendiente, vuelve a pulsar Enviar. Así no se creará un duplicado.';
+ message(error);$('form-result').textContent=error;
+}finally{busy=false;controls.forEach(c=>c.disabled=false);$('submit').removeAttribute('aria-busy');form.elements.kind.onchange();}};
 window.addEventListener('beforeunload',event=>{if(dirty||busy){event.preventDefault();event.returnValue='';}});
 window.addEventListener('storage',event=>{if(event.key==='pth_secure_token'&&sessionToken!==PTHSecureData.token()){clearPrivate();message('La sesión cambió. Vuelve a entrar.');}});
-try{const profile=await PTHSecureData.restore();if(!profile||profile.rol==='mensajero')throw Error('Entra como gestor desde ParaTuHogar para consultar esta sección.');$('private').hidden=false;await load();message('Sección privada.');}catch(e){message(e.message);}
+try{const profile=await PTHSecureData.restore();if(!profile||profile.rol==='mensajero')throw Error('Entra como gestor desde ParaTuHogar para consultar esta sección.');$('private').hidden=false;await load();message('Sección privada.');if(location.hash==='#historial'){$('historial').focus();$('historial').scrollIntoView();}}catch(e){message(e.message);}
 
 window.addEventListener('pagehide',clearPrivate);
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});

@@ -70,17 +70,17 @@ test('opening WhatsApp never closes the notice or marks the order as sent',()=>{
 });
 test('receipt recovery and its failure cannot be dismissed until a successful retry',async()=>{
  const f=setup();confirmed(f,'CA-1539',{message:null});let release;f.api.configure({load:()=>new Promise(resolve=>release=resolve)});
- const promise=action(f,'Enviar pedido por WhatsApp').onclick();assert.equal(action(f,'Cerrar')?.disabled,true);action(f,'Cerrar').onclick();assert.equal(sections(f).length,1);
+ const promise=action(f,'Enviar pedido por WhatsApp').onclick();assert.equal(action(f,'Recuperando vale…').disabled,true);assert.equal(action(f,'Cerrar')?.disabled,true);action(f,'Cerrar').onclick();assert.equal(sections(f).length,1);
  release(null);await promise;assert.match(sections(f)[0].children[1].textContent,/No se pudo recuperar/);assert.equal(action(f,'Cerrar').disabled,true);action(f,'Cerrar').onclick();assert.equal(sections(f).length,1);
 
- f.api.configure({load:async()=> 'Synthetic recovered receipt'});await action(f,'Enviar pedido por WhatsApp').onclick();assert.equal(action(f,'Cerrar').disabled,false);close(f);assert.equal(sections(f).length,0);assert.equal(f.opened.length,0);
+ f.api.configure({load:async()=> 'Synthetic recovered receipt'});await action(f,'Reintentar recuperación').onclick();assert.equal(action(f,'Abrir WhatsApp').disabled,false);assert.equal(action(f,'Cerrar').disabled,false);close(f);assert.equal(sections(f).length,0);assert.equal(f.opened.length,0);
 });
 test('storage write refusal cannot resurrect a closed confirmation during navigation',()=>{
  const f=setup();confirmed(f);f.root.localStorage.setItem=()=>{throw Error('QuotaExceeded');};close(f);f.api.restore();f.emit('storage');assert.equal(sections(f).length,0);
 });
 test('a synchronous recovery failure stays visible and allows retry',async()=>{
  const f=setup();confirmed(f,'CA-1539',{message:null});f.api.configure({load:()=>{throw Error('Synthetic offline failure');}});
- await action(f,'Enviar pedido por WhatsApp').onclick();assert.match(sections(f)[0].children[1].textContent,/No se pudo recuperar/);assert.equal(action(f,'Cerrar').disabled,true);assert.equal(action(f,'Enviar pedido por WhatsApp').disabled,false);
+ await action(f,'Enviar pedido por WhatsApp').onclick();assert.match(sections(f)[0].children[1].textContent,/No se pudo recuperar/);assert.equal(action(f,'Cerrar').disabled,true);assert.equal(action(f,'Reintentar recuperación').disabled,false);
 });
 test('dismissal from another tab survives restore and later acknowledgments',()=>{
  const a=setup();confirmed(a);const b=setup(a.data);b.api.configure({});close(a);b.emit('storage');b.api.restore();assert.equal(sections(b).length,0);

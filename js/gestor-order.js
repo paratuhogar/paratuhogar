@@ -313,6 +313,101 @@
         const current = () => owner && owner === currentOwner();
         const live = p => p && Number.isFinite(Number(p.precio)) && productosRaw.includes(p) && isProductCurrentlyAvailable(p) && !rules.requiresPickup(p);
         const locked = () => root.PTHPendingCheckoutUI?.localForm() || root.PTHPendingCheckoutUI?.cartLocked() || readNewCheckoutOutcome()?.attempt;
+        // Browse base rates without opening a product or changing a customer's order.
+        const directory = document.createElement('dialog');
+        directory.id = 'qo-rates';
+        directory.setAttribute('aria-labelledby','qr-title');
+        directory.innerHTML = `<header><h2 id="qr-title">Tarifas de mensajería</h2>
+          <button type="button" id="qr-close" aria-label="Cerrar tarifas">${glyph('close')}</button></header>
+          <div class="qr-query">
+            <label>Municipio<select id="qr-areas"></select></label>
+            <label>Buscar localidad<input id="qr-search" type="search" placeholder="Localidad o reparto" autocomplete="off"></label>
+          </div>
+          <p id="qr-hint"></p><div class="qr-list" tabindex="0" role="region" aria-label="Tarifas por localidad">
+          <div id="qr-list"></div><button type="button" id="qr-more">Ver más localidades</button></div>
+          <footer><span role="status" id="qr-count"></span><button id="qr-reload" type="button">Actualizar</button></footer>`;
+        document.body.append(directory);
+        const towns = byId('qr-areas'), query = byId('qr-search'), list = byId('qr-list'), count = byId('qr-count');
+        const lookup = value=>String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+        const sortNames = (a,b)=>a.localeCompare(b,'es',{numeric:true});
+        const sizes = ['Pequeño','Mediano','Grande'];
+        let limit = 18;
+        function showRates(extend=false){
+            if (!current()) return directory.close();
+            const saved = !navigator.onLine || offlineStorefront.usingCopy();
+            const words = lookup(query.value).split(/\s+/);
+            const keys = Object.keys(tarifasMensajeria).sort(sortNames);
+            const matches = [];
+            for (const municipio of keys) {
+                if (towns.value && municipio!==towns.value) continue;
+                for (const localidad of Object.keys(tarifasMensajeria[municipio]).sort(sortNames)) {
+                    const name = lookup(localidad+' '+municipio);
+                    if (words.every(word=>name.includes(word))) matches.push({municipio,localidad});
+                }
+            }
+            if (!extend) { limit=18; list.parentElement.scrollTop=0; }
+            const start = extend ? list.children.length : 0;
+            if (!extend) list.replaceChildren();
+            byId('qr-hint').textContent = (saved?'Sin conexión. Tarifas guardadas. ':'')+
+                'Precios base en USD para un equipo. Usa la zona en el catálogo para comprobar el costo de cada producto.';
+            byId('qr-reload').hidden = saved;
+            for (const row of matches.slice(start,limit)) {
+                const {municipio,localidad}=row;
+                const fees=sizes.map(size=>{
+                    const args={...row,tariffs:tarifasMensajeria,lines:[{qty:1,tamaño_envio:size}]};
+                    return {size,base:rules.shipping(args),fast:saved?null:rules.expressOffer(args)};
+                });
+                const card=document.createElement('article');
+                const selected=zone?.municipio===municipio && zone.localidad===localidad;
+                card.innerHTML=`<div class="qr-place"><div><h3>${html(localidad)}</h3><p>${html(municipio)}</p></div>
+                  <button type="button" data-use aria-pressed="${selected}">${selected?'✓ En uso':'Usar zona'}</button></div>
+                  <dl>${fees.map(f=>`<div><dt>${f.size}</dt><dd>${f.base===null?'Por confirmar':f.base===0?'Gratis':'$'+f.base}</dd></div>`).join('')}</dl>`;
+                const offers=fees.filter(f=>f.fast).map(f=>f.size+' $'+f.fast.price+' · '+f.fast.minutes+' min');
+                if (offers.length) {
+                    const line=document.createElement('p');line.className='qr-fast';line.textContent='Exprés · '+offers.join(' / ');card.append(line);
+                }
+                const use=card.querySelector('[data-use]');
+                use.disabled=!!locked();
+                use.onclick=()=>{
+                    if (!current() || locked() || !tarifasMensajeria[municipio]?.[localidad]) return;
+                    if(!selected) zone={municipio,localidad,express:false};
+                    lastId=''; refreshCards(); directory.close();
+                };
+                list.append(card);
+            }
+            if (!matches.length) {
+                const message=document.createElement('p');
+                message.textContent=!keys.length?'No hay tarifas cargadas. Comprueba la conexión y vuelve a intentarlo.':'Sin coincidencias. Prueba con otra localidad o elige todos los municipios.';
+                list.append(message);
+            }
+            count.textContent=locked()?'Solo consulta durante la revisión del pedido.':matches.length+(matches.length===1?' localidad':' localidades');
+            byId('qr-more').hidden=limit>=matches.length;
+        }
+        function refreshRates(){
+            const prev=towns.value;
+            const keys=Object.keys(tarifasMensajeria).sort(sortNames);
+            towns.replaceChildren(new Option('Todos los municipios',''),...keys.map(m=>new Option(m,m)));
+            if(keys.includes(prev)) towns.value=prev;
+            showRates();
+        }
+        byId('qo-rates-open').onclick=()=>{
+            if(!current())return;
+            query.value='';towns.value='';refreshRates();
+            directory.showModal();
+            if(!Object.keys(tarifasMensajeria).length&&!byId('qr-reload').hidden)byId('qr-reload').click();
+        };
+        byId('qr-close').onclick=()=>directory.close();
+        byId('qr-more').onclick=()=>{limit+=18;showRates(true);};
+        towns.onchange=query.oninput=()=>showRates();
+        byId('qr-reload').onclick=async event=>{
+            const button=event.currentTarget, account=owner, before=tarifasMensajeria;
+            button.disabled=true;button.textContent='Actualizando…';button.setAttribute('aria-busy','true');
+            try { await loadTarifasMensajeria(); }
+            finally {
+                button.disabled=false;button.textContent='Actualizar';button.setAttribute('aria-busy','false');
+                if (current()&&owner===account&&directory.open&&before===tarifasMensajeria) count.textContent='No se pudo actualizar.';
+            }
+        };
         function rates(p) {
             if (!zone) return {base:null,offer:null,fast:false,fee:null};
             const input = {lines:[{...p,qty:1}],municipio:zone.municipio,localidad:zone.localidad,tariffs:tarifasMensajeria};
@@ -341,6 +436,7 @@
             }
         }
         function clear() {
+            directory.close();list.replaceChildren();towns.replaceChildren();query.value='';
             zone = product = null;
             lastId = '';
             box.close();
@@ -400,6 +496,7 @@
         }
         function tariffsChanged() {
             if (!current()) return;
+            if(directory.open)refreshRates();
             if (zone && !tarifasMensajeria[zone.municipio]?.[zone.localidad]) zone = null;
             if (box.open && !live(product)) box.close();
             if (box.open) {
@@ -490,7 +587,7 @@
         byId('checkout-form').addEventListener('reset',clear);
         root.addEventListener('online',tariffsChanged);
         root.addEventListener('offline',tariffsChanged);
-        return {open,clear,buttonText,checkout,tariffsChanged,close:()=>box.close(),
+        return {open,clear,buttonText,checkout,tariffsChanged,close:()=>{box.close();directory.close();},
             rates,usd,label,locked,get zone(){return zone}};
 
     }
@@ -935,7 +1032,7 @@
         const studio = byId('btn-magic-studio'), follow = byId('btn-client-followup');
         if (mobile) {
             searchPlaceholder = input.placeholder;
-            input.placeholder = 'Buscar producto o modelo';
+            input.placeholder = 'Buscar equipo';
             byId('qo-search').append(input);
             nav.append(studio,follow,more);
         } else {
@@ -979,13 +1076,18 @@
             <button type="button" data-collection="favorites">${star}Favoritos</button>
             <button type="button" data-collection="recent">${glyph('recent')}Recientes</button></div>
             <div class="qo-search-line"><label id="qo-search">${glyph('search')}</label>
-                <button type="button" class="qo-tools" data-filters aria-haspopup="dialog">${glyph('filter')}Filtros<b id="qo-filter-count"></b></button>
+                <button type="button" class="qo-tools" data-filters aria-haspopup="dialog">${glyph('filter')}<span>Filtros<b id="qo-filter-count"></b></span></button>
+                <button type="button" id="qo-rates-open" aria-haspopup="dialog">${icon('M2 17V5h12v12H8m-6 0h2M14 9h5l3 5v3h-2m-4 0h-2M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0')}Mensajería</button>
             </div>`;
         const result = document.createElement('div');
         result.id = 'qo-results';
         result.innerHTML = `<div id="qo-chips"></div><div><span id="qo-total" role="status"></span>
             <button type="button" data-filters aria-haspopup="dialog">${glyph('sort')}<span id="qo-sort"></span>${glyph('down')}</button></div>`;
         byId('catalog-toolbar-shell').after(toolbar,result);
+        const storeHeader=byId('store-header');
+        const headerSize=()=>toolbar.style.setProperty('--qo-header',storeHeader.offsetHeight+'px');
+        if (root.ResizeObserver) new ResizeObserver(headerSize).observe(storeHeader);
+        headerSize();
         delivery = createDelivery();
         detail = createSellerDetail();
         if (byId('pth-low-data-panel')) toolbar.before(byId('pth-low-data-panel'));

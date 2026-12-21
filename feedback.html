@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="referrer" content="no-referrer">
     <title>Problemas y mejoras · ParaTuHogar</title>
-    <link rel="stylesheet" href="css/feedback.css?v=20261001-adminfeedback3">
+    <link rel="stylesheet" href="css/feedback.css?v=20261221-zona1">
 </head>
 <body>
     <header class="app-header">
@@ -20,18 +20,17 @@
     </header>
     <main>
         <section class="page-intro" aria-labelledby="page-title">
-            <p class="eyebrow">Trabajemos mejor juntos</p>
             <h1 id="page-title">Problemas y mejoras</h1>
-            <p>¿Algo no funciona como esperabas? ¿Tienes una idea para trabajar más fácil o vender más? Cuéntanos aquí y consulta la respuesta en esta misma página.</p>
+            <nav aria-label="Accesos de ayuda"><a href="#feedback-form">Nuevo envío</a><a href="#historial">Mis envíos y respuestas</a></nav>
         </section>
         <p id="message" class="connection-message" role="status" aria-live="polite">Verificando tu sesión…</p>
         <div id="private" hidden>
             <aside class="privacy-note">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z"/><path d="m8 12 3 3 5-6"/></svg>
-                <p><strong>Este espacio es privado.</strong> Tu envío solo lo ves tú y las personas autorizadas para revisarlo. No incluyas datos de clientes, documentos ni contraseñas.</p>
+                <p><strong>Solo tú y el equipo de revisión ven tu envío.</strong> Evita datos de clientes y contraseñas.</p>
             </aside>
             <form id="feedback-form" class="panel">
-                <div class="panel-heading"><span class="step-number" aria-hidden="true">1</span><div><h2>Cuéntanos qué necesitas</h2><p>Elige el tipo de envío y completa los campos. No necesitas usar palabras técnicas.</p></div></div>
+                <div class="panel-heading"><span class="step-number" aria-hidden="true">1</span><div><h2>Nuevo envío</h2></div></div>
                 <label for="kind">¿Qué quieres enviar?</label>
                 <select id="kind" name="kind" aria-describedby="kind-guide-title kind-guide-text">
                     <option value="problema">Reportar un problema</option>
@@ -52,31 +51,33 @@
                 <textarea id="workflow" name="workflow" required maxlength="2000" aria-describedby="workflow-help" placeholder="Ej.: Pulsé «Copiar enlace», pero no apareció la confirmación."></textarea>
                 <div id="benefit-wrap" hidden>
                     <label for="benefit">¿Cómo te ayudaría esta mejora?</label>
-                    <p id="benefit-help" class="field-help">Explica si te ahorraría tiempo, evitaría errores o te ayudaría a vender más. No hace falta calcular cifras exactas.</p>
+                    <p id="benefit-help" class="field-help">¿Ahorrarías tiempo o evitarías errores?</p>
                     <textarea id="benefit" name="benefit" maxlength="2000" aria-describedby="benefit-help" placeholder="Ej.: Compartiría las ofertas más rápido y tendría más tiempo para atender consultas."></textarea>
                 </div>
                 <div class="attachment-box">
-                    <label for="screenshot">Añade una captura si ayuda a entenderlo <span class="optional">(opcional)</span></label>
-                    <p id="screenshot-help" class="field-help">Puedes enviar una imagen PNG o JPEG de hasta 5 MB. Recorta u oculta antes los nombres, teléfonos y otros datos privados. Revisa la imagen antes de enviarla.</p>
+                    <label for="screenshot">Adjunta una captura <span class="optional">(opcional)</span></label>
+                    <p id="screenshot-help" class="field-help">PNG o JPEG de hasta 5 MB. Oculta nombres y teléfonos.</p>
                     <input id="screenshot" type="file" accept="image/png,image/jpeg" aria-describedby="screenshot-help">
                     <img id="preview" hidden alt="Vista previa de la captura que vas a enviar">
                     <button id="remove-image" class="button-secondary" type="button" hidden>Quitar captura</button>
                 </div>
                 <p id="page-label" class="field-help automatic-info"></p>
                 <button id="submit" class="button-primary" type="submit">Enviar problema</button>
-                <p class="field-help connection-help">Si falla la conexión, deja esta página abierta y vuelve a intentarlo. El formulario se conserva mientras no cierres ni recargues la página.</p>
+                <p id="form-result" role="status"></p>
             </form>
-            <section class="panel" aria-labelledby="list-title">
+            <section id="historial" tabindex="-1" class="panel" aria-labelledby="list-title">
                 <div class="panel-heading history-heading"><span class="step-number" aria-hidden="true">2</span><div><h2 id="list-title">Mis envíos</h2><p id="list-help">Aquí verás el estado de lo que enviaste y las respuestas. Las ideas se revisan antes de decidir si se pueden hacer.</p></div><button id="refresh" class="button-secondary" type="button">Actualizar lista</button></div>
-                <p id="summary" class="summary-strip"></p>
-                <label for="search">Buscar en la lista</label>
-                <input id="search" type="search" placeholder="Escribe parte del título o de la descripción">
+                <div id="states" role="group" aria-label="Filtrar por estado"></div>
+                <label for="search">Buscar en los envíos</label>
+                <input id="search" type="search" placeholder="Palabra, respuesta o referencia">
+                <p id="summary" aria-live="polite"></p>
+                <p id="list-result" role="status"></p>
                 <div id="reports"></div>
                 <button id="more" class="button-secondary" type="button" hidden>Cargar más</button>
             </section>
         </div>
     </main>
-    <script src="js/secure-data.js?v=20261208-payrollnet1"></script>
-    <script type="module" src="js/feedback.mjs?v=20261220-idea1"></script>
+    <script src="js/secure-data.js?v=20261218-venta1"></script>
+    <script type="module" src="js/feedback.mjs?v=20261221-zona1"></script>
 </body>
 </html>

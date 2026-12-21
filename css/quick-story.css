@@ -81,3 +81,8 @@ body:has(.pth-quick-story-dialog[open]){overflow:hidden}
 .pth-quick-story-dialog .qs-bubble:not(.editing):not(.full) .qs-snippet{display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
 .pth-quick-story-dialog [data-expand]{padding:0 4px;background:transparent;font-size:13px;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:710px){.pth-quick-story-dialog .qs-bubble:not(.editing):not(.full) .qs-snippet{-webkit-line-clamp:5}.pth-quick-story-dialog [data-expand]+label{margin-top:0}}
+
+.pth-quick-story-dialog button[aria-busy=true]{cursor:progress;opacity:1;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.pth-quick-story-dialog button[aria-busy=true]::before{content:"";flex:none;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%}
+@keyframes pth-quick-story-wait{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){.pth-quick-story-dialog button[aria-busy=true]::before{animation:pth-quick-story-wait .85s linear infinite}}

@@ -71,6 +71,25 @@ const sdk = fs.readFileSync(path.join(root,'js/vendor/supabase-2.57.4.js'),'utf8
    assert.equal(await page.locator('dialog').evaluate(d => d.scrollWidth <= d.clientWidth), true);
    for (const selector of ['[data-share]', '[data-download]', '[data-theme="essential"]']) { const box = await page.locator(selector).boundingBox(); assert.ok(box.height >= 44); }
    await page.screenshot({ path: path.join(out, 'story-' + width + '.png'), fullPage: true });
+   // Only an actual clipboard success can indicate a copy, even when an earlier promise resolves late.
+   await page.evaluate(()=>{
+    window.clipWrites=0;
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>new Promise(resolve=>{clipWrites++;window.finishCopy=resolve})}});
+    story.copy();story.copy();
+   });
+   assert.equal(await page.evaluate(()=>clipWrites),1);
+   assert.equal(await page.locator('[data-copy]').isDisabled(),true);
+   assert.equal(await page.locator('[data-copy]').innerText(),'Copiando…');
+   await page.evaluate(()=>finishCopy());
+   assert.equal(await page.locator('[data-copy]').innerText(),'✓ Copiado');
+   await page.evaluate(()=>{story.copy();const input=document.querySelector('#qs-caption'),before=input.value;input.value='Otro texto';story.updateCaption();finishCopy();input.value=before;story.updateCaption();});
+   assert.equal(await page.locator('[data-copy]').innerText(),'Copiar texto');
+   await page.evaluate(()=>{navigator.share=()=>new Promise(resolve=>window.finishShare=resolve);});
+   await page.locator('[data-share]').click();
+   assert.equal(await page.locator('[data-share]').getAttribute('aria-busy'),'true');
+   assert.equal(await page.locator('[data-share]').innerText(),'Compartiendo…');
+   await page.evaluate(()=>{finishShare();navigator.share=data=>{shareCalls.push({count:data.files.length,activation:navigator.userActivation.isActive,keys:Object.keys(data)});return Promise.resolve()};});
+   await page.waitForFunction(()=>!story.sharing);
    // Native gesture and duplicate invocation are verified without sending anything.
    await page.locator('[data-share]').click(); await page.waitForFunction(() => !story.sharing);
    assert.deepEqual(await page.evaluate(() => shareCalls[0]), { count: 1, activation: true, keys: ['files'] });

@@ -6,16 +6,19 @@ const adapter=fs.readFileSync(path.join(root,'js/secure-data.js'),'utf8');
 const script=fs.readFileSync(path.join(root,'js/feedback-announcement.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'css/feedback-announcement.css'),'utf8');
 const output=process.env.PTH_ANNOUNCEMENT_SCREENSHOTS;
-(async()=>{const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});try{
+(async()=>{const browser=await chromium.launch({executablePath:process.env.PTH_CHROMIUM||undefined,headless:true,args:['--no-sandbox']});try{
  if(output)fs.mkdirSync(output,{recursive:true});
  for(const width of [360,390,1280]){
-  const acknowledged=new Set();let writes=0,fail=false,lost=false,delay=0;
+  const acknowledged=new Set();let personal=false,review=false,writes=0,fail=false,lost=false,delay=0;
   const makePage=async()=>{
    const context=await browser.newContext({viewport:{width,height:800}});
    await context.addInitScript(()=>{if(!localStorage.getItem('pth_secure_token'))localStorage.setItem('pth_secure_token','a'.repeat(64));});
    await context.route('https://ljqwaovevfatkiigirhf.supabase.co/**',async route=>{
     const body=route.request().postDataJSON(),actor=route.request().headers().authorization?.slice(7,8);let data;
     if(body.action==='session')data={profile:{id:actor,nombre:actor,rol:'gestor',...(actor==='b'?{parent_id:'a'}:{})}};
+    if(body.action==='feedback'){
+     data={owner:review,rows:personal&&actor==='b'?[{status:'resuelto',response:'Ya puedes consultar los precios de mensajería en el catálogo. <img src=x>',updated_at:'2026-12-21T22:20:00Z'}]:[],next:null};
+    }
     if(body.action==='announcement'){
      if(body.operation==='acknowledge'){
       writes++;if(fail)return route.abort();acknowledged.add(actor);
@@ -66,6 +69,24 @@ const output=process.env.PTH_ANNOUNCEMENT_SCREENSHOTS;
   // Delayed old-account status must not reopen after logout.
   delay=150;await page.evaluate(()=>{localStorage.setItem('pth_secure_token','d'.repeat(64));return PTHSecureData.restore();});
   await page.evaluate(()=>{void PTHFeedbackAnnouncement.show();setTimeout(()=>PTHSecureData.clearSession(),30);});await page.waitForTimeout(250);assert.equal(await page.locator('dialog[open]').count(),0);
+  personal=true;delay=0;
+  const start=async actor=>page.evaluate(async actor=>{
+   PTHSecureData.clearSession();localStorage.setItem('pth_secure_token',actor.repeat(64));
+   await PTHSecureData.restore();await PTHFeedbackAnnouncement.show();
+  },actor);
+  await start('a');assert.equal(await page.locator('dialog[open]').count(),0);
+  review=true;await start('b');assert.equal(await page.locator('dialog[open]').count(),0);
+  review=false;await start('b');await page.waitForSelector('dialog[open]');
+  assert.match(await page.locator('#feedback-announcement-copy').innerText(),/mensajería/);
+  assert.equal(await page.locator('dialog img').count(),0);
+  await page.evaluate(()=>PTHSecureData.clearSession());
+  assert.doesNotMatch(await page.locator('body').innerText(),/mensajería/);
+  assert.equal(await page.locator('#feedback-announcement-copy').count(),0);
+  await page.evaluate(()=>localStorage.setItem('pth_secure_token','b'.repeat(64)));
+  await page.reload();await page.waitForSelector('dialog[open]');
+  await page.click('[data-announcement-action=open]');await page.waitForURL('**/feedback.html#historial');
+  await page.goto('http://127.0.0.1:8080/');await page.waitForTimeout(160);assert.equal(await page.locator('dialog[open]').count(),0);
+  assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/mensajería/);
   await context.close();console.log(`PASS ${width}px: mobile, focus trap, Escape, failure, lost reply/retry, new device, distinct subgestor, back, modal queue, logout and stale response`);
  }
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

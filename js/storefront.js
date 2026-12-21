@@ -2705,8 +2705,8 @@ function loadGestorOrder() {
     const css = document.createElement('link'), script = document.createElement('script');
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
-    css.href = '/css/gestor-order.css?v=20261220-ficha1';
-    script.src = '/js/gestor-order.js?v=20261220-ficha1';
+    css.href = '/css/gestor-order.css?v=20261221-zona1';
+    script.src = '/js/gestor-order.js?v=20261221-zona1';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
@@ -3227,7 +3227,7 @@ function getCheckoutFailureMessage(error) {
         case 'SESSION_CHANGED':
             return 'Tu sesión venció o cambió. Vuelve a iniciar sesión antes de confirmar el pedido. Tus datos siguen en esta pantalla.';
         case 'ORDER_OUTCOME_UNKNOWN':
-            return 'Se perdió la confirmación del servidor. Todavía no sabemos si el pedido llegó. No cierres esta pestaña: cuando tengas conexión, pulsa Confirmar Pedido para comprobar el recibo antes de reintentar.';
+            return 'Se perdió la confirmación del servidor. Todavía no sabemos si el pedido llegó. No cierres esta pestaña: cuando tengas conexión, pulsa Verificar y reintentar. Primero comprobaremos el recibo.';
         case 'ATTEMPT_EXPIRED':
             return 'Este intento venció. Revisa si el pedido llegó antes de iniciar otro; no se reenviará automáticamente.';
         case 'PAYLOAD_CHANGED':
@@ -3275,6 +3275,28 @@ function getCheckoutFailureMessage(error) {
         if (window.PTHPendingCheckoutUI?.active()) return;
         const key = checkoutTokenKey() + ':outcome'; checkoutOutcomes.delete(key);
         try { checkoutStorage?.removeItem(key); } catch (_) {}
+    }
+    // The visible form owns its status. A background retry has its own queue row.
+    let checkoutInFlight = false;
+    function checkoutButton(label, state = 'busy') {
+        const button = document.getElementById('final-submit-btn');
+        if (!button) return;
+        const busy = state === 'busy';
+        button.disabled = busy || state === 'confirmed';
+        const queue = document.getElementById('pth-queue-order');
+        if (queue) queue.disabled = button.disabled;
+        button.setAttribute?.('data-checkout-state', state);
+        button.setAttribute?.('aria-busy', String(busy));
+        if (button.innerText !== label) button.innerText = label;
+        const live = document.getElementById('checkout-action-status');
+        if (live && live.textContent !== label) live.textContent = label;
+    }
+    function refreshCheckoutButton() {
+        if (checkoutInFlight || window.PTHPendingCheckoutUI?.active() || window.PTHPendingCheckoutUI?.saving?.()) return;
+        const pending = window.PTHPendingCheckoutUI?.submitLabel?.();
+        if (pending) checkoutButton(pending, 'idle');
+        else if (readNewCheckoutOutcome()) checkoutButton('Verificar y reintentar', 'verify');
+        else checkoutButton('Confirmar por WhatsApp', 'idle');
     }
     function notifyNewCheckout(message) { if (!window.PTHPendingCheckoutUI?.message(message)) alert(message); }
     function checkoutReceiptPhone() {
@@ -3325,9 +3347,8 @@ function getCheckoutFailureMessage(error) {
         });
     }
 
-document.getElementById('checkout-form').onsubmit = async function(e) {
+document.getElementById('checkout-form').onsubmit = async function(e, couponPreviewOnly = false) {
     e.preventDefault();
-    const couponPreviewOnly=window.PTHCoupons?.consumeApply()===true;
     if (window.PTHCoupons?.code() && (navigator.onLine === false || offlineStorefront.usingCopy() || window.PTHPendingCheckoutUI?.shouldIntercept())) {
         notifyNewCheckout('Conecta con la tienda para aplicar el cupón. No se enviará sin comprobar el descuento.');
         return;
@@ -3353,7 +3374,8 @@ document.getElementById('checkout-form').onsubmit = async function(e) {
     const assertSubmissionScope = () => { if (!inSubmissionScope()) throw Object.assign(new Error('Session changed'),{code:'SESSION_CHANGED'}); };
     const waitForCheckout = window.PTHCheckoutSubmitGuard.waitForCheckout;
     let checkoutFinished = false;
-    let btn = null;
+    const visible = !window.PTHPendingCheckoutUI?.active();
+    const step = (label, state) => { if (visible && inSubmissionScope()) checkoutButton(label, state); };
     let expressSelected = false;
 
     try {
@@ -3368,9 +3390,11 @@ document.getElementById('checkout-form').onsubmit = async function(e) {
     if (window.PTHPendingCheckoutUI?.guard()) throw Object.assign(new Error('Session changed'),{code:'SESSION_CHANGED'});
     const previousOutcome = readNewCheckoutOutcome();
     if (previousOutcome) {
+        step('Comprobando recibo…');
         const outcome = await waitForCheckout(checkNewCheckoutOutcome(previousOutcome));
         if (checkoutScope() !== submissionOwner || window.PTHPendingCheckoutUI?.guard() || window.PTHSecureData.token() !== submissionSession) throw Object.assign(new Error('Session changed'),{code:'SESSION_CHANGED'});
         if (outcome.kind === 'confirmed') {
+            step('✓ Pedido confirmado', 'confirmed');
             await confirmPendingCheckout(outcome.receipts,{table:previousOutcome.table,phone:previousOutcome.phone});
             if (checkoutScope() !== submissionOwner || window.PTHPendingCheckoutUI?.guard() || window.PTHSecureData.token() !== submissionSession) throw Object.assign(new Error('Session changed'),{code:'SESSION_CHANGED'});
             notifyNewCheckout('El servidor confirmó este envío: ' + outcome.receipts.map(row => row.orden_dia || row.id).join(', ') + '. No se creó otro pedido.');
@@ -3396,6 +3420,7 @@ document.getElementById('checkout-form').onsubmit = async function(e) {
     });
 
     // === VERIFICACIÓN DE DISPONIBILIDAD EN TIEMPO REAL (ESCUDO ANTI-CACHÉ) ===
+    step('Revisando stock…');
     let verifiedCheckoutProducts;
     try {
         const idsEnCarrito = cart.map(item => item.id);
@@ -3421,11 +3446,6 @@ document.getElementById('checkout-form').onsubmit = async function(e) {
             if (noDisponibles.length > 0) {
                 notifyNewCheckout(`⚠️ PEDIDO DETENIDO POR INVENTARIO:\n\nLos siguientes productos ya no se encuentran disponibles:\n\n• ${noDisponibles.join('\n• ')}\n\nPor favor, actualice la página para refrescar el catálogo.`);
 
-                const btnF = document.getElementById('final-submit-btn');
-                if (btnF) {
-                    btnF.disabled = false;
-                    btnF.innerText = "Confirmar Pedido";
-                }
                 return; // Detiene la ejecución e impide que se guarde el pedido o se envíe el WhatsApp
             }
         }
@@ -3471,9 +3491,7 @@ document.getElementById('checkout-form').onsubmit = async function(e) {
         return;
     }
 
-    btn = document.getElementById('final-submit-btn');
-    btn.disabled = true;
-    btn.innerText = "PROCESANDO...";
+    step('Verificando datos…');
 
     const session = localStorage.getItem('pth_session');
     const isLogged = !!session;
@@ -3506,8 +3524,6 @@ document.getElementById('checkout-form').onsubmit = async function(e) {
     if (blacklistError) {
         if (window.PTHPendingCheckoutUI?.active()) throw Object.assign(new Error('Risk check unavailable'),{code:'NETWORK_ERROR'});
         notifyNewCheckout('⚠️ No pudimos verificar el teléfono en el Radar de Riesgos. Por seguridad, intenta confirmar el pedido nuevamente.');
-        btn.disabled = false;
-        btn.innerText = 'Confirmar Pedido';
         return;
     }
 
@@ -3516,9 +3532,6 @@ document.getElementById('checkout-form').onsubmit = async function(e) {
     if (isBlocked) {
         notifyNewCheckout(`🚨 ALERTA DE SEGURIDAD 🚨\n\nEste número de teléfono está registrado en nuestra base de datos como Cliente ${isBlocked.tipo.toUpperCase()}.\n\nMotivo del reporte: ${isBlocked.motivo}\n\nPor seguridad del equipo, este pedido no puede ser procesado.`);
 
-        const btnF = document.getElementById('final-submit-btn');
-        btnF.disabled = false;
-        btnF.innerText = "Confirmar Pedido";
         return; // 🛑 ESTO DETIENE LA COMPRA TOTALMENTE
     }
     // 👆 FIN DEL ESCUDO PROTECTOR 👆
@@ -3800,9 +3813,11 @@ document.getElementById('checkout-form').onsubmit = async function(e) {
             && document.getElementById('check-localidad').value === localidadC
             && addressInput.value === checkoutAddressText && (houseInput?.value || '') === checkoutHouseNumber));
     if (expressSelected) request.delivery.service = 'express';
+    step(couponPreviewOnly ? 'Revisando cupón…' : 'Verificando total…');
     const quote = await waitForCheckout(window.PTHSecureData.checkout({ ...request, operation: 'quote' }));
     if (quote.error) throw quote.error;
     if (checkoutScope() !== submissionOwner || window.PTHPendingCheckoutUI?.guard() || window.PTHSecureData.token() !== submissionSession) throw Object.assign(new Error('Session changed'),{code:'SESSION_CHANGED'});
+    if (quote.data.complete) step('✓ Pedido confirmado', 'confirmed');
     if (quote.data.complete) await confirmPendingCheckout(quote.data.confirmed,{proof:quote.data.attempt,table:request.table,phone:whatsappDestino});
     if (checkoutScope() !== submissionOwner || window.PTHPendingCheckoutUI?.guard() || window.PTHSecureData.token() !== submissionSession) throw Object.assign(new Error('Session changed'),{code:'SESSION_CHANGED'});
     if (quote.data.complete) {
@@ -3866,6 +3881,7 @@ document.getElementById('checkout-form').onsubmit = async function(e) {
         notifyNewCheckout('Cambió el servicio o la zona de entrega. Revisa el total y confirma nuevamente. No se envió el pedido.');
         return;
     }
+    step('Enviando pedido…');
     const result = await waitForCheckout(window.PTHSecureData.checkout({ ...request, operation: 'submit', attempt: quote.data.attempt, quote: quote.data.quote,duplicateReview }));
     assertSubmissionScope();
     if (result.error) {
@@ -3886,6 +3902,7 @@ document.getElementById('checkout-form').onsubmit = async function(e) {
         // Messages must use acknowledged references, never freshly reserved
         // numbers from a retry. Recovered receipts reload the scoped vale.
         const fresh=!previousOutcome;
+        step('✓ Pedido confirmado', 'confirmed');
         await confirmPendingCheckout(result.data.confirmed,{proof:quote.data.attempt,table:request.table,phone:whatsappDestino,message:fresh?mensajeRaw.trim():null});
     }
     if (checkoutScope() !== submissionOwner || window.PTHPendingCheckoutUI?.guard() || window.PTHSecureData.token() !== submissionSession) throw Object.assign(new Error('Session changed'),{code:'SESSION_CHANGED'});
@@ -3985,29 +4002,40 @@ document.getElementById('checkout-form').onsubmit = async function(e) {
         } else notifyNewCheckout(getCheckoutFailureMessage(checkoutError));
     } finally {
         if (!checkoutFinished) checkoutSubmitGuard.fail();
-        // Ante cualquier validación, error de red o excepción, el cliente puede
-        // volver a intentarlo en lugar de quedar atrapado en “PROCESANDO…”.
-        if (!checkoutFinished && btn && inSubmissionScope()) {
-            btn.disabled = false;
-            btn.innerText = "Confirmar Pedido";
-        }
     }
 };
 
 // Web Locks coordinate same-account submissions across tabs where supported.
 // The existing server uniqueness constraint remains the final duplicate guard.
 const submitNewCheckout = document.getElementById('checkout-form').onsubmit;
-document.getElementById('checkout-form').onsubmit = function(event) {
+document.getElementById('checkout-form').onsubmit = async function(event) {
     event.preventDefault();
-    const locks = window.navigator?.locks;
-    if (!locks) return submitNewCheckout.call(this,event);
-    return locks.request('pth-new-checkout:' + checkoutScope(), { ifAvailable: true }, lock => {
-        if (!lock) {
-            if (window.PTHPendingCheckoutUI?.active()) window.PTHPendingCheckoutUI.failure({code:'NETWORK_ERROR'},'Esperando el envío de la otra pestaña.');
-            notifyNewCheckout('Hay un envío en otra pestaña. Espera su confirmación antes de enviar desde aquí.'); return;
-        }
-        return submitNewCheckout.call(this,event);
-    });
+    const couponOnly = window.PTHCoupons?.consumeApply() === true;
+    const background = window.PTHPendingCheckoutUI?.active();
+    if (checkoutInFlight) {
+        if (background) window.PTHPendingCheckoutUI.failure({code:'NETWORK_ERROR'},'Esperando el envío en curso.');
+        return;
+    }
+    const account = checkoutScope(), session = window.PTHSecureData.token();
+    const sameAccount = () => checkoutScope() === account && window.PTHSecureData.token() === session;
+    checkoutInFlight = true;
+    try {
+        if (!background) checkoutButton(couponOnly ? 'Revisando cupón…' : 'Comprobando…');
+        const locks = window.navigator?.locks;
+        if (!locks) return await submitNewCheckout.call(this,event,couponOnly);
+        await locks.request('pth-new-checkout:' + account, { ifAvailable: true }, lock => {
+            if (!sameAccount()) return;
+            if (!lock) {
+                if (background) window.PTHPendingCheckoutUI.failure({code:'NETWORK_ERROR'},'Esperando el envío de la otra pestaña.');
+                notifyNewCheckout('Hay un envío en otra pestaña. Espera su confirmación antes de enviar desde aquí.'); return;
+            }
+            return submitNewCheckout.call(this,event,couponOnly);
+        });
+    } finally {
+        checkoutInFlight = false;
+        const button = document.getElementById('final-submit-btn');
+        if (!background && (!sameAccount() || button?.dataset?.checkoutState !== 'confirmed' || cart.length)) refreshCheckoutButton();
+    }
 };
 
     // 6. FUNCIONES AUXILIARES
@@ -4201,6 +4229,7 @@ function toggleCartModal(show) {
     if (!cartModal) return;
     const shippingService = document.getElementById('check-shipping-service');
     if (!cart.length && shippingService) shippingService.value = 'ordinary';
+    if (show) refreshCheckoutButton();
     if(show&&!window.PTHPendingCheckoutUI?.localForm()){
         window.PTHCheckoutForm.setIdentityRequired(document,true);
         window.PTHCheckoutForm.setHouseNumberRequired(document,{

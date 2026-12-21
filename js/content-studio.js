@@ -225,8 +225,24 @@
     this.node('[data-share]').textContent = ready && this.batch.ready.files.length === 1 ? `Compartir imagen${this.batch.ready.total > 1 ? ' ' + (this.batch.ready.shareStart + 1) + ' de ' + this.batch.ready.total : ''}` : ready && this.batch.ready.files.length < this.batch.ready.total ? `Compartir ${this.batch.ready.shareStart + 1}–${this.batch.ready.shareNext} de ${this.batch.ready.total}` : 'Compartir imágenes';
    }
    this.editor?.buttons(ready, disabled || preparing || this.downloading);
+   const state = (attr, busy, label) => {
+    const button = this.node('[data-' + attr + ']');
+    button.setAttribute('aria-busy', String(!!busy));
+    if (busy) {
+     if (!button.dataset.restLabel) button.dataset.restLabel = button.textContent;
+     button.textContent = label;
+    } else if (button.dataset.restLabel) {
+     if (button.textContent === label) button.textContent = button.dataset.restLabel;
+     delete button.dataset.restLabel;
+    }
+   };
+   state('refresh', this.loading, 'Actualizando…');
+   state('prepare', this.preparing || this.batch.busy, 'Preparando…');
+   state('download', this.downloading, 'Descargando…');
+   state('share', this.sharing, 'Compartiendo…');
+   state('copy', this.copying, 'Copiando…');
    this.node('[data-cancel]').hidden = !preparing || !!this.sharing;
-   for (const attr of ['share', 'download', 'copy', ...(this.story ? ['next'] : [])]) this.node('[data-' + attr + ']').disabled = !!(disabled || preparing || this.downloading);
+   for (const attr of ['share', 'download', 'copy', ...(this.story ? ['next'] : [])]) this.node('[data-' + attr + ']').disabled = !!(disabled || preparing || this.downloading || (attr==='copy' && this.copying));
   }
   async prepare(start) {
    if (this.preparing || this.batch.busy || this.sharing || this.loading || this.expired || this.editor?.original) return;
@@ -276,6 +292,12 @@
    finally { this.downloading = false; this.buttons(); }
   }
   async copy() {
+   if (this.copying) return;
+   this.copying = true; this.buttons();
+   try { await this.copyReady(); }
+   finally { this.copying = false; if (!this.expired) this.buttons(); }
+  }
+  async copyReady() {
    if (!this.batch.valid()) { this.message('Vuelve a preparar la tanda para copiar su texto.', true); return; }
    const epoch = this.queueEpoch; let text;
    try { text = await J.readyCopy(this.batch.ready); }

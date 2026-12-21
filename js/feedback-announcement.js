@@ -1,11 +1,25 @@
-/* Acknowledgements belong to the authenticated account, never browser storage. */
+/* Onboarding is acknowledged on the server. Only a per-account read timestamp for replies is kept locally. */
 (function(root){
  'use strict';
  let dialog=null,observer=null,generation=0,activeToken=null,busy=false,previousFocus=null;
  const dismissed=new Set();
+ let reply=null;
+ async function latestReply(profile){
+  if(!['gestor','subgestor'].includes(profile.rol)||!root.PTHSecureData.feedback)return null;
+  const result=await root.PTHSecureData.feedback({operation:'list',offset:0});
+  // Only the author's own list can produce a private notice. Never use the reviewer's feed.
+  if(result.error||result.data?.owner!==false)return null;
+  const key='pth_feedback_read_v1:'+profile.id;
+  let seen=Date.parse('2026-12-21T20:00:00Z');
+  try{seen=Math.max(seen,Number(root.localStorage.getItem(key))||0);}catch(_){}
+  const latest=result.data.rows.filter(row=>row.status==='resuelto'&&row.response?.trim()&&Date.parse(row.updated_at)>seen)
+   .sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at))[0];
+  return latest?{key,stamp:Date.parse(latest.updated_at),text:latest.response}:null;
+ }
  function close(){
   generation++;observer?.disconnect();observer=null;activeToken=null;busy=false;
   if(dialog?.open)dialog.close();
+  if(reply){dialog?.remove();dialog=null;reply=null;}
   if(previousFocus?.isConnected)previousFocus.focus();
   previousFocus=null;
  }
@@ -46,6 +60,11 @@
   if(busy||!activeToken)return;
   const token=activeToken,current=generation;
   if(token!==root.PTHSecureData.token()){close();return;}
+  if(reply){
+   try{root.localStorage.setItem(reply.key,String(reply.stamp));}catch(_){}
+   close();if(action==='open')root.location.assign('feedback.html#historial');
+   return;
+  }
   setBusy(true);const status=dialog.querySelector('[role=status]');status.textContent='Guardando…';
   try{
    const result=await root.PTHSecureData.announcement({operation:'acknowledge'});
@@ -78,8 +97,19 @@
     try{
      const result=await root.PTHSecureData.announcement({operation:'status'});
      if(current!==generation||token!==root.PTHSecureData.token())return;
-     if(result.error||result.data?.acknowledged!==false){close();return;}
+     if(result.error||typeof result.data?.acknowledged!=='boolean'){close();return;}
+     const answer=result.data.acknowledged?await latestReply(profile):null;
+     if(current!==generation||token!==root.PTHSecureData.token())return;
+     if(result.data.acknowledged&&(!answer||otherNoticeOpen()||document.querySelector('dialog[open]'))){close();return;}
      mount();dismissed.add(profile.id);setBusy(false);
+     if(answer){
+      reply={key:answer.key,stamp:answer.stamp};
+      dialog.querySelector('.feedback-announcement-eyebrow').textContent='Problemas y mejoras';
+      dialog.querySelector('h2').textContent='Tu solicitud está resuelta';
+      const copy=dialog.querySelector('#feedback-announcement-copy');
+      copy.textContent=answer.text;copy.style.overflowWrap='anywhere';
+      dialog.querySelector('[data-announcement-action=open]').textContent='Ver mis envíos';
+     }
      dialog.querySelector('[role=status]').textContent='';
      dialog.querySelector('[data-announcement-action=later]').hidden=true;
      previousFocus=document.activeElement;dialog.showModal();dialog.querySelector('h2').focus();

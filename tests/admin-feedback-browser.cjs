@@ -16,7 +16,7 @@ const section=html.slice(html.indexOf('<section id="cnt-feedback"'),html.indexOf
   const b=route.request().postDataJSON();let data;
   if(b.action==='session')data={profile:{id:role,rol:role==='owner'?'admin':role==='subgestor'?'gestor':role,parent_id:role==='subgestor'?'parent':null}};
   if(b.operation==='list'){listCalls++;data={owner:role==='owner',next:null,rows:[{id:'11111111-1111-4111-8111-111111111111',kind:'mejora',title:'<script>bad()</script>',need:'Necesidad de prueba',workflow:'Hoy copio uno a uno',benefit:'Ahorrar tiempo',page:'/index.html',created_at:'2026-10-01T12:30:00Z',status:'nuevo',priority:'normal',response:'',owner_note:'Nota reservada',revision:0},
-   {id:'11111111-1111-4111-8111-111111111112',kind:'mejora',title:'Idea para vender más',need:'Oferta <script>bad()</script>',workflow:'Pregunta breve del catálogo',benefit:'Vender más',page:'/',created_at:'2026-12-20T12:30:00Z',status:'nuevo',priority:'normal',response:'',owner_note:'',revision:0}]};}
+   {id:'11111111-1111-4111-8111-111111111112',kind:'mejora',title:'Idea para vender más',need:'Oferta <script>bad()</script>',workflow:'Pregunta breve del catálogo',benefit:'Vender más',page:'/',created_at:'2026-12-20T12:30:00Z',status:'en_revision',priority:'normal',response:'',owner_note:'',revision:0}]};}
   if(b.operation==='screenshot'){screenshotCalls++;data={screenshot:null};}
   return route.fulfill({contentType:'application/json',body:JSON.stringify({data,error:null}),headers:{'Access-Control-Allow-Origin':'http://127.0.0.1:8080'}});
  }
@@ -29,6 +29,10 @@ const section=html.slice(html.indexOf('<section id="cnt-feedback"'),html.indexOf
  await frame.locator('#message').filter({hasText:role==='owner'?'Sección privada.':'Tu cuenta no tiene acceso'}).waitFor();
  assert.equal(await frame.locator('#feedback-form').isVisible(),false);
  if(role==='owner'){
+  assert.equal(await frame.locator('#reports article').count(),2);
+  await frame.locator('#states [data-state=en_revision]').click();
+  assert.equal(await frame.locator('#reports article').count(),1);
+  await frame.locator('#states [data-state=""]').click();
   assert.equal(await frame.locator('#reports article').count(),2);
   await frame.locator('#search').fill('Idea para vender más');
   assert.equal(await frame.locator('#reports article').count(),1);

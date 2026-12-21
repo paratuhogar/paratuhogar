@@ -6,11 +6,15 @@ if(!match)throw Error('Normal checkout form not found');
 let markup=match[0].replace(/<!--[^]*?-->/g,'').replace(/\s+on(?:click|change|input|blur)="[^"]*"/g,'');
 markup=markup.replace('class="flex-1 flex flex-col mt-4"','class="flex-1 flex flex-col mt-4" autocomplete="off"');
 markup=markup.replace('Tu pedido se confirma personalmente','El mismo pedido, también sin conexión');
-markup=markup.replace('Al finalizar abriremos WhatsApp con todos los datos. Un asesor confirmará disponibilidad, mensajería y horario antes de la entrega.','Completa los datos como siempre. Al confirmar, guardaremos el pedido en este teléfono y lo enviaremos cuando vuelva la conexión, con esta página abierta y tu misma cuenta.');
+markup=markup.replace(/Al finalizar abriremos WhatsApp con todos los datos\. (?:Un asesor|Tu comercial) confirmará disponibilidad, mensajería y horario antes de la entrega\./,'Completa los datos como siempre. Al confirmar, guardaremos el pedido en este teléfono y lo enviaremos cuando vuelva la conexión, con esta página abierta y tu misma cuenta.');
 markup=markup.replace('id="gestor-checkout-tools" class="hidden','id="gestor-checkout-tools" class="');
-markup=markup.replace('Pegar Datos de WhatsApp (Automático)','Pegar datos del cliente');
+markup=markup.replace(/Pegar datos de WhatsApp(?: \(Automático\))?/i,'Pegar datos del cliente');
 markup=markup.replace('<i class="fab fa-whatsapp text-xl"></i>','').replace('<span>Confirmar por WhatsApp</span>','<span>Confirmar y guardar pendiente</span>');
 markup=markup.replace('No se realiza ningún cobro automático. Revisaremos los datos antes de coordinar la entrega.','El total usa los precios y las tarifas guardados. Si cambian antes de enviar, te pediremos revisar el pedido. No se realiza ningún cobro automático.');
+// Express shipping requires an online quote and cannot be selected offline.
+markup=markup.replace(/        <div id="check-express-panel"[\s\S]*?<\/div>\n\n/,'');
+// Keep the delivery prompts explicit on the saved form.
+markup=markup.replace('>Elegir…</option>','>Seleccionar Municipio...</option>').replace('>Elegir…</option>','>Elige municipio primero</option>');
 // Optional owner verification remains server-only. Never show an offline claim.
 markup=markup.replace(/<label id="assisted-sale-option"[\s\S]*?<\/label>/,'');
 markup=markup.replace(/<div id="btn-coordinar-almacen"[\s\S]*?<\/div>/,'');

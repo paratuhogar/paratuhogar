@@ -253,8 +253,8 @@
     <!-- Las librerías pesadas de gestor/administración se cargan únicamente
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
-    <script src="js/storefront-support.min.js?v=20261220-venta3" defer></script>
-    <script src="js/internal-assets.js?v=20261221-foto1" defer></script>
+    <script src="js/storefront-support.min.js?v=20261221-boton1" defer></script>
+    <script src="js/internal-assets.js?v=20261221-boton1" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
     <script>
         (function (root) {
@@ -270,8 +270,8 @@
             },{once:true});
         })(document.documentElement);
     </script>
-    <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261220-envio1" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261220-cancel1" defer></script>
+    <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261221-boton1" media="print" fetchpriority="low" onload="this.media='all'">
+    <script src="js/storefront.min.js?v=20261221-boton1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -2412,6 +2412,7 @@
     <!-- BOTÓN FINAL GIGANTE -->
     <!-- CAMBIO: Añadimos mt-6 (margen top) y quitamos mt-auto para que no se pegue -->
 <div class="pt-4 mt-6">
+    <span id="checkout-action-status" role="status" aria-atomic="true" class="sr-only"></span>
     <button type="submit" id="final-submit-btn" class="w-full bg-[#25D366] text-white py-5 rounded-2xl font-black text-base uppercase tracking-wider shadow-xl shadow-emerald-900/20 hover:bg-[#20bd5c] transition-all active:scale-95 flex items-center justify-center gap-3">
             <i class="fab fa-whatsapp text-xl"></i>
             <span>Confirmar por WhatsApp</span>
@@ -2968,7 +2969,7 @@
 <section id="cnt-feedback" class="tab-cnt hidden space-y-4" aria-labelledby="admin-feedback-title">
     <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm">
         <h3 id="admin-feedback-title" class="text-lg font-black text-primary">Problemas y mejoras de los gestores</h3>
-        <p class="mt-2 text-sm text-gray-500">Revisa los envíos, responde y actualiza su estado aquí. Esta vista está disponible para las cuentas autorizadas para revisar reportes privados.</p>
+        <p class="mt-2 text-sm text-gray-500">Cada gestor ve tu respuesta en su historial. Las notas privadas solo aparecen en esta vista.</p>
     </div>
     <div id="admin-feedback-content"></div>
 </section>
@@ -3537,7 +3538,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261221-foto1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261221-boton1" defer></script>
 
 
 

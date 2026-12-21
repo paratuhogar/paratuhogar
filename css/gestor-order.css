@@ -425,3 +425,54 @@ html:has(#qd-panel[open]){overflow:hidden!important}
  #qd-panel .qd-send button{font-size:12px}
  .qd-active #qd-summary{gap:4px 7px;font-size:11px}
 }
+
+/* Tariff lookup belongs to the seller toolbar and reuses the checkout map. */
+#qo-toolbar #qo-rates-open {font-weight:800;background:var(--select,#eaf2ff);color:var(--link,#144783);padding:0 15px}
+@media(min-width:768px){
+ #sec-catalogo.qo-active #qo-toolbar{position:sticky;top:var(--qo-header,80px);z-index:41;background:var(--panel,#fff);padding:8px;border-radius:14px;box-shadow:0 3px 12px #1434610c}
+}
+.qo-mobile #qo-toolbar .qo-search-line{gap:6px}
+.qo-mobile #qo-toolbar .qo-search-line button{flex-direction:column;font-size:11px;gap:2px;padding:2px 7px;line-height:1.2}
+.qo-mobile #qo-search #search-bar{min-width:0;flex:1;width:100%}
+.qo-mobile #qo-filter-count:not(:empty){margin-left:3px;padding:1px 4px}
+html:has(#qo-rates[open]){overflow:hidden!important}
+#qo-rates {--ink:var(--primary,#132e53);--muted:var(--secondary,#516987);--line:var(--edge,#dae5f2);--accent:var(--link,#154f96);--pale:var(--select,#eaf2ff);color:var(--ink);background:var(--panel,white);font:650 14px/1.4 Manrope,system-ui,sans-serif;border:0;border-radius:22px;width:min(570px,100%);max-width:100%;max-height:90vh;max-height:90dvh;margin:auto;padding:0;overflow:hidden}
+#qo-rates[open]{display:flex;flex-direction:column}
+#qo-rates::backdrop{background:#0a214c85}
+#qo-rates :is(p,h2,h3,dt,dd,dl){margin:0}
+#qo-rates :is(header,footer,.qr-place){display:flex;align-items:center;justify-content:space-between;gap:10px}
+#qo-rates header{padding:10px 18px 4px}
+#qo-rates h2{font-size:19px;font-weight:850;letter-spacing:-.5px}
+#qo-rates svg{height:20px;width:20px}
+#qo-rates button{min-height:44px;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px;padding:0 12px;background:var(--pale);color:var(--accent);border-radius:10px;flex:none}
+#qo-rates button[hidden]{display:none}
+#qo-rates button:disabled{opacity:.64}
+#qo-rates button[aria-pressed=true]{background:#087555;color:white}
+#qo-rates #qr-close{background:transparent;padding:0;width:44px}
+#qo-rates .qr-query{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px}
+#qo-rates label{font-size:12px;min-width:0;color:var(--muted)}
+#qo-rates :is(select,input){display:block;min-width:0;width:100%;background:var(--panel,white);color:var(--ink);border:1px solid var(--line);margin-top:5px;border-radius:10px;font:inherit;font-size:16px;padding:9px;min-height:46px}
+#qo-rates #qr-hint{color:var(--muted);font-size:12px;line-height:1.5;padding:10px 18px 12px}
+#qo-rates .qr-list{overflow:auto;overscroll-behavior:contain;background:var(--raised,#f1f6fc);padding:12px 16px;border-block:1px solid var(--line)}
+#qo-rates article{padding:13px;background:var(--panel,white);color:var(--ink);border-radius:14px;border:1px solid var(--line);overflow-wrap:anywhere}
+#qo-rates article+article,#qr-more{margin-top:10px}
+#qo-rates h3{font-size:16px;font-weight:850}
+#qo-rates article p,#qo-rates dt,#qr-count{font-size:12px;color:var(--muted)}
+#qo-rates dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);padding-top:10px;margin-top:10px;text-align:center}
+#qo-rates dl>div+div{border-left:1px solid var(--line)}
+#qo-rates dd{font-size:16px;font-weight:850;line-height:1.25;margin-top:3px}
+#qo-rates .qr-fast{color:var(--accent);font-size:13px;padding-top:10px}
+#qo-rates footer{padding:7px 16px max(7px,env(safe-area-inset-bottom))}
+#qo-rates #qr-more{width:100%;background:var(--panel,white)}
+#qo-rates :focus-visible{outline:3px solid var(--accent);outline-offset:-2px}
+@media(max-width:560px){
+ #qo-rates{max-height:95dvh;margin:auto auto 0;border-radius:20px 20px 0 0}
+ #qo-rates .qr-query{grid-template-columns:1fr;gap:7px}
+ #qo-rates .qr-list{padding:10px}
+ #qo-rates .qr-place button{padding-inline:10px}
+}
+@media(max-height:560px){
+ #qo-rates {max-height:100dvh;overflow:auto}
+ #qo-rates .qr-list{overflow:visible}
+ #qo-rates header{position:sticky;top:0;background:var(--panel,white)}
+}

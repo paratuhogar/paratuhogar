@@ -53,6 +53,53 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   async function fillCart(p){await p.evaluate(()=>{addProductFromCard('Equipo A');addProductFromCard('Equipo B');toggleCartModal(true);document.querySelector('#cart-modal[data-page="1"] #sf-full')?.click();document.getElementById('check-recogida').checked=true;toggleRecogidaEnAlmacen();document.getElementById('check-nombre').value='Synthetic Customer';document.getElementById('check-tel').value='synthetic-phone';document.getElementById('check-ci').value='00123456789';document.getElementById('check-notas').value='<script>untrusted submitted text</script>';});}
 
 
+  // Pause real checkout requests in the synthetic gateway. No real sale or WhatsApp.
+  if(process.env.PTH_BUTTONS==='1'){
+   for(const width of [320,390,1280]){
+    f=await fixture();const {c,errors}=await context(),p=await main(c);
+    await p.setViewportSize({width,height:844});await fillCart(p);
+    if(width===320)await p.emulateMedia({reducedMotion:'reduce'});
+    if(width===1280)await p.evaluate(()=>document.documentElement.classList.add('dark'));
+    const button=p.locator('#final-submit-btn');
+    await p.evaluate(()=>{
+     window.open=()=>null;generarComprobanteVenta=()=>{};
+     const checkout=PTHSecureData.checkout.bind(PTHSecureData);
+     window.ops=[];
+     PTHSecureData.checkout=async data=>{
+      ops.push(data.operation);
+      await new Promise(resolve=>window['release'+data.operation]=resolve);
+      return checkout(data);
+     };
+    });
+    const start=await p.evaluate(()=>{
+     const form=document.getElementById('checkout-form'),submit=document.getElementById('final-submit-btn');
+     submit.click();const immediate=submit.disabled&&submit.getAttribute('aria-busy')==='true';
+     submit.click();return immediate;
+    });
+    assert.ok(start,'lock on first click, before the Web Lock resolves');
+    await p.waitForFunction(()=>window.releasequote);
+    for(const [operation,label] of [['quote','Verificando total…'],['submit','Enviando pedido…']]){
+     await p.evaluate(()=>PTHPendingCheckoutUI.render());
+     assert.equal(await button.innerText(),label);
+     assert.equal(await button.isDisabled(),true);
+     assert.equal(await p.locator('#checkout-action-status').textContent(),label);
+     assert.equal(await button.evaluate(b=>b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().right<=innerWidth+1),true);
+     if(width===320)assert.equal(await button.evaluate(b=>getComputedStyle(b,'::before').animationName),'none');
+     if(process.env.PTH_BUTTON_SHOTS)await p.locator('#sf-footer').screenshot({path:path.join(process.env.PTH_BUTTON_SHOTS,operation+width+'.png')});
+     await p.evaluate(op=>window['release'+op](),operation);
+     if(operation==='quote')await p.waitForFunction(()=>window.releasesubmit);
+    }
+    await p.waitForFunction(()=>!checkoutInFlight);
+    assert.deepEqual(await p.evaluate(()=>ops),['quote','submit']);
+    assert.equal(f.writes,1);assert.equal(await button.textContent(),'✓ Pedido confirmado');
+    assert.equal(await button.getAttribute('aria-busy'),'false');
+    assert.match(await p.locator('#pth-checkout-confirmations').textContent(),/Pedido recibido/);
+    await fillCart(p);assert.equal(await button.isEnabled(),true);
+    assert.equal(await button.innerText(),'Confirmar por WhatsApp');
+    assert.deepEqual(errors,[]);await c.close();console.log('PASS checkout button',width);
+   }
+   return;
+  }
   if(process.env.PTH_VALIDATION_FEEDBACK==='1'){
     for(const width of [390,486,1280]){
       f=await fixture();const {c,errors}=await context(),p=await main(c);await p.setViewportSize({width,height:844});await fillCart(p);
@@ -294,6 +341,8 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     await p.evaluate(()=>{const original=PTHSecureData.checkout.bind(PTHSecureData);window.checkoutOriginal=original;PTHSecureData.checkout=async value=>{const result=await original(value);if(value.operation==='submit'){window.lateSubmit=()=>result;return new Promise(resolve=>{window.resolveSubmit=()=>resolve(result);});}return result;};});
     await p.evaluate(()=>document.getElementById('checkout-form').onsubmit({preventDefault(){}}));
     assert.equal(f.writes,1);assert.ok(await p.evaluate(()=>readNewCheckoutOutcome()?.attempt));assert.equal(await p.locator('#final-submit-btn').isDisabled(),false);
+    assert.equal(await p.locator('#final-submit-btn').innerText(),'Verificar y reintentar');
+    assert.equal(await p.locator('#final-submit-btn').getAttribute('aria-busy'),'false');
     assert.equal(await p.locator('#pth-checkout-confirmations').count(),0);
     await p.evaluate(()=>{PTHSecureData.checkout=checkoutOriginal;});
     await p.evaluate(()=>document.getElementById('checkout-form').onsubmit({preventDefault(){}}));assert.equal(f.writes,1);assert.equal(await p.evaluate(()=>cart.length),0);

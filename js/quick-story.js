@@ -210,7 +210,7 @@
   }
   async pin(){
    if(this.saving||!this.ready()||this.noLibrary)return;
-   this.saving=true;this.buttons();
+   this.saving=true;this.pinned=false;this.buttons();
    const status=this.node('[data-saved]'),value={key:this.theme+'.'+this.format,style:structuredClone(this.style)},key='preset:'+this.kind;
    status.textContent='Guardando…';
    try{
@@ -218,7 +218,7 @@
     if(!res.saved||this.expired||this.disposed)return;
     this.revision=res.revision;this.library[key]=value;
     this.designs[0]=value;this.custom=false;this.node('[data-templates]').selectedIndex=0;
-    status.textContent='Diseño guardado en tu cuenta.';
+    this.pinned=true;status.textContent='Diseño guardado en tu cuenta.';
    }catch(err){if(!this.expired)status.textContent=err.status===409?'Tu cuenta cambió. Cierra y abre de nuevo antes de guardar.':'No se pudo guardar. Inténtalo de nuevo.'}
    finally{this.saving=false;if(!this.disposed&&!this.expired)this.buttons()}
   }
@@ -250,13 +250,20 @@
    $('[data-frame]').disabled=blocked||!ready||this.loading;
    $('[data-style]').textContent=D.themes[this.theme]?.name||'';
    $('[data-source]').textContent=this.noLibrary?'Estilo básico · sin sincronizar':this.custom?'Solo esta vez':(this.library?.favorite||this.library?.['preset:'+this.kind])?'Mi diseño guardado':'Diseño inicial';
+   const progress=(selector,busy,label)=>{
+    const button=$(selector);button.setAttribute('aria-busy',String(!!busy));button.textContent=label;
+   };
+   progress('[data-pin]',this.saving,this.saving?'Guardando…':this.pinned?'✓ Diseño guardado':'Usar siempre en este formato');
    const fileOnly=!text&&(!$('[data-include]').checked||!this.batch.canShare(this.caption));
-   $('[data-share]').hidden=!canShare;
+   const preparing=this.loading&&!ready;
+   $('[data-share]').hidden=!canShare&&!preparing;
    $('[data-share]').disabled=blocked||!canShare||(text&&!this.caption);
-   $('[data-share]').textContent=text?'Abrir WhatsApp':this.kind==='story'?'Compartir Story':fileOnly?'Compartir imagen':this.ids.length>1?'Compartir tarjetas y texto':'Compartir tarjeta y texto';
+   const action=text?'Abrir WhatsApp':this.kind==='story'?'Compartir Story':fileOnly?'Compartir imagen':this.ids.length>1?'Compartir tarjetas y texto':'Compartir tarjeta y texto';
+   progress('[data-share]',preparing||this.sharing,preparing?(this.phase||'Comprobando…'):this.sharing?'Compartiendo…':action);
    $('[data-download]').hidden=text||!ready;
    $('[data-download]').textContent=this.ids.length>1?'Descargar imágenes':'Descargar imagen';
-   $('[data-copy]').disabled=blocked||!ready||!this.caption;
+   $('[data-copy]').disabled=!!(blocked||!ready||!this.caption||this.copying);
+   progress('[data-copy]',this.copying,this.copying?'Copiando…':this.copied?'✓ Copiado':'Copiar texto');
    $('[data-download]').disabled=blocked||!ready;
    $('[data-retry]').hidden=!!(this.loading||blocked||ready||!this.failed);
    $('[data-retry]').disabled=blocked;
@@ -266,7 +273,9 @@
   updateCaption(){
    const $=sel=>this.node(sel),text=$('#qs-caption').value.trim(),extra=F.sign('',this.prefs,$('[data-invite]').value);
    F.preview($('[data-caption]'),text);F.preview($('[data-invitation]'),extra);
-   this.caption=F.sign(text,this.prefs,$('[data-invite]').value);
+   const caption=F.sign(text,this.prefs,$('[data-invite]').value);
+   if(this.caption!==caption)this.resetCopy();
+   this.caption=caption;
    $('.qs-bubble').classList.toggle('editing',!$('#qs-caption').hidden);
    this.buttons();
    requestAnimationFrame(()=>{
@@ -280,6 +289,7 @@
    const epoch=++this.epoch;
    this.controller?.abort();this.batch.cancel();this.releasePreview();
    const controller=this.controller=new AbortController(),signal=controller.signal;
+   this.resetCopy();this.pinned=false;this.phase='Comprobando…';
    this.loading=true;this.failed=false;this.buttons();this.message('Comprobando precio y disponibilidad…');
    try{
     // A format change within this dialog may reuse the same recent price check.
@@ -319,6 +329,7 @@
     if(before&&(before!==after||contact!==JSON.stringify(this.profile))){
      this.edited=false;this.links.clear();this.failed=true;this.message('Cambió el precio, el equipo o tu contacto. Revisa los datos y vuelve a preparar.',true);return;
     }
+    this.phase=this.kind==='text'?'Preparando texto…':this.kind==='story'?'Preparando Story…':'Preparando tarjeta…';
     this.buttons();this.message('Preparando tu oferta…');
     const options=this.options();
     let qr;
@@ -336,7 +347,9 @@
      return publication;
     };
     const ready=await this.batch.prepare({products:this.selection,options:{...options,publish},token:this.token,
-     progress:(i,n)=>{if(n>1)this.message('Preparando la selección · '+i+' de '+n)}});
+     progress:(i,n)=>{if(n>1&&epoch===this.epoch&&!this.expired){
+       this.phase='Preparando '+Math.min(i+1,n)+' de '+n+'…';this.buttons();
+      }}});
     if(epoch!==this.epoch||this.expired||this.disposed)return;
     for(const [i,file] of ready.files.entries()){
      const image=el('img',''),url=URL.createObjectURL(file);this.urls.push(url);
@@ -391,19 +404,28 @@
    }
    this.onUsage('descargar',this.ids.length,this.selection);this.message('Descarga iniciada. Adjunta los archivos en WhatsApp.');
   }
+  resetCopy(){
+   clearTimeout(this.copyTimer);this.copying=null;this.copied=false;
+  }
   async copy(){
-   if(!this.ready())return;
-   try{await navigator.clipboard.writeText(this.caption);if(this.ready()){this.onUsage('copiar',this.ids.length,this.selection);this.message('Texto copiado. Pégalo en WhatsApp.')}}
-   catch{
-    if(!this.ready())return;
+   if(!this.ready()||this.copying||!this.caption)return;
+   this.resetCopy();
+   const job=this.copying={};this.buttons();
+   try{
+    await navigator.clipboard.writeText(this.caption);
+    if(!this.ready()||job!==this.copying)return;
+    this.copied=true;this.onUsage('copiar',this.ids.length,this.selection);this.message('Texto copiado. Pégalo en WhatsApp.');
+    this.copyTimer=setTimeout(()=>{this.copied=false;if(!this.expired)this.buttons()},2000);
+   }catch{
+    if(!this.ready()||job!==this.copying)return;
     const area=el('textarea','');area.value=this.caption;area.readOnly=true;area.setAttribute('aria-label','Texto para copiar');
     this.node('.qs-bubble [readonly]')?.remove();this.node('.qs-bubble').append(area);this.node('.qs-bubble').classList.add('full');area.select();
     area.onblur=()=>area.remove();this.message('Selecciona y copia el mensaje.');
-   }
+   }finally{if(this.copying===job){this.copying=null;if(!this.expired)this.buttons()}}
   }
   expire(){
    if(this.disposed||this.expired)return;
-   this.expired=true;this.loading=false;this.epoch++;this.controller?.abort();this.batch.cancel();this.releasePreview();
+   this.resetCopy();this.expired=true;this.loading=false;this.epoch++;this.controller?.abort();this.batch.cancel();this.releasePreview();
    root.PTHStudioFrame.close(this);this.picking?.abort();this.catalog=null;this.products=[];this.ids=[];this.selection=[];this.links.clear();
    this.product=this.profile=this.library=this.prefs=this.style=this.designs=this.caption=null;
    this.node('.qs-scroll').replaceChildren();this.node('.qs-actions').hidden=true;

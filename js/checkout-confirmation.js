@@ -42,10 +42,19 @@
       title.textContent='Pedido recibido: '+entry.receipts.map(r=>'#'+r.reference).join(', ');
       const label=expressLabel(entry.receipts.find(expressLabel));
       if(label)title.textContent+=' — '+label;
-      status.textContent=entry.loading?'Recuperando el vale confirmado…':entry.recoveryFailed?'No se pudo recuperar el vale. Reintenta con conexión o revísalo en Mi dashboard. No crees otro pedido.':'Pedido guardado. Si ya lo enviaste por WhatsApp, puedes cerrar este aviso.';
-      button.type='button';button.className='pth-connectivity-action';button.textContent='Enviar pedido por WhatsApp';
-      button.disabled=Boolean(entry.loading);
-      close.type='button';close.className='pth-connectivity-action';close.textContent='Cerrar';close.disabled=Boolean(entry.loading||entry.recoveryFailed);
+      status.setAttribute('role','status');
+      button.type='button';button.className='pth-connectivity-action';
+      close.type='button';close.className='pth-connectivity-action';close.textContent='Cerrar';
+      function update(){
+        status.textContent=entry.loading?'Recuperando el vale confirmado…':
+          entry.recoveryFailed?'No se pudo recuperar el vale. Reintenta con conexión o revísalo en Mi dashboard. No crees otro pedido.':
+          entry.recovered?'Vale listo. Pulsa Abrir WhatsApp y después Enviar.':'Pedido guardado. Si ya lo enviaste por WhatsApp, puedes cerrar este aviso.';
+        button.textContent=entry.loading?'Recuperando vale…':entry.recoveryFailed?'Reintentar recuperación':entry.recovered?'Abrir WhatsApp':'Enviar pedido por WhatsApp';
+        button.disabled=Boolean(entry.loading);
+        button.setAttribute('aria-busy',String(button.disabled));
+        close.disabled=Boolean(entry.loading||entry.recoveryFailed);
+      }
+      update();
       close.onclick=()=>{
         if(!actionable(entry)||entry.loading||entry.recoveryFailed)return;
         // Dismiss this notice only. Keep its receipt and every pending order;
@@ -57,12 +66,16 @@
         if(entry.message||!load||entry.owner==='visitor'){root.open(url(entry),'_blank','noopener,noreferrer');return;}
         // A restored receipt needs a scoped read. The second, explicit click
         // opens WhatsApp synchronously so async popup restrictions cannot hide it.
-        entry.loading=true;entry.recoveryFailed=false;button.disabled=true;close.disabled=true;status.textContent='Recuperando el vale confirmado…';
-        return new Promise(resolve=>resolve(load(entry))).then(message=>{
+        entry.loading=true;entry.recoveryFailed=false;update();
+        const request=new Promise(resolve=>resolve(load(entry)));
+        return (root.PTHCheckoutSubmitGuard?.waitForCheckout(request) || request).then(message=>{
           if(!actionable(entry))return;
           if(!message)throw Error('RECEIPT_UNAVAILABLE');
-          entry.message=message;button.textContent='Abrir WhatsApp';status.textContent='Vale listo. Pulsa Abrir WhatsApp y después Enviar.';
-        }).catch(()=>{if(actionable(entry)){entry.recoveryFailed=true;status.textContent='No se pudo recuperar el vale. Reintenta con conexión o revísalo en Mi dashboard. No crees otro pedido.';}}).finally(()=>{entry.loading=false;if(actionable(entry)){button.disabled=false;close.disabled=Boolean(entry.recoveryFailed);render();}});
+          entry.message=message;entry.recovered=true;
+        }).catch(()=>{if(actionable(entry))entry.recoveryFailed=true;}).finally(()=>{
+          entry.loading=false;
+          if(actionable(entry)){update();if(section.isConnected===false)render();}
+        });
       };
       section.append(title,status,button,close);panel.append(section);
     }

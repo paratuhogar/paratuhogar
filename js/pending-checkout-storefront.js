@@ -32,7 +32,7 @@
   let active = null, busy = false, panel = null, receiptsLink = null;
   let renderGeneration = 0, reviewing = null, preparing = false, saveIntent = null;
   let latestTariffs = [], copying = false, preparedToken = null;
-  const shellVersion = 'pth-public-static-2026-12-21-foto1';
+  const shellVersion = 'pth-public-static-2026-12-21-boton1';
   let readinessGeneration=0, copyGeneration=0, copyOutcome=null;
   function readiness(text) {
     const account=localAccount();
@@ -292,6 +292,8 @@
     } catch (error) { leaveReview(); message(error.safeMessage || 'No se pudo abrir el pendiente. Actualiza el catálogo y vuelve a revisarlo.'); }
     await render();
   }
+  const submitLabel = () => reviewing ? 'Guardar revisión y enviar pendiente' :
+    localAccount() && offlineMode() ? 'Guardar pedido pendiente' : '';
   async function render() {
     window.PTHCheckoutConfirmation?.restore();
     const generation = ++renderGeneration, account = localAccount();
@@ -302,9 +304,7 @@
     const submit = document.getElementById('final-submit-btn');
     if (confirmationHelp) confirmationHelp.textContent = account && offlineMode() || reviewing ? 'Guardaremos el pedido pendiente en este teléfono. Con esta página abierta y tu misma cuenta, comprobaremos los datos y lo enviaremos al recuperar conexión. Verás la confirmación cuando la tienda lo reciba.' : onlineConfirmationHelp;
     if (lastStep?.lastChild?.nodeType === 3) lastStep.lastChild.textContent = account && offlineMode() || reviewing ? 'Confirmación' : 'WhatsApp';
-    if (submit && !active && !preparing && submit.innerText !== 'PROCESANDO...') {
-      submit.innerText = reviewing ? 'Guardar revisión y enviar pendiente' : account && offlineMode() ? 'Guardar pedido pendiente' : 'Confirmar por WhatsApp';
-    }
+    if (submit && !active && !preparing && !submit.disabled) refreshCheckoutButton();
     if (!account) {
       if (panel) { hide(panel, true); panel.replaceChildren(); }
       return;
@@ -434,7 +434,9 @@
     if (!form.reportValidity()) return;
     if (readNewCheckoutOutcome()) { message('Hay un envío anterior sin confirmar en este carrito. Recupera conexión y comprueba su recepción antes de guardarlo como otro pedido.'); return; }
     preparing = true; queueButton.disabled = true;
-    const submit = document.getElementById('final-submit-btn'); submit.disabled = true;
+    checkoutButton('Guardando pendiente…');
+    queueButton.textContent = 'Guardando…';
+    queueButton.setAttribute('aria-busy','true');
     const expectedToken = token();
     let data;
     try {
@@ -454,7 +456,11 @@
       saveIntent = null; message(savedGuidance(1)); toggleCartModal(false);
     } catch (error) {
       message(error.safeMessage || (error.code === 'LIMIT' ? 'Este teléfono ya tiene 25 pedidos pendientes. Envía o cancela alguno antes de guardar otro.' : error.code === 'INVALID' ? 'Completa los datos del cliente, la entrega y los productos.' : 'No se pudo guardar el pedido. No cierres esta pantalla; el pedido sigue en el formulario.'));
-    } finally { queueButton.disabled = false; if (sameSession(account, expectedToken)) submit.disabled = false; preparing = false; await render(); }
+    } finally {
+      queueButton.disabled = false; queueButton.textContent = 'Guardar como pendiente';
+      queueButton.setAttribute('aria-busy','false');
+      preparing = false; refreshCheckoutButton(); await render();
+    }
     void tick();
   }
   async function saveReview() {
@@ -462,6 +468,7 @@
     const review = reviewing, expectedToken = token();
     if(review.duplicateChallenge&&!window.confirm('Ya existe un pedido reciente parecido: '+review.duplicateReferences.join(', ')+'. Si es el mismo, no lo envíes de nuevo. ¿Confirmas que es otra compra distinta?'))return;
     preparing = true;
+    checkoutButton('Guardando revisión…');
     try {
       if (owner() !== review.owner || !sameSession(review.owner, expectedToken)) return;
       const data = api.clean(snapshot()), row = await queue.read(review.owner, review.id);
@@ -472,7 +479,7 @@
       lockReviewFields(false); restoreLiveForm(review.previous, review.owner, expectedToken);
       reviewing = null; recalcularTotalFinal(); message(savedGuidance(1));
     } catch (error) { message(error.safeMessage || (error.code === 'SIGNED_CHANGE' ? 'Este intento conserva sus datos originales. Detén los reintentos y comprueba el recibo antes de cambiarlo.' : 'No se pudo guardar la revisión. El pendiente anterior se conserva.')); }
-    finally { preparing = false; await render(); }
+    finally { preparing = false; refreshCheckoutButton(); await render(); }
     void tick();
   }
   window.PTHPendingCheckoutUI = {
@@ -496,7 +503,7 @@
     async interceptSubmit() { if (active) return false; if (reviewing) await saveReview(); else if (offlineMode()) await savePending(); return true; },
     verifyEstimate, async catalogReady() { await render(); if (!offlineMode()) void prepareDevice(); await tick(); },
     saveDeliveryZones(rows) { latestTariffs = Array.isArray(rows) ? rows : []; },
-    render, tick, leaveReview, drainPrivatePurges
+    saving: () => preparing, submitLabel, render, tick, leaveReview, drainPrivatePurges
   };
   const queueButton = document.createElement('button'); queueButton.type = 'button'; queueButton.id = 'pth-queue-order'; queueButton.className = 'pth-connectivity-action'; queueButton.textContent = 'Guardar como pendiente'; queueButton.hidden = true;
   const help = document.createElement('p'); help.className = 'pth-cart-draft-note'; help.textContent = 'Puedes guardar varios pedidos en este teléfono. Se envían con esta página abierta y tu misma cuenta al recuperar conexión. Al vencer la sesión se conservan para volver a entrar. Al cerrar sesión quedan aislados para esta cuenta. Los datos del cliente se borran al confirmar o cancelar. Si pasan 7 días, se borran al volver a abrir la cola.';
@@ -507,7 +514,7 @@
   document.getElementById('final-submit-btn').before(queueButton, help, exitReview, status);
   document.getElementById('pth-offline-options')?.append(copyButton);
   document.getElementById('pth-offline-help-content')?.append(copyHelp);
-  queueButton.onclick = () => void savePending();
+  queueButton.onclick = () => { if (!document.getElementById('final-submit-btn').disabled) void savePending(); };
   async function prepareDevice(force=false) {
     if(copying)return;
     if(preparing||active){if(force)copyResult(localAccount(),'Espera a que termine el pedido en curso para actualizar la copia de trabajo.');return;}
