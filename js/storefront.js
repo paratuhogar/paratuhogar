@@ -2706,7 +2706,7 @@ function loadGestorOrder() {
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
     css.href = '/css/gestor-order.css?v=20261221-zona1';
-    script.src = '/js/gestor-order.js?v=20261221-zona1';
+    script.src = '/js/gestor-order.js?v=20261221-zona2';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {

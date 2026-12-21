@@ -1012,19 +1012,20 @@
             } catch (_) { alert('No se pudo copiar el enlace. Comprueba tu conexión y el permiso del portapapeles.'); }
         }
     }
+    const toolbarActive = () => section.classList.contains('qo-active') && section.style.display !== 'none'
+        && isGestorCatalogMode() && !nav.classList.contains('hidden');
     function restoreScroll() {
-        if (!mobile || document.body.style.overflowY !== 'auto') return;
+        if (document.body.style.overflowY !== 'auto' || !toolbarActive()) return;
         if (document.body.style.overflowX === 'auto') document.body.style.overflowX = '';
         document.body.style.overflowY = '';
     }
     function updateLayout() {
-        const active = section.classList.contains('qo-active') && section.style.display !== 'none'
-            && isGestorCatalogMode() && !nav.classList.contains('hidden');
+        const active = toolbarActive();
+        if (active) restoreScroll();
         const compact = active && smallScreen.matches;
         if (!active) { sheet.close(); menu.close(); delivery?.close(); }
         if (compact === mobile) return;
         mobile = compact;
-        restoreScroll();
         sheet.close();
         document.body.classList.toggle('qo-mobile',mobile);
         const input = byId('search-bar');
