@@ -2628,6 +2628,7 @@ function renderDetailRelatedProducts(product) {
             || (category.length > 3 && itemCategory.includes(category))
             || (itemCategory.length > 3 && category.includes(itemCategory));
     });
+    if (window.PTHGestorOrder?.detail?.(product, sameCategory)) return;
     const pool = sameCategory.length >= 3 ? sameCategory : [
         ...sameCategory,
         ...available.filter(item => !sameCategory.includes(item))
@@ -2704,8 +2705,8 @@ function loadGestorOrder() {
     const css = document.createElement('link'), script = document.createElement('script');
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
-    css.href = '/css/gestor-order.css?v=20261220-envio2';
-    script.src = '/js/gestor-order.js?v=20261220-envio2';
+    css.href = '/css/gestor-order.css?v=20261220-ficha1';
+    script.src = '/js/gestor-order.js?v=20261220-ficha1';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
@@ -4240,6 +4241,7 @@ function toggleCartModal(show) {
     }
 }
     function closeDetail(fromHistory = false) {
+    window.PTHGestorOrder?.closeDetail?.();
     // === NUEVO: RESTAURAR SEO DINÁMICO ===
     document.title = "ParaTuHogar | Electrodomésticos para Cuba";
     closeDetailImagePreview(true);
@@ -8532,18 +8534,21 @@ async function shareProductWhatsApp(name) {
     else window.location.href = shareUrl;
 }
 
-async function downloadProductCardImage(name, button) {
+async function downloadProductCardImage(name, button, photo = null) {
     const product = getProductForQuickAction(name);
-    if (!product || !product.thumbnail) return alert('Este producto todavía no tiene imagen disponible.');
+    const source = photo || (product?.thumbnail && fixDriveUrl(product.thumbnail));
+    if (!product || !source) return alert('Este producto todavía no tiene imagen disponible.');
     const previous = button ? button.innerHTML : '';
     try {
         if (button) button.innerHTML = `<span class="loader w-4 h-4 border-blue-600"></span><span class="text-[8px] font-black uppercase">Bajando</span>`;
-        const response = await fetch(fixDriveUrl(product.thumbnail));
+        const response = await fetch(source);
         if (!response.ok) throw new Error('No se pudo obtener la imagen.');
-        const blobUrl = URL.createObjectURL(await response.blob());
+        const blob = await response.blob();
+        const ext = ({'image/png':'png','image/webp':'webp','image/avif':'avif'})[blob.type] || 'jpg';
+        const blobUrl = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = blobUrl;
-        link.download = `Oferta_${product.nombre.replace(/[^a-z0-9]+/gi, '_').slice(0, 55)}.jpg`;
+        link.download = `Oferta_${product.nombre.replace(/[^a-z0-9]+/gi, '_').slice(0, 55)}.${ext}`;
         document.body.appendChild(link);
         link.click();
         link.remove();

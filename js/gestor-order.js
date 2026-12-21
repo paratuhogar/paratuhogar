@@ -62,6 +62,7 @@
     function reset() { view = 'all'; }
     function bind(next) {
         if (owner === next) return;
+        detail?.reset();
         owner = next;
         delivery?.clear();
         request++;
@@ -110,7 +111,7 @@
     const sorts = {defecto:'Relevancia', comision_desc:'Mayor ganancia', precio_asc:'Menor precio', nuevo:'Nuevos y reactivados'};
     const smallScreen = root.matchMedia('(max-width:767px)');
     const section = byId('sec-catalogo');
-    let delivery, sheet, nav, searchHome, searchPlaceholder, shortcuts, more, draft, mobile = false;
+    let delivery, detail, sheet, nav, searchHome, searchPlaceholder, shortcuts, more, draft, mobile = false;
     const equipment = n => n + (n === 1 ? ' equipo' : ' equipos');
     const categoryName = cat => cat === 'TODOS' ? 'Categorías' : cat === 'MUNDO FRIO' ? 'Mundo frío'
         : cat.slice(0,1) + cat.slice(1).toLowerCase().replace(/\bb2b\b/g,'B2B');
@@ -139,6 +140,7 @@
         section.classList.toggle('qo-active', seller);
         updateLayout();
         if (!seller) return list;
+        if (!byId('detail-modal').classList.contains('hidden') && !detail.active() && selectedProduct) renderDetailRelatedProducts(selectedProduct);
         refreshRestocks();
         const applied = settings();
         if (applied.sort === 'nuevo' && view !== 'recent') root.PTHStockDates.newest(list, stock.dates);
@@ -330,6 +332,7 @@
             return truck+text+glyph('right');
         }
         function refreshCards() {
+            detail?.refresh();
             strip.hidden = !zone;
             strip.querySelector('span').textContent = zone ? zone.localidad+', '+zone.municipio : '';
             for (const button of grid.querySelectorAll('[data-qa="delivery"]')) {
@@ -383,6 +386,7 @@
         }
         function open(p) {
             if (!current() || !live(p)) return;
+            byId('qo-back-catalogue').innerHTML = (detail?.active()?'Volver al producto':'Ver catálogo')+' '+glyph('right');
             product = p;
             lastId = key(p);
             box.querySelector('.qo-item').innerHTML = `<div>${root.PTHProductImages.render(fixDriveUrl(p.thumbnail),p.nombre,'object-contain','list')}</div>
@@ -454,6 +458,7 @@
             if (!cart.some(line=>key(line)===key(p))) change(p,'add');
             if (!cart.some(line=>key(line)===key(p))) return;
             box.close();
+            if (detail?.active()) closeDetail();
             toggleCartModal(true);
         };
 
@@ -485,7 +490,311 @@
         byId('checkout-form').addEventListener('reset',clear);
         root.addEventListener('online',tariffsChanged);
         root.addEventListener('offline',tariffsChanged);
-        return {open,clear,buttonText,checkout,tariffsChanged,close:()=>box.close()};
+        return {open,clear,buttonText,checkout,tariffsChanged,close:()=>box.close(),
+            rates,usd,label,locked,get zone(){return zone}};
+
+    }
+
+    // Enhance only the active seller's detail. Keep the original description,
+    // PDF, gallery, reviews and marketing tools available in the underlying view.
+    function createSellerDetail() {
+        const modal = byId('detail-modal'), image = byId('detail-main-img');
+        const gallery = image.parentElement.parentElement, name = byId('detail-name');
+        const info = name.parentElement, priceRow = byId('detail-price').parentElement;
+        const description = byId('detail-desc'), related = byId('detail-related-section');
+        const panel = document.createElement('dialog');
+        panel.id = 'qd-panel';
+        panel.setAttribute('aria-labelledby','qd-title');
+        document.body.append(panel);
+        const {usd,label} = delivery, rules = root.PTHCheckoutForm;
+        const cartIcon = icon('M2 3h3l3 13h11l3-9H6M11 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0m9 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0');
+        const pin = icon('M20 10q0 6-8 12-8-6-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0');
+        const copyIcon = icon('M9 8h10q2 0 2 2v10q0 2-2 2H9q-2 0-2-2V10q0-2 2-2ZM15 5V4q0-2-2-2H5Q3 2 3 4v10q0 2 1 2');
+        const save = icon('M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4');
+        const button = (action,body,attrs='')=>`<button type="button" data-qd="${action}" ${attrs}>${body}</button>`;
+        let product, similar=[], alternatives=[], privateGain=false, lines=[], timer;
+        const active = () => !!product && selectedProduct===product && owner && owner===currentOwner();
+        const available = p => productosRaw.includes(p) && isProductCurrentlyAvailable(p) &&
+            Number.isFinite(Number(p.precio)) && Number(p.precio)>0;
+        const disabled = (node,flag)=>{node.disabled=!!flag;};
+        const warranty = p=>rules.warrantyLabel(p.garantia);
+        const pdf = ()=>normalizeTechnicalSheetUrl(product.ficha_pdf);
+        const field = (key,value)=>`<div class="qd-field"><span>${html(key)}</span><b>${html(value)}</b></div>`;
+        const heading = text=>`<header><h2 id="qd-title">${html(text)}</h2>${button('dismiss',glyph('close'),'aria-label="Cerrar"')}</header>`;
+        gallery.classList.add('qd-gallery');
+        info.classList.add('qd-info');
+        priceRow.classList.add('qd-price');
+        byId('detail-warranty').parentElement.parentElement.classList.add('qd-old-specs');
+        image.parentElement.insertAdjacentHTML('beforeend',`<div class="qd-extra qd-arrows">
+            ${button('previous',icon('M15 6l-6 6 6 6'),'aria-label="Foto anterior"')}
+            ${button('next',glyph('right'),'aria-label="Foto siguiente"')}</div>`);
+        gallery.insertAdjacentHTML('beforeend',`<div class="qd-extra qd-tools">
+            ${button('photo',save+'Descargar foto')}${button('specs',glyph('file')+'Ficha técnica')}</div>`);
+        byId('detail-cat').insertAdjacentHTML('afterend',`<div class="qd-extra qd-head"><span id="qd-stock"></span>
+            ${button('preview',glyph('eye')+'Vista cliente','id="qd-preview" aria-haspopup="dialog"')}</div>`);
+        name.insertAdjacentHTML('afterend','<div id="qd-summary" class="qd-extra"></div>');
+        priceRow.insertAdjacentHTML('afterend',`<section id="qd-cost" class="qd-extra" aria-live="polite"></section>
+            ${button('specs',glyph('file')+'Ver todas las características'+glyph('right'),'id="qd-specs" class="qd-extra" aria-haspopup="dialog"')}
+            <div id="qd-actions" class="qd-extra">
+                ${button('wa',whatsapp+'WhatsApp','id="qd-wa" aria-label="Compartir oferta por WhatsApp"')}
+                ${button('copy',copyIcon+'<span>Copiar</span>','id="qd-copy" aria-label="Copiar oferta" title="Copiar oferta"')}
+                ${button('add','','id="qd-add"')}
+            </div><p id="qd-note" class="qd-extra" role="status"></p>`);
+        related.insertAdjacentHTML('afterbegin','<div class="qd-extra qd-related"><h3>Alternativas</h3><small></small></div>');
+
+        // Use the product description alone. The seller UI contains private
+        // balances, commissions and actions that must never enter shared text.
+        function textLines(raw) {
+            const text = String(raw || '').trim();
+            if (!/<[a-z][\s\S]*>/i.test(text)) return text.split(/\r?\n|[•]\s*/).map(s=>s.trim()).filter(Boolean);
+            const template = document.createElement('template');
+            template.innerHTML = text;
+            const doc = template.content;
+            doc.querySelectorAll('script,style,noscript,button,svg,[hidden]').forEach(el=>el.remove());
+            doc.querySelectorAll('br,p,div,li,tr,section,h1,h2,h3,h4,h5,h6').forEach(el=>el.after('\n'));
+            doc.querySelectorAll('th,td').forEach(el=>el.after(' '));
+            return doc.textContent.split(/\n+/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
+        }
+        function features() {
+            const full = lines.join('\n');
+            const capacity = /(\d+(?:[.,]\d+)?)\s*(kg|litros?|L|BTU|pies)\b/i.exec(product.nombre)
+                || /capacidad\s*:?\s*(\d+(?:[.,]\d+)?)\s*(kg|litros?|L|BTU|pies)\b/i.exec(full);
+            const volts = /\b(\d{2,3}(?:\s*[-/]\s*\d{2,3})?)\s*v(?:olts?|oltios?)?\b/i.exec(product.nombre+'\n'+full);
+            const parts=[];
+            if (capacity) parts.push(icon('M5 8h14l3 13H2zM15 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0')+html(capacity[1]+' '+capacity[2]));
+            if (volts) parts.push(glyph('flash')+html(volts[1])+' V');
+            const term = warranty(product);
+            parts.push(glyph('shield')+html(term==='Sin garantía'?term:term==='Por confirmar'?'Garantía por confirmar':term+' de garantía'));
+            return parts.map(text=>`<span>${text}</span>`).join('');
+        }
+        function updateDescription(){
+            if (!active()) return;
+            lines = textLines(product.descripcion);
+            byId('qd-summary').innerHTML=features();
+            if(panel.open && panel.dataset.view==='specs') renderSpecs();
+        }
+        new MutationObserver(updateDescription).observe(description,{childList:true,subtree:true,characterData:true});
+        // A new photo may not have a miniature yet. Reuse only the image
+        // already loaded by the gallery, without fetching unseen originals.
+        image.addEventListener('load',()=>{
+            if(!active()||!image.currentSrc||image.currentSrc.endsWith('placeholder.svg'))return;
+            const thumb=byId('detail-thumbnails').querySelectorAll('img')[detailGalleryIndex];
+            if(thumb&&!thumb.hasAttribute('src'))thumb.src=image.currentSrc;
+            if(panel.open&&panel.dataset.view==='preview')panel.querySelector('img').src=image.currentSrc;
+        });
+
+        function renderSpecs(){
+            const waiting = !Object.hasOwn(product,'descripcion'), failed = waiting && description.querySelector('button');
+            const rows=lines.map(line=>{
+                const match=/^(Marca|Modelo|Tipo|Capacidad|Voltaje\s*\/\s*Frecuencia|Voltaje|Frecuencia|Dimensiones(?: (?:del? )?empaque)?|Peso (?:bruto|neto)|Color|Potencia|Material|Consumo)\s*:?\s+(.+)$/i.exec(line);
+                return match ? field(match[1],match[2]) : `<p>${html(line)}</p>`;
+            });
+            const contents=waiting ? (failed ? button('retry','Reintentar carga de la descripción'):'Cargando descripción…')
+                : rows.join('') || 'Este producto no tiene una descripción técnica disponible.';
+            byId('qd-details').innerHTML=contents;
+            disabled(byId('qd-copy-specs'),!lines.length);
+            disabled(byId('qd-share-specs'),!lines.length&&!pdf());
+        }
+        function showPanel(view){
+            panel.dataset.view=view;
+            const top=`<h3>${html(product.nombre)}</h3>`;
+            if(view==='specs'){
+                panel.innerHTML=heading('Ficha técnica')+top+`<div id="qd-details" aria-live="polite"></div>
+                    ${field('Garantía',warranty(product))}
+                    ${pdf()?`<div class="qd-pdf">${button('pdf',glyph('file')+'Ver PDF')}${button('download',save+'Descargar PDF')}</div>`:''}
+                    <div class="qd-send">
+                    ${button('copy-specs',copyIcon+'Copiar características','id="qd-copy-specs"')}
+                    ${button('share-specs',whatsapp+'Compartir ficha técnica','id="qd-share-specs"')}</div>
+                    <p role="status" id="qd-feedback"></p>`;
+                renderSpecs();
+            }else{
+                panel.innerHTML=heading('Para Tu Hogar')+`<img alt="">`+top+`<div class="qd-features">${features()}</div>`+
+                    field('Producto',usd(Number(product.precio)))+cost(product,false);
+                const src=image.currentSrc || image.getAttribute('src');
+                if(src)panel.querySelector('img').src=src;
+            }
+            if(!panel.open)panel.showModal();
+            panel.scrollTop=0;
+        }
+        function cost(p,editable){
+            if (!available(p)) return '<strong>Producto no disponible</strong>';
+            if (rules.requiresPickup(p)) return '<strong>Solo recogida en almacén</strong>';
+            const zone=delivery.zone, {fee,fast,offer}=delivery.rates(p);
+            const action = editable?button('zone',zone?'Cambiar':'Elegir zona'):'';
+            const where = zone ? html(zone.localidad+', '+zone.municipio) : editable?'Calcular mensajería':'Entrega según la zona';
+            let output=`<div class="qd-place"><strong>${pin}${where}</strong>${action}</div>`;
+            if (!zone) return output+(rules.freeDelivery(p)?'<p>Envío ordinario gratis</p>':'');
+            const kind=fast?'Exprés · '+offer.minutes+' min estimados':'Mensajería ordinaria';
+            output+=field(kind,fee>0?'+'+label(fee):label(fee));
+            if(fee!=null)output+=`<div class="qd-total">Total al recibir<b>${usd(Number(p.precio)+fee)}</b></div>`;
+            if(offlineStorefront.usingCopy())output+='<small>Estimación con tarifas guardadas. Confirma al conectarte.</small>';
+            return output;
+        }
+        function compare(){
+            const zone=delivery.zone, pickup=rules.requiresPickup(product);
+            const fastService=zone&&!pickup&&delivery.rates(product).fast;
+            const amount=p=>{
+                if(!zone||pickup)return Number(p.precio);
+                const {fee,fast}=delivery.rates(p);
+                if(fee==null||fast!==fastService)return null;
+                return Number(p.precio)+fee;
+            };
+            const base=amount(product), list=byId('detail-related-products');
+            const matches=similar.filter(p=>available(p)&&rules.requiresPickup(p)===pickup);
+            const sorted=matches.map(p=>({p,total:amount(p)})).filter(x=>x.total!=null).sort((a,b)=>a.total-b.total);
+            const lower=sorted.filter(x=>x.total<base).at(-1), upper=sorted.find(x=>x.total>base);
+            const choices=[...new Set([lower,upper,...sorted.sort((a,b)=>Math.abs(a.total-base)-Math.abs(b.total-base))].filter(Boolean))].slice(0,2);
+            alternatives=choices.map(x=>x.p);
+            related.classList.toggle('hidden',!choices.length);
+            related.querySelector('.qd-related small').textContent=zone&&!pickup?'Con entrega en '+zone.localidad:pickup?'Recogida en almacén':'Precio sin mensajería';
+            list.innerHTML=choices.map(({p,total},i)=>{
+                const diff=base==null?null:Math.round((total-base)*100)/100;
+                const hint=diff==null?'':!diff?'Mismo precio':usd(Math.abs(diff))+(diff<0?' menos':' más');
+                // In data-saving mode the image renderer returns its own
+                // button. A text-only alternative keeps a single tap target.
+                const visual=root.PTHDataSaving?.enabled()?'':root.PTHProductImages.render(fixDriveUrl(p.thumbnail),p.nombre,'object-contain','list');
+                return button('alternative',`${visual}
+                    <span><strong>${html(p.nombre)}</strong><b>${usd(total)}</b>
+                    <small class="${diff<0?'qd-down':''}">${hint}</small></span>${glyph('right')}`,`data-index="${i}"`);
+            }).join('');
+            root.PTHMiniPhotos?.watch(list);
+        }
+        function gain(){
+            const badge=byId('admin-comm-badge');
+            if(!badge)return;
+            badge.setAttribute('aria-label',privateGain?'Mostrar ganancia':'Ocultar ganancia');
+            const amount=privateGain?'•••':offlineStorefront.usingCopy()?'Al conectar':'$'+(Number(product.comision)||0).toFixed(2);
+            badge.innerHTML=glyph('lock')+'Tu ganancia <b>'+amount+'</b>'+glyph(privateGain?'hide':'eye');
+        }
+        function refresh(){
+            if(!active())return;
+            const ok=available(product);
+            byId('qd-stock').textContent=ok?'Disponible':'Agotado';
+            byId('qd-stock').classList.toggle('qd-out',!ok);
+            byId('qd-cost').innerHTML=cost(product,true);
+            const pending=delivery.zone && !rules.requiresPickup(product) && delivery.rates(product).fee==null;
+            for(const id of ['qd-copy','qd-wa'])disabled(byId(id),!ok||pending);
+            const add=byId('qd-add');
+            disabled(add,!ok||delivery.locked());
+            add.innerHTML=cartIcon+(cart.some(x=>key(x)===key(product))?'Ver pedido':'Añadir al pedido');
+            disabled(byId('qd-preview'),!ok);
+            compare();
+            if(panel.open&&panel.dataset.view==='preview')panel.close();
+        }
+        function show(p,items){
+            if(!owner||owner!==currentOwner()||selectedProduct!==p)return false;
+            if(panel.open)panel.close();
+            product=p;
+            similar=items;
+            modal.classList.add('qd-active');
+            modal.scrollTop=info.scrollTop=0;
+            gallery.querySelector('.qd-arrows').hidden=detailGalleryImages.length<2;
+            byId('detail-thumbnails').querySelectorAll('button').forEach((el,i)=>{el.dataset.qdNumber=i+1;});
+            gallery.querySelector('[data-qd="photo"]').disabled=!p.thumbnail&&!p.image1&&!p.image2&&!p.image3;
+            const badge=byId('admin-comm-badge');
+            if(badge){
+                const control=document.createElement('button');
+                control.type='button';
+                control.id=badge.id;
+                control.dataset.qd='gain';
+                badge.remove();
+                priceRow.append(control);
+                gain();
+            }
+            updateDescription();
+            refresh();
+            return true;
+        }
+        function close(){
+            if(!product)return;
+            product=null;
+            lines=[];similar=[];alternatives=[];
+            panel.close();panel.replaceChildren();
+            delivery.close();
+            byId('admin-comm-badge')?.remove();
+            for(const id of ['qd-summary','qd-cost','qd-note','detail-related-products'])byId(id).replaceChildren();
+            related.querySelector('.qd-related small').textContent='';
+            modal.classList.remove('qd-active');
+        }
+        function reset(){
+            privateGain=false;
+            if(product){close();closeDetail(true);}
+        }
+        function offer(){
+            const p=product, pickup=rules.requiresPickup(p),zone=delivery.zone;
+            const parts=['¡Hola! '+p.nombre+' · '+usd(Number(p.precio)),'Garantía · '+warranty(p)];
+            if(pickup)parts.push('Solo recogida en almacén.');
+            else if(!zone)parts.push(rules.freeDelivery(p)?'Mensajería ordinaria gratis.':'¿En qué municipio y localidad sería la entrega?');
+            else{
+                const {fast,fee}=delivery.rates(p);
+                if(fee==null)return '';
+                parts.push('Mensajería '+(fast?'exprés':'ordinaria')+' a '+zone.localidad+', '+zone.municipio+' · '+label(fee),
+                    'Total al recibir · '+usd(Number(p.precio)+fee));
+                if(offlineStorefront.usingCopy())parts.push('Estimación sujeta a confirmación.');
+            }
+            return parts.join('\n');
+        }
+        async function copy(text,feedback){
+            const p=product;
+            try{
+                await navigator.clipboard.writeText(text);
+                if(!active()||product!==p||!feedback.isConnected)return;
+                clearTimeout(timer);
+                feedback.textContent='Texto copiado.';
+                timer=setTimeout(()=>{feedback.textContent='';},2200);
+            }catch{
+                if(active()&&product===p)root.prompt('Copia el texto',text);
+            }
+        }
+        function share(text){
+            if(text)root.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');
+        }
+        function onClick(e){
+            const el=e.target.closest('button[data-qd]');
+            if(!el||!active()||el.disabled)return;
+            const p=product, action=el.dataset.qd;
+            if(action==='dismiss')return panel.close();
+            if(action==='gain'){privateGain=!privateGain;return gain();}
+            if(action==='specs'||action==='preview')return showPanel(action);
+            if(action==='retry')return loadDetailDescription(p);
+            if(action==='photo')return downloadProductCardImage(p.nombre,el,detailGalleryImages[detailGalleryIndex]);
+            if(action==='previous'||action==='next'){
+                const n=detailGalleryImages.length;
+                return selectDetailImage((detailGalleryIndex+(action==='next'?1:n-1))%n);
+            }
+            if(action==='pdf'||action==='download'){
+                const url=pdf();
+                if(!url)return;
+                if(action==='pdf')return openTechnicalSheet(encodeURIComponent(url));
+                return downloadTechnicalSheet(encodeURIComponent(url),encodeURIComponent(p.nombre),el);
+            }
+            if(action==='copy-specs'||action==='share-specs'){
+                const text=[p.nombre,...lines,'Garantía · '+warranty(p)].join('\n');
+                if(action==='copy-specs')return copy(text,byId('qd-feedback'));
+                return share([text,pdf()].filter(Boolean).join('\n\n'));
+            }
+            if(action==='alternative'){
+                const alt=alternatives[Number(el.dataset.index)];
+                if(alt&&available(alt))openDetail(alt.nombre,false,false,alt.id);
+                return;
+            }
+            if(!available(p))return refresh();
+            if(action==='zone')return delivery.open(p);
+            if(action==='add'){
+                if(delivery.locked())return;
+                if(!cart.some(x=>key(x)===key(p)))change(p,'add');
+                if(!cart.some(x=>key(x)===key(p)))return;
+                closeDetail();
+                return toggleCartModal(true);
+            }
+            const text=offer();
+            if(!text)return;
+            if(action==='wa')share(text);
+            if(action==='copy')copy(text,byId('qd-note'));
+        }
+        modal.addEventListener('click',onClick);
+        panel.addEventListener('click',onClick);
+        return {show,active,close,reset,refresh};
     }
 
     function card(p, name, price, review, unavailable) {
@@ -678,6 +987,7 @@
             <button type="button" data-filters aria-haspopup="dialog">${glyph('sort')}<span id="qo-sort"></span>${glyph('down')}</button></div>`;
         byId('catalog-toolbar-shell').after(toolbar,result);
         delivery = createDelivery();
+        detail = createSellerDetail();
         if (byId('pth-low-data-panel')) toolbar.before(byId('pth-low-data-panel'));
         sheet = document.createElement('dialog');
         sheet.id = 'qo-sheet';
@@ -768,5 +1078,6 @@
         root.PTHGestorOrder.ready = true;
     }
     root.PTHGestorOrder = {start, prepare, card, sync, reset, collection,
-        checkout:show=>delivery?.checkout(show), tariffsChanged:()=>delivery?.tariffsChanged()};
+        checkout:show=>delivery?.checkout(show), tariffsChanged:()=>delivery?.tariffsChanged(),
+        detail:(product,similar)=>detail?.show(product,similar),closeDetail:()=>detail?.close()};
 })(window);

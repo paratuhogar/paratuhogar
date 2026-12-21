@@ -255,3 +255,147 @@ test('a product without express coverage shows its ordinary rate without changin
   assert.match(await fan.innerText(),/Total \$62 USD/);
   assert.equal(fixture.f.writes,0);
 });
+
+function washerDetails(rows) {
+  deliveryRows(rows);
+  Object.assign(rows.productos[1],{
+    nombre:'Lavadora automática 10kg CHIQ',precio:280,comision:20,categoria:'LAVADORAS',
+    tamaño_envio:'Grande',garantia:'3 meses',thumbnail:'Lavadorachiq10kg.jpg',image1:'Lavadorachiq10kgopen.jpg',
+    descripcion:'<p><strong>Características</strong></p><p>Marca CHIQ</p><p>Capacidad 10kg</p><p>Voltaje / Frecuencia 120v / 60Hz</p><p>Dimensiones empaque 584 x 606 x 975 mm</p><p>Peso bruto 33.5kg</p><p>Color blanca</p><p>Incluye manguera.</p>',
+    ficha_pdf:'https://example.org/manual.pdf',ficha_pdf_nombre:'Manual CHIQ'
+  });
+  Object.assign(rows.productos[0],{categoria:'LAVADORAS',descripcion:'Lavado delicado\nFiltro extraíble',ficha_pdf:'javascript:invalid'});
+}
+
+test('seller detail keeps original specs, PDF, quote, private commission and delivery in sync',async t=>{
+  const {page:p,fixture}=await openCatalogue(t,washerDetails);
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.evaluate(()=>{
+    window.open=url=>{window.testURL=url;return null};
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async s=>window.testCopy=s}});
+  });
+  const chi=p.locator('.qo-card').filter({hasText:'CHIQ'});
+  await chi.locator('[data-qa=delivery]').click();
+  await p.selectOption('#qo-municipio','Playa');
+  await p.selectOption('#qo-localidad','Miramar');
+  await p.click('#qo-back-catalogue');
+  await chi.getByText('Ver información completa').click();
+  await p.waitForSelector('#detail-name');
+  assert.ok(await p.isVisible('#qd-specs'),'the full technical sheet is visible on mobile');
+  assert.match(await p.innerText('#qd-cost'),/295 USD/);
+  assert.match(await p.innerText('#detail-related-products'),/265 USD/);
+  assert.match(await p.innerText('#detail-related-products'),/30.*menos/);
+  await p.waitForFunction(()=>document.getElementById('qd-summary').innerText.includes('120 V'));
+  assert.match(await p.innerText('#qd-summary'),/10 kg/);
+  await p.click('#admin-comm-badge');
+  assert.doesNotMatch(await p.innerText('#admin-comm-badge'),/20/);
+  await p.click('#qd-specs');
+  assert.match(await p.innerText('#qd-panel'),/584 x 606 x 975 mm/);
+  assert.match(await p.innerText('#qd-panel'),/Incluye manguera/);
+  assert.ok(await p.isVisible('#qd-panel [data-qd="pdf"]'));
+  await p.click('#qd-copy-specs');
+  await p.click('#qd-share-specs');
+  const [copy,link]=await p.evaluate(()=>[window.testCopy,window.testURL]);
+  assert.match(copy,/Peso bruto.*33\.5kg/);
+  assert.match(copy,/Incluye manguera/);
+  const content=new URL(link).searchParams.get('text');
+  assert.ok(content.includes(copy));
+  assert.match(content,/https:\/\/example\.org\/manual.pdf/);
+  assert.doesNotMatch(content,/PRIVATE|Synthetic|<p>|ganancia|comisi|\$20/i);
+  await p.click('#qd-panel [data-qd="dismiss"]');
+  await p.click('#qd-preview');
+  assert.match(await p.innerText('#qd-panel'),/295 USD/);
+  assert.doesNotMatch(await p.innerText('#qd-panel'),/ganancia|comisi|\$20|Synthetic/i);
+  await p.click('#qd-panel [data-qd="dismiss"]');
+  await p.click('#qd-wa');
+  const offer=new URL(await p.evaluate(()=>window.testURL)).searchParams.get('text');
+  assert.match(offer,/3 meses/);
+  assert.match(offer,/295 USD/);
+  assert.doesNotMatch(offer,/ganancia|comisi|\$20/i);
+  await p.click('#qd-cost button');
+  await p.selectOption('#qo-municipio','Plaza de la Revolución');
+  await p.selectOption('#qo-localidad','Vedado');
+  await p.click('#qo-back-catalogue');
+  assert.match(await p.innerText('#qd-cost'),/293 USD/);
+  await p.click('#detail-related-products button');
+  await p.click('#qd-specs');
+  await p.getByText('Filtro extraíble',{exact:false}).filter({visible:true}).last().waitFor();
+  assert.match(await p.innerText('#qd-panel'),/Lavado delicado/);
+  assert.doesNotMatch(await p.innerText('#qd-panel'),/CHIQ|manguera/);
+  assert.equal(await p.locator('#qd-panel [data-qd="pdf"]').count(),0);
+  await p.click('#qd-panel [data-qd="dismiss"]');
+  await p.click('#qd-add');
+  await p.waitForSelector('#sf-estimate');
+  assert.ok(!await p.isVisible('#detail-modal'));
+  assert.equal(await p.inputValue('#check-localidad'),'Vedado');
+  assert.equal(await p.innerText('#sf-footer strong'),'$263 USD');
+  assert.equal(fixture.f.writes,0);
+  assert.deepEqual(errors,[]);
+});
+
+test('seller detail handles pickup, missing descriptions, unavailable rates and public privacy',async t=>{
+  const {page:p,fixture}=await openCatalogue(t,rows=>{
+    washerDetails(rows);
+    Object.assign(rows.productos[0],{mensajeria:'Recogida en almacén',descripcion:null});
+  });
+  await p.setViewportSize({width:1280,height:820});
+  await p.evaluate(()=>openDetail('Lavadora EKO de 8 kg'));
+  assert.match(await p.innerText('#qd-cost'),/recogida/i);
+  assert.ok(!await p.isVisible('#qd-cost button'));
+  await p.click('.qd-tools [data-qd="specs"]');
+  await p.waitForFunction(()=>document.getElementById('qd-panel').innerText.includes('descripción'));
+  assert.ok(await p.isDisabled('#qd-copy-specs'));
+  await p.click('#qd-panel [data-qd="dismiss"]');
+  await p.evaluate(()=>openDetail('Lavadora automática 10kg CHIQ'));
+  await p.click('#qd-cost button');
+  await p.selectOption('#qo-municipio','Playa');
+  await p.selectOption('#qo-localidad','Santa Fe');
+  await p.click('#qo-back-catalogue');
+  assert.match(await p.innerText('#qd-cost'),/confirmar/i);
+  assert.ok(await p.isDisabled('#qd-wa'));
+  assert.ok(await p.isDisabled('#qd-copy'));
+  await p.click('#qd-preview');
+  await p.evaluate(()=>{localStorage.removeItem('pth_session');window.gestorName='';window.dispatchEvent(new Event('pth:session-changed'));});
+  assert.ok(!await p.isVisible('#qd-panel'));
+  assert.ok(!await p.isVisible('#qd-actions'));
+  assert.ok(!await p.isVisible('#admin-comm-badge'));
+  assert.equal(fixture.f.writes,0);
+});
+test('seller detail downloads the selected photo and the matching manual without sharing private fields',async t=>{
+  const {page:p,fixture}=await openCatalogue(t,washerDetails);
+  const requested=[];
+  const pdf=Buffer.from('%PDF-1.4\n% offline fixture\n%%EOF\n');
+  const photo=require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../assets/icon-logo-96.webp'));
+  await p.route(/\/(Lavadorachiq10kgopen\.jpg|manual\.pdf)$/,r=>{
+    const url=new URL(r.request().url());
+    requested.push(url.pathname);
+    const manual=url.pathname.endsWith('.pdf');
+    return r.fulfill({contentType:manual?'application/pdf':'image/webp',body:manual?pdf:photo,headers:{'access-control-allow-origin':'*'}});
+  });
+  await p.evaluate(()=>openDetail('Lavadora automática 10kg CHIQ'));
+  await p.click('[data-qd="next"]');
+  assert.match(await p.innerText('#detail-image-counter'),/2\s*\/\s*2/);
+  const checkFile=async (selector,bytes,ext)=>{
+    const [file]=await Promise.all([p.waitForEvent('download'),p.click(selector)]);
+    assert.ok(file.suggestedFilename().endsWith(ext));
+    assert.deepEqual(require('node:fs').readFileSync(await file.path()),bytes);
+    await file.delete();
+  };
+  await checkFile('.qd-tools [data-qd="photo"]',photo,'.webp');
+  assert.ok(requested.some(url=>url.endsWith('Lavadorachiq10kgopen.jpg')));
+  await p.click('#qd-specs');
+  await checkFile('#qd-panel [data-qd="download"]',pdf,'.pdf');
+  assert.ok(requested.includes('/manual.pdf'));
+  assert.equal(fixture.f.writes,0);
+});
+test('seller detail alternatives remain usable in data saving mode',async t=>{
+  const {page:p}=await openCatalogue(t,washerDetails);
+  await p.evaluate(()=>{window.PTHDataSaving={enabled:()=>true};openDetail('Lavadora automática 10kg CHIQ')});
+  const alternative=p.locator('#detail-related-products [data-qd=alternative]');
+  assert.match(await alternative.innerText(),/Lavadora EKO/);
+  assert.equal(await p.locator('#detail-related-products img').count(),0);
+  await alternative.click();
+  await p.click('#qd-specs');
+  await p.waitForFunction(()=>document.querySelector('#qd-panel').innerText.includes('Filtro extraíble'));
+  assert.doesNotMatch(await p.innerText('#qd-panel'),/CHIQ|584/);
+});
