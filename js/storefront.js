@@ -7204,7 +7204,9 @@ function renderAdminLogistica() {
         return;
     }
 
-    // --- DENTRO DE function renderAdminLogistica() ---
+    // El permiso para cambiar el estado es más amplio que el de registrar motivos.
+    const account = window.currentUserData;
+    const canRecordReason = !account?.parent_id && ['admin', 'superadmin'].includes(account?.rol);
 
     container.innerHTML = filtrados.map(p => {
         let colorClass = "bg-gray-100 text-gray-600";
@@ -7322,7 +7324,11 @@ function renderAdminLogistica() {
                             <option value="Cancelado">❌ Cancelado</option>
                         </select>`
                     }
-
+                    ${canRecordReason && p.estado === 'Cancelado' ? `
+                        <button type="button" class="text-xs font-bold text-primary dark:text-blue-300 hover:underline py-1"
+                            data-order-reason="${escapeDetailText(String(p.id))}" onclick="openSalesHub('reason', this.dataset.orderReason)">
+                            Registrar motivo
+                        </button>` : ''}
 
                     <div class="mt-2 w-32">
                         <select onchange="asignarMensajeroPedido('${p.id}', this.value)" class="text-[9px] font-bold uppercase rounded-lg border border-gray-200 bg-white dark:bg-gray-800 text-gray-500 py-1 cursor-pointer focus:ring-0 w-full shadow-sm text-center">
@@ -7463,11 +7469,10 @@ async function updatePedidoStatus(id, nuevoEstado) {
     const {error}=await supabaseClient.from('pedidos').update({ estado: nuevoEstado }).eq('id', id);
     if(error){alert('No se pudo cambiar el estado. Revisa el pedido.');return;}
     loadAdminData();
-    if(nuevoEstado==='Cancelado')openSalesHub('reason',String(id));
 }
 
 function openSalesHub(page,order){
-    import('./sales-hub.mjs').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
+    import('./sales-hub.mjs?v=20261220-cancel1').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
 }
 
 // PEGA ESTA FUNCIÓN CORREGIDA

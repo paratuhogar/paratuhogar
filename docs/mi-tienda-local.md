@@ -18,7 +18,7 @@ El servidor escucha solo en 127.0.0.1. Cada vista se abre en su propia pestaña.
 6. Al final de la tienda de Ana, selecciona **¿No encuentras lo que buscas?** y registra una solicitud de ejemplo con permiso. Recarga el panel y entra en **Hoy** para responder o cerrar y borrar. Los avisos de reposición son tareas de seguimiento manual. Las consultas se ocultan a los 30 días y el servidor depura las vencidas al recibir otra solicitud.
 7. **Hoy** ofrece la guía de primera venta, seguimiento, sugerencias y estados. Los pasos de copiar, crear y compartir se recuerdan en ese navegador. **Resultados** separa actividad de los últimos 30 días de pedidos y entregas por enlace. Los clics no prueban que se haya enviado un mensaje. La previsualización desde **Ver mi tienda guardada** se excluye del contador de visitas.
 8. En **Invitar** prueba la tarjeta, el video de nueve segundos sin sonido y la historia voluntaria. El formato del video depende de MediaRecorder. En **Captación de gestores** prueba un nombre y una plantilla. El simulador toma los ejemplos que ya figuran en esa página, sin consultar saldos ni comisiones privadas.
-9. En la vista administrativa se puede registrar un motivo después de cancelar y revisar recuentos. El motivo es opcional y no forma parte del proceso de compra.
+9. Al marcar **Cancelado** en **Logística**, la lista se actualiza sin abrir otra ventana. Para anotar un motivo opcional, una cuenta `admin` o `superadmin` sin cuenta superior puede buscar el pedido en **Histórico** y pulsar **Registrar motivo**. Elegir un motivo lo guarda. Cerrar la ventana deja el pedido cancelado sin cambiar el motivo.
 
 ## Comprobaciones técnicas
 

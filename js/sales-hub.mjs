@@ -16,8 +16,11 @@ export async function open(initial='store',orderId){
  if(live?.open)return;
  const account=window.currentUserData,actor=window.PTHSecureData?.accountId(),session=window.PTHSecureData?.token();
  if(!session||!actor||account?.id!==actor){alert('Vuelve a iniciar sesión.');return}
- const box=live=panel('Mi tienda y ventas');
- box.innerHTML='<header><h2>Mi tienda y ventas</h2><button aria-label="Cerrar">✕</button></header><nav></nav><main></main><footer role="status"></footer>';
+ const recordingReason=initial==='reason';
+ if(recordingReason&&(!orderId||account.parent_id||!['admin','superadmin'].includes(account.rol)))return;
+ const title=recordingReason?'Motivo de cancelación':'Mi tienda y ventas';
+ const box=live=panel(title);
+ box.innerHTML='<header><h2>'+esc(title)+'</h2><button aria-label="Cerrar">✕</button></header><nav></nav><main></main><footer role="status"></footer>';
  const body=$('main',box),nav=$('nav',box),status=$('footer',box);
  $('header button',box).onclick=()=>box.close();
  let daily=null,replay=null;
@@ -47,12 +50,12 @@ export async function open(initial='store',orderId){
  function go(where){page=where;return display()}
  async function display(){
   if(!context())return;
-  const tabs=initial==='admin'||initial==='reason'?{admin:'Revisión'}:{store:'Mi tienda',reviews:'Testimonios',offers:'Cotizar y compartir',today:'Hoy',stats:'Resultados',invite:'Invitar',...(me.admin?{admin:'Revisión'}:{})};
+  const tabs=initial==='admin'?{admin:'Revisión'}:{store:'Mi tienda',reviews:'Testimonios',offers:'Cotizar y compartir',today:'Hoy',stats:'Resultados',invite:'Invitar',...(me.admin?{admin:'Revisión'}:{})};
   nav.innerHTML=Object.entries(tabs).map(([k,v])=>button('tab-'+k,v,page===k?'selected':'')).join('');
   $('nav .selected',box)?.scrollIntoView({block:'nearest',inline:'nearest'});
   body.replaceChildren();body.onsubmit=body.onclick=body.onchange=body.oninput=null;
   const ticket=++revision;
-  const f={store,admin,reason,reviews,today,stats,invite,offers}[page]||store;
+  const f={store,admin,reviews,today,stats,invite,offers}[page]||store;
   if(page==='today'||page==='stats'){
    try{daily=await send('daily')}catch{daily=null}
    if(!context()||revision!==ticket)return;
@@ -62,7 +65,9 @@ export async function open(initial='store',orderId){
  }
  nav.onclick=e=>{const key=e.target.closest('button')?.dataset.do;if(key)run(()=>{orderId=null;return go(key.slice(4))})};
  async function reload(tab=page){
+  message('Cargando tu tienda…');
   const data=await send('mine');if(!context())return;
+  message('');
   me=data;
   original=me.settings||{theme:'vitrina',color:'azul',intro:'',picks:[],categories:[],group:'',channel:''};
   design=structuredClone(original);
@@ -429,8 +434,8 @@ export async function open(initial='store',orderId){
   use({wa:()=>whatsapp($('textarea',body).value),link:()=>copy(url),design:()=>cards('invite'),write:()=>editor('story')});
  }
  function reason(){
-  body.innerHTML=bold('El pedido ya se canceló','Registra el motivo sin afectar el pedido.')+reasons.map((r,i)=>button('reason:'+i,r)).join(' ');
-  use({reason:async i=>{await send('reason',{order:orderId,reason:reasons[i]});message('Motivo guardado.');await go('admin')}});
+  body.innerHTML=bold('El pedido ya se canceló','Elige un motivo para guardarlo o cierra esta ventana para omitirlo.')+reasons.map((r,i)=>button('reason:'+i,r)).join(' ');
+  use({reason:async i=>{await send('reason',{order:orderId,reason:reasons[i]});if(context())box.close()}});
  }
  async function admin(){
   adminData=await send('admin');if(!context())return;
@@ -452,6 +457,7 @@ export async function open(initial='store',orderId){
   }
   use({...replies(adminData.requests),image:async(id,b)=>{photo(b.parentElement,await send('image',{id}));seen.add(id)},approve:id=>moderate(id,true),reject:id=>moderate(id,false)});
  }
- message('Cargando tu tienda…');
+ // La lista de motivos no necesita cargar la tienda ni los informes de ventas.
+ if(recordingReason){reason();return}
  await run(()=>reload());
 }
