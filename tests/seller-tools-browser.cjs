@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..');
  try{
  for(const width of [390,320,1280]){
   const f=await startFixture(),rows=f.f.rows;
-  const context=await browser.newContext({viewport:{width,height:850},isMobile:width<700,hasTouch:width<700,serviceWorkers:'block'});
+  const context=await browser.newContext({colorScheme:process.env.PTH_DARK?'dark':'light',viewport:{width,height:850},isMobile:width<700,hasTouch:width<700,serviceWorkers:'block'});
   try{
    const p=await context.newPage(),errors=[];
    p.on('pageerror',e=>{errors.push(e.message);console.warn(e.message)});
@@ -78,6 +78,12 @@ const root=path.resolve(__dirname,'..');
    await first.locator(choice).click();await second.locator(choice).click();await valid();
    await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await shot('catalogo');
    await c('#qc-tray [data-c=show]');await valid();await shot('comparacion');
+   assert.deepEqual(await p.locator('.qc-totals small').allTextContents(),['Total con entrega','Total con entrega']);
+   assert.ok(await p.evaluate(()=>{
+    const prices=document.querySelector('.qc-totals'),detail=document.querySelector('.qc-spec');
+    return prices.getBoundingClientRect().bottom<=detail.getBoundingClientRect().top &&
+      parseFloat(getComputedStyle(prices.querySelector('strong')).fontSize)>parseFloat(getComputedStyle(detail).fontSize);
+   }),'the delivered totals should precede the detail rows and use larger type');
    const checkText=async text=>{
     assert.match(text,/275/);assert.match(text,/310/);assert.match(text,/35/);
     assert.doesNotMatch(text,/comisi|ganancia|cliente privado|Synthetic|260|gestor/i);
@@ -90,6 +96,7 @@ const root=path.resolve(__dirname,'..');
    try{await p.waitForSelector('.qc-chat img',{timeout:10000})}
    catch(e){console.log('Preparation:',await p.locator(sheet).innerText());throw e}
    await p.locator('.qc-chat img').evaluate(el=>el.decode());await valid();await shot('whatsapp');
+   await c('.qc-chat summary');await checkText(await p.innerText('.qc-chat p'));await c('.qc-chat summary');
    assert.ok(await p.locator('.qc-chat img').evaluate(img=>img.naturalWidth===1080&&img.naturalHeight>600));
    await c('[data-c=copy]');await checkText(await p.evaluate(()=>window.copied));
    await c('[data-c=share]');

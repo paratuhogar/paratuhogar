@@ -82,11 +82,11 @@ window.PTHShopOptions = function({mode,p,related,icon,text,photo,rate,costLabel,
     paint('Compara los equipos',`<div class="sf-row"><button id="sf-pick" ${whole?'hidden':''}>${icon('pin')} ${text(value('localidad')||'Elegir zona')} ${icon('down')}</button><small>1 unidad por opción</small></div>
       <label>Comparar con<select id="sf-alternative"></select></label><div class="sf-duo">
       ${products.map(v=>`<div><div class="sf-pair-photo">${photo(v)}</div><b>${text(v.nombre)}</b></div>`).join('')}</div>
+      <div class="sf-duo sf-compare-totals">${products.map((v,i)=>`<div><small>${window.PTHCheckoutForm.requiresPickup(v)?'Total al recoger':'Total con entrega'}</small>${totals[i]===null?'<span>Por confirmar</span>':`<strong>${usd(totals[i])}</strong>`}</div>`).join('')}</div>
       ${capacity.every(Boolean)?row('Capacidad',capacity):''}
       ${row('Garantía',products.map(v=>window.PTHCheckoutForm.warrantyLabel(v.garantia)))}
       ${row('Precio del equipo',products.map(v=>usd(v.precio)))}
       ${row('Entrega',products.map((v,i)=>window.PTHCheckoutForm.requiresPickup(v)?'Solo recogida en almacén':'Ordinaria · '+costLabel(costs[i])))}
-      ${row('Total estimado',totals.map(n=>n===null?'Por confirmar':usd(n)))}
       <div class="sf-duo">${products.map((v,i)=>`<button type="button" class="sf-primary" data-index="${i}" aria-label="Añadir ${text(v.nombre)}">${icon('plus')} Añadir</button>`).join('')}</div>
       ${diff?`<p class="sf-save">Ahorras ${usd(diff)} con ${text(products[totals[0]<totals[1]?0:1].nombre)}.</p>`:''}
       <button class="sf-green" id="sf-help">${icon('wa')} Preguntar a mi comercial</button>`);

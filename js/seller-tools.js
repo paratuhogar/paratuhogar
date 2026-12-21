@@ -157,7 +157,8 @@
    if(!current())return;
    const q=input.value.trim(),{words,max,strict,place,delivery:needsZone}=plan(q);
    const notes=[];
-   if(!q&&document.activeElement===input)notes.push('Prueba «lavadora hasta $320 en Vedado»');
+   // Keep the example stable between pointerdown and click on the results below.
+   if(!q&&!delivery.zone)notes.push('Prueba «lavadora hasta $320 en Vedado»');
    if(words&&cache?.words===words&&cache.normalized!==words)notes.push('Buscamos «'+cache.normalized+'»');
    if(max!==null)notes.push((strict?'Menos de ':'Hasta ')+money(max)+' USD'+(delivery.zone?' con entrega':' sin mensajería'));
    const ask=(!delivery.zone&&(max!==null||needsZone||place));
@@ -166,8 +167,7 @@
    hint.innerHTML=notes.length?glyph('spark')+'<span>'+html(notes.join(' · '))+'</span>'+(ask?'<button type="button">Elegir zona</button>':''):'';
    if(dialog.open&&workspace!==fingerprint())render();
   }
-  input.addEventListener('focus',()=>{loadSearch();if(!input.value)listChanged()});
-  input.addEventListener('blur',()=>{if(!input.value)listChanged()});
+  input.addEventListener('focus',loadSearch);
   input.addEventListener('input',()=>{if(current())detectZone()});
   hint.onclick=e=>{if(e.target.closest('button'))$('qo-rates-open').click()};
   function zoneChanged(){
@@ -175,6 +175,7 @@
    detectZone();
    if(dialog.open)render();
    if(input.value.trim())queueMicrotask(()=>{if(current())changeList()});
+   else listChanged();
   }
   function picked(){
    return ids.map(id=>products().find(p=>key(p)===id&&available(p)&&eligible(p))).filter(Boolean);
@@ -302,18 +303,21 @@
   const placeLabel=pair=>pair[0].pickup?'Recogida en almacén':address()||'Sin zona de entrega';
   function offer(pair){
    const [a,b]=pair;
-   const saving=round(b.total-a.total);
+   const complete=pair.every(p=>p.total!=null) && a.fast===b.fast;
+   const saving=complete?round(b.total-a.total):null;
    const line=(label,format)=>'<div class="qc-spec"><b>'+html(format(a))+'</b><span>'+label+'</span><b>'+html(format(b))+'</b></div>';
-   const complete=pair.every(p=>p.total!=null);
+   const heading=a.pickup?'Total al recoger':a.fast?'Total con exprés':'Total con entrega';
+   const total=p=>'<div><small>'+heading+'</small><strong>'+money(p.total)+' <em>USD</em></strong></div>';
    const unit=p=>units(p.spec).replace(/[0-9,. ]/g,'');
    const comparable=pair.every(p=>p.spec)&&unit(a)===unit(b);
    const label=({kg:'Capacidad',l:'Capacidad',pies:'Capacidad',w:'Potencia',btu:'Capacidad'})[unit(a)]||'Tamaño';
    return '<div class="qc-offer" dir="ltr"><div class="qc-brand"><span class="qc-logo"></span>ParaTuHogar<small>'+html(placeLabel(pair))+'</small></div>'+
     '<div class="qc-inner"><div class="qc-pair">'+pair.map(p=>'<div><div class="qc-face">Sin foto</div><b>'+html(p.name)+'</b></div>').join('')+'</div>'+
+    (complete?'<div class="qc-pair qc-totals">'+pair.map(total).join('')+'</div>':'')+
     (comparable?line(label,p=>p.spec):'')+line('Garantía',p=>p.warranty)+line('Equipo',p=>money(p.price))+
     (a.pickup?'':line(a.fast&&b.fast?'Exprés':'Mensajería',p=>p.fee==null?'Por confirmar':p.fee===0?'Gratis':'+'+money(p.fee)))+
-    (complete?'<div class="qc-pair qc-totals">'+pair.map(p=>'<div><small>'+(p.pickup?'Al recoger':'Con entrega')+'</small><strong>'+money(p.total)+' <em>USD</em></strong></div>').join('')+'</div>'+
-    '<p class="qc-saving">'+(saving?'Con la primera opción ahorras '+money(saving)+' USD.':'Las dos opciones cuestan lo mismo.')+'</p>':'')+
+    '</div><div class="qc-footnote">'+
+    (complete?'<p class="qc-saving">'+(saving?'Con la primera opción ahorras '+money(saving)+' USD.':'Las dos opciones cuestan lo mismo.')+'</p>':'')+
     '<p class="qc-legend">Precios en USD · Una unidad por opción</p></div></div>';
   }
   function clearAsset(){
@@ -437,12 +441,13 @@
     const text=caption(pair,placeLabel(pair)),url=URL.createObjectURL(file);
     asset={file,url,text,who,until:Date.now()+120000};
     const native=canShare(file);
-    dialog.innerHTML=heading('Vista previa para el cliente')+'<div class="qc-chat"><div><img alt="Comparación de equipos"><p></p></div></div>'+
-     '<footer><p id="qc-status" role="status"></p>'+control('share',whatsapp+(native?'Compartir imagen y texto':'Abrir WhatsApp con el texto'),'qc-main')+
+    dialog.innerHTML=heading('Vista previa para el cliente')+'<div class="qc-chat"><img alt="Comparación de equipos"><details><summary>Texto para el cliente</summary><p></p></details></div>'+
+     '<footer><p id="qc-status" role="status"></p>'+control('share',whatsapp+(native?'Compartir por WhatsApp':'Abrir WhatsApp con el texto'),'qc-main')+
      '<div class="qc-actions">'+control('copy',glyph('file')+'Copiar texto')+control('save',glyph('photo')+'Guardar imagen')+'</div>'+
      control('back','Volver a comparar','qc-return')+'</footer>';
-    dialog.querySelector('.qc-chat img').src=url;dialog.querySelector('.qc-chat p').textContent=text;
-    $('qc-status').textContent=(missing?'Falta una foto en la imagen. ':'')+(native?'Elige WhatsApp y comprueba que se adjunten la imagen y el texto.':'Para adjuntar la imagen, guárdala y añádela al chat.');
+    const preview=dialog.querySelector('.qc-chat img');
+    preview.alt=text;preview.src=url;dialog.querySelector('.qc-chat p').textContent=text;
+    $('qc-status').textContent=(missing?'Falta una foto en la imagen. ':'')+(native?'Elige WhatsApp y revisa la imagen y el texto.':'Guarda la imagen para adjuntarla al chat.');
     dialog.scrollTop=0;
     timer=setTimeout(()=>{if(valid())render()},120000);
    }catch{
@@ -482,6 +487,7 @@
    }catch(error){
     if(error.name==='AbortError'||asset!==ready)return;
     if(action==='copy'){
+     dialog.querySelector('.qc-chat details').open=true;
      const r=new Range();r.selectNodeContents(dialog.querySelector('.qc-chat p'));
      const selection=root.getSelection();selection.removeAllRanges();selection.addRange(r);status.textContent='Copia el texto seleccionado.';
     }else status.textContent='Guarda la imagen y copia el texto para compartirlos en WhatsApp.';

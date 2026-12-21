@@ -445,8 +445,8 @@
             else {
                 const {fast,fee} = rates(p);
                 const service = fast ? 'Exprés' : zone.express ? 'Ordinaria' : 'Entrega';
-                text = fee == null ? 'Tarifa por confirmar'
-                    : `<span>${service} ${fee===0?'gratis':'+$'+fee}</span><b>Total ${usd(Number(p.precio)+fee)}</b>`;
+                text = fee == null || !(Number(p.precio)>0) ? 'Tarifa por confirmar'
+                    : `<span>${service} ${fee===0?'gratis':'+$'+fee}</span><b>Total <strong>${usd(Number(p.precio)+fee).replace(' USD',' <small>USD</small>')}</strong></b>`;
             }
             return truck+text+glyph('right');
         }
@@ -457,7 +457,7 @@
             strip.querySelector('span').textContent = zone ? zone.localidad+', '+zone.municipio : '';
             for (const button of grid.querySelectorAll('[data-qa="delivery"]')) {
                 const p = controls.get(button.closest('.qo-card').dataset.equipment);
-                if (p) button.innerHTML = buttonText(p);
+                if (p) button.querySelector('.qo-rate-content').innerHTML = buttonText(p);
             }
         }
         function clear() {
@@ -945,7 +945,7 @@
             </div>
             <div class="qo-meta"><span>${icon('M3 5l9-3 9 3v6q-1 7-9 11-8-4-9-11zM8 11l3 3 5-6')}${html(warranty)}</span>
                 ${pickup || unavailable ? '<span>'+(pickup?'Solo recogida en almacén':'No disponible')+'</span>':''}</div>
-            ${pickup || unavailable ? '' : `<button type="button" class="qo-rate" data-qa="delivery" aria-haspopup="dialog" aria-label="Calcular mensajería · ${name}">${delivery.buttonText(p)}</button>`}
+            ${pickup || unavailable ? '' : `<button type="button" class="qo-rate" data-qa="delivery" aria-haspopup="dialog" aria-label="Calcular mensajería · ${name}" aria-describedby="qo-cost-${html(id)}"><span class="qo-rate-content" id="qo-cost-${html(id)}">${delivery.buttonText(p)}</span></button>`}
             <div class="qo-actions">
                 <button type="button" data-qa="add" ${unavailable?'disabled':''} aria-label="Añadir al pedido · ${name}">${unavailable?'No disponible':'+ Añadir al pedido'}</button>
                 <div class="qo-step" hidden>

@@ -219,14 +219,13 @@
   }
   function deliveryLabel(p){
     if(window.PTHCheckoutForm.requiresPickup(p))return 'Solo recogida en almacén';
-    if(window.PTHCheckoutForm.freeDelivery(p))return 'Envío ordinario gratis';
-    if(includeShipping&&budget&&place()){
-      const amount=rate(p);
-      if(amount!==null)return 'Con envío '+money(Number(p.precio)+amount)+' USD';
-    }
-    if(!place())return 'Calcular mensajería';
-    const cost=rate(p);
-    return cost===null?'Mensajería por confirmar':cost===0?'Mensajería gratis':'Mensajería +'+money(cost)+' USD';
+    if(!place())return window.PTHCheckoutForm.freeDelivery(p)?'Envío ordinario gratis':'Calcular mensajería';
+    // Delivery is priced for a single item. Always show its own currency,
+    // even when the visitor displays the equipment price in CUP.
+    const cost=rate(p),price=Number(p.precio);
+    if(cost===null||!Number.isFinite(price)||price<=0)return 'Mensajería por confirmar';
+    const fee=cost===0?'Mensajería gratis':'Mensajería +'+money(cost)+' USD';
+    return `<span>${fee}</span><span class="sf-landed">Total con entrega<strong>${money(price+cost)} <small>USD</small></strong></span>`;
   }
   function deliveryCard(p){
     const whole=window.PTHCheckoutForm.requiresPickup(p),cost=rate(p);
@@ -234,7 +233,7 @@
       ${whole?'':`<button type="button" data-zone>${text(place()||'Elegir zona')} ${icon('down')}</button>`}</div>
       ${cost===null?`<small>${place()?'Tarifa por confirmar. Consulta a tu comercial.':'El precio del equipo no incluye la mensajería. Elige municipio y reparto para calcularla.'}</small>`:
         `<div class="sf-row"><span>${whole?'Recogida':'Envío de 1 unidad'}</span><b>${costLabel(cost)}</b></div>
-        <div class="sf-row sf-sum"><b>Total estimado</b><b>${money(Number(p.precio)+cost)} USD</b></div>`}`;
+        <div class="sf-row sf-sum"><b>${whole?'Total al recoger':'Total con entrega'}</b><b>${money(Number(p.precio)+cost)} USD</b></div>`}`;
   }
   function related(p){
     return productosRaw.filter(q=>q.nombre!==p.nombre && q.categoria===p.categoria && isProductCurrentlyAvailable(q)
@@ -268,7 +267,7 @@
     byId('sf-zone-name').textContent=place()?place()+' · '+value('municipio'):'Elegir zona de entrega';
     for(const node of grid.querySelectorAll('.sf-card')){
       const p=item(node.dataset.name);
-      if(p)node.querySelector('.sf-fee').textContent=deliveryLabel(p);
+      if(p)node.querySelector('.sf-fee').innerHTML=deliveryLabel(p);
     }
     detailDelivery();
     bar();
@@ -793,7 +792,7 @@
     costBox.hidden=review||!n;
     deliveryStatus();
     const footer=byId('sf-footer'), withShipping=(review||stage===2||useSaved||pickup()||!!place()) && total.startsWith('$');
-    footer.querySelector('small').textContent=withShipping?(review?'Total':pickup()?'Recogida':'Total con envío'):'Subtotal';
+    footer.querySelector('small').textContent=withShipping?(pickup()?'Total al recoger':'Total con entrega'):'Subtotal';
     footer.querySelector('strong').textContent=(withShipping?total:money(subtotal()))+' USD';
     const next=byId('sf-next');
     next.hidden=review&&n>0;

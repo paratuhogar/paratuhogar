@@ -218,6 +218,8 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
    assert.equal(await p.evaluate(()=>lowConnectivity.readDraft(newCartOwner).lines.length),1);
    await p.reload();await ready();await fridge.waitFor();
    assert.equal(await cartButton.isVisible(),false);
+   // A blur used to move the button away from the pointer before mouseup.
+   if(width>=768)await search.focus();
    await shot('recuperar');await p.locator('button[data-draft-units="2"]').click();
    await p.locator('#cart-modal').waitFor({state:'visible'});
    await p.evaluate(()=>toggleCartModal(false));
