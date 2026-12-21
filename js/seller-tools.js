@@ -153,12 +153,14 @@
     delivery.useZone(place.municipio,place.localidad);
    }
   }
+  let showExample=false;
   function listChanged(){
    if(!current())return;
    const q=input.value.trim(),{words,max,strict,place,delivery:needsZone}=plan(q);
    const notes=[];
-   // Keep the example stable between pointerdown and click on the results below.
-   if(!q&&!delivery.zone)notes.push('Prueba «lavadora hasta $320 en Vedado»');
+   // Don't insert a new row on lazy load, or remove it between pointerdown and click.
+   if(q||delivery.zone)showExample=false;
+   if(showExample)notes.push('Prueba «lavadora hasta $320 en Vedado»');
    if(words&&cache?.words===words&&cache.normalized!==words)notes.push('Buscamos «'+cache.normalized+'»');
    if(max!==null)notes.push((strict?'Menos de ':'Hasta ')+money(max)+' USD'+(delivery.zone?' con entrega':' sin mensajería'));
    const ask=(!delivery.zone&&(max!==null||needsZone||place));
@@ -167,7 +169,10 @@
    hint.innerHTML=notes.length?glyph('spark')+'<span>'+html(notes.join(' · '))+'</span>'+(ask?'<button type="button">Elegir zona</button>':''):'';
    if(dialog.open&&workspace!==fingerprint())render();
   }
-  input.addEventListener('focus',loadSearch);
+  input.addEventListener('focus',()=>{
+   loadSearch();
+   if(current()&&!input.value&&!delivery.zone){showExample=true;listChanged()}
+  });
   input.addEventListener('input',()=>{if(current())detectZone()});
   hint.onclick=e=>{if(e.target.closest('button'))$('qo-rates-open').click()};
   function zoneChanged(){
@@ -333,7 +338,7 @@
   }
   function reset(){
    hide();ids=[];rows=index=cache=accounts=lastPlan=lastTariffs=lastQuery=null;attemptedZone='';
-   tray.hidden=hint.hidden=true;hint.replaceChildren();
+   showExample=false;tray.hidden=hint.hidden=true;hint.replaceChildren();
   }
   function render(){
    clearAsset();

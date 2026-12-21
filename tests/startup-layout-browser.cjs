@@ -73,6 +73,7 @@ test('slow optional seller controls leave the first product in place',async()=>{
    await page.locator('.qo-card').first().waitFor({state:'visible',timeout:4000});
    await page.waitForTimeout(300);
    const shift=await page.evaluate(()=>layoutAudit.reduce((sum,e)=>sum+e.value,0));
+   assert.equal(await page.locator('#qc-match').isVisible(),false,'opening the catalogue does not insert a search example');
    assert.ok(shift<=0.1,'layout shift while waiting for quick order: '+shift);
    assert.ok(Math.abs(top-(await first.boundingBox()).y)<35,'the first product stays in place');
   } finally {send()}

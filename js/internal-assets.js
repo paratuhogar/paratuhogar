@@ -18,7 +18,7 @@
   const header=document.querySelector('header');if(header)header.insertAdjacentElement('afterend',notice);else document.body.prepend(notice);
  }
  const definitions={
-  sellerTools:[['script','js/seller-tools.js?v=20261221-diseno1','pth-seller-tools-js']],
+  sellerTools:[['script','js/seller-tools.js?v=20261221-diseno2','pth-seller-tools-js']],
   sellerSearch:[['script','js/vendor/minisearch-7.2.0.min.js','pth-seller-search-js']],
   sellerPhotos:[['style','css/photoswipe-5.4.4.css','pth-seller-zoom-css'],['script','js/vendor/photoswipe-5.4.4.min.js','pth-seller-zoom-js']],
   sellerComparison:[['script','js/vendor/html-to-image-1.11.13.js','pth-compare-image-js'],['script','js/studio-jobs.js?v=20261221-ventas1','pth-studio-jobs-js']],
