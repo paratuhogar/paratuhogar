@@ -36,7 +36,7 @@
   for (const field of ['image1', 'image2', 'image3', 'created_at']) if (product[field]) result[field] = product[field];
   return result;
  }
- async function catalogue(client, signal, { ids, onProfile } = {}) {
+ async function catalogue(client, signal, { ids, onProfile, deliveryFor } = {}) {
   root.PTHShortLinks?.configure(client);
   const profile = await wait(root.PTHSecureData.restore(), signal), token = scope();
   if (!profile?.id || !profile.nombre) throw Error('Inicia sesión para usar esta herramienta.');
@@ -64,6 +64,8 @@
   const resolved = products.filter(product => !profile.parent_id || custom.get(id(product))?.visible_subgestor !== false).map(product => {
    const price = custom.get(id(product)), base = Number(product.precio), requested = Number(price?.nuevo_precio);
    const result = publicProduct(product);
+   // Only pass the calculated service back. Provider and warehouse data are private.
+   if (deliveryFor) result.delivery = deliveryFor(product);
    result.precio = String(product.precio_flexible).toUpperCase() === 'SI' && Number.isFinite(requested) && requested >= base ? requested : base;
    result._studioPrivateCommission = profile.parent_id ? Math.max(0, Number(price?.comision_subgestor) || 0) : Math.max(0, Number(product.comision) || 0) + Math.max(0, result.precio - base);
    return result;

@@ -2158,7 +2158,7 @@ function getFilteredCatalogProducts({
 } = {}) {
     const seller = isGestorCatalogMode();
     const query = (document.getElementById('search-bar')?.value || '').trim().toLowerCase();
-    const matches = window.PTHCatalogSearch.match(query);
+    const matches = (seller && window.PTHGestorOrder?.match?.(query)) || window.PTHCatalogSearch.match(query);
     const filterHighComm = seller && high && !offlineStorefront.usingCopy();
     return productosRaw.filter(product => {
         const category = String(product.categoria || '');
@@ -2705,8 +2705,8 @@ function loadGestorOrder() {
     const css = document.createElement('link'), script = document.createElement('script');
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
-    css.href = '/css/gestor-order.css?v=20261221-zona1';
-    script.src = '/js/gestor-order.js?v=20261221-zona2';
+    css.href = '/css/gestor-order.css?v=20261221-ventas1';
+    script.src = '/js/gestor-order.js?v=20261221-ventas1';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
@@ -2747,7 +2747,7 @@ function renderCatalogProducts(list) {
     }
     if (!list.length) {
         const term = (document.getElementById('search-bar')?.value || '').trim();
-        if (term.length > 3) trackSpy('BUSQUEDA_VACIA', term);
+        if (!seller && term.length > 3) trackSpy('BUSQUEDA_VACIA', term);
         container.innerHTML = `
             <div class="col-span-full rounded-3xl border border-dashed border-slate-300 bg-white py-16 text-center">
                 <span class="material-symbols-outlined text-4xl text-slate-300">search_off</span>
@@ -6680,7 +6680,19 @@ async function openAdminMaster() {
     }
 }
 
-let pedidosRawAdmin = []; // Añade esta línea antes de la función
+let pedidosRawAdmin = []; // Active equipment list for the table, PDF, receipt and export.
+let recentAdminOrders = []; // Independent snapshot for analytics and commission balances.
+let logisticsRevision = 0, logisticsTimer, logisticsMessage = '';
+
+function describeLogisticsPeriod(text, retry = false) {
+    const label = document.getElementById('logistics-period');
+    if (!label) return;
+    label.textContent = text || (recentAdminOrders.length >= 1000
+        ? 'Últimos 1.000 pedidos. Elige fechas para buscar en todo el historial. Hora de Cuba.'
+        : 'Elige las fechas para consultar pedidos anteriores. Hora de Cuba.');
+    document.getElementById('logistics-retry').hidden = !retry;
+    document.getElementById('logistics-export').disabled = !!logisticsMessage;
+}
 
 
 let inventoryRawAdmin = []; // Variable global vital para el inventario
@@ -6707,8 +6719,8 @@ function loadAdminData() {
 
 async function loadAdminDataPass() {
     const version = ++adminLoadVersion;
-    const owner = window.currentUserData?.id;
-    const isCurrent = () => version === adminLoadVersion && owner === window.currentUserData?.id;
+    const owner = window.currentUserData?.id, session = window.PTHSecureData?.token();
+    const isCurrent = () => version === adminLoadVersion && owner === window.currentUserData?.id && session === window.PTHSecureData?.token();
     const status = document.getElementById('admin-refresh-status');
     if (status) status.textContent = 'Actualizando…';
     const read = query => Promise.resolve(query).catch(error => ({ data: null, error }));
@@ -6725,9 +6737,15 @@ async function loadAdminDataPass() {
             if (status) status.textContent = 'No se pudieron actualizar los pedidos. Reintenta.';
             return;
         }
-        pedidosRawAdmin = pedidos;
-        populateLogisticaFilters();
-        renderAdminLogistica();
+        recentAdminOrders = pedidos;
+        if (document.getElementById('f-desde')?.value || document.getElementById('f-hasta')?.value) {
+            loadLogisticsDates(true);
+        } else {
+            pedidosRawAdmin = pedidos;
+            populateLogisticaFilters();
+            renderAdminLogistica();
+            describeLogisticsPeriod();
+        }
         renderAdminCortes();
         updateAdminStats(pedidos);
         if (status) status.textContent = 'Pedidos actualizados';
@@ -7173,51 +7191,91 @@ function updateAdminStats(pedidos) {
 
 // --- FUNCIÓN DE LOGÍSTICA MAESTRA CON FILTROS AVANZADOS ---
 // --- FUNCIÓN DE LOGÍSTICA MAESTRA CORREGIDA ---
+// Find the first instant of the Cuban calendar day, including a skipped or
+// repeated midnight. Never parse the user's date in the device's time zone.
+function logisticsBoundary(value, following = false) {
+    const utc = Date.parse(value + 'T00:00:00Z') + (following ? 86400000 : 0);
+    const day = new Date(utc).toISOString().slice(0, 10);
+    const parts = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Havana',year:'numeric',month:'2-digit',day:'2-digit'});
+    let low = 0, high = 720;
+    while (low < high) {
+        const minute = Math.floor((low + high) / 2);
+        if (parts.format(utc + minute * 60000) < day) low = minute + 1;
+        else high = minute;
+    }
+    return new Date(utc + low * 60000).toISOString();
+}
+
+function useLogisticsDay() {
+    document.getElementById('f-hasta').value = document.getElementById('f-desde').value;
+    loadLogisticsDates(true);
+}
+
+function loadLogisticsDates(immediate = false) {
+    const revision = ++logisticsRevision;
+    clearTimeout(logisticsTimer);
+    const from = document.getElementById('f-desde').value;
+    const to = document.getElementById('f-hasta').value;
+    document.getElementById('logistics-day').hidden = !from || from === to;
+    function show(rows, message, period, retry) {
+        pedidosRawAdmin = rows;
+        logisticsMessage = message;
+        describeLogisticsPeriod(period, retry);
+        if (!message) populateLogisticaFilters();
+        renderAdminLogistica();
+    }
+    if (!from && !to) return show(recentAdminOrders, '');
+    if (from && to && from > to) return show([], 'Revisa las fechas.', 'La fecha inicial debe ser anterior o igual a la final.');
+    const token = window.PTHSecureData.token(), owner = window.currentUserData?.id;
+    const active = () => revision === logisticsRevision && token && token === window.PTHSecureData.token()
+        && owner && owner === window.currentUserData?.id && window.PTHWorkView.isAdminView(window.currentUserData);
+    if (!active()) return;
+    show([], 'Buscando pedidos…', 'Consultando el historial en hora de Cuba…');
+    logisticsTimer = setTimeout(async () => {
+        try {
+            const start = from && logisticsBoundary(from), end = to && logisticsBoundary(to, true);
+            const rows = new Map(), size = 500;
+            for (let offset = 0; active(); offset += size) {
+                let query = supabaseClient.from('pedidos').select('*');
+                if (start) query = query.gte('fecha', start);
+                if (end) query = query.lt('fecha', end);
+                const {data, error} = await query.order('fecha', {ascending:false}).order('id')
+                    .range(offset, offset + size - 1).forSession(token);
+                if (!active()) return;
+                if (error || !Array.isArray(data)) throw error || Error('Respuesta incompleta');
+                const before = rows.size;
+                for (const row of data) rows.set(row.id, row);
+                if (data.length < size) break;
+                if (before === rows.size) throw Error('Página repetida');
+            }
+            if (!active()) return;
+            const label = d => d.split('-').reverse().join('/');
+            const period = from === to ? label(from) : [from && 'Desde ' + label(from), to && 'Hasta ' + label(to)].filter(Boolean).join(' · ');
+            show([...rows.values()], '', 'Fecha del pedido en Cuba · ' + period);
+        } catch {
+            if (active()) show([], 'Historial no disponible.', 'No se pudo consultar el periodo completo. Revisa la conexión.', true);
+        }
+    }, immediate ? 0 : 350);
+}
+
+window.addEventListener('pth:session-changed', () => {
+    ++logisticsRevision;
+    clearTimeout(logisticsTimer);
+    recentAdminOrders = pedidosRawAdmin = [];
+    logisticsMessage = '';
+    if (!document.getElementById('f-desde')) return;
+    resetLogisticaFilters();
+});
+
 function renderAdminLogistica() {
     const container = document.getElementById('list-admin-pedidos');
-    if (!container || !pedidosRawAdmin) return;
-
-    // 1. Obtener valores de los filtros
-    const query = document.getElementById('search-logistica').value.toLowerCase();
-    const provFilter = document.getElementById('f-proveedor').value;
-    const gestFilter = document.getElementById('f-gestor').value;
-    const dateDesde = document.getElementById('f-desde').value;
-    const dateHasta = document.getElementById('f-hasta').value;
-    // Capturamos el municipio (con validación por si no existe el elemento)
-    const muniFilter = document.getElementById('f-municipio') ? document.getElementById('f-municipio').value : 'TODOS';
-
-    // 2. Aplicar Filtro Multi-Nivel (Un solo filtro para todo)
-    const filtrados = pedidosRawAdmin.filter(p => {
-        // A. Filtro por Pestaña (Status)
-        let matchStatus = false;
-        if (currentStatusFilter === 'TODOS') matchStatus = true;
-        else if (currentStatusFilter === 'FINALIZADOS') matchStatus = (p.estado === 'Entregado' || p.estado === 'Cancelado');
-        else matchStatus = (p.estado === currentStatusFilter);
-
-        // B. Filtro por Texto (Buscador)
-        const matchText = (p.cliente || "").toLowerCase().includes(query) ||
-                          (p.producto || "").toLowerCase().includes(query);
-
-        // C. Filtro por Proveedor
-        const matchProv = provFilter === 'TODOS' || p.proveedor === provFilter;
-
-        // D. Filtro por Gestor
-        const matchGest = gestFilter === 'TODOS' || p.gestor === gestFilter;
-
-        // E. Filtro por Municipio
-        const matchMuni = muniFilter === 'TODOS' || p.municipio === muniFilter;
-
-        // F. Filtro por Rango de Fecha
-        let matchDate = true;
-        if (p.fecha) {
-            const pFecha = p.fecha.split('T')[0]; // Obtener YYYY-MM-DD
-            if (dateDesde && pFecha < dateDesde) matchDate = false;
-            if (dateHasta && pFecha > dateHasta) matchDate = false;
-        }
-
-        // Combinamos todas las condiciones
-        return matchStatus && matchText && matchProv && matchGest && matchMuni && matchDate;
-    });
+    if (!container) return;
+    if (logisticsMessage) {
+        for (const field of ['sum-count','sum-usd','sum-comi']) document.getElementById(field).innerText = '—';
+        container.innerHTML = '<tr><td colspan="6" class="p-10 text-center">' + escapeDetailText(logisticsMessage) + '</td></tr>';
+        return;
+    }
+    const filtrados = filteredLogistics(currentStatusFilter);
 
     // 3. Actualizar Sumatorias
     const totalUSD = filtrados.reduce((acc, p) => acc + Number(p.total || 0), 0);
@@ -7269,20 +7327,20 @@ function renderAdminLogistica() {
             <!-- COL 1: CLIENTE + TELÉFONO -->
             <td class="p-4 align-top">
                 <div class="flex items-center gap-2 mb-1">
-                    <span class="bg-slate-800 text-white px-2 py-0.5 rounded text-[9px] font-black tracking-widest">#${p.orden_dia || '---'}</span>
-                    <span class="text-[9px] text-gray-400 font-bold">${new Date(p.fecha).toLocaleDateString()}</span>
+                    <span class="bg-slate-800 text-white px-2 py-0.5 rounded text-[9px] font-black tracking-widest">#${escapeDetailText(p.orden_dia || '---')}</span>
+                    <span class="text-[9px] text-gray-400 font-bold">${logisticsDateLabel(p.fecha)}</span>
                     ${alertaTiempo}
                 </div>
 
                 <div class="mb-1">
-                    <span class="text-primary text-xs font-black uppercase block leading-tight">${p.cliente}</span>
+                    <span class="text-primary text-xs font-black uppercase block leading-tight">${escapeDetailText(p.cliente ?? '')}</span>
                     <!-- AQUI ESTÁ EL TELÉFONO DEL CLIENTE -->
-                    <a href="tel:${p.telefono}" class="text-[10px] text-slate-500 font-bold hover:text-blue-600 flex items-center gap-1">
-                        <span class="material-symbols-outlined text-[10px]">call</span> ${p.telefono}
+                    <a href="tel:${escapeDetailText(p.telefono ?? '')}" class="text-[10px] text-slate-500 font-bold hover:text-blue-600 flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[10px]">call</span> ${escapeDetailText(p.telefono ?? '')}
                     </a>
                 </div>
 
-                <a href="https://wa.me/${p.telefono.replace(/\D/g,'')}" target="_blank" class="inline-flex items-center gap-1 text-[9px] bg-green-50 text-green-600 border border-green-200 px-2 py-1 rounded hover:bg-green-100 transition-colors font-bold">
+                <a href="https://wa.me/${String(p.telefono || '').replace(/\D/g,'')}" target="_blank" class="inline-flex items-center gap-1 text-[9px] bg-green-50 text-green-600 border border-green-200 px-2 py-1 rounded hover:bg-green-100 transition-colors font-bold">
                     <i class="fab fa-whatsapp"></i> Chat Cliente
                 </a>
             </td>
@@ -7292,10 +7350,10 @@ function renderAdminLogistica() {
                 <div class="flex flex-col h-full justify-start">
                     <span class="text-xs font-black text-slate-700 dark:text-white uppercase mb-1 flex items-center gap-1">
                         <span class="material-symbols-outlined text-sm text-red-400">location_on</span>
-                        ${p.municipio || '---'}
+                        ${escapeDetailText(p.municipio || '---')}
                     </span>
                     <p class="text-[10px] text-gray-500 leading-snug break-words font-medium bg-gray-50 p-1.5 rounded border border-gray-100 mb-1">
-                        ${p.direccion}
+                        ${escapeDetailText(p.direccion ?? '')}
                     </p>
                     <a href="${mapaUrl}" target="_blank" class="text-[9px] text-blue-400 font-bold hover:underline flex items-center gap-1">
                         <span class="material-symbols-outlined text-[10px]">map</span> Ver en Mapa
@@ -7307,21 +7365,21 @@ function renderAdminLogistica() {
             <td class="p-4 align-top w-56">
                 <div class="flex items-center gap-1 mb-2">
                     <span class="bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded font-black text-[9px] uppercase border border-indigo-100 shadow-sm">
-                        ${p.proveedor || 'General'}
+                        ${escapeDetailText(p.proveedor || 'General')}
                     </span>
                 </div>
-                <p class="text-[10px] text-slate-600 font-bold leading-tight" title="${p.producto}">
-                    ${p.producto}
+                <p class="text-[10px] text-slate-600 font-bold leading-tight" title="${escapeDetailText(p.producto ?? '')}">
+                    ${escapeDetailText(p.producto ?? '')}
                 </p>
             </td>
 
             <!-- COL 4: GESTOR Y HERRAMIENTAS -->
             <td class="p-4 align-top">
                 <div class="flex flex-col gap-2">
-                    <span class="bg-slate-100 px-2 py-1 rounded text-[9px] font-bold text-slate-600 w-fit">${p.gestor}</span>
+                    <span class="bg-slate-100 px-2 py-1 rounded text-[9px] font-bold text-slate-600 w-fit">${escapeDetailText(p.gestor ?? '')}</span>
 
                     <!-- Botón Contactar Gestor -->
-                    <button onclick="alert('Gestor: ${p.gestor}')" class="text-[9px] text-gray-400 hover:text-green-500 flex items-center gap-1 font-bold transition-colors">
+                    <button data-gestor="${escapeDetailText(p.gestor ?? '')}" onclick="alert('Gestor: ' + this.dataset.gestor)" class="text-[9px] text-gray-400 hover:text-green-500 flex items-center gap-1 font-bold transition-colors">
                         <i class="fab fa-whatsapp"></i> Contactar
                     </button>
 
@@ -7344,7 +7402,7 @@ function renderAdminLogistica() {
             <td class="p-4 text-right align-top">
                 <div class="flex flex-col items-end gap-2">
                     ${esFinal ?
-                        `<span class="px-3 py-1.5 rounded-lg font-black text-[9px] uppercase ${colorClass} shadow-sm">${p.estado}</span>` :
+                        `<span class="px-3 py-1.5 rounded-lg font-black text-[9px] uppercase ${colorClass} shadow-sm">${escapeDetailText(p.estado ?? '')}</span>` :
                         `<select onchange="updatePedidoStatus('${p.id}', this.value)" class="text-[10px] font-black uppercase rounded-lg border-none ${colorClass} py-1.5 cursor-pointer focus:ring-0 text-center w-32 shadow-sm">
                             <option value="Pendiente" ${p.estado === 'Pendiente' ? 'selected' : ''}>⏳ Pendiente</option>
                             <option value="Recogida Almacén" ${p.estado === 'Recogida Almacén' ? 'selected' : ''}>🏭 En Almacén</option>
@@ -7401,14 +7459,14 @@ function populateLogisticaFilters() {
 
     // 2. Extraer listas únicas de la base de datos
     const proveedores = [...new Set(pedidosRawAdmin.map(p => p.proveedor || 'General'))].sort();
-    const gestores = [...new Set(pedidosRawAdmin.map(p => p.gestor))].sort();
+    const gestores = [...new Set(pedidosRawAdmin.map(p => p.gestor).filter(Boolean))].sort();
 
     // 3. Volver a dibujar las opciones
     selectProv.innerHTML = '<option value="TODOS">Todos los Proveedores</option>' +
-                          proveedores.map(p => `<option value="${p}">${p}</option>`).join('');
+                          proveedores.map(p => `<option value="${escapeDetailText(p)}">${escapeDetailText(p)}</option>`).join('');
 
     selectGest.innerHTML = '<option value="TODOS">Todos los Gestores</option>' +
-                          gestores.map(g => `<option value="${g}">${g}</option>`).join('');
+                          gestores.map(g => `<option value="${escapeDetailText(g)}">${escapeDetailText(g)}</option>`).join('');
 
     // 4. RESTAURAR: Volver a seleccionar lo que el usuario tenía puesto
     // (Solo si ese proveedor sigue existiendo en la lista, por seguridad)
@@ -7427,12 +7485,13 @@ function resetLogisticaFilters() {
     document.getElementById('f-proveedor').value = "TODOS";
     document.getElementById('f-gestor').value = "TODOS";
     document.getElementById('search-logistica').value = "";
-    renderAdminLogistica();
+    document.getElementById('f-municipio').value = "TODOS";
+    loadLogisticsDates();
 }
 
 function renderAdminCortes() {
     const container = document.getElementById('list-admin-cortes');
-    if (!container || !pedidosRawAdmin) return;
+    if (!container || !recentAdminOrders) return;
 
     const searchTerm = (document.getElementById('search-gestor-pago')?.value || "").toLowerCase();
 
@@ -7443,7 +7502,7 @@ function renderAdminCortes() {
     // -----------------------
 
     // Filtramos solo los pedidos entregados que deben comisión
-    const deuda = pedidosRawAdmin.filter(p =>
+    const deuda = recentAdminOrders.filter(p =>
         p.estado === 'Entregado'
         && String(p.pago_gestor || '').toLowerCase() !== 'pagado'
         && p.gestor !== 'Venta Directa');
@@ -9179,32 +9238,7 @@ async function exportLogisticaExcel() {
     if (!token) return alert("Inicia sesión para exportar los pedidos.");
     if (window.PTHAssets && !await window.PTHAssets.ensure('xlsx')) return;
     if (window.PTHSecureData.token() !== token) return;
-    // 1. Validar que haya datos
-    if (!pedidosRawAdmin || pedidosRawAdmin.length === 0) {
-        return alert("No hay datos cargados para exportar.");
-    }
-
-    const searchInput = document.getElementById('search-logistica');
-    const query = searchInput ? searchInput.value.toLowerCase() : "";
-
-    // 2. Aplicar los MISMOS filtros que se ven en pantalla
-    const datosFiltrados = pedidosRawAdmin.filter(p => {
-        // Filtro de Texto
-        const fecha = new Date(p.fecha).toLocaleDateString().toLowerCase();
-        const textoMatch = fecha.includes(query) ||
-                           (p.cliente || "").toLowerCase().includes(query) ||
-                           (p.proveedor || "").toLowerCase().includes(query) ||
-                           (p.gestor || "").toLowerCase().includes(query);
-
-        // Filtro de Estado
-        let estadoMatch = false;
-        if (statusFilter === 'TODOS') estadoMatch = true;
-        else if (statusFilter === 'FINALIZADOS') estadoMatch = (p.estado === 'Entregado' || p.estado === 'Cancelado');
-        else estadoMatch = (p.estado === statusFilter);
-
-        return textoMatch && estadoMatch;
-    });
-
+    const datosFiltrados = filteredLogistics(statusFilter);
     if (datosFiltrados.length === 0) {
         return alert("No hay pedidos que coincidan con los filtros actuales.");
     }
@@ -9232,7 +9266,7 @@ async function exportLogisticaExcel() {
     // Aquí elegimos qué columnas salen y con qué nombre
     const dataParaExcel = datosFiltrados.map(p => ({
         "ID PEDIDO": p.orden_dia || '-',
-        "Fecha": new Date(p.fecha).toLocaleDateString(),
+        "Fecha": logisticsDateLabel(p.fecha),
         "Cliente": p.cliente,
         "CI": p.ci || '-',
         "Teléfono": p.telefono,     // ¡Muy importante para logística!
@@ -9284,6 +9318,27 @@ async function exportLogisticaExcel() {
     // Nombre del archivo con fecha y filtro
     const fechaHoy = new Date().toLocaleDateString().replace(/\//g, '-');
     XLSX.writeFile(wb, `Logistica_${statusFilter}_${fechaHoy}.xlsx`);
+}
+
+const logisticsCalendar = new Intl.DateTimeFormat('es-CU', {timeZone:'America/Havana',day:'2-digit',month:'2-digit',year:'numeric'});
+function logisticsDateLabel(date) {
+    return date && Number.isFinite(Date.parse(date)) ? logisticsCalendar.format(new Date(date)) : '—';
+}
+
+// Both the table and Excel consume the same fully loaded period and filters.
+function filteredLogistics(status) {
+    const value = id => document.getElementById(id)?.value || 'TODOS';
+    const provider = value('f-proveedor'), seller = value('f-gestor'), district = value('f-municipio');
+    const query = (document.getElementById('search-logistica')?.value || '').trim().toLowerCase();
+    const phone = /^[+()\d\s-]+$/.test(query) ? query.replace(/\D/g, '') : '';
+    return pedidosRawAdmin.filter(p => {
+        if (status === 'FINALIZADOS' ? !['Entregado','Cancelado'].includes(p.estado) : status !== 'TODOS' && p.estado !== status) return false;
+        if (provider !== 'TODOS' && (p.proveedor || 'General') !== provider) return false;
+        if (seller !== 'TODOS' && p.gestor !== seller) return false;
+        if (district !== 'TODOS' && p.municipio !== district) return false;
+        return !query || [p.cliente, p.producto, p.gestor, p.proveedor, p.orden_dia].some(v => String(v ?? '').toLowerCase().includes(query))
+            || !!(phone && String(p.telefono || '').replace(/\D/g, '').includes(phone));
+    });
 }
 
 // --- FUNCIÓN PARA ACTUALIZAR PRECIO Y COMISIÓN ---
@@ -11520,6 +11575,8 @@ function filterProducts() {
 
     const term = document.getElementById('search-bar').value.trim();
     clearTimeout(searchSpyTimer);
+    // A seller may paste a customer's message. Keep it out of search analytics.
+    if (isGestorCatalogMode()) return;
 
     // Solo enviamos al radar si hay 3 letras o más Y el usuario paró de escribir 1.2 segundos
     if (term.length >= 3) {
@@ -12161,7 +12218,7 @@ async function reenviarValeAdmin(id) {
 let productSalesStats = []; // Variable para guardar el cálculo
 
 function calculateProductSales() {
-    if (!pedidosRawAdmin || !productosRaw) return;
+    if (!recentAdminOrders || !productosRaw) return;
 
     const conteo = {};
 
@@ -12169,7 +12226,7 @@ function calculateProductSales() {
     const desde = document.getElementById('vp-fecha-desde').value;
     const hasta = document.getElementById('vp-fecha-hasta').value;
 
-    pedidosRawAdmin.forEach(p => {
+    recentAdminOrders.forEach(p => {
         // 1. Filtro de Estado: Solo entregados
         if (p.estado !== 'Entregado') return;
 

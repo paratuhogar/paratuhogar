@@ -254,7 +254,7 @@
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
     <script src="js/storefront-support.min.js?v=20261221-boton1" defer></script>
-    <script src="js/internal-assets.js?v=20261221-boton1" defer></script>
+    <script src="js/internal-assets.js?v=20261221-ventas1" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
     <script>
         (function (root) {
@@ -271,7 +271,7 @@
         })(document.documentElement);
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261221-boton1" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261221-zona2" defer></script>
+    <script src="js/storefront.min.js?v=20261221-ventas1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -429,6 +429,20 @@
         #editor-container.product-description-fallback { min-height: 200px; max-height: 55vh; overflow-y: auto; padding: 14px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; color: #111827; line-height: 1.6; white-space: pre-wrap; -webkit-user-select: text; user-select: text; touch-action: manipulation; }
         #editor-container.product-description-fallback:focus { outline: 2px solid #1a4789; outline-offset: 2px; }
 
+        #logistics-filters {display:grid; grid-template-columns:minmax(292px, 1.1fr) minmax(260px, 1fr) minmax(0, 1fr); gap:12px; align-items:end}
+        #logistics-filters > div, #logistics-filters input, #logistics-filters select {min-width:0}
+        #logistics-filters select, #logistics-filters input {min-height:40px; font-size:12px}
+        #logistics-filters .logistics-dates > div:first-child {min-height:28px}
+        #logistics-filters button {min-height:40px}
+        #logistics-filters #logistics-day {min-height:32px}
+        #logistics-export:disabled {opacity:.5;cursor:wait}
+        @media (max-width: 1023px) {
+            #logistics-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+        }
+        @media (max-width: 719px) {
+            #logistics-filters .logistics-dates, #logistics-filters .logistics-search {grid-column:1/-1}
+            #logistics-filters input[type="date"] {padding:4px}
+        }
         /* CORRECCIONES MÓVIL */
         @media (max-width: 768px) {
             #modal-producto { padding: 8px 8px max(24px, env(safe-area-inset-bottom)); }
@@ -2570,7 +2584,26 @@
 
     <!-- B. BARRA DE FILTROS AVANZADOS -->
     <div class="p-4 bg-gray-50/50 dark:bg-gray-900/20 border-b border-gray-100 dark:border-gray-700 space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div id="logistics-filters">
+            <div class="logistics-dates flex flex-col gap-1">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-black uppercase text-gray-500 dark:text-gray-300">Fecha del pedido</span>
+                    <button type="button" id="logistics-day" hidden class="text-xs font-bold text-blue-700 dark:text-blue-300 underline" onclick="useLogisticsDay()">Solo ese día</button>
+                </div>
+                <div class="grid grid-cols-2 gap-1">
+                    <label class="text-xs font-bold min-w-0">Desde
+                        <input type="date" id="f-desde" onchange="loadLogisticsDates()" class="block w-full min-w-0 text-xs border-gray-200 rounded-lg p-2 dark:bg-gray-900">
+                    </label>
+                    <label class="text-xs font-bold min-w-0">Hasta
+                        <input type="date" id="f-hasta" onchange="loadLogisticsDates()" class="block w-full min-w-0 text-xs border-gray-200 rounded-lg p-2 dark:bg-gray-900">
+                    </label>
+                </div>
+            </div>
+
+            <div class="logistics-search flex flex-col gap-1">
+                <label class="text-[9px] font-black uppercase text-gray-400" for="search-logistica">Buscar</label>
+                <input type="text" id="search-logistica" oninput="renderAdminLogistica()" placeholder="Cliente, producto, teléfono o número" aria-label="Buscar por cliente, producto, teléfono o número de pedido" class="w-full text-[10px] border-gray-200 rounded-lg p-2 font-bold dark:bg-gray-900">
+            </div>
 
             <div class="flex flex-col gap-1">
                 <label class="text-[9px] font-black uppercase text-gray-400">Municipio</label>
@@ -2594,14 +2627,6 @@
                 </select>
             </div>
 
-            <div class="flex flex-col gap-1 lg:col-span-2">
-                <label class="text-[9px] font-black uppercase text-gray-400">Rango Fecha</label>
-                <div class="flex gap-1">
-                    <input type="date" id="f-desde" onchange="renderAdminLogistica()" class="w-full text-[10px] border-gray-200 rounded-lg p-2 dark:bg-gray-900">
-                    <input type="date" id="f-hasta" onchange="renderAdminLogistica()" class="w-full text-[10px] border-gray-200 rounded-lg p-2 dark:bg-gray-900">
-                </div>
-            </div>
-
             <div class="flex flex-col gap-1">
                 <label class="text-[9px] font-black uppercase text-gray-400">Proveedor</label>
                 <select id="f-proveedor" onchange="renderAdminLogistica()" class="text-[10px] border-gray-200 rounded-lg p-2 font-bold dark:bg-gray-900 focus:ring-0">
@@ -2616,19 +2641,19 @@
                 </select>
             </div>
 
-            <div class="flex flex-col gap-1">
-                <label class="text-[9px] font-black uppercase text-gray-400">Buscar</label>
-                <input type="text" id="search-logistica" oninput="renderAdminLogistica()" placeholder="Cliente..." class="w-full text-[10px] border-gray-200 rounded-lg p-2 font-bold dark:bg-gray-900">
-            </div>
-
             <div class="flex items-end gap-1">
-                <button onclick="resetLogisticaFilters()" class="p-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-gray-400 rounded-lg hover:text-red-500 transition-colors">
+                <button aria-label="Limpiar filtros" onclick="resetLogisticaFilters()" class="p-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-gray-400 rounded-lg hover:text-red-500 transition-colors">
                     <span class="material-symbols-outlined text-sm">filter_alt_off</span>
                 </button>
-                <button onclick="exportLogisticaExcel()" class="flex-1 bg-emerald-500 text-white p-2 rounded-lg font-black text-[10px] uppercase flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20">
+                <button id="logistics-export" onclick="exportLogisticaExcel()" class="flex-1 bg-emerald-500 text-white p-2 rounded-lg font-black text-[10px] uppercase flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20">
                     <span class="material-symbols-outlined text-sm">download</span> Excel
                 </button>
             </div>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs font-semibold text-slate-600 dark:text-gray-300">
+            <span role="status" id="logistics-period">Elige las fechas para consultar pedidos anteriores. Hora de Cuba.</span>
+            <button type="button" id="logistics-retry" hidden class="font-bold text-blue-700 underline dark:text-blue-300" onclick="loadLogisticsDates(true)">Reintentar</button>
         </div>
 
         <!-- C. BARRA DE TOTALES -->
@@ -3538,7 +3563,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261221-zona2" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261221-ventas1" defer></script>
 
 
 

@@ -11,6 +11,21 @@
     const whatsapp = icon('M3 21l1.4-4.6a9.3 9.3 0 1 1 3.3 3.5L3 21zM8 7l1.4 3-1 1c.8 2 2.2 3.4 4.4 4.3l1.1-1.2 3 1.4q.2 2.2-2.5 2.2c-3.5 0-8-4.7-8-8Q6.4 7.5 8 7z');
     let owner, favorites, recent, grid, toolbar, summary, menu, activeProduct, opener, view = 'all';
     const controls = new Map();
+    let sales, loadingSales;
+    function enhance() {
+        if (sales || loadingSales || !root.PTHAssets) return;
+        loadingSales = root.PTHAssets.load('sellerTools').then(() => {
+            sales = root.PTHSellerTools.create({
+                delivery, key, html, glyph, icon, whatsapp, grid, section, summary,
+                products:()=>productosRaw, tariffs:()=>tarifasMensajeria,
+                current:()=>owner && owner===currentOwner() ? owner : '',
+                online:()=>navigator.onLine!==false && !offlineStorefront.usingCopy(),
+                available:isProductCurrentlyAvailable, changeList:renderProducts,
+                original:fixDriveUrl, client:supabaseClient, refresh:()=>Promise.all([loadProducts(),loadTarifasMensajeria()])
+            });
+            if (toolbarActive()) sales.attach();
+        }).catch(()=>{}).finally(()=>{loadingSales=null;});
+    }
     const currentOwner = () => isGestorCatalogMode() ? String(root.currentUserData?.id || offlineStorefront.current()?.owner || '') : '';
     const storageName = suffix => 'pth_content_studio_' + owner + '_' + suffix;
     function read(suffix) {
@@ -62,6 +77,7 @@
     function reset() { view = 'all'; }
     function bind(next) {
         if (owner === next) return;
+        sales?.reset();
         detail?.reset();
         owner = next;
         delivery?.clear();
@@ -87,6 +103,7 @@
         check: 'M5 12l4 4L19 6',
         close: 'M6 6l12 12M18 6L6 18',
         refs: 'M4 4h7l2 3h8v13H3V4zM7 12h10m-10 4h6',
+        pin: 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
         eye: 'M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
         hide: 'M3 3l18 18M5 7l-3 5q5 8 13 6m5-3 2-3q-4-7-12-6',
         filter: 'M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z',
@@ -142,6 +159,7 @@
         if (!seller) return list;
         if (!byId('detail-modal').classList.contains('hidden') && !detail.active() && selectedProduct) renderDetailRelatedProducts(selectedProduct);
         refreshRestocks();
+        sales?.listChanged();
         const applied = settings();
         if (applied.sort === 'nuevo' && view !== 'recent') root.PTHStockDates.newest(list, stock.dates);
         list = collection(list, applied.sort);
@@ -369,9 +387,7 @@
                 const use=card.querySelector('[data-use]');
                 use.disabled=!!locked();
                 use.onclick=()=>{
-                    if (!current() || locked() || !tarifasMensajeria[municipio]?.[localidad]) return;
-                    if(!selected) zone={municipio,localidad,express:false};
-                    lastId=''; refreshCards(); directory.close();
+                    if (useZone(municipio,localidad)) directory.close();
                 };
                 list.append(card);
             }
@@ -408,6 +424,14 @@
                 if (current()&&owner===account&&directory.open&&before===tarifasMensajeria) count.textContent='No se pudo actualizar.';
             }
         };
+        function useZone(municipio,localidad) {
+            if (!current() || locked() || !tarifasMensajeria[municipio]?.[localidad]) return false;
+            if (zone?.municipio !== municipio || zone.localidad !== localidad) {
+                zone = {municipio,localidad,express:false};
+                lastId='';refreshCards();
+            }
+            return true;
+        }
         function rates(p) {
             if (!zone) return {base:null,offer:null,fast:false,fee:null};
             const input = {lines:[{...p,qty:1}],municipio:zone.municipio,localidad:zone.localidad,tariffs:tarifasMensajeria};
@@ -428,6 +452,7 @@
         }
         function refreshCards() {
             detail?.refresh();
+            sales?.zoneChanged();
             strip.hidden = !zone;
             strip.querySelector('span').textContent = zone ? zone.localidad+', '+zone.municipio : '';
             for (const button of grid.querySelectorAll('[data-qa="delivery"]')) {
@@ -588,7 +613,7 @@
         root.addEventListener('online',tariffsChanged);
         root.addEventListener('offline',tariffsChanged);
         return {open,clear,buttonText,checkout,tariffsChanged,close:()=>{box.close();directory.close();},
-            rates,usd,label,locked,get zone(){return zone}};
+            rates,usd,label,locked,useZone,get zone(){return zone}};
 
     }
 
@@ -937,6 +962,7 @@
 
     function sync() {
         if (!isGestorCatalogMode() || owner !== currentOwner()) { summary.hidden = true; return; }
+        sales?.attach();
         const lines = new Map(cart.map(line => [key(line),line]));
         const units = cart.reduce((sum,line) => sum + Number(line.qty),0);
         const subtotal = cart.reduce((sum,line) => sum + line.qty * line.precio_venta,0);
@@ -1023,7 +1049,7 @@
         const active = toolbarActive();
         if (active) restoreScroll();
         const compact = active && smallScreen.matches;
-        if (!active) { sheet.close(); menu.close(); delivery?.close(); }
+        if (!active) { sheet.close(); menu.close(); delivery?.close(); sales?.hide(); }
         if (compact === mobile) return;
         mobile = compact;
         sheet.close();
@@ -1169,6 +1195,11 @@
             const p = controls.get(button.closest('.qo-card')?.dataset.equipment);
             if (!p || !productosRaw.includes(p)) return;
             const action = button.dataset.qa;
+            if (action === 'compare') return sales?.pick(p);
+            if (action === 'detail' && button.matches('.qo-photo') && sales && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+                event.preventDefault();
+                return sales.zoom(p,button,()=>openDetail(p.nombre,false,false,p.id));
+            }
             if (action === 'detail') return openProductCard(event,p.nombre);
             if (action === 'delivery') return delivery.open(p);
             if (action === 'favorite') return toggleFavorite(p,button);
@@ -1177,10 +1208,13 @@
             change(p,action);
         });
         new MutationObserver(sync).observe(byId('cart-count'),{childList:true,subtree:true,characterData:true});
-        root.addEventListener('pth:session-changed', () => { bind(currentOwner()); updateLayout(); });
+        root.addEventListener('pth:session-changed', () => { sales?.reset(); bind(currentOwner()); updateLayout(); });
+        enhance();
+        input.addEventListener('focus',()=>{if(currentOwner())enhance()});
         root.PTHGestorOrder.ready = true;
     }
     root.PTHGestorOrder = {start, prepare, card, sync, reset, collection,
+        match:query=>sales?.matcher(query),
         checkout:show=>delivery?.checkout(show), tariffsChanged:()=>delivery?.tariffsChanged(),
         detail:(product,similar)=>detail?.show(product,similar),closeDetail:()=>detail?.close()};
 })(window);
