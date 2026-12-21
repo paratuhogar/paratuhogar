@@ -2952,6 +2952,15 @@
     "updated_at": "2026-12-12T13:50:38.999202+00:00"
   },
   {
+    "id": "2828c6b9-5080-4106-81ce-aea2e5a15043",
+    "slug": "nevera-3-5-pies-disa",
+    "nombre": "Nevera 3.5 pies DISA",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/nevera-3-5-pies-disa/",
+    "updated_at": "2026-12-21T18:33:48.139732+00:00"
+  },
+  {
     "id": "f71753a1-1a6f-47ec-b9ac-64d8fbd436b9",
     "slug": "nevera-3-5-pies-eko",
     "nombre": "Nevera 3.5 pies EKO",
@@ -3255,7 +3264,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-exhibidora-vertical-8-5-pies-royal/",
-    "updated_at": "2026-12-17T19:23:31.426319+00:00"
+    "updated_at": "2026-12-21T17:42:32.677522+00:00"
   },
   {
     "id": "d2cf7970-f72f-45de-a071-e644539b71e4",
