@@ -1,0 +1,39 @@
+/* Only requested by Magic Studio and the quick composer. */
+body:has(dialog.pth-frame[open]){overflow:hidden}
+dialog.pth-frame{--ink:#172c4d;--accent:#254e93;--soft:#edf3fd;--height:min(37vh,340px);--height:min(37dvh,340px);position:fixed;inset:0;margin:auto;box-sizing:border-box;max-width:calc(100vw - 16px);width:514px;max-height:96vh;max-height:96dvh;background:#fff;border:0;padding:16px 20px 20px;border-radius:22px;box-shadow:0 16px 60px #07122c42;color:var(--ink);font:600 14px/1.4 Manrope,system-ui,sans-serif;text-align:left;overscroll-behavior:contain;color-scheme:light}
+.pth-frame::backdrop{background:#06173499}
+.pth-frame [hidden]{display:none!important}
+.pth-frame *{box-sizing:border-box}
+.pth-frame .pf-heading,.pth-frame .pf-actions,.pth-frame .pf-fine{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pth-frame h2{font:800 21px/1.2 Manrope,system-ui,sans-serif;letter-spacing:-.6px;color:var(--ink);margin:0}
+.pth-frame p{font-size:13px;color:#4e617c;margin:10px 0;overflow-wrap:anywhere}
+.pth-frame .pf-name{margin-top:0}
+.pth-frame button,.pth-frame select{cursor:pointer;min-width:0;min-height:44px;border:0;font:700 14px/1.2 Manrope,system-ui,sans-serif;border-radius:12px;background:var(--soft);padding:8px;color:var(--accent)}
+.pth-frame button:focus-visible,.pth-frame select:focus-visible{outline:3px solid #3596ff;outline-offset:2px}
+.pth-frame .pf-heading button,.pth-frame .pf-fine button{font-size:23px;min-width:44px}
+.pth-frame .pf-stage{display:grid;place-items:center;padding:22px;overflow:hidden;border-radius:14px;background:#e8eef6}
+.pth-frame .pf-picture{position:relative;width:min(100%,calc(var(--height)*var(--ratio)));aspect-ratio:var(--ratio);background:#fff}
+.pth-frame canvas{width:100%;height:100%;display:block;position:absolute;inset:0}
+.pth-frame .pf-area{position:absolute;cursor:move;box-shadow:0 0 0 100vmax #12264388,0 0 0 2px #2266db;outline:1px solid #fff;touch-action:none;user-select:none}
+.pth-frame [data-edge]{position:absolute;min-height:40px;width:40px;background:transparent;padding:0;transform:translate(-50%,-50%);display:grid;place-items:center}
+.pth-frame [data-edge]::after{content:'';display:block;border:2px solid white;box-shadow:0 1px 6px #0c275571;border-radius:8px;background:#185ada;width:12px;height:28px}
+.pth-frame [data-edge=left],.pth-frame [data-edge=right]{left:0;top:50%;cursor:ew-resize}
+.pth-frame [data-edge=right]{left:100%}
+.pth-frame [data-edge=top],.pth-frame [data-edge=bottom]{left:50%;top:0;cursor:ns-resize}
+.pth-frame [data-edge=bottom]{top:100%}
+.pth-frame [data-edge=top]::after,.pth-frame [data-edge=bottom]::after{width:28px;height:12px}
+.pth-frame .pf-presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pth-frame button[aria-pressed=true]{background:#dceaff;box-shadow:inset 0 0 0 2px var(--accent)}
+.pth-frame .pf-fine{margin-top:10px}
+.pth-frame select{flex:1;background:white;border:1px solid #cbd8ec;color:var(--ink)}
+.pth-frame .pf-actions button{padding:10px 14px}
+.pth-frame [data-apply]{background:var(--accent);color:#fff;flex:1}
+.pth-quick-story-dialog .qs-style [data-frame]{font-size:13px;padding:6px 8px;background:#e0ebfa}
+#studio-app [data-ms=frame],#studio-app [data-ms=mobileFrame]{color:var(--studio);background:var(--soft,#f1efff);margin:4px 0 8px}
+#studio-app .ms-looks [data-ms=mobileFrame]{margin:0;font-size:12px;padding:5px 8px;min-height:36px}
+@media(max-width:380px),(max-height:680px){
+ dialog.pth-frame{padding:10px 12px 14px;--height:29dvh}
+ .pth-frame p{font-size:12px;margin:6px 0}
+ .pth-frame button,.pth-frame select{font-size:13px}
+ .pth-frame .pf-actions button{padding:8px}
+}

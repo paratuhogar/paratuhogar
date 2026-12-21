@@ -36,7 +36,7 @@
   for (const field of ['image1', 'image2', 'image3', 'created_at']) if (product[field]) result[field] = product[field];
   return result;
  }
- async function catalogue(client, signal) {
+ async function catalogue(client, signal, { ids, onProfile } = {}) {
   root.PTHShortLinks?.configure(client);
   const profile = await wait(root.PTHSecureData.restore(), signal), token = scope();
   if (!profile?.id || !profile.nombre) throw Error('Inicia sesión para usar esta herramienta.');
@@ -49,8 +49,17 @@
    owner = response.data.nombre;
   }
   if (!owner) throw Error('No se pudo comprobar tu cuenta.');
-  const products = await pages(() => client.from('productos').select('*').eq('disponible', 'SI').order('id'), signal, token);
-  const prices = await pages(() => client.from('precios_personalizados').select('producto_id, nuevo_precio, comision_subgestor, visible_subgestor').eq('gestor', owner).order('producto_id'), signal, token);
+  // A quick offer needs only the chosen rows. The chooser and Studio still page the full catalogue.
+  const selected = ids?.length ? [...new Set(ids.map(String))] : null;
+  function scoped(query, column) {
+   if (!selected) return query;
+   return selected.length === 1 ? query.eq(column, selected[0]) : query.in(column, selected);
+  }
+  const [products, prices] = await Promise.all([
+   pages(() => scoped(client.from('productos').select('*').eq('disponible', 'SI'), 'id').order('id'), signal, token),
+   pages(() => scoped(client.from('precios_personalizados').select('producto_id, nuevo_precio, comision_subgestor, visible_subgestor').eq('gestor', owner), 'producto_id').order('producto_id'), signal, token),
+   onProfile?.({ profile: { id: profile.id }, token })
+  ]);
   const custom = new Map(prices.map(row => [String(row.producto_id), row]));
   const resolved = products.filter(product => !profile.parent_id || custom.get(id(product))?.visible_subgestor !== false).map(product => {
    const price = custom.get(id(product)), base = Number(product.precio), requested = Number(price?.nuevo_precio);

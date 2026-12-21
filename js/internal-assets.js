@@ -29,8 +29,9 @@
   resend:[['script','js/order-whatsapp.js?v=20261219-reenvio1','pth-order-whatsapp-js']],
   offers:[['script','js/offer-settings.js?v=20261219-texto1','pth-offers-js']],
   offerQR:[['script','js/vendor/qrcode-generator-2.0.4.js?v=20261219-studio1','pth-offer-qr-js']],
-  story:[['style','css/quick-story.css?v=20261219-texto1','pth-offer-css'],['script','js/studio-designs.js?v=20261219-marca1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261219-texto1','pth-studio-jobs-js'],['script','js/studio-art.js?v=20261219-texto1','pth-art-js'],['script','js/quick-story.js?v=20261219-texto1','pth-quick-story-js']],
-  studio:[['style','css/content-studio.css?v=20261002-quickstory1','pth-content-studio-css'],['script','js/studio-designs.js?v=20261219-marca1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261219-texto1','pth-studio-jobs-js'],['script','js/studio-collection.js?v=20261219-texto1','pth-studio-collection-js'],['script','js/content-studio.js?v=20261220-shop1','pth-content-studio-js']],
+  framing:[['style','css/studio-frame.css?v=20261221-foto1','pth-frame-css'],['script','js/studio-frame.js?v=20261221-foto1','pth-frame-js']],
+  story:[['style','css/quick-story.css?v=20261219-texto1','pth-offer-css'],['script','js/studio-designs.js?v=20261219-marca1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261221-foto1','pth-studio-jobs-js'],['script','js/studio-art.js?v=20261221-foto1','pth-art-js'],['script','js/quick-story.js?v=20261221-foto1','pth-quick-story-js']],
+  studio:[['style','css/content-studio.css?v=20261002-quickstory1','pth-content-studio-css'],['script','js/studio-designs.js?v=20261219-marca1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261221-foto1','pth-studio-jobs-js'],['script','js/studio-collection.js?v=20261219-texto1','pth-studio-collection-js'],['script','js/content-studio.js?v=20261220-shop1','pth-content-studio-js']],
   charts:[['script','https://cdn.jsdelivr.net/npm/chart.js','pth-chart-js']],
   xlsx:[['script','https://cdn.sheetjs.com/xlsx-0.19.3/package/dist/xlsx.full.min.js','pth-xlsx-js']],
   zip:[['script','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','pth-jszip-js']],
@@ -60,7 +61,15 @@
  async function load(name){
   const resources=definitions[name];if(!resources)throw Error('Herramienta desconocida.');
   if(name==='story'){
-   await Promise.all([resource(resources[0]),load('offers'),(async()=>{for(const item of resources.slice(1,4))await resource(item)})()]);
+   // Start dependent downloads together, retaining ordered execution and retry on failure.
+   for(const [,url,id] of resources.slice(2)){
+    if(pending.has(id)||document.getElementById(id+'-preload'))continue;
+    const hint=document.createElement('link');
+    hint.rel='preload';hint.as='script';hint.id=id+'-preload';hint.href=new URL('/'+url,document.baseURI);
+    hint.onerror=()=>hint.remove();document.head.append(hint);
+   }
+   await Promise.all([resource(resources[0]),load('offers'),load('framing'),(async()=>{for(const item of resources.slice(1,3))await resource(item)})()]);
+   await resource(resources[3]);
    return resource(resources[4]);
   }
   if(name==='privateWidgets'){

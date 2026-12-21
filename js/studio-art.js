@@ -3,7 +3,7 @@
 'use strict';
 const D = root.PTHStudioDesigns, J = root.PTHStudioJobs;
 const { clean, money, box, themes, facts, conditions } = D;
-const frames = new WeakMap(), recent = new Map();
+const Frame=root.PTHStudioFrame, recent = new Map();
 const faces={manrope:'PTHManrope,sans-serif',system:'system-ui,sans-serif',arial:'Arial,sans-serif',courier:'"Courier New",monospace',georgia:'Georgia,serif',impact:'Impact,Haettenschweiler,sans-serif',trebuchet:'"Trebuchet MS",sans-serif'};
 const channels=color=>color.slice(1).match(/../g).map(v=>parseInt(v,16));
 function mix(a,b,f){return '#'+channels(a).map((v,i)=>Math.round(v*(1-f)+channels(b)[i]*f).toString(16).padStart(2,'0')).join('')}
@@ -37,36 +37,14 @@ function lines(ctx,value,x,y,size,width,color,max=2,weight=800){
  if(rows.length>max)rows.push(rows.splice(max-1).join(' '));
  rows.forEach((v,i)=>text(ctx,v,x,y+size*1.2*i,size,width,color,weight));
 }
-function frameOf(img){
- if(frames.has(img))return frames.get(img);
- const ratio=Math.min(1,420/Math.max(img.naturalWidth,img.naturalHeight));
- const w=Math.ceil(img.naturalWidth*ratio), h=Math.ceil(img.naturalHeight*ratio),full={x:0,y:0,w,h};
- const sample=document.createElement('canvas');sample.width=w;sample.height=h;
- const context=sample.getContext('2d',{willReadFrequently:true});
- context.drawImage(img,0,0,w,h);
- const data=context.getImageData(0,0,w,h).data;
- let left=w,top=h,right=-1,bottom=-1;
- for(let y=0;y<h;y++)for(let x=0,i=y*w*4;x<w;x++,i+=4){
-  if(data[i+3]<=16||Math.min(data[i],data[i+1],data[i+2])>=247)continue;
-  left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y)
- }
- const pad=Math.ceil(Math.max(w,h)*.012);
- left=Math.max(0,left-pad);top=Math.max(0,top-pad);
- right=Math.min(w,right+1+pad);bottom=Math.min(h,bottom+1+pad);
- let result={x:left,y:top,w:right-left,h:bottom-top,transparent:data[3]===0&&data[(w-1)*4+3]===0};
- if(result.w<w*.32||result.h<h*.32)result=full;
- result.x*=img.naturalWidth/w;result.w*=img.naturalWidth/w;
- result.y*=img.naturalHeight/h;result.h*=img.naturalHeight/h;
- sample.width=sample.height=1;frames.set(img,result);return result
-}
-function largePhoto(ctx,img,x,y,w,h,radius){
- const frame=frameOf(img),margin=12;
+function largePhoto(ctx,img,frame,x,y,w,h,radius){
+ const margin=8;
  const scale=Math.min((w-2*margin)/frame.w,(h-2*margin)/frame.h)*ctx.look.photoSize/100;
  const dw=frame.w*scale,dh=frame.h*scale;
  const dx=x+(w-dw)/2,dy=y+(h-dh)/2;
  const safeRadius=3.4*Math.min(dx-x,dy-y);
- const corners=frame.transparent?radius:[radius].flat().map(r=>Math.min(safeRadius,r));
- box(ctx,x,y,w,h,corners,'#ffffff');
+ const corners=[radius].flat().map(r=>Math.min(safeRadius,r));
+ box(ctx,x,y,w,h,corners,Frame.analyze(img).paper||'#ffffff');
  // Round only the background. A product near the edge always stays complete.
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  ctx.drawImage(img,frame.x,frame.y,frame.w,frame.h,dx,dy,dw,dh);
@@ -83,6 +61,10 @@ function centered(ctx,value,x,y,size,width,ink,weight=800){
 function photos(p) {
  return [...new Set([p.thumbnail,p.image1,p.image2,p.image3].filter(v=>clean(v)&&!/^(null|undefined)$/i.test(clean(v))))];
 }
+function source(p,o){
+ const list=photos(p),choice=o.photos?.[p.id];
+ return D.imageURL(list.includes(choice)?choice:list[0]);
+}
 function badges(p,o) {
  const labels=[], age=Date.now()-Date.parse(p.created_at);
  if(age>=0 && age<14*86400000) labels.push('Nuevo');
@@ -91,13 +73,17 @@ function badges(p,o) {
  return labels;
 }
 async function load(url,signal,preview) {
- if(preview && recent.has(url)) return recent.get(url);
+ const cached=recent.get(url);
+ if(preview&&cached&&Date.now()-cached.at<300000)return cached.img;
  const img=await D.photo(url,signal);
  if(preview) {
-  recent.set(url,img);
+  recent.delete(url);recent.set(url,{img,at:Date.now()});
   if(recent.size>7)recent.delete(recent.keys().next().value);
  }
  return img;
+}
+async function preparePhoto(product,o,signal){
+ await Promise.all([load(source(product,o),signal,true),D.font(),o.style.logo?load(o.style.logo,signal,true):null]);
 }
 function drawQR(ctx,link,x,y,size) {
  box(ctx,x,y,size,size,14,'#ffffff');
@@ -130,7 +116,8 @@ function shopHeader(ctx,logo,o){
  const start=theme==='technical'?12:0;
  box(ctx,0,start,shopWidth,top-start,0,paper);
  const cy=Math.round((top+start)/2);
- D.drawLogo(ctx,logo,29,cy-54,108);
+ const size=top===116?90:108;
+ D.drawLogo(ctx,logo,29,cy-size/2,size);
  ctx.look={...s,font:'manrope'};
  centered(ctx,D.shopName,157,cy-(s.affiliate?20:0),48,462,ink);
  if(s.affiliate)centered(ctx,publication?.link?.slice(8)||'Enlace de afiliado al preparar',157,cy+30,29,462,ink,600);
@@ -147,7 +134,8 @@ function card(ctx,products,imgs,logo,o) {
  const tall=H===1920, square=H===1080, multi=products.length>1;
  const editorial=key==='editorial', tech=key==='technical', dark=key==='premium';
  const ink=contrast(s.paper,t.ink),fg=contrast(s.banner,'#ffffff'), category=contrast(s.paper,s.category);
- const radius=tech?8:editorial?0:34,top= s.qr ? 185 : 136;
+ const hero=tall&&!multi;
+ const radius=tech?8:editorial?0:34,top=s.qr?185:hero?116:136;
  const head=key==='essential'||editorial;
  const barY=H-(tall?205:166),link=pub?.link;
  ctx.header=top;
@@ -186,7 +174,7 @@ function card(ctx,products,imgs,logo,o) {
   const y=mid+(alias?spacing/2:0)-(contact?spacing/2:0);
   if(alias)centered(ctx,alias,x,y-spacing,26,space,fg,600);
   centered(ctx,s.cta,x,y,s.action,space,fg);
-  if(contact)centered(ctx,'WhatsApp  '+phone,x,y+spacing,s.phone,space,fg,600);
+  if(contact)centered(ctx,hero&&/whatsapp/i.test(s.cta)?phone:'WhatsApp  '+phone,x,y+spacing,s.phone,space,fg,hero?800:600);
  });
  if(multi) {
   const name=o.compositionTitle||({compare:'Compara y elige',bundle:'Equipa tu hogar',multi:'Nuestra selección'})[o.mode];
@@ -198,7 +186,7 @@ function card(ctx,products,imgs,logo,o) {
    layer(ctx,'item'+i,x,y,ww,h,()=>{
     const details=conditions(item,o), moneyLine=o.showPrice && !(o.mode==='bundle'&&o.promoPrice);
     const height=h-61-(moneyLine?39:0)-(details.length?29:0);
-    largePhoto(ctx,imgs[i],x,y,ww,height,radius);
+    largePhoto(ctx,imgs[i],Frame.resolve(imgs[i],item.id,o.frames),x,y,ww,height,radius);
     centered(ctx,item.nombre,x,y+height+24,29,ww,ink);
     if(moneyLine)centered(ctx,money(item.precio)+' USD',x,y+height+62,35,ww,category);
     if(details.length)centered(ctx,details.join(' · '),x,y+h-19,21,ww,ink,600);
@@ -208,22 +196,30 @@ function card(ctx,products,imgs,logo,o) {
  }
  const details=conditions(p,o).filter(d=>!stamps.includes('Envío gratis')||d!==clean(p.mensajeria));
  const features=facts(p).filter(r=>r[0]!=='Garantía').slice(0,tech?4:2);
- const shape=frameOf(imgs[0]);
+ const shape=Frame.resolve(imgs[0],p.id,o.frames);
  const wide=square && (tech||editorial||shape.h>shape.w*1.4) && shape.w<=shape.h*1.15;
  const specs=tech && features.length;
- const titleSize=Math.min(s.title,wide?52:tall?78:square?48:59);
+ let titleSize=Math.min(s.title,wide?52:tall?78:square?48:59);
+ if(hero){
+  fontAt(ctx,titleSize,800);
+  const fit=Math.floor(titleSize*984/ctx.measureText(clean(p.nombre)).width);
+  if(fit>=48)titleSize=Math.min(fit,titleSize);
+ }
  fontAt(ctx,titleSize,800);
  const oneRow=ctx.measureText(clean(p.nombre)).width<=985;
  const titleH=oneRow?Math.ceil(titleSize*1.35+15):Math.ceil(titleSize*2.4+6), bottomH=(details.length?60:0)+(!wide&&specs?59:0);
- const atBottom=editorial || dark;
- const yStart=top+18, end=barY-bottomH-18;
+ const atBottom=hero || editorial || dark;
+ const yStart=top+(hero?8:18), end=barY-bottomH-(hero?8:18);
  const imageY=yStart+(atBottom||wide?0:titleH),imageH=end-yStart-(wide?0:titleH);
- const imageX=tech?34:editorial?0:25, imageW=wide?635:1080-imageX*2;
- layer(ctx,'photo',imageX,imageY,imageW,imageH,()=>largePhoto(ctx,imgs[0],imageX,imageY,imageW,imageH,radius));
- const tx=wide?699:48,ty=wide?top+112:atBottom?end-titleH+19:yStart,twid=wide?340:984;
+ const imageX=hero?12:tech?34:editorial?0:25, imageW=wide?635:1080-imageX*2;
+ layer(ctx,'photo',imageX,imageY,imageW,imageH,()=>largePhoto(ctx,imgs[0],shape,imageX,imageY,imageW,imageH,radius));
+ const tx=wide?699:48,ty=wide?top+112:atBottom?end-titleH+(hero?12:19):yStart,twid=wide?340:984;
  layer(ctx,'title',tx,ty,twid,wide?250:titleH,()=>{
   const size=titleSize;
-  lines(ctx,p.nombre,tx,ty,size,twid,ink,wide?4:2);
+  if(hero&&oneRow){
+   fontAt(ctx,size,800);
+   centered(ctx,p.nombre,(1080-ctx.measureText(clean(p.nombre)).width)/2,ty+size*.59,size,twid,ink);
+  }else lines(ctx,p.nombre,tx,ty,size,twid,ink,wide?4:2);
  });
  if(wide && features.length)layer(ctx,'facts',tx,top+378,twid,240,()=>{
   features.forEach(([name,value],i)=>{
@@ -242,16 +238,16 @@ function card(ctx,products,imgs,logo,o) {
   });
  }
  if(details.length)layer(ctx,'conditions',44,barY-60,992,60,()=>{
-  centered(ctx,details.join('   ·   '),44,barY-33,29,992,ink,600);
+  const caption=details.join('   ·   '),size=hero?36:29;
+  fontAt(ctx,size,600);
+  const x=hero?Math.max(44,(1080-ctx.measureText(caption).width)/2):44;
+  centered(ctx,caption,x,barY-33,size,992,ink,600);
  });
 }
 async function paint(canvas,products,o,signal) {
- const preview=!!canvas.closest('[data-preview]'),logo=o.style.logo;
+ const preview=o.quick||!!canvas.closest('[data-preview]'),logo=o.style.logo;
  const [imgs,mark,official]=await Promise.all([
-  Promise.all(products.map(p=>{
-   const list=photos(p),choice=o.photos[p.id];
-   return load(D.imageURL(list.includes(choice)?choice:list[0]),signal,preview);
-  })), logo?load(logo,signal,true):null,D.shopLogo(),D.font()
+  Promise.all(products.map(p=>load(source(p,o),signal,preview))), logo?load(logo,signal,true):null,D.shopLogo(),D.font()
  ]);
  if(signal?.aborted)throw new DOMException('Cancelado','AbortError');
  canvas.width=1080;canvas.height={story:1920,portrait:1350,square:1080}[o.format];
@@ -291,7 +287,7 @@ function defaults(theme,format,brand) {
   const t=D.themes[theme];
   return {store:'',cta:'Pídelo por WhatsApp',banner:t.accent,paper:t.paper,category:t.ink,font:'manrope',
    png:false,folders:true,affiliate:true,qr:false,badges:true,photoSize:100,title:format==='story'?70:format==='square'?48:57,
-   price:100,phone:29,action:37,showPrice:true,showWarranty:true,showDelivery:true,showPhone:true,...brand,offsets:{}};
+   price:100,phone:format==='story'?40:29,action:37,showPrice:true,showWarranty:true,showDelivery:true,showPhone:true,...brand,offsets:{}};
  }
-root.PTHStudioArt={publish,photos,position,defaults};
+root.PTHStudioArt={publish,photos,position,defaults,source,load,preparePhoto};
 })(window);

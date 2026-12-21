@@ -36,7 +36,7 @@
     '<label>Diseños guardados<select data-ms="templates"></select></label><div class="ms-buttons">'+button('use','Usar')+button('duplicate','Duplicar')+button('delete','Eliminar')+button('update','Actualizar diseño')+'</div></section>');
    controls.querySelector('fieldset').insertAdjacentHTML('afterend','<section><h3>Descarga</h3>'+toggle('png','PNG sin pérdida · más pesado')+toggle('folders','ZIP por categoría en Serie')+'<p class="pth-studio-hint">Se usa JPG por defecto. Cada carrusel se guarda en orden.</p></section>');
    $('[data-select-all]').insertAdjacentHTML('afterend',button('all','Generar mi catálogo'));
-   $('[data-preview]').insertAdjacentHTML('beforebegin','<div data-ms="pick"><label>Tarjeta en pantalla<select data-ms="active"></select></label><div data-ms="photos" class="ms-photos"></div></div>');
+   $('[data-preview]').insertAdjacentHTML('beforebegin','<div data-ms="pick"><label>Tarjeta en pantalla<select data-ms="active"></select></label><div data-ms="photos" class="ms-photos"></div>'+button('frame','Ajustar encuadre')+'</div>');
    $('[data-preview]').insertAdjacentHTML('afterend','<div class="ms-buttons ms-preview-tools">'+button('compare','Ver original')+button('singleCopy','Copiar anuncio de WhatsApp')+button('link','Copiar enlace')+'</div>');
    $('.pth-studio-review-list').insertAdjacentHTML('beforeend','<section class="ms-stats"><h3>Mis publicaciones</h3>'+button('stats','Ver estadísticas')+'<p class="pth-studio-hint">Visitas con permiso y pedidos confirmados desde el enlace. La conversión mide el porcentaje de visitas con pedido.</p><div data-ms="metrics" aria-live="polite"></div></section>');
    $('[data-download]').insertAdjacentHTML('beforebegin','<select data-ms="volume" aria-label="Parte del ZIP" hidden></select>');
@@ -47,6 +47,12 @@
    this.bind();
    $('.pth-studio-actions').insertAdjacentHTML('afterbegin','<nav class="ms-jump" aria-label="Ir a una sección">'+button('design','Diseño')+button('choose','Productos')+button('preview','Vista previa')+'</nav>');
    this.workspace=new root.PTHStudioWorkspace(this);
+   $('.ms-looks h3').insertAdjacentHTML('afterend',button('mobileFrame','Encuadrar'));
+   this.ms('frame').onclick=this.ms('mobileFrame').onclick=()=>{
+    const product=app.selectedProducts().find(p=>J.id(p)===this.current);
+    if(!product||this.original||app.preparing||app.sharing)return;
+    root.PTHStudioFrame.edit(app,product,app.options(),()=>{app.changed();app.preview()});
+   };
    new MutationObserver(()=>{const s=$('[data-status]');s.classList.toggle('ms-hint-only',s.textContent==='Selecciona equipos y revisa el diseño.')})
     .observe($('[data-status]'),{childList:true});
    this.ms('design').onclick=()=>{$('[data-controls-details]').open=true;$('.pth-studio-controls').scrollIntoView();};
@@ -81,7 +87,7 @@
    this.$('[data-contact]').textContent=this.app.profile.telefono?'WhatsApp verificado · '+this.app.profile.telefono:'Tu perfil no tiene un teléfono de contacto.';
   }
   expire() {
-   this.library?.close();this.preferences=null;this.workspace.expire();
+   root.PTHStudioFrame.close(this.app);this.library?.close();this.preferences=null;this.workspace.expire();
    this.storage=null;this.data={variants:{},brand:{},templates:[],photos:{},history:[]};
    this.app.host.querySelector('.pth-studio-layout').hidden=true;
    this.ms('metrics').replaceChildren();this.previous=this.applied=this.drag=null;this.style=this.get();this.sync();
@@ -121,11 +127,12 @@
   extend(o){
    const style=this.original?defaults(o.theme,this.format.value):this.style;
    return {...o,...Object.fromEntries(['showPrice','showPhone','showWarranty','showDelivery'].map(k=>[k,style[k]])),
-    format:this.format.value,preferences:this.preferences,style:{...style,store:D.clean(style.store),cta:D.clean(style.cta)||'Consulta este equipo'},photos:{...this.data.photos}};
+    format:this.format.value,frames:this.original?{}:root.PTHStudioFrame.read(o.gestorId),preferences:this.preferences,style:{...style,store:D.clean(style.store),cta:D.clean(style.cta)||'Consulta este equipo'},photos:{...this.data.photos}};
   }
   focus(products,o){
    const active=this.ms('active'),series=['series','single','carousel'].includes(o.mode);
    const current=products.find(p=>J.id(p)===this.current)||products[0];
+   this.ms('frame').hidden=this.ms('mobileFrame').hidden=!current||!!this.original;
    this.ms('pick').hidden=!current;this.ms('compare').hidden=!current;
    this.workspace?.preview(current,this.original);
    this.ms('compare').textContent=this.original?'Volver a mi diseño':'Ver original';
@@ -163,6 +170,7 @@
   }
   buttons(ready,busy){
    this.workspace?.refresh(ready,busy);
+   if(this.ms('mobileFrame'))this.ms('frame').disabled=this.ms('mobileFrame').disabled=!!busy;
    this.ms('volume').hidden=!ready||this.app.batch.ready.archives.length<2;
    this.ms('all').disabled=!!busy||!this.app.products.length;
    for(const key of ['link','singleCopy'])this.ms(key).hidden=!ready;

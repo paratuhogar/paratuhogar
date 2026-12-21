@@ -30,7 +30,7 @@
     </details></section>
     <div class="qs-grid"><section class="qs-visual">
      <div data-preview></div>
-     <div class="qs-line qs-style"><div><strong data-style></strong><small data-source></small></div><button data-design aria-expanded="false">Cambiar</button></div>
+     <div class="qs-line qs-style"><div><strong data-style></strong><small data-source></small></div><button data-frame>Encuadrar</button><button data-design aria-expanded="false">Cambiar</button></div>
      <div data-styles hidden>
       <label>Mis diseños<select data-templates></select></label><div data-themes></div>
       <label class="qs-box"><input type="checkbox" data-qr> Incluir código QR</label>
@@ -68,6 +68,14 @@
    $('[data-templates]').onchange=e=>{this.setStyle(this.designs[e.target.value]);this.prepare()};
    $('[data-qr]').onchange=e=>{this.style.qr=e.target.checked;this.custom=true;this.prepare(true)};
    $('[data-pin]').onclick=()=>this.pin();
+   $('[data-frame]').onclick=()=>{
+    if(!this.ready()||this.kind==='text')return;
+    const strip=$('[data-preview]'),index=Math.round(strip.scrollLeft/(strip.clientWidth||1));
+    root.PTHStudioFrame.edit(this,this.selection[index],this.options(),async()=>{
+     await this.prepare(true);
+     if(this.ready())strip.scrollLeft=index*strip.clientWidth;
+    });
+   };
    $('[data-design]').onclick=e=>{
     const panel=$('[data-styles]');panel.hidden=!panel.hidden;
     e.currentTarget.setAttribute('aria-expanded',String(!panel.hidden));e.currentTarget.textContent=panel.hidden?'Cambiar':'Listo';
@@ -77,7 +85,7 @@
    $('[data-more]').onclick=()=>{this.limit+=40;this.renderPicker()};
    $('[data-multi]').onclick=()=>{this.multiple=!this.multiple;this.draft=new Set(this.ids);this.renderPicker()};
    $('[data-picker]').ontoggle=e=>{
-    if(e.target.open){this.draft=new Set(this.ids);this.multiple=this.ids.length>1;this.renderPicker()}
+    if(e.target.open){this.draft=new Set(this.ids);this.multiple=this.ids.length>1;this.renderPicker();this.fillPicker()}
    };
    $('[data-apply]').onclick=()=>this.select([...this.draft]);
    $('[data-retry]').onclick=()=>this.prepare();
@@ -110,9 +118,29 @@
    this.ids=ids;this.requestedName='';this.selection=[];this.edited=false;
    this.node('[data-picker]').open=false;this.prepare();
   }
+  async fillPicker(){
+   if(this.catalog||this.picking||!this.profile||this.expired)return;
+   const controller=this.picking=new AbortController(),signal=controller.signal;
+   const host=this.node('[data-products]');
+   this.node('[data-search]').placeholder='Cargando catálogo…';
+   try{
+    const fresh=await J.catalogue(this.client,signal);
+    if(this.expired||signal.aborted)return;
+    if(this.token!==fresh.token||this.profile.id!==fresh.profile.id)return this.expire();
+    this.catalog=fresh.products;this.renderPicker();
+   }catch(error){
+    if(this.expired||signal.aborted)return;
+    if([401,403].includes(error.status))return this.expire();
+    const retry=el('button','Reintentar carga del catálogo');
+    retry.onclick=()=>this.fillPicker();host.replaceChildren(retry);
+   }finally{
+    this.picking=null;
+    if(!this.expired)this.node('[data-search]').placeholder='Nombre o modelo';
+   }
+  }
   renderPicker(){
    const $=sel=>this.node(sel),term=normalize($('[data-search]').value.trim());
-   const rows=this.products.filter(p=>normalize(p.nombre+' '+p.categoria).includes(term)),host=$('[data-products]');
+   const rows=(this.catalog||this.products).filter(p=>normalize(p.nombre+' '+p.categoria).includes(term)),host=$('[data-products]');
    const selected=this.multiple?this.draft:new Set(this.ids);
    host.replaceChildren();
    for(const p of rows.slice(0,this.limit)){
@@ -136,6 +164,9 @@
    $('[data-apply]').textContent='Usar selección · '+selected.size+' de '+J.MAX_FILES;
   }
   async account(fresh,signal){
+   if(this.token&&this.token!==fresh.token||this.profile&&this.profile.id!==fresh.profile.id){
+    this.expire();throw new DOMException('Sesión cambiada','AbortError');
+   }
    if(this.library)return;
    let result;
    try{result=await J.wait(F.request(fresh.profile.id,'quick',{},fresh.token),signal)}
@@ -197,7 +228,7 @@
    return {theme:this.theme,format:this.format,isStory:this.kind==='story',textOnly:this.kind==='text',mode:this.ids.length>1?'series':'single',
     ...Object.fromEntries(['showPrice','showWarranty','showDelivery','showPhone'].map(k=>[k,style[k]])),
     gestorId:this.profile.id,gestorName:this.profile.nombre,gestorPhone:this.profile.telefono,allowCommissionDiscount:false,
-    style,photos,quick:true,preferences:{...this.prefs,tone:this.node('[data-tone]').value}};
+    style,photos,frames:root.PTHStudioFrame.read(this.profile.id),quick:true,preferences:{...this.prefs,tone:this.node('[data-tone]').value}};
   }
   releasePreview(){
    clearTimeout(this.expiryTimer);
@@ -216,6 +247,7 @@
    $('.qs-message').hidden=!ready;
    $('[data-with]').hidden=text;
    $('[data-pin]').disabled=blocked||!ready||this.noLibrary;
+   $('[data-frame]').disabled=blocked||!ready||this.loading;
    $('[data-style]').textContent=D.themes[this.theme]?.name||'';
    $('[data-source]').textContent=this.noLibrary?'Estilo básico · sin sincronizar':this.custom?'Solo esta vez':(this.library?.favorite||this.library?.['preset:'+this.kind])?'Mi diseño guardado':'Diseño inicial';
    const fileOnly=!text&&(!$('[data-include]').checked||!this.batch.canShare(this.caption));
@@ -251,15 +283,21 @@
    this.loading=true;this.failed=false;this.buttons();this.message('Comprobando precio y disponibilidad…');
    try{
     // A format change within this dialog may reuse the same recent price check.
-    const fresh=reuse&&this.profile&&Date.now()-this.checkedAt<30000
+    const only=this.ids.length>0;
+    const sameSelection=only&&this.selection.length===this.ids.length&&this.selection.every((p,i)=>J.id(p)===this.ids[i]);
+    const fresh=reuse&&sameSelection&&this.profile&&Date.now()-this.checkedAt<30000
      ?{profile:this.profile,products:this.products,token:this.token,verifiedAt:this.checkedAt}
-     :await J.catalogue(this.client,signal);
+     :await J.catalogue(this.client,signal,{ids:this.ids,onProfile:f=>this.account(f,signal)});
     this.checkedAt=fresh.verifiedAt;
     if(this.token&&this.token!==fresh.token||this.profile&&this.profile.id!==fresh.profile.id)return this.expire();
     J.assertScope(fresh.token,signal);
     const contact=this.profile&&JSON.stringify(this.profile);
     this.products=fresh.products;this.profile=fresh.profile;this.token=fresh.token;
-    await this.account(fresh,signal);J.assertScope(fresh.token,signal);
+    if(!only)this.catalog=fresh.products;
+    else if(this.catalog){
+     const current=new Map(fresh.products.map(p=>[J.id(p),p]));
+     this.catalog=this.catalog.filter(p=>!this.ids.includes(J.id(p))||current.has(J.id(p))).map(p=>current.get(J.id(p))||p);
+    }
     const requested=!!(this.ids.length||this.requestedName);
     if(!this.ids.length&&this.requestedName){
      const p=this.products.find(p=>p.nombre===this.requestedName);if(p)this.ids=[J.id(p)];
@@ -269,7 +307,7 @@
     const $=sel=>this.node(sel);
     if(!products.length||products.length!==this.ids.length){
      this.selection=[];this.ids=products.map(J.id);this.draft=new Set(this.ids);this.multiple=!!this.ids.length;this.edited=false;
-     $('[data-picker]').open=true;this.renderPicker();
+     $('[data-picker]').open=true;this.renderPicker();this.fillPicker();
      $('[data-name]').textContent='Elige equipos';$('[data-price]').textContent='';
      this.message(requested?'Un equipo ya no está disponible para tu cuenta. Revisa la selección.':'Elige un equipo para comenzar.',requested);return;
     }
@@ -283,11 +321,18 @@
     }
     this.buttons();this.message('Preparando tu oferta…');
     const options=this.options();
-    if(!options.textOnly&&options.style.qr&&!root.qrcode)await J.wait(root.PTHAssets.load('offerQR'),signal);
+    let qr;
     const publish=async(safe,i,n,renderSignal)=>{
      const id=J.id(safe[0])+'|'+safe[0].nombre;
-     const publication=await A.publish(safe,{...options,client:this.client,slug:this.links.get(id)},i,n);
-     J.assertScope(fresh.token,renderSignal);this.links.set(id,publication.id);
+     // Load the original in parallel with the link. Keep the same image for preview, edits and export.
+     const assets=options.textOnly?null:A.preparePhoto(safe[0],options,renderSignal);
+     if(!options.textOnly&&options.style.qr&&!root.qrcode)qr??=root.PTHAssets.load('offerQR');
+     const link=A.publish(safe,{...options,client:this.client,slug:this.links.get(id)},i,n).then(pub=>{
+      J.assertScope(fresh.token,renderSignal);
+      if(epoch===this.epoch&&!this.expired)this.links.set(id,pub.id);
+      return pub;
+     });
+     const [publication]=await Promise.all([link,assets,qr]);
      return publication;
     };
     const ready=await this.batch.prepare({products:this.selection,options:{...options,publish},token:this.token,
@@ -309,6 +354,7 @@
     },Math.max(1,ready.at+J.MAX_AGE-Date.now()+1));
    }catch(error){
     if(epoch!==this.epoch||this.disposed||this.expired||error.name==='AbortError')return;
+    controller.abort();
     if([401,403].includes(error.status))return this.expire();
     this.failed=true;this.message(error.message+' Puedes reintentar.',true);
    }finally{if(epoch===this.epoch&&!this.disposed&&!this.expired){this.loading=false;this.buttons()}}
@@ -358,7 +404,7 @@
   expire(){
    if(this.disposed||this.expired)return;
    this.expired=true;this.loading=false;this.epoch++;this.controller?.abort();this.batch.cancel();this.releasePreview();
-   this.products=[];this.ids=[];this.selection=[];this.links.clear();
+   root.PTHStudioFrame.close(this);this.picking?.abort();this.catalog=null;this.products=[];this.ids=[];this.selection=[];this.links.clear();
    this.product=this.profile=this.library=this.prefs=this.style=this.designs=this.caption=null;
    this.node('.qs-scroll').replaceChildren();this.node('.qs-actions').hidden=true;
    this.node('[data-share]').hidden=true;this.node('[data-retry]').hidden=true;
