@@ -298,6 +298,23 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     };
     dialog.showModal();
   }
+  function catalogCards(){
+    const card=([group,job,title])=>`<button data-group="${group}" data-job="${job}">${picture(group,job)}<span>${title}</span></button>`;
+    if(!live()||local)return `<p class="service-scope">Refrigeración y climatización para splits, neveras, refrigeradores y congeladores.</p>
+      <div class="categories">${shortcuts.map(card).join('')}</div>`;
+    // The directory still lists simulations for sellers. Only orderable jobs get shortcuts.
+    return '<div class="service-families">'+groups().map(([group,info])=>{
+      const jobs=Object.entries(info.tasks).filter(([job])=>canOrder(group,job));
+      if(!jobs.length)return '';
+      const hint={climate:'Splits, neveras, refrigeradores y congeladores.',solar:'Paneles, inversores y baterías.'}[group];
+      return `<section aria-labelledby="family-${group}" style="--jobs:${jobs.length}">
+        <h3 id="family-${group}">${group==='climate'?'Refrigeración y clima':info.title}</h3>
+        ${hint?'<p>'+hint+'</p>':''}
+        <div class="categories">${jobs.map(([job,label])=>card([group,job,
+          shortcuts.find(item=>item[0]===group&&item[1]===job)?.[2]||label])).join('')}</div>
+      </section>`;
+    }).join('')+'</div>';
+  }
   function catalog(){
     select('home');
     const closed=!local&&!live();
@@ -306,8 +323,6 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
         '<a class="secondary" href="index.html">Volver a la tienda</a>')+'</div>';
       return;
     }
-    const cards=customer?groups().flatMap(([group])=>Object.entries(tasksFor(group)).map(([job,label])=>
-      [group,job,shortcuts.find(item=>item[0]===group&&item[1]===job)?.[2]||label])):shortcuts;
     view.innerHTML=`<div id="catalog" class="${closed?'locked-services':''}">
       <section class="hero" aria-labelledby="service-title">
         <img src="assets/services/home.webp" alt="" width="2172" height="724" fetchpriority="high">
@@ -317,15 +332,13 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
           <p>${preview()?'Prueba los formularios y calcula precios. Las simulaciones no se envían.':local?'Refrigeración y climatización, sistemas solares y mensajería.':seller?'Elige un trabajo y revisa tu comisión antes de solicitarlo.':'Elige el trabajo y consulta el estimado. Te confirmaremos el precio y la fecha.'}</p>
           <button id="start-order" class="primary">${preview()?(draft?.dirty?'Seguir simulando':'Simular servicio'):(draft?.dirty?'Continuar pedido':'Crear pedido')} ${icon('arrow')}</button>
         </div>
-        <button id="spot" ${customer&&!canOrder('climate','install')?'hidden':''} aria-label="${canOrder('climate','install')?'Solicitar':'Simular'} montaje de split" title="Montaje de split">${icon('add')}</button>
+        <button id="spot" ${live()&&!canOrder('climate','install')?'hidden':''} aria-label="${canOrder('climate','install')?'Solicitar':'Simular'} montaje de split" title="Montaje de split">${icon('add')}</button>
       </section>
       ${advisorBar}
       <section class="explore" aria-labelledby="explore-title">
         <div class="section-top"><h2 id="explore-title">Explora por servicio</h2>
           <button id="directory" aria-haspopup="dialog">Ver todos ${icon('arrow')}</button></div>
-        <p class="service-scope">${groups().some(([key])=>key==='climate')?'Refrigeración y climatización para splits, neveras, refrigeradores y congeladores.':''}</p>
-        <div class="categories">${cards.map(([group,job,title])=>`
-          <button data-group="${group}" data-job="${job}">${picture(group,job)}<span>${title}</span>${live()&&!canOrder(group,job)?'<small>Simulación</small>':''}</button>`).join('')}</div>
+        ${catalogCards()}
       </section>
     </div>`;
     advisorLink();

@@ -552,7 +552,26 @@ button:hover .product-photo:before,button:focus-visible .product-photo:before{tr
 .locked-services .hero h1{font-size:4.3cqw;line-height:1.1;margin-bottom:1.3cqw}
 .mast .simulating{color:#83450b}
 .ticket-action button:disabled{background:#e9eef4;color:#47596f;opacity:1;box-shadow:none}
-.categories button small{margin:0;font-size:12px;color:#83450b}
+.service-families{display:flex;gap:2.6cqw}
+.service-families section{flex:var(--jobs) 1 0;min-width:0}
+.service-families h3{font-size:clamp(17px,1.6cqw,23px);color:var(--navy)}
+.service-families p{margin:4px 0 0;font-size:clamp(13px,1.12cqw,16px)}
+.service-families .categories{display:flex;flex-wrap:wrap;gap:18px 1cqw;margin-top:17px}
+.service-families .categories button{flex:1 1 0;max-width:142px;overflow-wrap:anywhere}
+.service-families .product-photo{width:min(100%,9.25cqw,132px)}
+@media(max-width:960px){
+  .service-families{flex-direction:column;gap:24px}
+  .service-families section{flex:auto}
+  .service-families .categories{gap:18px 10px}
+  .service-families .product-photo{width:min(100%,15cqw,105px)}
+}
+@media(max-width:600px){
+  .service-families section+section{padding-top:18px;border-top:1px solid var(--line)}
+  .service-families .categories{gap:14px 8px;justify-content:center}
+  .service-families .categories button{flex:0 0 calc(33.33% - 6px);font-size:13px}
+  .service-families .categories:has(>button:nth-child(4):last-child) button{flex-basis:calc(50% - 5px)}
+  .service-families .product-photo{width:min(23cqw,92px)}
+}
 .options:has(> :only-child){grid-template-columns:1fr}
 .options:has(> :nth-child(2):last-child){grid-template-columns:1fr 1fr}
 .fee,.balance{background:#e8f7f3;color:#12594c;padding:16px 18px;border-radius:14px}

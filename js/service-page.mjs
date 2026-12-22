@@ -82,7 +82,7 @@ async function open(profile){
       await request(customer?{operation:'public_catalog'}:{operation:'portal',includeZones:true});
     if(mode==='settings')Object.assign(config,await request({operation:'publication'}));
     if(!active())return;
-    const {mount}=await import('./service-ui.mjs?v=20261222-marca1');
+    const {mount}=await import('./service-ui.mjs?v=20261222-servicios2');
     if(!active())return;
     if(customer){
       account.innerHTML='<a href="index.html" aria-label="Volver a la tienda" title="Volver a la tienda">'+icon('home')+'</a>';

@@ -414,6 +414,12 @@ test('web services stay locked until published, then support requests, completio
   await switchTo(seller);
   await p.locator('#service-title .service-brand').waitFor();
   assert.match(await p.locator('.hero p').innerText(),/comisión/);
+  assert.equal(await p.locator('.categories button').count(),1);
+  assert.equal(await p.locator('#family-climate').textContent(),'Refrigeración y clima');
+  await button(p,'Ver todos').click();
+  assert.equal(await p.locator('.directory button').count(),11);
+  assert.match(await p.locator('.directory [data-job=repair]').innerText(),/Simulación/);
+  await p.locator('dialog [aria-label=Cerrar]').click();
   await p.locator('.hero img').evaluate(img=>img.decode());
   for(const width of [1440,390]){
     await p.setViewportSize({width,height:844});
