@@ -70,7 +70,12 @@ export async function open(initial='store',orderId){
   if(!context())return;
   await copy(url);mark('link');message('Enlace corto preparado.');
  }
- const message=(msg,error=false)=>{status.textContent=msg;status.classList.toggle('warn',error)};
+ const message=(msg,error=false)=>{
+  status.textContent=msg;status.classList.toggle('warn',error);
+  if(!error||initial==='admin')return;
+  const help={offers:['cotizar',2,'Revisar la selección'],store:['tienda',1,'Configurar mi tienda'],today:['seguimiento',3,'Revisar recordatorios']}[page];
+  if(help)window.sellerGuideTip?.(status,...help);
+ };
  async function run(work){
   if(busy||!context())return;
   busy=true;box.setAttribute('aria-busy','true');message('');

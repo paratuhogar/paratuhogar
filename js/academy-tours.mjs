@@ -1,11 +1,11 @@
 // Only navigate between read-only seller views. Never invoke a control under the pointer.
 const pages={
  inicio:['catalogo','','catalogo','resumen'],tienda:['resumen','resumen','resumen','resumen'],
- buscar:Array(4).fill('catalogo'),oferta:Array(4).fill('catalogo'),cliente:['resumen'],
- entrega:Array(4).fill('catalogo'),comparar:['catalogo','catalogo','catalogo'],
- studio:['catalogo'],cotizar:Array(4).fill('resumen'),difusion:Array(3).fill('catalogo'),seguimiento:['catalogo','','','resumen'],
- pedido:['catalogo','catalogo'],historial:Array(4).fill('pedidos'),servicios:['catalogo'],
- garantia:['','pedidos','pedidos','pedidos'],comisiones:['','comisiones','comisiones','comisiones'],
+ buscar:Array(4).fill('catalogo'),oferta:Array(4).fill('catalogo'),cliente:['resumen','catalogo','catalogo','catalogo'],
+ entrega:Array(4).fill('catalogo'),comparar:Array(4).fill('catalogo'),
+ studio:['catalogo'],cotizar:Array(4).fill('resumen'),difusion:Array(4).fill('catalogo'),seguimiento:['catalogo','','','resumen'],
+ pedido:Array(5).fill('catalogo'),historial:Array(4).fill('pedidos'),servicios:['catalogo'],
+ garantia:['catalogo','pedidos','pedidos','pedidos'],comisiones:['','comisiones','comisiones','comisiones'],
  precios:['precios','precios','precios','catalogo'],ranking:['resumen','resumen','resumen','rendimiento'],
  puntos:['mas','mas'],equipo:['mas','mas'],conexion:['catalogo','mas','conexion','conexion'],ayuda:['mas','mas']
 };
@@ -16,11 +16,11 @@ const targets={
  entrega:[null,null,'#qo-delivery .qo-fields','#qo-delivery .qo-cost'],
  cotizar:[null,'.sh [name=type]','.sh .sh-pick [data-do^="pick:"]','.sh button[type=submit]'],
  seguimiento:[null,null,null,'.sh [data-do=tab-today]'],
- comparar:[null,'.qo-card:nth-child(2) [data-qa=compare]','#qc-tray [data-c=show]'],
+ comparar:[null,'.qo-card:nth-child(2) [data-qa=compare]','#qc-tray [data-c=show]:enabled','#qc-dialog [data-c=prepare]'],
  cliente:['#dp-links [onclick*="openGestorClientView"]'],
- difusion:[null,null,'#qo-sheet [data-target=btn-copy-bulk], #btn-copy-bulk'],
+ difusion:[null,null,'#qo-sheet [data-target=btn-copy-bulk], #btn-copy-bulk','#sales-composer-modal [onclick^="shareSalesComposerMessage"]'],
  historial:[null,null,null,'.dp-order [data-order-action=resend]'],
- garantia:[null,null,'.dp-order [data-order-action=warranty]','#search-mi-historial'],
+ garantia:['.qo-card .qo-meta > span:first-child',null,'.dp-order [data-order-action=warranty]','#search-mi-historial'],
  comisiones:[null,'#commission-overview','#commission-request-button','#commission-filters'],
  precios:[null,null,'#dp-prices-filter select','#tab-cat'],
  ranking:[null,'#gestor-ranking .ranking-personal .grid, #gestor-ranking .ranking-rules summary','#gestor-ranking .ranking-rules summary'],
@@ -64,9 +64,9 @@ export function tourNavigation(scope,current){
  const dashboard=document.querySelector('#sec-dashboard');
  const page=()=>dashboard&&!dashboard.classList.contains('hidden')?(dashboard.dataset.panel==='mas'&&dashboard.dataset.destination==='conexion'?'conexion':dashboard.dataset.panel||dashboard.dataset.destination||'resumen'):'catalogo';
  const start=page(),scroll=window.scrollY;
- let moved=false,cleanup;
+ let moved=false,cleanup,practiceTarget;
  function clearPanel(){
-  cleanup?.();cleanup=null;
+  cleanup?.();cleanup=null;practiceTarget=null;
  }
  // A non-modal dialog under the modal Academy is inert. Leave existing panels untouched.
  function present(panel,restore=()=>{}){
@@ -81,8 +81,93 @@ export function tourNavigation(scope,current){
   panel.setAttribute('open','');
   panel.scrollTop=0;
  }
+ // Render the same controls in an inert, isolated tree. Never copy a live field, draft or handler.
+ function practiceControls(root,customer,step){
+   const {checkoutIntro,deliveryChoices,identityFields,reviewLines,quantity}=window.PTHShop.practice;
+   const byId=id=>document.getElementById(id);
+   if(customer){
+     const name=document.querySelector('.qo-card h3')?.textContent;
+     if(!name&&step===2)return;
+     root.innerHTML='<section class="sf-customer"><div class="sf-row"><b>Ordenar productos</b></div></section>';
+     const section=root.firstElementChild,sort=byId('sort-selector-public').cloneNode(true);
+     sort.removeAttribute('onchange');sort.value='precio_asc';
+     section.firstElementChild.append(sort);
+     if(step===1)return sort;
+     if(step===2){
+       section.insertAdjacentHTML('beforeend',`<article class="sf-card"><h3></h3><div class="sf-qty">${quantity({nombre:name},0)}</div></article>`);
+       section.querySelector('h3').textContent=name;
+       return section.querySelector('[data-shop=add]');
+     }
+     const review=byId('sf-cart').querySelector('.sf-primary').cloneNode(true);
+     section.append(review);
+     return review;
+   }
+   root.innerHTML=`<section class="sf-checkout" data-page="${step}"><div>${checkoutIntro()}<div id="checkout-form"></div></div></section>`;
+   const body=root.querySelector('#checkout-form');
+   root.querySelector('nav [data-step="'+step+'"]').setAttribute('aria-current','step');
+   if(step===1){
+     body.append(...identityFields(id=>{
+       const group=document.createElement('div'),input=document.createElement('input');
+       input.id='check-'+id;input.type=byId(input.id).type;input.required=byId(input.id).required;
+       input.readOnly=true;input.autocomplete='off';
+       group.append(document.createElement('label'),input);
+       return input;
+     }));
+     return body.querySelector('#check-tel').parentElement;
+   }
+   if(step===2){
+     body.innerHTML=deliveryChoices();
+     body.querySelector('[data-pick="0"]').setAttribute('aria-pressed','true');
+     return body.querySelector('.sf-row');
+   }
+   body.innerHTML='<div id="sf-recap">'+reviewLines('Nombre y apellidos','Teléfono · Carnet',false,'Municipio y localidad','Dirección · Mensajería')+'</div>';
+   return body.querySelector('#sf-recap');
+ }
+ // Keep duplicate field ids and controls outside the live storefront and checkout.
+ async function shopPanel(customer,step,alive){
+  if(!window.PTHShop?.ready)return;
+  const panel=document.createElement('dialog'),host=document.createElement('div');
+  panel.dataset.practiceShop='';panel.append(host);
+  panel.style.cssText='margin:6vh auto auto;width:min(94vw,470px);max-height:84vh;overflow:auto;border:0;border-radius:20px;background:white;padding:0';
+  const root=host.attachShadow({mode:'open'});
+  const target=practiceControls(root,customer,step);
+  if(!target)return;
+  const style=document.createElement('style'),link=document.createElement('link');
+  style.textContent=`:host{display:block;font:600 15px/1.45 Manrope,system-ui,sans-serif;color:#102747;--panel:white;color-scheme:light}
+    *{box-sizing:border-box}button,select,input{font:inherit;color:inherit;border:0;background:white;padding:0}
+    h2,h3,p{margin:0}svg{width:20px;height:20px}
+    section.sf-customer{display:grid;gap:18px;padding:18px}.sf-customer>.sf-row{flex-wrap:wrap;justify-content:space-between}
+    .sf-card{gap:12px}.sf-checkout>div{padding-bottom:18px!important}`;
+  link.rel='stylesheet';link.href=document.querySelector('#shop-style').href;
+  const ready=new Promise(resolve=>{link.onload=()=>resolve(true);link.onerror=()=>resolve(false);setTimeout(()=>resolve(false),1500)});
+  root.prepend(style,link);
+  document.body.append(panel);present(panel,()=>panel.remove());
+  if(await ready&&alive())practiceTarget=target;
+ }
  async function prepare(id,i,alive){
   if(scope)return;
+  if(id==='cliente'&&i>0)return shopPanel(true,i,alive);
+  if(id==='pedido'&&i>=2)return shopPanel(false,i-1,alive);
+  if(id==='pedido'&&i===1){
+   const bar=document.querySelector('#qo-summary[hidden]');
+   if(!bar)return;
+   const amounts=bar.querySelector('[aria-live]'),hidden=amounts.hidden;
+   amounts.hidden=true;bar.hidden=false;
+   cleanup=()=>{amounts.hidden=hidden;bar.hidden=!window.PTHGestorOrder?.hasItems?.()};
+  }
+  if(id==='comparar'&&i>=2){
+   const restore=window.PTHGestorOrder?.practiceCompare?.(i);
+   if(restore&&i===3)present(document.querySelector('#qc-dialog'),restore);
+   else cleanup=restore;
+  }
+  if(id==='difusion'&&i===3){
+   const button=document.querySelector('#btn-copy-bulk');
+   if(!button||button.disabled||button.hidden||button.classList.contains('hidden')||button.querySelector('.material-symbols-outlined')?.textContent.trim()==='lock')return;
+   await window.PTHAssets?.load('sales');
+   if(!alive())return;
+   const panel=window.PTHSalesTools?.practiceComposer?.();
+   if(panel)present(panel,()=>panel.remove());
+  }
   if((id==='historial'&&i>=2)||(id==='garantia'&&i===2)){
    const action=id==='garantia'?'warranty':i===2?'download':'resend';
    const button=document.querySelector('.dp-order [data-order-action='+action+']');
@@ -114,7 +199,7 @@ export function tourNavigation(scope,current){
   }
   if((id==='cotizar'&&i>0)||(id==='seguimiento'&&i===3)){
    if(document.querySelector('dialog.sh[open]'))return;
-   const {practiceOffers}=await import('./sales-hub.mjs?v=20261222-academia3');
+   const {practiceOffers}=await import('./sales-hub.mjs?v=20261222-academia4');
    if(!alive())return;
    const panel=practiceOffers();
    document.body.append(panel);present(panel,()=>panel.remove());
@@ -132,11 +217,18 @@ export function tourNavigation(scope,current){
   else window.PTHDashboard.enter(to);
  }
  function nodeFor(lesson,index){
-  const own=scope==='studio'?['.ms-top h1, .pth-studio-heading h1','.pth-studio-product-choice','.ms-next, [data-prepare]','[data-preview] canvas']:
-    scope==='servicios'?['#navigation [data-page=catalog], #start-order','#directory','#quote .fee','#create button[type=submit]']:null;
+  if(practiceTarget?.isConnected)return practiceTarget;
+  const invalid=scope==='context'&&lesson.id==='pedido'&&index>=2
+   ?document.querySelector('#cart-modal:not(.hidden) [data-stage="'+(index-1)+'"] [data-sf-error]'):null;
+  if(invalid?.getClientRects().length)return invalid.closest('.sf-field')||invalid;
+  const own=scope==='context'&&lesson.id==='pedido'?[null,null,'#check-tel','#sf-delivery .sf-row, #sf-zone','#sf-amounts']:
+    scope==='studio'?['.ms-top h1, .pth-studio-heading h1','.pth-studio-product-choice','.ms-next, [data-prepare]','[data-preview] canvas']:
+    scope==='servicios'?['#navigation [data-page=catalog], #start-order','#directory','#quote .fee',document.querySelector('#create [data-guide-tip]')?'#create .field:has([data-guide-tip])':'#create button[type=submit]']:null;
   const selector=own?own[index]:targets[lesson.id]?.[index]||lesson.steps[index][2];
   if(!selector)return null;
-  return [...document.querySelectorAll(selector)].find(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden'&&n.offsetWidth>0);
+  // A help link inside a modal must never point through that modal to the catalogue.
+  const surface=scope==='context'?(document.querySelector('dialog:modal')||document.querySelector('#cart-modal:not(.hidden)')||document):document;
+  return [...surface.querySelectorAll(selector)].find(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden'&&n.offsetWidth>0);
  }
  return {
   nodeFor,

@@ -43,8 +43,7 @@
   function favoriteButton(p) {
     return `<button type="button" class="sf-heart" data-shop="heart" aria-label="Guardar ${label(p)} en favoritos" aria-pressed="${saved.has(key(p))}">${icon('heart')}</button>`;
   }
-  function quantity(p) {
-    const qty = cart.find(line=>line.nombre===p.nombre)?.qty || 0;
+  function quantity(p,qty=cart.find(line=>line.nombre===p.nombre)?.qty || 0) {
     return qty
       ? `<button data-shop="minus" aria-label="Restar una unidad de ${label(p)}">${icon('minus')}</button><b>${qty}</b><button data-shop="add" aria-label="Sumar una unidad de ${label(p)}">${icon('plus')}</button>`
       : `<button data-shop="add" class="sf-add" aria-label="Añadir ${label(p)} al pedido">${icon('plus')} Añadir</button>`;
@@ -515,8 +514,7 @@
     node.dataset.stage=String(step);
     return node;
   }
-  function nameField(id,title,step,tag='div') {
-    const input=field(id);
+  function nameField(id,title,step,tag='div',input=field(id)) {
     const group=mark(input.parentElement.closest(tag),step);
     const label=group.querySelector('label');
     label.htmlFor=input.id;
@@ -533,6 +531,20 @@
     disclosure.append(group);
     return disclosure;
   }
+  const checkoutIntro=()=>`<div class="sf-intro">
+      <div class="sf-row"><h2>Completa tu pedido</h2><button id="sf-full" type="button">Vista completa</button></div>
+      <nav aria-label="Pasos del pedido">${['Datos','Entrega','Revisar'].map((t,i)=>`<button type="button" data-step="${i+1}"><b>${i+1}</b>${t}</button>`).join('')}</nav></div>`;
+  const deliveryChoices=()=>`<div data-stage="2" id="sf-delivery"><h3>¿Cómo lo quieres recibir?</h3>
+      <div class="sf-row"><button type="button" data-pick="0">${icon('truck')} A domicilio<small></small></button>
+      <button type="button" data-pick="1">${icon('shop')} En almacén<small>Recogida gratis</small></button></div>
+      <p hidden>Recogida en almacén para pedidos mayoristas.</p>${legend}</div>`;
+  function identityFields(source){
+    return [['nombre','Nombre y apellidos','Ej. Laura Pérez'],['tel','Teléfono','Ej. 5XXX XXXX'],['ci','Carnet de identidad','11 dígitos']].map(([id,title,hint])=>{
+      const input=source(id);
+      input.placeholder=hint;
+      return nameField(id,title,1,'div',input);
+    });
+  }
   function buildCheckout(){
     const items=byId('cart-items'), tools=byId('gestor-checkout-tools');
     const oldSteps=byId('checkout-last-step').parentElement;
@@ -541,9 +553,7 @@
     heading.className='sf-head';
     heading.innerHTML=`<button aria-label="Volver" id="sf-back">${icon('back')}</button>${brand}
       <button id="sf-consult">${icon('wa')} Consultar</button><span id="sf-work">Venta</span>`;
-    heading.insertAdjacentHTML('afterend',`<div class="sf-intro">
-      <div class="sf-row"><h2>Completa tu pedido</h2><button id="sf-full" type="button">Vista completa</button></div>
-      <nav aria-label="Pasos del pedido">${['Datos','Entrega','Revisar'].map((t,i)=>`<button type="button" data-step="${i+1}"><b>${i+1}</b>${t}</button>`).join('')}</nav></div>`);
+    heading.insertAdjacentHTML('afterend',checkoutIntro());
     modal.setAttribute('role','dialog');
     modal.setAttribute('aria-label','Completa tu pedido');
     items.insertAdjacentHTML('beforebegin','<button id="sf-edit" class="sf-brief" type="button" aria-controls="cart-items"></button>');
@@ -558,20 +568,12 @@
     tools.lastElementChild.id='sf-clients';
     byId('crm-search').placeholder='Nombre o teléfono';
     tools.insertAdjacentHTML('beforebegin',`<div data-stage="1"><div class="sf-row"><h3 id="sf-customer"></h3><button type="button" id="sf-new">Nuevo cliente</button></div>${legend}</div>`);
-    const name=nameField('nombre','Nombre y apellidos',1);
-    const tel=nameField('tel','Teléfono',1);
-    const ci=nameField('ci','Carnet de identidad',1);
+    const [name,tel,ci]=identityFields(field);
     const pair=ci.parentElement;
     name.after(tel,ci);
     pair.remove();
-    field('nombre').placeholder='Ej. Laura Pérez';
-    field('tel').placeholder='Ej. 5XXX XXXX';
-    field('ci').placeholder='11 dígitos';
     ci.insertAdjacentHTML('afterend',`<div data-stage="1" class="sf-info" id="sf-privacy"></div>
-      <div data-stage="2" id="sf-delivery"><h3>¿Cómo lo quieres recibir?</h3>
-      <div class="sf-row"><button type="button" data-pick="0">${icon('truck')} A domicilio<small></small></button>
-      <button type="button" data-pick="1">${icon('shop')} En almacén<small>Recogida gratis</small></button></div>
-      <p hidden>Recogida en almacén para pedidos mayoristas.</p>${legend}</div>`);
+      ${deliveryChoices()}`);
     mark(field('recogida').parentElement,2).id='sf-original-pick';
     mark(byId('btn-coordinar-almacen'),2);
     const zone=mark(field('municipio').parentElement.parentElement.parentElement,2);
@@ -777,6 +779,8 @@
         error.textContent=el.id==='check-ci'?'Escribe los 11 dígitos del carnet.':el.validity.customError?el.validationMessage:'Completa este campo.';
         clearError(el);
         el.after(error);
+        const identity=stepOf(el)===1;
+        window.sellerGuideTip?.(error,'pedido',identity?2:3,identity?'Revisar datos del cliente':'Revisar la entrega');
         el.dataset.sfError='true';
         el.setAttribute('aria-invalid','true');
         el.setAttribute('aria-errormessage',error.id);
@@ -807,14 +811,17 @@
     refreshCheckout();
     panel.scrollTop=0;
   }
-  function recap(){
+  function reviewLines(name,identity,collect,delivery,notes){
     const line=(i,key,title,description)=>`<div class="sf-row">${icon(key)}<div><b>${text(title)}</b><small>${text(description)}</small></div><button type="button" data-step="${i}">Editar</button></div>`;
+    return '<h3>Revisa tu pedido</h3><section>'+line(1,'user',name,identity)
+      +line(2,collect?'shop':'pin',delivery,notes)+'</section>';
+  }
+  function recap(){
     const identity=value('tel')+(value('ci')?' · CI •••••••'+value('ci').slice(-4):'');
     const street=value('dir')+', '+value('houseNumber');
     const delivery=pickup()?'Recogida en almacén':value('localidad')+' · '+value('municipio');
     const service=field('shipping-service').value==='express'?'Exprés':'Ordinaria';
-    byId('sf-recap').innerHTML='<h3>Revisa tu pedido</h3><section>'+line(1,'user',value('nombre'),identity)
-      +line(2,pickup()?'shop':'pin',delivery,pickup()?'Sin costo de envío':street+' · '+service)+'</section>';
+    byId('sf-recap').innerHTML=reviewLines(value('nombre'),identity,pickup(),delivery,pickup()?'Sin costo de envío':street+' · '+service);
   }
   function share(){
     if(!seller() || !cart.length || !validate(2))return;
@@ -907,7 +914,7 @@
     if (!isGestorCatalogMode() && productosRaw.length) applySort();
     else bar();
   }
-  window.PTHShop={start,prepare,reset,card,ask,checkout,chosen,decorateCategories,tariffsChanged:updateRates,inSelection:()=>community?.inSelection?.()};
+  window.PTHShop={start,prepare,reset,card,ask,checkout,practice:{checkoutIntro,deliveryChoices,identityFields,reviewLines,quantity},chosen,decorateCategories,tariffsChanged:updateRates,inSelection:()=>community?.inSelection?.()};
   const style=byId('shop-style');
   if(style?.sheet) start();
   else style?.addEventListener('load',start,{once:true});

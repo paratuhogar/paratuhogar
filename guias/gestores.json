@@ -3,10 +3,10 @@
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
   "updatedAt": "2026-12-22",
-  "revision": "2026-12-22.3",
-  "bytes": 62569,
-  "sha256": "830f63e0a714ac34bc93e854fd015a0004ee7720ad8271703e61a437983a560c",
-  "lessonsSha256": "fb4ec66dbe3ab863ee19cfeab913ef11b22c71a93f25779c0007ef53b3bbaa3e",
+  "revision": "2026-12-22.4",
+  "bytes": 62815,
+  "sha256": "b1f740c7273c2489750eaefd557e8798d048d965bcc6efb68f02fd929b5bf12e",
+  "lessonsSha256": "d401a163deee4497c94ea0b487450cd9dffe6b2b55cb79e0f96609624554f944",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
     "inicio": {
@@ -741,7 +741,7 @@
   },
   "changes": {
     "inicio": {
-      "signature": "f73a47dc7c4d37bb",
+      "signature": "96e8e22128c97e5d",
       "date": "2026-12-22"
     },
     "tienda": {
@@ -749,7 +749,7 @@
       "date": "2026-12-22"
     },
     "buscar": {
-      "signature": "e907b23e90926cdb",
+      "signature": "aa956b0a623c94ba",
       "date": "2026-12-22"
     },
     "oferta": {
@@ -761,23 +761,23 @@
       "date": "2026-12-22"
     },
     "entrega": {
-      "signature": "ec8ec8c86fead90d",
+      "signature": "72ea17453571efa2",
       "date": "2026-12-22"
     },
     "comparar": {
-      "signature": "3ef92348e2152e36",
+      "signature": "c984efb484e18e0a",
       "date": "2026-12-22"
     },
     "studio": {
-      "signature": "80b8fc25fd109c72",
+      "signature": "8adee342096848a7",
       "date": "2026-12-22"
     },
     "cotizar": {
-      "signature": "266683518fd2ce76",
+      "signature": "a0ad22cbcc869289",
       "date": "2026-12-22"
     },
     "difusion": {
-      "signature": "dee9a91b7b4bbf8e",
+      "signature": "7866bb5e1bdba9eb",
       "date": "2026-12-22"
     },
     "seguimiento": {
@@ -785,7 +785,7 @@
       "date": "2026-12-22"
     },
     "pedido": {
-      "signature": "c81d2a41d3459157",
+      "signature": "3e269a9a4fd08678",
       "date": "2026-12-22"
     },
     "historial": {
@@ -793,11 +793,11 @@
       "date": "2026-12-22"
     },
     "servicios": {
-      "signature": "3b24c45d760db5d2",
+      "signature": "301cfe11be3bbaa5",
       "date": "2026-12-22"
     },
     "garantia": {
-      "signature": "053632d3a26019a7",
+      "signature": "30f8ad963265ef6e",
       "date": "2026-12-22"
     },
     "comisiones": {
@@ -809,7 +809,7 @@
       "date": "2026-12-22"
     },
     "ranking": {
-      "signature": "f46f31f2529875d9",
+      "signature": "5bcc38277dfe9ec7",
       "date": "2026-12-22"
     },
     "puntos": {

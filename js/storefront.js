@@ -2750,8 +2750,8 @@ function loadGestorOrder() {
     const css = document.createElement('link'), script = document.createElement('script');
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
-    css.href = '/css/gestor-order.css?v=20261222-academia3';
-    script.src = '/js/gestor-order.js?v=20261222-academia3';
+    css.href = '/css/gestor-order.css?v=20261222-academia4';
+    script.src = '/js/gestor-order.js?v=20261222-academia4';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
@@ -7630,7 +7630,7 @@ async function updatePedidoStatus(id, nuevoEstado) {
 }
 
 function openSalesHub(page,order){
-    import('./sales-hub.mjs?v=20261222-academia3').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
+    import('./sales-hub.mjs?v=20261222-academia4').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
 }
 
 // PEGA ESTA FUNCIÓN CORREGIDA
@@ -9913,13 +9913,28 @@ function sellerAcademyAccount() {
         profile.rol==='mensajero' || window.PTHWorkView?.isAdminView(profile) || offlineStorefront.usingCopy()) return null;
     return profile.id;
 }
-async function openSellerAcademy(trigger,focus) {
+// An inline shortcut uses only a lesson key and step. Never pass field values or error details.
+function sellerGuideTip(host,focus,contextStep,title) {
+    if (!host || !sellerAcademyAccount() || host.querySelector('[data-guide-tip]')) return;
+    const link=document.createElement('button');
+    link.type='button';
+    link.dataset.guideTip=focus;
+    link.setAttribute('aria-haspopup','dialog');
+    link.style.cssText='display:block;min-height:44px;padding:6px 10px;margin-top:4px;border-radius:10px;background:#eaf2ff;color:#174888;font-size:13px;font-weight:700;line-height:1.35;text-align:left';
+    link.textContent='Academia · '+title;
+    link.onclick=event=>{
+        event.stopPropagation();
+        openSellerAcademy(link,focus,contextStep);
+    };
+    host.append(link);
+}
+async function openSellerAcademy(trigger,focus,contextStep) {
     const id=sellerAcademyAccount();
     if (!id || trigger.disabled) return;
     trigger.setAttribute('aria-busy','true');
     try {
-        const academy=await import('./academy.mjs?v=20261222-c1');
-        if (sellerAcademyAccount()===id) await academy.open({id,trigger,current:sellerAcademyAccount,focus});
+        const academy=await import('./academy.mjs?v=20261222-d1');
+        if (sellerAcademyAccount()===id) await academy.open({id,trigger,current:sellerAcademyAccount,focus,contextStep});
     } catch {
         if (sellerAcademyAccount()===id) alert('No pudimos abrir la Academia. Comprueba tu conexión e inténtalo de nuevo.');
     } finally { trigger.removeAttribute('aria-busy'); }
@@ -9927,7 +9942,7 @@ async function openSellerAcademy(trigger,focus) {
 function loadShopFeature(name) {
     if (!shopFeatures.has(name)) shopFeatures.set(name,new Promise((resolve,reject)=>{
         const script = document.createElement('script');
-        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261222-academia3':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
+        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261222-academia4':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
         script.onload = resolve;
         script.onerror = () => {shopFeatures.delete(name);script.remove();reject(Error('Feature unavailable'));};
         document.head.append(script);

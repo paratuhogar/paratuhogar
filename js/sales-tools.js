@@ -478,6 +478,16 @@ async function downloadCatalogPDF() {
 }
 
 
- root.PTHSalesTools={legacyCopyCategoryOffersV2,openSalesComposer,downloadCategoryPhotos,downloadCatalogPDF};
+ function practiceComposer(){
+    if(salesComposerState||document.getElementById('sales-composer-modal'))return;
+    ensureSalesComposerModal();
+    const panel=document.getElementById('sales-composer-modal');
+    panel.inert=true;
+    panel.querySelector('#sales-composer-link-status').textContent='Práctica sin envíos';
+    panel.querySelector('#sales-composer-preview').placeholder='Comprueba el modelo, el precio y el enlace de tu tienda.';
+    panel.classList.remove('hidden');
+    return panel;
+ }
+ root.PTHSalesTools={practiceComposer,legacyCopyCategoryOffersV2,openSalesComposer,downloadCategoryPhotos,downloadCatalogPDF};
  Object.assign(root,{closeSalesComposer,retrySalesComposerLink,setSalesComposerCount,toggleSalesComposerProduct,moveSalesComposerProduct,refreshSalesComposerPreview,copySalesComposerMessage,openSalesComposerWhatsApp,shareSalesComposerMessage});
 })(window);

@@ -128,7 +128,10 @@
  function state(message, retry = false) {
   const container = host(); if (!container) return; container.replaceChildren(); container.dataset.rankingState = retry ? 'error' : 'loading';
   container.append(el('h2', 'Tu clasificación y próxima meta', 'text-lg font-black text-slate-900'), el('p', message, 'mt-2 text-xs leading-relaxed text-slate-500'));
-  if (retry) container.append(action('Reintentar clasificación', () => load(true)));
+  if (retry) {
+   container.append(action('Reintentar clasificación', () => load(true)));
+   root.sellerGuideTip?.(container,'ranking',1,'Entender mi clasificación');
+  }
  }
  async function load(force = false) {
   if (!host() || !root.currentUserData?.id) return;

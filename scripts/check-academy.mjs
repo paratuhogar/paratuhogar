@@ -66,9 +66,14 @@ function syncGuide(build) {
 function syncInteractive(build){
   const before=read(manifest),clips=read('assets/academia/clips.json');
   assert.deepEqual(Object.keys(clips).sort(),Object.keys(clipNames).sort());
+  const refs=read('docs/guia-gestores/visual-academia.json');
+  assert.deepEqual(Object.keys(refs).sort(),Object.keys(clips).sort());
   let total=0;
   for(const [key,clip] of Object.entries(clips)){
     assert.ok(ids.has(clipOwner(key)),key);
+    const ref=refs[key];
+    assert.ok(ref.hash===clip.hash&&ref.layout===JSON.stringify(clip.steps.map(s=>s.rect))&&ref.grids.length===clip.steps.length,
+      key+' · Revisa las referencias de vídeo y vuelve a generar la edición con --publish-local');
     const bytes=readFileSync(root+'assets/academia/'+key+'.mp4');
     assert.ok(clip.bytes===bytes.length&&clip.hash===hash(bytes).slice(0,16)&&clip.bytes<225000,key);
     total+=bytes.length;
@@ -106,6 +111,7 @@ const rules = [
   [/subgestor|gestor-invitation|gestor-registration|sistema-escuadron/, 'equipo'],
   [/feedback|seller-idea/, 'ayuda'],
   [/followup/, 'seguimiento'],
+  [/shop-flow|seller-tools|sales-tools/, 'pedido comparar entrega difusion'],
   [/sales-|affiliate|shop-|seller-|short-links|personal-qr|public-name|storefront-extras/, 'tienda oferta cotizar cliente seguimiento'],
   [/catalog|product-|offer-settings|mini-photos|restock/, 'buscar cliente oferta difusion'],
   [/secure-data\/(handler|policy|index)|js\/secure-data/, 'pedido servicios comisiones puntos equipo'],

@@ -167,7 +167,7 @@
    if(ask&&!notes.length)notes.push('Incluye la entrega en tu búsqueda');
    hint.hidden=!notes.length;
    hint.innerHTML=notes.length?glyph('spark')+'<span>'+html(notes.join(' · '))+'</span>'+(ask?'<button type="button">Elegir zona</button>':''):'';
-   if(dialog.open&&workspace!==fingerprint())render();
+   if(dialog.open&&!dialog.inert&&workspace!==fingerprint())render();
   }
   input.addEventListener('focus',()=>{
    loadSearch();
@@ -178,7 +178,7 @@
   function zoneChanged(){
    if(!current())return;
    detectZone();
-   if(dialog.open)render();
+   if(dialog.open&&!dialog.inert)render();
    if(input.value.trim())queueMicrotask(()=>{if(current())changeList()});
    else listChanged();
   }
@@ -186,6 +186,7 @@
    return ids.map(id=>products().find(p=>key(p)===id&&available(p)&&eligible(p))).filter(Boolean);
   }
   function compatible(a,b){return category(a)===category(b)&&rules.requiresPickup(a)===rules.requiresPickup(b);}
+  const trayTitle=n=>n===2?'Comparar y enviar · 2':'Elige otro equipo · 1 de 2';
   function attach(){
    if(!current())return;
    const selected=picked();
@@ -206,7 +207,7 @@
     el.classList.toggle('qc-picked',on);
    }
    tray.hidden=!ids.length;
-   tray.querySelector('span').textContent=ids.length===2?'Comparar y enviar · 2':'Elige otro equipo · 1 de 2';
+   tray.querySelector('span').textContent=trayTitle(ids.length);
    tray.querySelector('[data-c=show]').disabled=ids.length!==2;
    if(!accounts){accounts=identity();if(input.value.trim()){detectZone();changeList()}}
   }
@@ -340,11 +341,7 @@
    hide();ids=[];rows=index=cache=accounts=lastPlan=lastTariffs=lastQuery=null;attemptedZone='';
    showExample=false;tray.hidden=hint.hidden=true;hint.replaceChildren();
   }
-  function render(){
-   clearAsset();
-   const pair=comparison().sort((a,b)=>(a.total??a.price)-(b.total??b.price));
-   if(!current()||pair.length!==2||!compatible(...picked()))return close();
-   workspace=fingerprint();
+  function fillComparison(pair){
    const pickup=pair[0].pickup;
    const note=!online()?'Estimación con datos guardados. Conéctate para verificar la oferta.':
     !pickup&&!delivery.zone?'Elige una zona para incluir la entrega de cada equipo.':
@@ -356,6 +353,40 @@
     control('prepare',whatsapp+'Preparar para WhatsApp','qc-main')+'</footer>';
    const status=$('qc-status');status.textContent=note;
    const prepareButton=dialog.querySelector('[data-c=prepare]');prepareButton.disabled=!!note;
+  }
+  // Use existing compatible catalogue rows without changing ids, generating assets or requesting prices.
+  function practice(step){
+   if(!current()||dialog.open)return;
+   let chosen=picked();
+   if(chosen.length!==2){
+    const rows=products().filter(p=>eligible(p)&&available(p));
+    const groups=new Map();
+    for(const p of rows){
+     const group=JSON.stringify([category(p),rules.requiresPickup(p)]);
+     const a=chosen[0]||groups.get(group);
+     if(a&&key(a)!==key(p)&&compatible(a,p)){chosen=[a,p];break}
+     groups.set(group,p);
+    }
+    if(chosen.length!==2)return;
+   }
+   if(step===2){
+    if(!tray.hidden)return;
+    const label=tray.querySelector('span'),previous=label.textContent;
+    const control=tray.querySelector('[data-c=show]'),disabled=control.disabled;
+    label.textContent=trayTitle(2);control.disabled=false;tray.hidden=false;
+    return ()=>{if(!ids.length){tray.hidden=true;label.textContent=previous;control.disabled=disabled}};
+   }
+   if(dialog.childElementCount)return;
+   fillComparison(chosen.map(p=>customerRow(p,quote(p,delivery.zone,tariffs(),rules),rules)).sort((a,b)=>(a.total??a.price)-(b.total??b.price)));
+   return ()=>dialog.replaceChildren();
+  }
+  function render(){
+   clearAsset();
+   const pair=comparison().sort((a,b)=>(a.total??a.price)-(b.total??b.price));
+   if(!current()||pair.length!==2||!compatible(...picked()))return close();
+   workspace=fingerprint();
+   fillComparison(pair);
+   if($('qc-status').textContent)root.sellerGuideTip?.($('qc-status'),'comparar',2,'Comparar la entrega');
    const logo=document.createElement('img');logo.alt='';logo.src='/assets/icon-logo-96.webp';
    dialog.querySelector('.qc-logo').append(logo);
    dialog.querySelectorAll('.qc-face').forEach((slot,i)=>{
@@ -522,7 +553,7 @@
   root.addEventListener('storage',e=>{if(e.key==='pth_secure_token')reset()});
   root.addEventListener('pagehide',reset);
   root.addEventListener('pageshow',e=>{if(e.persisted&&current())attach()});
-  return {attach,matcher,pick,zoom,hide,zoneChanged,listChanged,reset};
+  return {attach,matcher,pick,zoom,hide,zoneChanged,listChanged,reset,practice};
  }
  const api={parse,buildIndex,lookup,quote,customerRow,caption,create};
  if(typeof module==='object'&&module.exports)module.exports=api;

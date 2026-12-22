@@ -1,6 +1,6 @@
-import {preview,tourNavigation} from './academy-tours.mjs?v=20261222-c1';
-import {answer,clipNames,videoIds,showVideo,reportFile} from './academy-tools.mjs?v=20261222-c1';
-import {pathway,recommend,passMark,examQuestions,grade,solutions} from './academy-learning.mjs?v=20261222-c1';
+import {preview,tourNavigation} from './academy-tours.mjs?v=20261222-d1';
+import {answer,clipNames,videoIds,showVideo,reportFile} from './academy-tools.mjs?v=20261222-d1';
+import {pathway,recommend,passMark,examQuestions,grade,solutions} from './academy-learning.mjs?v=20261222-d1';
 let groups,lessons;
 
 const icons={
@@ -81,13 +81,13 @@ function label([name,,selector]){
 }
 const versionOf=g=>{let h=0;for(const ch of JSON.stringify(g))h=(Math.imul(h,31)+ch.charCodeAt(0))|0;return String(h)};
 let mounted;
-export async function open({id,current,trigger,focus,scope}){
+export async function open({id,current,trigger,focus,scope,contextStep}){
  if(mounted||id!==current())return;
  const host=document.createElement('div');
  host.id='pth-academy';
  const root=host.attachShadow({mode:'open'});
  const css=document.createElement('link'),box=document.createElement('dialog');
- css.rel='stylesheet';css.href='/css/academy.css?v=20261222-c1';
+ css.rel='stylesheet';css.href='/css/academy.css?v=20261222-d1';
  const ready=new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=reject});
  root.append(css,box);document.body.append(host);mounted=host;
  const $=s=>root.querySelector(s);
@@ -98,7 +98,8 @@ export async function open({id,current,trigger,focus,scope}){
  try{const parsed=JSON.parse(localStorage.getItem(storageKey));if(parsed?.items&&typeof parsed.items==='object')memory=parsed}catch{saved=false}
  memory.items??={};
  let guides,lesson,index=0,query='',filter='Todas',savedY=0,spot=null,frame;
- const tour=tourNavigation(scope,active);
+ const contextual=Number.isInteger(contextStep);
+ const tour=tourNavigation(scope||(contextual?'context':''),active);
  const versions=new WeakMap();
  const revision=g=>{
   if(!versions.has(g))versions.set(g,versionOf(g));
@@ -107,7 +108,7 @@ export async function open({id,current,trigger,focus,scope}){
  const state=g=>memory.items[g.id]?.version===revision(g)?memory.items[g.id]:{};
  const done=g=>state(g).done;
  function save(completed=false){
-  if(!active())return;
+  if(!active()||contextual&&!completed)return;
   memory.items[lesson.id]={version:revision(lesson),index,done:completed||!!done(lesson)};
   if(!lesson.auto)memory.last=completed?'':lesson.id;
   if(completed&&memory.review)delete memory.review[lesson.id];
@@ -142,7 +143,7 @@ export async function open({id,current,trigger,focus,scope}){
      return /^[a-f0-9]{64}$/.test(info.lessonsSha256)?{version:info.lessonsSha256.slice(0,16),clips:info.clips}:null;
     })).catch(()=>null),ready
   ]);
-  const version=release?.version||'20261222-c1';
+  const version=release?.version||'20261222-d1';
   const clips=release?.clips||{};
   const videoList=g=>videoIds(clips,g.id);
   const recent=g=>{
@@ -155,7 +156,7 @@ export async function open({id,current,trigger,focus,scope}){
   if(!ensure())return;
   box.setAttribute('aria-label','Academia Para Tu Hogar');
   const exit=`<button data-action="exit" class="square" aria-label="Cerrar Academia">${icon('close')}</button>`;
-  const back=scope?`<button class="back" data-action="exit">${icon('back')} Volver</button>`:`<button data-action="home" class="back">${icon('back')} Academia</button>`;
+  const back=scope||contextual?`<button class="back" data-action="exit">${icon('back')} Volver</button>`:`<button data-action="home" class="back">${icon('back')} Academia</button>`;
   const status=()=>`<small class="local">${saved?'Progreso guardado en este dispositivo':'El progreso solo se conserva durante esta sesión'}</small>`;
   function screen(html){
    const video=$('video');
@@ -266,7 +267,7 @@ export async function open({id,current,trigger,focus,scope}){
     <p role="status"></p><button class="soft" data-action="exam">Volver al examen</button>`);
    const holder=$('.diploma'),note=$('.study [role=status]'),button=$('[data-action=save-certificate]');
    try{
-    const {certificate,certificatePDF}=await import('./academy-certificate.mjs?v=20261222-c1');
+    const {certificate,certificatePDF}=await import('./academy-certificate.mjs?v=20261222-d1');
     if(!active()||!holder.isConnected)return;
     const sheet=certificate(name,best);
     sheet.setAttribute('aria-label','Certificado de '+name+', '+best.score+' por ciento');
@@ -470,13 +471,13 @@ export async function open({id,current,trigger,focus,scope}){
   }
   function complete(){
    save(true);
-   const path=origin==='route',next=path?route().find(g=>!done(g)):picks().find(item=>item.guide!==lesson)?.guide;
+   const path=origin==='route',next=contextual?null:path?route().find(g=>!done(g)):picks().find(item=>item.guide!==lesson)?.guide;
    screen(`<header>${lessonBack()}${exit}</header><article>
     <div class="success">${icon('ok')}</div><h1 tabindex="-1">Guía completada</h1>
     <p>${esc(lesson.quiz[3])}</p>
     ${path&&!next?'<button class="primary" data-action="route">Terminar mi ruta</button>':''}
     ${next?`<button class="answer" data-guide="${next.id}">${icon(next.icon)}<span><small>Siguiente guía</small>${esc(next.title)}</span>${icon('next')}</button>`:''}
-    <div class="controls"><button class="soft" data-action="repeat">Repetir</button><button class="primary" data-action="home">${scope?'Volver':'Ver mi progreso'}</button></div>${status()}</article>`);
+    <div class="controls"><button class="soft" data-action="repeat">Repetir</button><button class="primary" data-action="home">${scope||contextual?'Volver':'Ver mi progreso'}</button></div>${status()}</article>`);
   }
   function ask(){
    screen(`<header>${back}${exit}</header><article>
@@ -576,7 +577,7 @@ export async function open({id,current,trigger,focus,scope}){
    if(action==='check')return quiz();
    if(action==='exit')return close();
    if(action==='reset'){filter='Todas';query='';savedY=0;return home()}
-   if(action==='home')return scope?close():home();
+   if(action==='home')return scope||contextual?close():home();
    if(action==='show')return spotlight();
    if(action==='return')return showStep();
    if(action==='repeat'){index=0;return showStep()}
@@ -599,7 +600,8 @@ export async function open({id,current,trigger,focus,scope}){
   if(focus==='route'&&!scope)learningPage('route');
   else if(focus){
    lesson=guides.find(g=>g.id===focus);
-   if(lesson){index=0;showStep()}
+   if(lesson){index=contextual&&lesson.steps[contextStep]?contextStep:0;showStep()}
+   else if(contextual)return close();
   }
   box.showModal();$('h1').focus({preventScroll:true});
   window.PTHGuide?.available(release,lifetime.signal).then(ok=>{

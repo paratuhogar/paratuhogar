@@ -18,18 +18,18 @@
   const header=document.querySelector('header');if(header)header.insertAdjacentElement('afterend',notice);else document.body.prepend(notice);
  }
  const definitions={
-  sellerTools:[['script','js/seller-tools.js?v=20261221-diseno2','pth-seller-tools-js']],
+  sellerTools:[['script','js/seller-tools.js?v=20261222-academia4','pth-seller-tools-js']],
   sellerSearch:[['script','js/vendor/minisearch-7.2.0.min.js','pth-seller-search-js']],
   sellerPhotos:[['style','css/photoswipe-5.4.4.css','pth-seller-zoom-css'],['script','js/vendor/photoswipe-5.4.4.min.js','pth-seller-zoom-js']],
   sellerComparison:[['script','js/vendor/html-to-image-1.11.13.js','pth-compare-image-js'],['script','js/studio-jobs.js?v=20261221-ventas1','pth-studio-jobs-js']],
-  workStyles:[['style','css/work-support.css?v=20261222-academia3','pth-work-support-css']],
+  workStyles:[['style','css/work-support.css?v=20261222-academia4','pth-work-support-css']],
   storefrontTools:[['script','js/storefront-tools.min.js?v=20261221-ventas1','pth-storefront-tools-js',30000]],
-  privateWidgets:[['script','js/points-cash.js?v=20261128-fast3','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261128-fast3','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261128-fast3','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261128-fast3','pth-ranking-js',30000]],
+  privateWidgets:[['script','js/points-cash.js?v=20261128-fast3','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261128-fast3','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261128-fast3','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261222-academia4','pth-ranking-js',30000]],
   pointsStyles:[['style','css/points-wallet.css?v=20261122-workui1','pth-points-wallet-css'],['style','css/points-cash.css?v=20261122-cash1','pth-points-cash-css']],
   personalQRStyles:[['style','css/personal-qr.css?v=20261122-couponsqr1','pth-personal-qr-css']],
   adminActivation:[['style','css/admin-activation.css?v=20261215-activate1','pth-activation-css'],['script','js/admin-activation.js?v=20261215-activate1','pth-activation-js']],
   subgestorReview:[['style','css/subgestor-review.css?v=20261027-subreview1','pth-subgestor-review-css'],['script','js/subgestor-review.js?v=20261027-subreview1','pth-subgestor-review-js']],
-  sales:[['script','js/sales-tools.min.js?v=20261219-texto1','pth-sales-tools-js',30000]],
+  sales:[['script','js/sales-tools.min.js?v=20261222-academia4','pth-sales-tools-js',30000]],
   resend:[['script','js/order-whatsapp.js?v=20261219-reenvio1','pth-order-whatsapp-js']],
   offers:[['script','js/offer-settings.js?v=20261219-texto1','pth-offers-js']],
   offerQR:[['script','js/vendor/qrcode-generator-2.0.4.js?v=20261219-studio1','pth-offer-qr-js']],

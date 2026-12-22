@@ -82,8 +82,9 @@ async function open(profile){
       await request(customer?{operation:'public_catalog'}:{operation:'portal',includeZones:true});
     if(mode==='settings')Object.assign(config,await request({operation:'publication'}));
     if(!active())return;
-    const {mount}=await import('./service-ui.mjs?v=20261222-servicios2');
+    const {mount}=await import('./service-ui.mjs?v=20261222-guia4');
     if(!active())return;
+    let guide;
     if(customer){
       account.innerHTML='<a href="index.html" aria-label="Volver a la tienda" title="Volver a la tienda">'+icon('home')+'</a>';
     }else{
@@ -95,12 +96,13 @@ async function open(profile){
       if(mode==='seller'){
         const help=document.createElement('button');help.type='button';help.textContent='?';
         help.setAttribute('aria-label','Ayuda de servicios');help.setAttribute('aria-haspopup','dialog');
-        help.onclick=async()=>{
+        guide=async(trigger,contextStep)=>{
           const current=()=>active()&&auth.accountId()===profile.id?profile.id:null;
           if(!current())return;
-          try{await (await import('./academy.mjs?v=20261222-c1')).open({id:profile.id,current,trigger:help,scope:'servicios',focus:'servicios'})}
+          try{await (await import('./academy.mjs?v=20261222-d1')).open({id:profile.id,current,trigger,scope:'servicios',focus:'servicios',contextStep})}
           catch{if(active())alert('No pudimos abrir la guía. Revisa tu conexión.')}
         };
+        help.onclick=()=>guide(help);
         account.prepend(help);
       }
       if(local)account.querySelector('button').onclick=()=>{signedOut();void auth.logout();};
@@ -108,7 +110,7 @@ async function open(profile){
     const root=document.createElement('div');
     host.replaceChildren(root);
     badge.textContent={demo:'Prueba',settings:'Ajustes',seller:'Gestor',customer:'Cliente'}[mode];
-    unmount=mount(root,{request,config,local,mode,navigation,active,sellerPhone:mode==='seller'?profile.telefono:null});
+    unmount=mount(root,{request,config,local,mode,navigation,active,guide,sellerPhone:mode==='seller'?profile.telefono:null});
     if(customer){
       const ref=new URLSearchParams(location.search).get('ref');
       if(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(ref)){

@@ -1,4 +1,5 @@
 // Capture with the actual site, a synthetic seller, intercepted requests and no live checkout.
+if(require.main===module&&process.argv.includes('--ci-visual')&&process.env.CI!=='true')process.exit(0);
 const {chromium}=require('playwright');
 const {startFixture}=require('../tests/fixtures/offline-normal-http.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path'),os=require('node:os');
@@ -6,11 +7,13 @@ const {execFileSync}=require('node:child_process');
 const {createHash}=require('node:crypto');
 const work=process.env.PTH_VIDEO_WORK||fs.mkdtempSync(path.join(os.tmpdir(),'pth-clips-'));
 const dest='assets/academia';
+const checking=process.argv.includes('--check-visual')||process.argv.includes('--ci-visual');
+const visual=require('./academy-visual.cjs');
 const assets=['252f738fdaf6e5ef','3cca6262fb70530c'];
 const image=i=>'img_productos/optimized/'+assets[i]+'-360.webp';
 const products=assets.map((_,i)=>({id:'p'+i,nombre:i?'Refrigerador Royal':'Ventilador de mesa',categoria:i?'MUNDO FRIO':'HOGAR',disponible:'SI',precio:i?370:55,comision:5,thumbnail:i+'.jpg',garantia:'1 año',descripcion:'Ejemplo de catálogo',created_at:new Date().toISOString()}));
 const actor={id:'11111111-1111-4111-a111-111111111111',nombre:'Demo',telefono:'55555555',rol:'gestor',estado:'activo'};
-const config={published:{'climate.install':{type:'fixed',value:5},'solar.install':{type:'fixed',value:5}},zones:[],rates:{}};
+const config={published:{'climate.install':{type:'fixed',value:5},'solar.install':{type:'fixed',value:5}},zones:[],rates:{install1:2000,"install1.5":2500,install2:3000}};
 const tasks={
  inicio:[['#qo-more','Abre Más'],['#qo-sheet [data-target=tab-dash]','Entra en Mi dashboard'],['#dp-academy','Vuelve a la Academia']],
  cliente:[['#sort-selector-public','Ordena por menor precio'],['.sf-card [data-shop=add]','Añade un producto disponible'],['#sf-cart .sf-primary','Revisa la solicitud de compra']],
@@ -119,7 +122,7 @@ async function tab(browser,f,key){
  await page.evaluate(()=>document.fonts.ready);
  return page;
 }
-async function record(page,id,steps){
+async function record(page,id,steps,check){
  const all=[],frames=[];
  for(const [index,[selector,caption]] of steps.entries()){
   if(selector.startsWith('.dp-order'))await page.evaluate(()=>{
@@ -148,7 +151,7 @@ async function record(page,id,steps){
   assert.doesNotMatch(await page.locator('body').innerText(),/PRIVATE_|Synthetic seller|535000000|5351111111|11111111111|5352222222/);
   frames.push({caption,rect:[x,y,w,h]});
   const shots=[];
-  for(const stage of [0,1,2]){
+  for(const stage of check?[0]:[0,1,2]){
    await locator.evaluate((n,stage)=>{
     const p=n.closest('dialog')||document.body;
     p.querySelector('.capture-overlay')?.remove();
@@ -160,10 +163,10 @@ async function record(page,id,steps){
     d.append(dot);p.append(d);
    },stage);
    const png=await page.screenshot({animations:'disabled'});
-   if(stage===0)fs.writeFileSync(path.join(work,id+'-'+index+'.png'),png);
-   shots.push(png);
+   if(!check&&stage===0)fs.writeFileSync(path.join(work,id+'-'+index+'.png'),png);
+   if(check)check(id,index,frames[index],png);else shots.push(png);
   }
-  for(const n of [0,0,0,0,0,0,0,1,2,0,0,0])all.push(shots[n]);
+  if(!check)for(const n of [0,0,0,0,0,0,0,1,2,0,0,0])all.push(shots[n]);
   await page.evaluate(()=>document.querySelector('.capture-overlay')?.remove());
   if(index<steps.length-1){
    if(selector==='#sort-selector-public')await locator.selectOption('precio_asc');
@@ -173,28 +176,29 @@ async function record(page,id,steps){
   }
  }
  const file=id+'.mp4';
- if(!process.env.PTH_FRAMES_ONLY){
+ if(!check&&!process.env.PTH_FRAMES_ONLY){
   execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','5','-f','image2pipe','-vcodec','png','-i','pipe:0','-an','-vf','scale=390:734:flags=lanczos','-c:v','libx264','-preset','slow','-crf','28','-g','12','-pix_fmt','yuv420p','-movflags','+faststart',path.join(work,file)],{input:Buffer.concat(all)});
  }
  return frames;
 }
 async function build(){
  fs.mkdirSync(work,{recursive:true});
+ const check=checking?visual.checker(JSON.parse(fs.readFileSync(dest+'/clips.json')),tasks):null;
  const f=await startFixture();
  f.actors.a.nombre='Demo';f.f.rows.pedidos=[{id:'ejemplo',gestor:'Demo',cliente:'Cliente de ejemplo',estado:'Entregado',fecha:new Date().toISOString(),producto:'Ventilador de mesa',total:55,comision_total:5}];
  f.f.rows.productos.forEach((p,i)=>Object.assign(p,{...products[i],id:p.id,thumbnail:'https://academia.invalid/'+i+'.jpg',categoria:'HOGAR',mensajeria:'Mensajería por costo adicional'}));
  const browser=await chromium.launch({executablePath:process.env.PTH_CHROMIUM});
  try{
   for(const [id,steps] of Object.entries(tasks)){
-   if(process.env.PTH_ONLY&&!process.env.PTH_ONLY.split(',').includes(id))continue;
+   if(!process.argv.includes('--ci-visual')&&process.env.PTH_ONLY&&!process.env.PTH_ONLY.split(',').includes(id))continue;
    let page;
    try{
     page=await tab(browser,f,id);
-    const frames=await record(page,id,steps);
-    fs.writeFileSync(path.join(work,id+'.json'),JSON.stringify(frames));
+    const frames=await record(page,id,steps,check);
+    if(!check)fs.writeFileSync(path.join(work,id+'.json'),JSON.stringify(frames));
     console.log('OK',id);
    }catch(e){
-    console.error('FAIL',id,e.message.slice(0,176));process.exitCode=1;
+    console.error('FAIL',id,e.message.slice(0,400),'·',work);process.exitCode=1;
     await (page||browser.contexts().at(-1)?.pages()[0])?.screenshot({path:path.join(work,'error-'+id+'.png')});
    }finally{await page?.close()}
   }
@@ -218,6 +222,7 @@ function publish(){
   const file=id+'.mp4';
   fs.copyFileSync(path.join(work,file),path.join(dest,file));
  }
+ visual.buildReferences(clips);
  fs.writeFileSync(dest+'/clips.json',JSON.stringify(clips,null,2)+'\n');
 }
 if(require.main===module){

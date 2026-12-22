@@ -171,6 +171,9 @@
         byId('qo-filter-count').textContent = count || '';
         byId('qo-sort').textContent = sorts[applied.sort];
         byId('qo-total').textContent = equipment(list.length) + (list.length === 1 ? ' disponible' : ' disponibles');
+        const help=byId('qo-results');
+        if (!list.length) root.sellerGuideTip?.(help,'buscar',2,'Cómo quitar los filtros');
+        else help.querySelector('[data-guide-tip]')?.remove();
         byId('qo-chips').innerHTML = (applied.filter === 'nuevos' ? chip('news','Nuevos · 7 días') : '')
             + (applied.high ? chip('high','Ganancia > $10') : '');
         if (sheet.open && draft) {
@@ -510,6 +513,7 @@
                 :offlineStorefront.usingCopy()?'Estimación con las tarifas guardadas. Confirma al conectarte.'
                 :zone.express && !fast?'Este producto solo tiene mensajería ordinaria para esta zona.'
                 :cart.length?'El precio es por una unidad. En el pedido se calcula el envío de todos los productos.':'';
+            if (area.disabled || zone && fee==null) root.sellerGuideTip?.(note,'entrega',2,'Comprobar tarifas');
         }
         function open(p, practice = false) {
             if (!current() || !live(p)) return;
@@ -1241,6 +1245,8 @@
     }
     root.PTHGestorOrder = {start, prepare, card, sync, reset, collection, moreMenu,
         practiceDelivery:id=>delivery?.practice(id),
+        practiceCompare:step=>sales?.practice(step),
+        hasItems:()=>cart.length>0,
         match:query=>sales?.matcher(query),
         checkout:show=>delivery?.checkout(show), tariffsChanged:()=>delivery?.tariffsChanged(),
         detail:(product,similar)=>detail?.show(product,similar),closeDetail:()=>detail?.close()};

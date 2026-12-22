@@ -127,7 +127,7 @@ function ask(root,title,copy,action,onConfirm){
   });
 }
 
-export function mount(root,{config={},request,local=false,mode,navigation,active,sellerPhone}){
+export function mount(root,{config={},request,local=false,mode,navigation,active,guide,sellerPhone}){
   const logistics=mode==='logistics';
   let pendingTab;
   function closePending(){
@@ -198,11 +198,22 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     }
     return `<div class="field ${wide?'wide':''}"><label for="f-${name}">${esc(label)}${required?'<span aria-hidden="true" class="required"> *</span>':''}</label>${control}</div>`;
   }
+  function offerHelp(parent,step){
+    if(!seller||!guide||parent.querySelector('[data-guide-tip]'))return;
+    const button=document.createElement('button');
+    button.type='button';button.dataset.guideTip='servicios';
+    button.setAttribute('aria-haspopup','dialog');
+    button.textContent=step===3?'Academia · Revisar la solicitud':'Academia · Elegir servicio';
+    button.style.cssText='display:block;min-height:44px;color:#174888;background:#eaf2ff;border-radius:10px;padding:6px 10px;margin-top:6px';
+    button.onclick=()=>guide(button,step);
+    parent.append(button);
+  }
   function message(value='',error=false){
     notice.replaceChildren();notice.className=error?'error':'';
     if(value){
       notice.innerHTML=icon(error?'info':'check')+'<span></span>';
       notice.querySelector('span').textContent=value;
+      if(error)offerHelp(notice.querySelector('span'),$('#create')?3:1);
       if(root.isConnected)notice.scrollIntoView({block:'nearest'});
     }
   }
@@ -389,6 +400,13 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     </form><a href="#quote" id="mobile-total"><span>Ver estimado ${icon('next')}</span><b></b></a>`;
     advisorLink();
     const form=$('#create'),shortcut=$('#mobile-total');
+    if(seller&&guide)form.addEventListener('invalid',event=>{
+      if(form.querySelector(':invalid')!==event.target)return;
+      form.querySelector('[data-guide-tip]')?.remove();
+      const host=event.target.closest('.field')||event.target.parentElement;
+      offerHelp(host,3);
+      event.target.addEventListener('input',()=>host.querySelector('[data-guide-tip]')?.remove(),{once:true});
+    },true);
     // Preserve the role fragment (#gestion / #cliente) when jumping to the mobile quote.
     shortcut.onclick=e=>{
       e.preventDefault();

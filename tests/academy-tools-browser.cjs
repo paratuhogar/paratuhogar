@@ -43,8 +43,51 @@ const {tab}=require('../scripts/academy-videos.cjs');
     await dialog.locator('.tip [data-action=next]').click();await dialog.locator('.ring').waitFor();
     if(output)await page.screenshot({path:output+'/Guia-'+id+'.png'});
     await dialog.locator('[data-action=exit]').click();
+    if(id==='servicios'){
+     await page.click('#directory');
+     await page.click('dialog [data-group=climate][data-job=install]');
+     await page.locator('#create').evaluate(form=>form.reportValidity());
+    }else{
+     await page.locator('[data-ms=cloud]').evaluate(el=>{el.textContent='Sin conexión';el.dataset.state='error'});
+    }
+    await page.click('[data-guide-tip='+id+']');
+    await dialog.locator('.exercise').waitFor();
+    assert.equal(await dialog.locator('.steps [aria-current=step]').innerText(),id==='servicios'?'4':'3');
+    await dialog.locator('header .back').click();
+    await dialog.waitFor({state:'detached'});
+    if(id==='servicios')assert.ok(await page.isVisible('#create'));
    }
    console.log('PASS',id);assert.deepEqual(errors,[]);await page.close();
   }
+  // A selection of two eligible rows is only used in the preview. The real selection stays empty.
+  for(const p of f.f.rows.productos)p.categoria='HOGAR';
+  const page=await tab(browser,f,'comparar'),a=page.locator('#pth-academy');
+  await page.waitForSelector('#qc-tray',{state:'attached'});
+  await page.click('#qo-more');await page.click('[data-academy-open]');
+  await a.locator('#guides [data-guide=comparar]').click();
+  await a.locator('.steps [data-step="2"]').click();
+  await a.locator('[data-action=show]').click();
+  await a.locator('.ring').waitFor();
+  await page.waitForSelector('#qc-tray:not([hidden]) [data-c=show]');
+  await a.locator('.ring').click();
+  await page.waitForSelector('#qc-dialog[open][inert] [data-c=prepare]');
+  await a.locator('.ring').waitFor();
+  if(output)await page.screenshot({path:output+'/Comparacion.png'});
+  await a.locator('[data-action=exit]').click();
+  assert.equal(await page.locator('#qc-dialog[open],#qc-tray:not([hidden]),.qc-picked').count(),0);
+  await page.evaluate(()=>showSection('dashboard'));await page.click('#dp-store');
+  await page.click('.sh [data-do=tab-offers]');
+  await page.fill('.sh [name=title]','Prueba sin enviar');
+  await page.click('.sh form .primary');
+  await page.click('.sh [data-guide-tip=cotizar]');
+  await a.locator('.exercise').waitFor();
+  assert.equal(await a.locator('.exercise h2').innerText(),'Selecciona equipos');
+  await a.locator('[data-action=show]').click();await a.locator('.ring').waitFor();
+  if(output)await page.screenshot({path:output+'/Ayuda-cotizacion.png'});
+  await a.locator('[data-action=exit]').click();
+  assert.equal(await page.inputValue('.sh [name=title]'),'Prueba sin enviar');
+  assert.equal(f.f.writes,0);
+  console.log('PASS comparación, ayuda contextual y conservación del borrador');
+  await page.close();
  }finally{await browser.close();await f.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

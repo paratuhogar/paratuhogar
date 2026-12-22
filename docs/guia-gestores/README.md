@@ -50,3 +50,15 @@ El examen usa una pregunta de cada guía disponible y cambia el orden de pregunt
 Los paneles de opciones, mensajería y cotización del recorrido son de solo lectura. Se reutilizan controles y plantillas sin enviar formularios, crear enlaces ni abrir conversaciones. Los pasos sin control disponible mantienen un ejemplo y acceso manual al vídeo. Cada guía debe tener al menos un vídeo y se conservan los límites de peso del conjunto. El vídeo de registro usa el formulario real con direcciones ficticias sin ejecutar el flujo de invitación. El vídeo de incidencias se genera a partir del formulario sin envíos.
 
 Antes de publicar, ejecuta `PTH_FULL_ACADEMY=1 npm run test:academy` y `PTH_FULL_ACADEMY=1 PTH_WEBKIT=1 node tests/academy-browser.cjs`. Revisa el regreso a la pantalla inicial, las restricciones del subgestor y el PDF de una cuenta ficticia.
+
+## Ayuda desde un aviso
+
+El catálogo y el pedido pueden añadir un botón con `sellerGuideTip(contenedor, guia, indiceDelPaso, titulo)`. El índice empieza en cero. Usa un título fijo, comprueba la cuenta y elimina el botón al resolver el aviso. Servicios y Magic Studio pasan el mismo índice al abrir su guía local. La consulta respeta el formulario abierto, las restricciones del perfil y la última lección pendiente. Solo completar el ejercicio cambia el progreso desde esta entrada.
+
+Los recorridos de cliente y pedido usan los mismos controles y plantillas en una vista aislada de solo lectura. La comparación necesita dos productos compatibles. Si faltan los datos o el acceso necesario, conserva la demostración y permite reproducir el vídeo a petición.
+
+## Comprobación de los vídeos
+
+`npm run check:academy:visual` recorre con Chromium una sesión ficticia de 390 × 734 píxeles. Comprueba cada control, su posición, el texto de la instrucción y el aspecto de la pantalla y del área marcada. Se ejecuta en `npm run test:academy` y en la integración continua de GitHub al comprobar JavaScript. El navegador del gestor nunca hace este análisis.
+
+Las referencias de `visual-academia.json` se extraen de los MP4 con FFmpeg al ejecutar `--publish-local`. La prueba admite pequeñas diferencias de fuentes y compresión. No sustituye la revisión del texto ni comprueba todos los dispositivos. Si falla, revisa la captura de la carpeta temporal, el vídeo y el paso indicado. Puedes repetir una pieza con `PTH_ONLY=pedido PTH_VISUAL_DEBUG=1 npm run check:academy:visual`. Corrige la interfaz si el cambio fue accidental. Si se cambió el flujo, actualiza la lección, vuelve a grabar la pieza y revisa el resultado antes de publicar. Nunca se aprueba una captura nueva automáticamente.

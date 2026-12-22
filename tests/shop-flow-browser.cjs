@@ -214,6 +214,7 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
    }
    await click('#sf-next');
    await p.waitForFunction(()=>document.activeElement.id==='check-nombre');
+   assert.equal(await p.locator('#cart-modal [data-guide-tip=pedido]').count(),seller?1:0);
    await p.fill('#check-nombre','Laura Pérez');await p.fill('#check-tel','50000001');await p.fill('#check-ci','00123456789');
    await click('#sf-next');
    await p.selectOption('#check-municipio','Centro Habana');

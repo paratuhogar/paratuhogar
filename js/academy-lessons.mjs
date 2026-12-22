@@ -10,7 +10,7 @@ guide('inicio',0,'compass','Conoce tu espacio de venta','empezar ayuda bienvenid
  ['Catálogo','Empieza aquí para ver los equipos disponibles. En cada ficha tienes el precio, la garantía y tu ganancia.','#tab-cat'],
  ['Saldo','Comprueba tu saldo. Si vas a enseñar la pantalla al cliente, usa el ojo para ocultarlo y revisa qué información sigue visible.','#gestor-balance'],
  ['Más','En el móvil, toca Más y abre Mi dashboard. En una pantalla grande puedes entrar desde la barra de navegación.','#qo-more'],
- ['Academia Para Tu Hogar','En Más o en Inicio abre Academia. Empieza por Tu primera venta. En Para ti encontrarás tus repasos. Consulta Errores frecuentes y aprueba el Examen final para descargar tu certificado.','#dp-academy']
+ ['Academia Para Tu Hogar','En Más o en Inicio abre Academia. Empieza por Tu primera venta. En Para ti encontrarás tus repasos. Si ves un aviso con un botón Academia, úsalo para consultar el paso y volver a tu tarea. Aprueba el Examen final para descargar tu certificado.','#dp-academy']
 ],['¿Dónde puedes consultar el estado de tus pedidos?','En Mi dashboard','En Magic Studio','En el panel encontrarás Pedidos, Comisiones y Resultados.']);
 guide('tienda',0,'shop','Comparte tu tienda','mi tienda enlace corto link afiliado whatsapp perfil cliente',[
  ['Mi dashboard','Abre Inicio en tu panel. En el móvil, entra desde Más.','#tab-dash'],
@@ -21,7 +21,7 @@ guide('tienda',0,'shop','Comparte tu tienda','mi tienda enlace corto link afilia
 guide('buscar',1,'search','Encuentra el equipo adecuado','buscar ordenar filtros precio ganancia favoritos categoría recientes',[
  ['Buscar equipo','Escribe un modelo, por ejemplo «split», en el buscador. Borra la búsqueda anterior si faltan productos.','#search-bar'],
  ['Categorías','Elige la familia que buscas. Vuelve a Todas las categorías para ampliar los resultados.','#qo-toolbar [data-categories]'],
- ['Filtros','Prueba Menor precio o Mayor ganancia. Confirma con el botón que muestra la cantidad de equipos. Usa Limpiar para quitar los filtros.','#qo-toolbar [data-filters]'],
+ ['Filtros','Prueba Menor precio o Mayor ganancia. Confirma con el botón que muestra la cantidad de equipos. Si no hay resultados, usa Limpiar, vuelve a Todas las categorías y borra la búsqueda.','#qo-toolbar [data-filters]'],
  ['Favoritos','Toca la estrella de cada ficha y luego Favoritos para ver tu selección. Recientes reúne equipos que has consultado.','#qo-toolbar [data-collection=favorites]']
 ],['El cliente busca la opción más económica. ¿Cómo ordenas?','Menor precio','Mayor ganancia','Menor precio ordena los equipos por su importe. El envío se calcula según el destino.']);
 guide('oferta',1,'send','Envía una oferta por WhatsApp','compartir link afiliado copiar foto historia whatsapp producto',[
@@ -39,32 +39,32 @@ guide('cliente',1,'shop','Orienta al cliente en tu tienda','solicitud compra pre
 guide('entrega',1,'truck','Calcula la mensajería','costo transporte envío reparto municipio exprés recogida tarifa',[
  ['Mensajería','Abre el directorio de tarifas para consultar las zonas de entrega.','#qo-rates-open'],
  ['Calcular mensajería','Usa el botón de la ficha del equipo concreto. El tamaño y el tipo de entrega pueden cambiar el importe.','.qo-card [data-qa=delivery]'],
- ['Municipio y reparto','Elige ambos según la dirección del cliente. Comprueba si hay entrega ordinaria, exprés o solo recogida.'],
+ ['Municipio y reparto','Elige ambos según la dirección del cliente. Si falta la tarifa, vuelve a cargar las zonas. Confirma la mensajería antes de indicar un total.'],
  ['Total con entrega','Distingue el precio del equipo del total. Para varios productos revisa el importe final en el pedido antes de prometer una cifra.']
 ],['Si aún no sabes el reparto, ¿qué debes decir?','El envío está por confirmar','El envío es gratis','Una tarifa pendiente no equivale a una entrega gratuita.']);
 guide('comparar',1,'compare','Compara dos productos','comparar enviar garantía diferencias precio final',[
  ['Comparar','Pulsa Comparar en la ficha del primer equipo. Quedará marcado como Elegido.','.qo-card [data-qa=compare]'],
- ['Segundo equipo','Busca otra opción y pulsa también Comparar. Si te equivocas, desmarca el equipo que quieras quitar.'],
+ ['Segundo equipo','Busca otra opción de la misma categoría y tipo de entrega y pulsa Comparar. Si te equivocas, desmarca el equipo que quieras quitar.'],
  ['Comparar y enviar','Abre la comparación. Revisa los modelos, la garantía, el precio y la entrega para la misma zona.'],
- ['Compartir','Revisa la vista previa y elige cómo compartirla con tu cliente. La comparación deja que el cliente elija antes de comprar.']
+ ['Compartir','Con la zona y las tarifas confirmadas, pulsa Preparar para WhatsApp. Revisa la vista previa y elige cómo compartirla.']
 ],['¿Qué hace que los totales sean comparables?','Usar la misma zona de entrega','Elegir repartos distintos','El reparto puede cambiar el costo de mensajería.']);
 guide('studio',2,'spark','Crea una tarjeta en Magic Studio','publicidad diseño foto publicación historias estado tarjeta estilo marca',[
  ['Magic Studio','Entra desde el catálogo. También puedes partir de un equipo con los tres puntos y Crear tarjeta en Magic Studio.','#btn-magic-studio'],
  ['Selecciona los equipos','Busca los productos, confirma su disponibilidad y revisa el orden de tu selección.'],
- ['Diseñar tarjeta','Elige la presentación, la foto y los colores. Guarda el estilo si quieres volver a utilizarlo.'],
+ ['Diseñar tarjeta','Elige la presentación, la foto y los colores. Si falla la sincronización, comprueba la conexión y vuelve a sincronizar antes de salir.'],
  ['Vista previa','Comprueba que se leen el modelo, el precio y el contacto. Descarga o comparte la pieza con el enlace de tu tienda.']
 ],['¿Qué revisas antes de publicar?','Precio, disponibilidad y contacto','Solo el color del fondo','La tarjeta debe permitir reconocer el producto y contactar al gestor correcto.']);
 guide('cotizar',2,'file','Prepara una cotización','presupuesto colecciones carrito crear enlace selección cotizar compartir',[
  ['Mi tienda y ventas','En Inicio, abre Mi tienda y ventas. Entra en Cotizar y compartir.','#dp-store'],
  ['Cotización','Elige Cotización para preparar un pedido o Colección para enseñar alternativas. Ponle un título reconocible.'],
- ['Selecciona equipos','Añade los productos o usa tu carrito. Revisa las cantidades y, si conoces el destino, estima la mensajería.'],
+ ['Selecciona equipos','Elige al menos un equipo o usa tu carrito. Separa los mayoristas del resto para cotizar. Revisa cantidades y mensajería.'],
  ['Crear enlace','Revisa el total y crea el enlace. Puedes copiarlo o enviarlo por WhatsApp. En Mis enlaces podrás volver a compartirlo.']
 ],['¿Crear el enlace confirma la compra?','Falta la confirmación del cliente','Sí, ya genera la entrega','La cotización sirve para que el cliente revise la propuesta y decida.']);
 guide('difusion',2,'send','Prepara material para difundir','crear mensaje respuesta flash pack fotos catálogo pdf campaña publicar',[
  ['Categorías','Elige la categoría que te interesa. Comprueba la selección antes de generar el material.','#qo-toolbar [data-categories]'],
  ['Más','Abre Más y busca Difusión. El encabezado indica si usarás una categoría o el catálogo.','#qo-more'],
  ['Crear mensaje','Elige el mensaje, el pack de fotos o el catálogo PDF según lo que necesita el cliente. Las opciones dependen de tu acceso.'],
- ['Revisar antes de enviar','Comprueba los precios y acompaña las imágenes con el enlace de tu tienda. Si una herramienta tiene candado, revisa su requisito.']
+ ['Revisar antes de enviar','Revisa el mensaje, los precios y el enlace de tu tienda antes de pulsar Compartir. Si una herramienta tiene candado, revisa su requisito.']
 ],['¿Dónde ves qué catálogo vas a difundir?','En el encabezado de Difusión','En Mis comisiones','Comprueba el alcance para no enviar más productos de los solicitados.']);
 guide('seguimiento',2,'clock','Retoma una oportunidad','mis oportunidades clientes recordatorio seguimiento ventas interesados hoy',[
  ['Mis oportunidades','Entra desde el catálogo para ver los contactos que requieren atención.','#btn-client-followup'],
@@ -74,10 +74,10 @@ guide('seguimiento',2,'clock','Retoma una oportunidad','mis oportunidades client
 ],['¿Qué haces si el precio cambió?','Actualizo la oferta antes de contactar','Reenvío la cotización antigua','Comprueba los cambios antes de volver a ofrecer el equipo.']);
 guide('pedido',3,'cart','Crea tu primer pedido','comprar carrito venta enviar pedido dirección confirmar cliente',[
  ['Añadir al pedido','Busca el equipo solicitado. Para practicar, imagina que el cliente eligió un ventilador. Comprueba precio y existencia.','.qo-card [data-qa=add]'],
- ['Ver pedido','Comprueba artículo y cantidad. Usa los botones de suma y resta si necesitas cambiar las unidades.','#qo-summary [data-review]'],
- ['Datos','Con permiso del cliente, registra o selecciona sus datos y comprueba el teléfono. En esta práctica se usan ejemplos.'],
- ['Entrega','Elige la modalidad, el municipio y el reparto cuando corresponda. Revisa la dirección y el costo de mensajería.'],
- ['Revisar pedido','Lee el total al cliente. Solo después de su confirmación, envía una vez y espera el comprobante. Si se corta la conexión, comprueba el estado antes de reintentar.']
+ ['Ver pedido','Aparece al añadir un equipo. Comprueba el artículo y usa los botones de suma y resta para ajustar la cantidad.','#qo-summary [data-review]'],
+ ['Datos','Con permiso del cliente, comprueba su nombre, teléfono de 8 a 15 dígitos y carnet de 11 dígitos. Corrige el campo señalado.'],
+ ['Entrega','Elige domicilio o almacén. Para la entrega, revisa municipio, localidad, dirección y costo. Escribe el número de vivienda o S/N si no tiene.'],
+ ['Revisar pedido','Revisa los datos y la entrega. Lee el total al cliente. Solo después de su confirmación, envía una vez y espera el comprobante. Si se corta la conexión, comprueba el estado antes de reintentar.']
 ],['Se perdió la conexión después de enviar. ¿Qué haces primero?','Compruebo si el pedido quedó registrado','Creo de inmediato otro pedido','Revisa Pedidos y los avisos de envío pendiente para evitar duplicados.']);
 guide('historial',3,'file','Consulta y comparte una prefactura','historial pedido pendiente corregir opciones comprobante pdf reenviar whatsapp',[
  ['Pedidos','En Mi dashboard abre Pedidos. Busca por cliente, teléfono o equipo y revisa el estado.','#btn-dash-pedidos'],
@@ -89,10 +89,10 @@ guide('servicios',3,'tools','Solicita un servicio a domicilio','sistemas solares
  ['Servicios','Desde el catálogo, entra en Servicios con tu cuenta. Si lo haces desde Inicio, busca Solicitar servicios.','#gestor-services-link'],
  ['Elige el trabajo','En Sistemas solares o Refrigeración y clima elige el trabajo. También puedes entrar por Crear pedido. Una opción marcada Simulación solo permite practicar.'],
  ['Revisa tu comisión','Indica el equipo y las condiciones del trabajo. Comprueba el estimado y la comisión de ese servicio. La solicitud directa del cliente no te asigna comisión automáticamente.'],
- ['Solicitar servicio','Con autorización del cliente, comprueba sus datos y el destino. Confirma la solicitud y sigue su estado en Mis pedidos dentro de Servicios.']
+ ['Solicitar servicio','Con permiso del cliente, revisa los campos obligatorios y el destino. Si el envío falla, comprueba Mis pedidos en Servicios antes de repetirlo.']
 ],['¿Cómo tramitas una recomendación con comisión?','Registro el servicio desde mi cuenta','Uso el formulario público sin identificarme','El gestor debe crear la solicitud desde su sesión y revisar la regla del trabajo elegido.'],'services');
 guide('garantia',3,'shield','Tramita una garantía','reclamo daños reportar garantía entrega revisión antes pagar',[
- ['Antes del pago','Pide al cliente que compruebe modelo, color, tamaño, estado y condiciones de garantía con el mensajero presente.'],
+ ['Antes del pago','Revisa la garantía de la ficha. Al recibir el equipo, el cliente debe comprobar modelo, color, tamaño y estado con el mensajero presente.'],
  ['Pedidos','En el panel, abre Pedidos y localiza la entrega del equipo por cliente, teléfono o modelo.','#btn-dash-pedidos'],
  ['Reportar garantía','En una venta entregada, entra en Opciones y pulsa Reportar garantía. Describe el problema y aporta los comprobantes solicitados.'],
  ['Seguimiento','Conserva la referencia del caso y comunica al cliente la respuesta tras la revisión.']
@@ -111,7 +111,7 @@ guide('precios',4,'tag','Revisa precios y ganancias','margen ajustar precio flex
 ],['¿Qué haces si el precio es fijo?','Respeto el importe mostrado','Prometo un descuento por mi cuenta','Solo se deben ofrecer precios admitidos por la ficha.']);
 guide('ranking',4,'star','Entiende tu puesto en el ranking','clasificación metas ranking resultados entregados podio posición últimos 30 días',[
  ['Inicio','Entra en Mi dashboard y abre Inicio. Localiza la clasificación de los últimos 30 días.','#btn-dash-resumen'],
- ['Tu puesto','Comprueba los pedidos entregados y tu próxima meta. Usa Cómo cuenta cada entrega para revisar las reglas.','#gestor-ranking .ranking-rules summary'],
+ ['Tu puesto','Si faltan los datos, comprueba tu conexión y pulsa Reintentar clasificación. Revisa las entregas, la próxima meta y Cómo cuenta cada entrega.','#gestor-ranking .ranking-rules summary'],
  ['Comprueba el período','Cuentan los pedidos creados en los últimos 30 días de calendario de Cuba, incluido hoy, cuyo estado actual es Entregado. El reconocimiento mensual se calcula aparte.'],
  ['Resultados','Abre Resultados para consultar tu actividad. Si comparas cifras, verifica el período y el estado de los pedidos.','#btn-dash-rendimiento']
 ],['¿Cuenta un pedido creado hace 40 días y entregado hoy?','No, queda fuera del período','Sí, porque se entregó hoy','Se usa la fecha de creación y se comprueba que el estado actual sea Entregado.']);

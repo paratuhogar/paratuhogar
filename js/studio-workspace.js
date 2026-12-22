@@ -82,12 +82,12 @@
    this.more=button('',()=>this.sheet('Magic Studio',this.menu),'ms-more');
    this.more.setAttribute('aria-label','Más opciones');this.more.setAttribute('aria-haspopup','dialog');
    this.more.innerHTML=icon('M4 12h.1M12 12h.1M20 12h.1');
-   const tutorial=()=>{
+   const tutorial=contextStep=>{
     const help=button('?',async()=>{
      const current=()=>this.app.profile&&!this.app.expired&&window.PTHSecureData.token()&&window.PTHSecureData.accountId()===this.app.profile.id?this.app.profile.id:null;
      const id=current();
      if(!id)return this.app.message('Espera a que cargue tu cuenta para abrir la guía.');
-     try{await (await import('./academy.mjs?v=20261222-c1')).open({id,current,trigger:help,scope:'studio',focus:'studio'})}
+     try{await (await import('./academy.mjs?v=20261222-d1')).open({id,current,trigger:help,scope:'studio',focus:'studio',contextStep})}
      catch{this.app.message('No pudimos abrir la guía. Revisa tu conexión.')}
     },'ms-academy');
     help.setAttribute('aria-label','Ayuda de Magic Studio');help.setAttribute('aria-haspopup','dialog');
@@ -104,7 +104,13 @@
    this.feedback=button('',()=>ms('cloud').click(),'ms-feedback');
    this.feedback.hidden=true;this.feedback.setAttribute('aria-live','polite');this.top.after(this.feedback);
    const state=ms('cloud');
+   const help=tutorial(2);
+   help.removeAttribute('aria-label');help.className='';help.dataset.guideTip='studio';
+   help.textContent='Academia · Revisar el diseño';
+   help.style.cssText='min-height:44px;padding:8px 12px;color:#174888;background:#eaf2ff;font-weight:700';
+   help.hidden=true;this.feedback.after(help);
    new MutationObserver(()=>{
+    help.hidden=state.dataset.state!=='error';
     this.more.dataset.state=state.dataset.state;
     this.feedback.textContent=state.textContent;
     this.feedback.dataset.state=state.dataset.state;

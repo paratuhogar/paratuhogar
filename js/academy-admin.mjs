@@ -17,12 +17,12 @@ export async function adminPanel(trigger){
   !document.getElementById('sec-admin-master')?.classList.contains('hidden')?window.currentUserData.id:null;
  const user=account();
  if(!user||document.querySelector('#academy-reports'))return;
- const {lessons}=await import('./academy-lessons.mjs?v=20261222-c1');
+ const {lessons}=await import('./academy-lessons.mjs?v=20261222-d1');
  if(account()!==user||document.querySelector('#academy-reports'))return;
  const ids=new Map(lessons.map(l=>[l.id,l.title]));
  const host=document.createElement('div');host.id='academy-reports';
  const root=host.attachShadow({mode:'open'});
- root.innerHTML=`<link href="/css/academy.css?v=20261222-c1" rel="stylesheet">
+ root.innerHTML=`<link href="/css/academy.css?v=20261222-d1" rel="stylesheet">
   <dialog aria-label="Progreso de la Academia"><header><h1>Academia del equipo</h1><button class="square" aria-label="Cerrar">×</button></header>
   <article><h2>Progreso compartido</h2>
   <p>Cada gestor puede descargar su informe desde «Mi progreso». Selecciona uno o varios archivos para revisar el avance declarado.</p>

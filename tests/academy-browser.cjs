@@ -145,6 +145,14 @@ const out=process.env.PTH_ACADEMY_SHOTS;
    assert.equal(await page.locator('#sec-dashboard').isVisible(),false);
    await click('[data-guide=cliente]');await click('[data-action=show]');
    await inside('.tip').waitFor();await click('.tip .controls [data-action=next]');
+   await inside('.ring').waitFor();await snap('Orden-cliente');
+   await page.locator('[data-practice-shop] #sort-selector-public').waitFor();
+   await click('.ring');await inside('.ring').waitFor();
+   await page.locator('[data-practice-shop] [data-shop=add]').waitFor();
+   await click('.ring');await inside('.ring').waitFor();
+   await page.locator('[data-practice-shop] .sf-primary').waitFor();
+   await click('[data-action=return]');await click('[data-action=home]');
+   await click('[data-guide=studio]');await click('.steps [data-step="1"]');await click('[data-action=show]');
    await inside('.demo .target').waitFor();await snap('Ejemplo');
    await click('[data-action=return]');await click('[data-action=home]');
    await click('[data-guide=pedido]');
@@ -185,16 +193,16 @@ const out=process.env.PTH_ACADEMY_SHOTS;
       await inside('.tip').waitFor();
       assert.equal(await inside('.tip>div:first-child small').first().innerText(),'Paso '+(i+1)+' de '+n,id);
       if(await inside('.ring').count()){
-       if([['cotizar',2],['entrega',2],['historial',2],['oferta',2]].some(([key,index])=>key===id&&index===i))await snap('Puntero-'+id);
+       if([['cotizar',2],['entrega',2],['historial',2],['oferta',2],['pedido',2],['difusion',3],['comparar',3]].some(([key,index])=>key===id&&index===i))await snap('Puntero-'+id);
        real++;
-      }else{assert.equal(await inside('.demo .target').count(),1);demo++}
+      }else{assert.equal(await inside('.demo .target').count(),1);demo++;console.log('Demo',id,i)}
       if(i+1<n)await click('.tip .controls [data-action=next]');
      }
      await click('[data-action=return]');await click('[data-action=home]');
     }
     console.log('PASS recorridos',guides.length,real,'live',demo,'demo');
-    assert.ok(real>=61);
-    assert.equal(await page.locator('dialog.sh[open],#qo-menu[open],#qo-sheet[open],#qo-delivery[open],.dp-options:not([hidden])').count(),0);
+    assert.ok(real>=69);
+    assert.equal(await page.locator('[data-practice-shop],#qc-dialog[open],#sales-composer-modal:not(.hidden),dialog.sh[open],#qo-menu[open],#qo-sheet[open],#qo-delivery[open],.dp-options:not([hidden])').count(),0);
     assert.equal(await page.evaluate(()=>cart.length),0);
     assert.equal(await page.evaluate(()=>window.accidental),undefined);
     assert.equal(f.f.writes,0);await click('[data-action=exit]');
@@ -257,6 +265,37 @@ const out=process.env.PTH_ACADEMY_SHOTS;
      await snap('Ruta-completa');
      await click('[data-action=exit]');
     }
+   }
+   if(width===390||sub){
+    const progress=()=>page.evaluate(()=>localStorage.getItem('pth_academy_v1:'+currentUserData.id));
+    const prior=await progress();
+    await page.fill('#search-bar','nadaenventaxyzz');
+    await page.click('#qo-results [data-guide-tip=buscar]');
+    await inside('.exercise').waitFor();assert.equal(await inside('.exercise h2').innerText(),'Filtros');
+    await click('[data-action=exit]');
+    assert.equal(await page.inputValue('#search-bar'),'nadaenventaxyzz');
+    await page.fill('#search-bar','');
+    await page.locator('#qo-results [data-guide-tip]').waitFor({state:'detached'});
+    await page.locator('.qo-card [data-qa=add]').first().click();
+    await page.click('#qo-summary [data-review]');
+    await page.fill('#check-nombre','Prueba local');
+    await page.fill('#check-tel','123');
+    await page.click('#sf-next');
+    const tip=page.locator('#sf-error-check-tel [data-guide-tip=pedido]');
+    await tip.waitFor();
+    if(out)await page.screenshot({path:out+'/Error-pedido-'+width+'.png'});
+    await tip.click();await inside('.exercise').waitFor();
+    assert.equal(await inside('.exercise h2').innerText(),'Datos');
+    await click('[data-action=show]');await inside('.ring').waitFor();await snap('Ayuda-pedido');
+    await click('[data-action=exit]');
+    assert.equal(await page.inputValue('#check-nombre'),'Prueba local');
+    assert.equal(await page.inputValue('#check-tel'),'123');
+    assert.equal(await page.evaluate(()=>cart.length),1);
+    assert.equal(await progress(),prior);
+    await page.fill('#check-tel','55551234');
+    await tip.waitFor({state:'detached'});
+    await page.click('#sf-back');
+    assert.equal(f.f.writes,0);
    }
    await page.evaluate(()=>showSection('dashboard'));
    await page.click('#dp-academy');await inside('dialog[open]').waitFor();

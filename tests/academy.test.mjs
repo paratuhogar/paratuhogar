@@ -1,3 +1,4 @@
+import {compare,signature} from '../scripts/academy-visual.cjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -29,7 +30,7 @@ test('Los cambios en las guías invalidan el PDF y una compilación no registra 
   try {
     for(const dir of ['docs/guia-gestores','js','css','supabase/functions/secure-data','scripts','guias'])
       mkdirSync(join(root,dir),{recursive:true});
-    for(const name of ['scripts/check-academy.mjs','scripts/build-academy.py','scripts/check-guide-release.cjs',
+    for(const name of ['scripts/check-academy.mjs','docs/guia-gestores/visual-academia.json','scripts/build-academy.py','scripts/check-guide-release.cjs',
         'js/academy-lessons.mjs','js/academy-tools.mjs','guias/gestores.json','guias/guia-gestores.pdf'])
       copyFileSync(name,join(root,name));
     cpSync('assets/academia',join(root,'assets/academia'),{recursive:true});
@@ -111,4 +112,18 @@ test('Para ti prioriza la práctica pendiente, los fallos y las revisiones sin m
  const items=Object.fromEntries(core.map(g=>[g.id,{version:'actual',done:true}]));
  assert.deepEqual(recommend(core,{items},version),[]);
  assert.equal(recommend(core,{items,review:{ayuda:'actual'}},version)[0].guide.id,'ayuda');
+});
+
+test('La revisión detecta controles desplazados y cambios de aspecto sin avisar por ruido de compresión',()=>{
+ const rect=[20,30,140,56],image=Buffer.alloc(390*734*3,220);
+ const ref=signature(image,3,rect);
+ const stale=(r=rect)=>compare(rect,r,ref,signature(image,3,r)).stale;
+ assert.equal(stale(),false);
+ image.fill(218);
+ assert.equal(stale([21,31,140,56]),false);
+ assert.equal(stale([20,55,140,56]),true);
+ for(let y=30;y<86;y++)image.fill(15,(y*390+20)*3,(y*390+160)*3);
+ assert.equal(stale(),true);
+ image.fill(220).fill(35,0,390*170*3);
+ assert.equal(stale(),true);
 });
