@@ -3,3 +3,4 @@ supabase/.temp/
 .DS_Store
 __pycache__/
 *.pyc
+supabase/functions/investment-review/review.private.mjs

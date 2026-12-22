@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src https://ljqwaovevfatkiigirhf.supabase.co; script-src 'self'; frame-src 'self' about:; img-src 'self' data:; style-src 'unsafe-inline'; font-src data:">
+    <title>Revisión privada · Para Tu Hogar</title>
+    <style>
+        *{box-sizing:border-box}
+        body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#f0f5fa;color:#112e55;font:16px/1.5 system-ui,sans-serif}
+        [hidden]{display:none!important}
+        nav{background:#0a213d;color:white;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px max(4%,calc((100vw - 1100px)/2));font-size:14px}
+        a,button{color:inherit;font:inherit;font-weight:650;cursor:pointer;text-decoration:none;padding:12px 0;min-height:44px}
+        button{border:0;background:transparent}
+        a:hover,button:hover{text-decoration:underline}
+        :focus-visible{outline:3px solid #e9a742;outline-offset:2px}
+        main{width:min(440px,92%);margin:auto;padding:30px;background:white;border-radius:20px;border:1px solid #d8e3ef}
+        h1{font-size:26px;line-height:1.22;letter-spacing:-.03em;margin:16px 0}
+        p{color:#49617b}
+        main button,main a{display:inline-block;color:#1554a3;margin-right:16px}
+        iframe{width:100%;border:0;flex:1;min-height:0}
+    </style>
+    <script defer src="js/investment-review.js?v=20261222-1"></script>
+</head>
+<body>
+    <nav id="review-tools" hidden aria-label="Acceso privado">
+        <a href="master.html">← Bóveda Financiera</a>
+        <button type="button" id="lock-review">Ocultar revisión</button>
+    </nav>
+    <main id="review-lock">
+        <img src="assets/icon-logo-96.webp" width="48" height="48" alt="Para Tu Hogar">
+        <h1>Revisión privada</h1>
+        <p id="review-status" role="status">Comprobando el acceso…</p>
+        <noscript>Activa JavaScript para comprobar el acceso.</noscript>
+        <a href="./" target="_blank" rel="noopener noreferrer">Abrir la tienda</a>
+        <button type="button" id="review-retry" hidden>Comprobar acceso</button>
+    </main>
+</body>
+</html>
