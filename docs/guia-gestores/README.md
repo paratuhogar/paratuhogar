@@ -25,3 +25,18 @@ Revisión candidata 2026-10-04.3: página 18 describe pedidos creados en los úl
 ## Revisión offline preparada · 5 octubre 2026
 
 Candidata `2026-10-05.4`: solo páginas 9–10 actualizadas para preparación automática, reapertura de la misma web, caducidad con reautenticación y aislamiento por cuenta al cerrar sesión. Las otras 18 páginas conservan texto y píxeles idénticos a Library V3, incluida página 18 de ranking30d. El PDF tiene menos de 5 MB; las capturas incluidas están rotuladas DEMO y proceden del frontend local de prueba. `offline-update-verification.json` conserva tamaño, huella y comparación. Esta revisión se prepara localmente y en la misma identidad Library; no se publica al sitio en esta tarea.
+
+## Recorridos y novedades
+
+El botón con la mira conserva el recorrido entre pasos. La aplicación solo navega por vistas permitidas. El área amarilla permite avanzar sin pulsar la acción real. Para contextos con condiciones previas, permisos especiales, formularios o herramientas externas, revisa los ejemplos didácticos en `js/academy-tours.mjs`. Al cerrar se recupera la vista inicial. Las guías del catálogo, del panel, de Magic Studio y de Servicios están disponibles desde los botones de ayuda.
+
+El asistente busca pasos dentro del temario permitido en el dispositivo. No envía la pregunta a una API. Novedades se genera desde las huellas de las guías y los clips y muestra cambios de los últimos 30 días. El botón Mi progreso genera un JSON voluntario con nombre, fecha y estado de las guías. En Administración, dentro de Solicitudes de gestores, abre Academia y elige los informes que quieras consultar. Son declaraciones de avance y se descartan al cerrar.
+
+## Vídeos interactivos
+
+Los MP4 se sirven desde `assets/academia/` al abrir cada vídeo. Sin audio y con una pausa por pulsación, el área marcada deja avanzar o repetir sin actuar sobre la cuenta. Los archivos del servidor nunca se precargan en el service worker. Para actualizar una grabación usa Playwright y FFmpeg con los datos de prueba locales y un directorio temporal fuera del sitio.
+
+1. Define `PTH_VIDEO_WORK` con la ruta a la carpeta temporal. Ejecuta `PTH_FRAMES_ONLY=1 node scripts/academy-videos.cjs`. Revisa los fotogramas, el control señalado, las dimensiones y la ausencia de datos privados.
+2. Ejecuta `node scripts/academy-videos.cjs` y revisa los MP4. Para actualizar solo algunos, indica sus claves separadas por coma en `PTH_ONLY` conservando el resto de las tomas en la misma carpeta.
+3. Ejecuta `node scripts/academy-videos.cjs --publish-local`. Solo actualiza archivos locales. Después, `npm run academy:build` verifica huellas, coordenadas y tamaños y sincroniza el manifiesto. El presupuesto de esta versión es inferior a 225 KB por pieza y 2 MB en total.
+4. Revisa las guías que sugiera el comprobador y realiza `PTH_FULL_ACADEMY=1 npm run test:academy`. El recorrido completo verifica los pasos de todas las guías con un gestor de demostración. La prueba también valida la reproducción, el cambio de cuenta, los informes y el PDF.

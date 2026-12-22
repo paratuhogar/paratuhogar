@@ -10,7 +10,7 @@
     "academy:build": "node scripts/check-academy.mjs --build",
     "academy:review": "node scripts/check-academy.mjs --review",
     "check:academy": "node scripts/check-academy.mjs",
-    "test:academy": "node --test tests/academy.test.mjs && node tests/academy-browser.cjs && node tests/guide-download-browser.cjs && node tests/work-welcome-browser.cjs",
+    "test:academy": "node --test tests/academy.test.mjs && node tests/academy-browser.cjs && node tests/academy-tools-browser.cjs && node tests/guide-download-browser.cjs && node tests/work-welcome-browser.cjs",
     "build:js": "node scripts/build-js.cjs && npm run academy:build",
     "check:js": "node scripts/build-js.cjs --check && npm run check:academy",
     "check:guide": "node scripts/check-guide-release.cjs",

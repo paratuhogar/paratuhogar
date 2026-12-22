@@ -21,6 +21,7 @@
     .dp #dp-more[hidden],.dp #dp-more [hidden],.dp #dp-main-label[hidden]{display:none!important}
     #dp-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
     #dp-heading h1{font-size:23px;font-weight:850;color:#112e50;letter-spacing:-.04em;line-height:1.24;margin:0;overflow-wrap:anywhere}
+    #dp-heading #dp-help{margin-left:auto;min-width:40px;padding:0;border-radius:50%;background:#e3efff;color:#164e95;font-size:19px}
     #dp-heading p{font-size:12px;color:#576b83;font-weight:650;margin-bottom:3px}
     #dp-heading button,#dp-links button,.dp-action{min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:9px 13px;background:#174c95;color:#fff;font-size:14px;font-weight:800;flex:none}
     #dp-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;background:#e7eef7;border:1px solid #dbe5f1;border-radius:16px;padding:5px;overflow:visible}
@@ -196,8 +197,8 @@
     learn.id='dp-learn';
     learn.setAttribute('aria-haspopup','dialog');
     extras.append(byId('pth-welcome-reopen'));
-    openAction('Conexión y ahorro de datos',()=>enter('conexion'));
-    openAction('Problemas y mejoras',()=>byId('work-feedback-link').click());
+    openAction('Conexión y ahorro de datos',()=>enter('conexion')).id='dp-connection';
+    openAction('Problemas y mejoras',()=>byId('work-feedback-link').click()).id='dp-feedback';
     const service=openAction('Servicios',()=>byId('gestor-services-link').click());
     // The wallet may be mounted later by its own session-aware module.
     function positionWallet(){
@@ -274,6 +275,11 @@
         (active?activeTab:tabs.firstElementChild).click();
     };
     byId('gestor-today-orders').closest('button').onclick=()=>showOrders(true);
+    const help=create('button','dp-help');
+    help.type='button';help.textContent='?';help.title='Ayuda de esta sección';
+    help.setAttribute('aria-label',help.title);help.setAttribute('aria-haspopup','dialog');
+    help.onclick=()=>openSellerAcademy(help,({resumen:'inicio',pedidos:'historial',precios:'precios',comisiones:'comisiones',rendimiento:'ranking',mas:'ayuda',conexion:'conexion'})[root.dataset.panel==='mas'&&root.dataset.destination==='conexion'?'conexion':root.dataset.panel||root.dataset.destination]);
+    heading.insertBefore(help,byId('dp-return'));
     root.prepend(heading,nav);
     root.append(more,byId('pth-offline-work'));
     for(const [key,label] of Object.entries(sections)){

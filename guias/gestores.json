@@ -3,9 +3,452 @@
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
   "updatedAt": "2026-12-22",
-  "revision": "2026-12-22.1",
-  "bytes": 62491,
-  "sha256": "9287f38c61fd59d5c9d0308ec7c6bf8d2a64ca4ecb18c7a7ffabdaba5727755c",
-  "lessonsSha256": "53505953d1f1c23ad381e3188c3fc1f16f2adc045379b27ff8625dc9698a440c",
-  "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c"
+  "revision": "2026-12-22.2",
+  "bytes": 62524,
+  "sha256": "53d5bab65ee0f653309ee2fd3914662cc7f1aa41494578aae12911fc2ae25201",
+  "lessonsSha256": "a956f501c8201fff5ad7725f86bcee2495591dee4bd9223037318b50f577802a",
+  "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
+  "clips": {
+    "buscar": {
+      "steps": [
+        {
+          "caption": "Abre Filtros",
+          "rect": [
+            232,
+            125,
+            50,
+            46
+          ]
+        },
+        {
+          "caption": "Elige Menor precio",
+          "rect": [
+            18,
+            470,
+            354,
+            42
+          ]
+        },
+        {
+          "caption": "Muestra los equipos ordenados",
+          "rect": [
+            142,
+            670,
+            230,
+            48
+          ]
+        }
+      ],
+      "bytes": 74639,
+      "hash": "613551010eabab7e"
+    },
+    "favoritos": {
+      "steps": [
+        {
+          "caption": "Marca la estrella",
+          "rect": [
+            329,
+            232,
+            43,
+            43
+          ]
+        },
+        {
+          "caption": "Consulta tus favoritos",
+          "rect": [
+            122,
+            73,
+            104,
+            42
+          ]
+        }
+      ],
+      "bytes": 67763,
+      "hash": "68bb6e0a35e80864"
+    },
+    "oferta": {
+      "steps": [
+        {
+          "caption": "Abre las opciones del equipo",
+          "rect": [
+            321,
+            487,
+            44,
+            48
+          ]
+        },
+        {
+          "caption": "Copia el enlace de tu cuenta",
+          "rect": [
+            20,
+            496,
+            350,
+            55
+          ]
+        }
+      ],
+      "bytes": 58941,
+      "hash": "87f70adcbeed9189"
+    },
+    "pedido": {
+      "steps": [
+        {
+          "caption": "Añade el equipo",
+          "rect": [
+            25,
+            487,
+            157,
+            48
+          ]
+        },
+        {
+          "caption": "Aumenta a dos unidades",
+          "rect": [
+            138,
+            487,
+            44,
+            48
+          ]
+        },
+        {
+          "caption": "Revisa el pedido antes de continuar",
+          "rect": [
+            231,
+            614,
+            142,
+            48
+          ]
+        }
+      ],
+      "bytes": 103348,
+      "hash": "aee969aee574351a"
+    },
+    "comparar": {
+      "steps": [
+        {
+          "caption": "Marca el primer equipo",
+          "rect": [
+            253,
+            387,
+            112,
+            40
+          ]
+        },
+        {
+          "caption": "Selecciona el segundo",
+          "rect": [
+            253,
+            312,
+            112,
+            40
+          ]
+        },
+        {
+          "caption": "Abre la comparación",
+          "rect": [
+            16,
+            615,
+            314,
+            44
+          ]
+        }
+      ],
+      "bytes": 97243,
+      "hash": "2b2eddcbaf551abc"
+    },
+    "entrega": {
+      "steps": [
+        {
+          "caption": "Abre Mensajería",
+          "rect": [
+            288,
+            125,
+            90,
+            46
+          ]
+        },
+        {
+          "caption": "Elige el municipio",
+          "rect": [
+            18,
+            342,
+            354,
+            46
+          ]
+        },
+        {
+          "caption": "Busca el reparto",
+          "rect": [
+            18,
+            417,
+            354,
+            46
+          ]
+        }
+      ],
+      "bytes": 89634,
+      "hash": "2a893c6f42d881a6"
+    },
+    "difusion": {
+      "steps": [
+        {
+          "caption": "Abre Más",
+          "rect": [
+            337,
+            675,
+            49,
+            55
+          ]
+        },
+        {
+          "caption": "Elige Crear mensaje",
+          "rect": [
+            18,
+            247,
+            173,
+            55
+          ]
+        }
+      ],
+      "bytes": 52036,
+      "hash": "2e495735f72bac17"
+    },
+    "tienda": {
+      "steps": [
+        {
+          "caption": "Abre Más",
+          "rect": [
+            337,
+            675,
+            49,
+            55
+          ]
+        },
+        {
+          "caption": "Entra en Mi dashboard",
+          "rect": [
+            18,
+            423,
+            354,
+            48
+          ]
+        },
+        {
+          "caption": "Copia el enlace de tu tienda",
+          "rect": [
+            200,
+            345,
+            178,
+            44
+          ]
+        }
+      ],
+      "bytes": 79902,
+      "hash": "05285e8309b6bc55"
+    },
+    "comisiones": {
+      "steps": [
+        {
+          "caption": "Abre tu saldo",
+          "rect": [
+            251,
+            8,
+            59,
+            46
+          ]
+        },
+        {
+          "caption": "Consulta las comisiones liquidadas",
+          "rect": [
+            111,
+            351,
+            88,
+            32
+          ]
+        },
+        {
+          "caption": "Revisa las ventas en proceso",
+          "rect": [
+            207,
+            351,
+            91,
+            32
+          ]
+        }
+      ],
+      "bytes": 92268,
+      "hash": "bd4324c48ea7d5c0"
+    },
+    "studio": {
+      "steps": [
+        {
+          "caption": "Selecciona un equipo",
+          "rect": [
+            19,
+            328,
+            352,
+            100
+          ]
+        },
+        {
+          "caption": "Abre el editor",
+          "rect": [
+            14,
+            670,
+            362,
+            52
+          ]
+        },
+        {
+          "caption": "Elige el formato vertical",
+          "rect": [
+            139,
+            116,
+            113,
+            40
+          ]
+        }
+      ],
+      "bytes": 72032,
+      "hash": "3f878dee76309bf3"
+    },
+    "servicios": {
+      "steps": [
+        {
+          "caption": "Abre todos los servicios",
+          "rect": [
+            296,
+            600,
+            80,
+            44
+          ]
+        },
+        {
+          "caption": "Elige Montaje de split",
+          "rect": [
+            36,
+            186,
+            318,
+            50
+          ]
+        }
+      ],
+      "bytes": 70612,
+      "hash": "aea0e1e4678a5dee"
+    },
+    "solar": {
+      "steps": [
+        {
+          "caption": "Abre todos los servicios",
+          "rect": [
+            296,
+            600,
+            80,
+            44
+          ]
+        },
+        {
+          "caption": "Elige Instalación solar",
+          "rect": [
+            36,
+            550,
+            318,
+            50
+          ]
+        }
+      ],
+      "bytes": 70689,
+      "hash": "a2bb467be8d8a783"
+    }
+  },
+  "changes": {
+    "inicio": {
+      "signature": "baadc0115fefb1d8",
+      "date": "2026-12-22"
+    },
+    "tienda": {
+      "signature": "acd358b32c7f9f71",
+      "date": "2026-12-22"
+    },
+    "buscar": {
+      "signature": "e907b23e90926cdb",
+      "date": "2026-12-22"
+    },
+    "oferta": {
+      "signature": "3a31e5ae2a6137be",
+      "date": "2026-12-22"
+    },
+    "cliente": {
+      "signature": "05900fa4530e5c62",
+      "date": "2026-12-22"
+    },
+    "entrega": {
+      "signature": "ec8ec8c86fead90d",
+      "date": "2026-12-22"
+    },
+    "comparar": {
+      "signature": "3ef92348e2152e36",
+      "date": "2026-12-22"
+    },
+    "studio": {
+      "signature": "80b8fc25fd109c72",
+      "date": "2026-12-22"
+    },
+    "cotizar": {
+      "signature": "6132733a8817f2ce",
+      "date": "2026-12-22"
+    },
+    "difusion": {
+      "signature": "dee9a91b7b4bbf8e",
+      "date": "2026-12-22"
+    },
+    "seguimiento": {
+      "signature": "753296f0468efa9e",
+      "date": "2026-12-22"
+    },
+    "pedido": {
+      "signature": "c81d2a41d3459157",
+      "date": "2026-12-22"
+    },
+    "historial": {
+      "signature": "0c3b655e0b131b7b",
+      "date": "2026-12-22"
+    },
+    "servicios": {
+      "signature": "3b24c45d760db5d2",
+      "date": "2026-12-22"
+    },
+    "garantia": {
+      "signature": "40dcfb4ac7314030",
+      "date": "2026-12-22"
+    },
+    "comisiones": {
+      "signature": "9b6ba1d00ef1876c",
+      "date": "2026-12-22"
+    },
+    "precios": {
+      "signature": "8f8c931ada0c1bc3",
+      "date": "2026-12-22"
+    },
+    "ranking": {
+      "signature": "6f9fe34bacfedc1b",
+      "date": "2026-12-22"
+    },
+    "puntos": {
+      "signature": "e0b24dbb2fb455db",
+      "date": "2026-12-22"
+    },
+    "equipo": {
+      "signature": "76870c6e3b40706a",
+      "date": "2026-12-22"
+    },
+    "conexion": {
+      "signature": "bff2882841cb21fd",
+      "date": "2026-12-22"
+    },
+    "ayuda": {
+      "signature": "5202c1367961796e",
+      "date": "2026-12-22"
+    }
+  }
 }

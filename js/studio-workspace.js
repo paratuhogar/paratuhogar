@@ -82,7 +82,19 @@
    this.more=button('',()=>this.sheet('Magic Studio',this.menu),'ms-more');
    this.more.setAttribute('aria-label','Más opciones');this.more.setAttribute('aria-haspopup','dialog');
    this.more.innerHTML=icon('M4 12h.1M12 12h.1M20 12h.1');
-   this.top.append(back,title,this.more);
+   const tutorial=()=>{
+    const help=button('?',async()=>{
+     const current=()=>this.app.profile&&!this.app.expired&&window.PTHSecureData.token()&&window.PTHSecureData.accountId()===this.app.profile.id?this.app.profile.id:null;
+     const id=current();
+     if(!id)return this.app.message('Espera a que cargue tu cuenta para abrir la guía.');
+     try{await (await import('./academy.mjs?v=20261222-b1')).open({id,current,trigger:help,scope:'studio',focus:'studio'})}
+     catch{this.app.message('No pudimos abrir la guía. Revisa tu conexión.')}
+    },'ms-academy');
+    help.setAttribute('aria-label','Ayuda de Magic Studio');help.setAttribute('aria-haspopup','dialog');
+    return help;
+   };
+   this.top.append(back,title,tutorial(),this.more);
+   this.heading.querySelector('[data-close]').before(tutorial());
    this.park=el('div');this.park.hidden=true;this.host.append(this.park);
    this.menu=el('div',null,'ms-options');this.filters=el('div',null,'ms-filters');
    this.order=el('div',null,'ms-checklist');

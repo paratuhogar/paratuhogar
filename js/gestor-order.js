@@ -1052,6 +1052,8 @@
         document.body.style.overflowY = '';
     }
     function updateLayout() {
+        const help=byId('qo-help');
+        if(help)help.hidden=!sellerAcademyAccount();
         const active = toolbarActive();
         if (active) restoreScroll();
         const compact = active && smallScreen.matches;
@@ -1112,6 +1114,11 @@
                 <button type="button" class="qo-tools" data-filters aria-haspopup="dialog">${glyph('filter')}<span>Filtros<b id="qo-filter-count"></b></span></button>
                 <button type="button" id="qo-rates-open" aria-haspopup="dialog">${icon('M2 17V5h12v12H8m-6 0h2M14 9h5l3 5v3h-2m-4 0h-2M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0')}Mensajería</button>
             </div>`;
+        const question=document.createElement('button');
+        question.id='qo-help';question.type='button';question.textContent='?';
+        question.setAttribute('aria-label','Ayuda del catálogo');question.setAttribute('aria-haspopup','dialog');
+        question.onclick=()=>openSellerAcademy(question,'buscar');
+        toolbar.querySelector('.qo-tabs').append(question);
         const result = document.createElement('div');
         result.id = 'qo-results';
         result.innerHTML = `<div id="qo-chips"></div><div><span id="qo-total" role="status"></span>
@@ -1187,6 +1194,10 @@
             <button type="button" data-option="photo">${icon('M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5')}Descargar foto</button>
             <button type="button" data-option="detail">${icon('M12 3a9 9 0 1 0 .01 0M12 11v6m0-10v.3')}Ver detalles del producto</button>`;
         document.body.append(menu);
+        const offerHelp=document.createElement('button');
+        offerHelp.type='button';offerHelp.textContent='?';offerHelp.setAttribute('aria-label','Ayuda para compartir');
+        offerHelp.onclick=e=>{e.stopPropagation();menu.close();openSellerAcademy(more,'oferta')};
+        menu.querySelector('header').insertBefore(offerHelp,menu.querySelector('[data-option=close]'));
         menu.onclick = event => {
             if (event.target === menu) {
                 const rect = menu.getBoundingClientRect();

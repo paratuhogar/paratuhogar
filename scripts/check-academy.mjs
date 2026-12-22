@@ -6,6 +6,7 @@ import { join, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { groups, lessons } from '../js/academy-lessons.mjs';
+import { clipNames,clipOwner } from '../js/academy-tools.mjs';
 import { checkGuideRelease } from './check-guide-release.cjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -59,6 +60,37 @@ function syncGuide(build) {
   assert.ok(info.lessonsSha256 === lessonsSha256 && info.generatorSha256 === generatorSha256 &&
     readFileSync(root + file).includes(lessonsSha256), 'El PDF está desactualizado. Ejecuta npm run academy:build');
   console.log('PDF',release.revision,release.bytes,'bytes');
+}
+
+// Keep the last edit date of each guide. Never treat a rebuild as a new release.
+function syncInteractive(build){
+  const before=read(manifest),clips=read('assets/academia/clips.json');
+  assert.deepEqual(Object.keys(clips).sort(),Object.keys(clipNames).sort());
+  let total=0;
+  for(const [key,clip] of Object.entries(clips)){
+    assert.ok(ids.has(clipOwner(key)),key);
+    const bytes=readFileSync(root+'assets/academia/'+key+'.mp4');
+    assert.ok(clip.bytes===bytes.length&&clip.hash===hash(bytes).slice(0,16)&&clip.bytes<225000,key);
+    total+=bytes.length;
+    assert.ok(clip.steps.length>0&&clip.steps.length<=5);
+    for(const {caption,rect:[x,y,w,h]} of clip.steps){
+      assert.ok(caption&&x>=0&&y>=0&&w>0&&h>0&&x+w<=390&&y+h<=734,key);
+    }
+  }
+  assert.ok(total<2000000,'Revisa el peso de los vídeos de la Academia');
+  const today=new Date().toISOString().slice(0,10);
+  const changes={};
+  for(const lesson of lessons){
+    const list=Object.entries(clips).filter(([k])=>clipOwner(k)===lesson.id);
+    const signature=hash(JSON.stringify([lesson,list])).slice(0,16);
+    const previous=before.changes?.[lesson.id];
+    changes[lesson.id]=previous?.signature===signature?previous:{signature,date:today};
+  }
+  if(build)write(manifest,{...before,clips,changes});
+  else {
+    assert.ok(JSON.stringify(before.clips)===JSON.stringify(clips),'Regenera la lista de vídeos con npm run academy:build');
+    assert.ok(JSON.stringify(before.changes)===JSON.stringify(changes),'Regenera Novedades con npm run academy:build');
+  }
 }
 
 // Sources are checked independently of PDF generation. A rebuild never signs off on a changed flow.
@@ -125,6 +157,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     validate();
     const args=process.argv.slice(2);
     syncGuide(args[0]==='--build');
+    syncInteractive(args[0]==='--build');
     review(args);
   } catch (e) { console.error(e.message); process.exitCode=1; }
 }

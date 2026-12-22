@@ -2750,8 +2750,8 @@ function loadGestorOrder() {
     const css = document.createElement('link'), script = document.createElement('script');
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
-    css.href = '/css/gestor-order.css?v=20261222-academia1';
-    script.src = '/js/gestor-order.js?v=20261222-academia1';
+    css.href = '/css/gestor-order.css?v=20261222-academia2';
+    script.src = '/js/gestor-order.js?v=20261222-academia2';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
@@ -9913,13 +9913,13 @@ function sellerAcademyAccount() {
         profile.rol==='mensajero' || window.PTHWorkView?.isAdminView(profile) || offlineStorefront.usingCopy()) return null;
     return profile.id;
 }
-async function openSellerAcademy(trigger) {
+async function openSellerAcademy(trigger,focus) {
     const id=sellerAcademyAccount();
     if (!id || trigger.disabled) return;
     trigger.setAttribute('aria-busy','true');
     try {
-        const academy=await import('./academy.mjs?v=20261222-a1');
-        if (sellerAcademyAccount()===id) await academy.open({id,trigger,current:sellerAcademyAccount});
+        const academy=await import('./academy.mjs?v=20261222-b1');
+        if (sellerAcademyAccount()===id) await academy.open({id,trigger,current:sellerAcademyAccount,focus});
     } catch {
         if (sellerAcademyAccount()===id) alert('No pudimos abrir la Academia. Comprueba tu conexión e inténtalo de nuevo.');
     } finally { trigger.removeAttribute('aria-busy'); }
@@ -9927,7 +9927,7 @@ async function openSellerAcademy(trigger) {
 function loadShopFeature(name) {
     if (!shopFeatures.has(name)) shopFeatures.set(name,new Promise((resolve,reject)=>{
         const script = document.createElement('script');
-        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261222-academia1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
+        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261222-academia2':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
         script.onload = resolve;
         script.onerror = () => {shopFeatures.delete(name);script.remove();reject(Error('Feature unavailable'));};
         document.head.append(script);

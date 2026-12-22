@@ -99,9 +99,9 @@ guide('garantia',3,'shield','Tramita una garantía','reclamo daños reportar gar
 ],['¿Cuándo debe revisarse el equipo al recibirlo?','Antes de pagar, con el mensajero presente','Después de que el mensajero se retire','El cliente debe comprobar el producto y sus condiciones antes de aceptar la entrega.']);
 guide('comisiones',4,'wallet','Consulta y cobra tus comisiones','saldo disponible dinero liquidación ganancias cobro potencial resultados',[
  ['Saldo','Usa el saldo de la cabecera o entra en Mi dashboard y abre Comisiones.','#gestor-balance'],
- ['Comisiones','Distingue Disponible, Liquidado y Potencial. Una venta aún pendiente de entrega puede figurar en Potencial.','#btn-dash-comisiones'],
- ['Solicitar liquidación','Revisa el importe disponible. Si la opción está habilitada, verifica los datos de cobro antes de confirmar.'],
- ['Comprobar la solicitud','Consulta el estado antes de volver a solicitar. Para trabajos a domicilio revisa el pedido en la sección Servicios.']
+ ['Mis comisiones','Disponible es lo que puedes solicitar. Liquidado es lo pagado. Potencial incluye ventas pendientes de entrega.','#commission-overview'],
+ ['Solicitar liquidación','Revisa el importe disponible. Si la opción está habilitada, verifica los datos de cobro antes de confirmar.','#commission-request-button'],
+ ['Comprueba los movimientos','Usa Por cobrar, Liquidadas y En proceso para revisar tus ventas. Comprueba el estado de un cobro antes de volver a solicitarlo. Para trabajos a domicilio entra en Servicios.','#commission-filters']
 ],['¿Qué importe está listo para solicitar?','Disponible','Potencial','Potencial corresponde a ventas que aún tienen condiciones pendientes.']);
 guide('precios',4,'tag','Revisa precios y ganancias','margen ajustar precio flexible asignado fijo beneficio comisión',[
  ['Precios','En Mi dashboard entra en Precios. Una cuenta de subgestor puede ver Asignados en su lugar.','#btn-dash-precios'],

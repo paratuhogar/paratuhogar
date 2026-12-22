@@ -92,6 +92,17 @@ async function open(profile){
         '<a href="index.html" aria-label="Volver al panel" title="Volver al panel">'+icon('home')+'</a>'}`;
       account.querySelector('.avatar').textContent=String(profile.nombre).trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
       account.querySelector('.identity').textContent=profile.nombre;
+      if(mode==='seller'){
+        const help=document.createElement('button');help.type='button';help.textContent='?';
+        help.setAttribute('aria-label','Ayuda de servicios');help.setAttribute('aria-haspopup','dialog');
+        help.onclick=async()=>{
+          const current=()=>active()&&auth.accountId()===profile.id?profile.id:null;
+          if(!current())return;
+          try{await (await import('./academy.mjs?v=20261222-b1')).open({id:profile.id,current,trigger:help,scope:'servicios',focus:'servicios'})}
+          catch{if(active())alert('No pudimos abrir la guía. Revisa tu conexión.')}
+        };
+        account.prepend(help);
+      }
       if(local)account.querySelector('button').onclick=()=>{signedOut();void auth.logout();};
     }
     const root=document.createElement('div');

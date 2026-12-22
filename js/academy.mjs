@@ -1,3 +1,5 @@
+import {preview,tourNavigation} from './academy-tours.mjs?v=20261222-b1';
+import {answer,clipNames,videoIds,showVideo,reportFile} from './academy-tools.mjs?v=20261222-b1';
 let groups,lessons;
 
 const icons={
@@ -41,7 +43,7 @@ const surfaces=[
  ['#admin-nav, .pth-sales-shortcuts, .qo-tabs, .qo-search-line','Catálogo'],
  ['#dp-nav, #dp-links','Mi dashboard'],['#dp-extras','Mi dashboard → Más']
 ];
-const known=new Set(('tab-cat tab-dash gestor-services-link work-feedback-link btn-magic-studio btn-client-followup qo-more qo-rates-open dp-store dp-services dp-learn dp-academy pth-welcome-reopen btn-open-subgestores pth-points-open btn-dash-resumen btn-dash-pedidos btn-dash-precios btn-dash-comisiones btn-dash-mas btn-dash-rendimiento btn-copy-bulk flash btn-zip-bulk btn-pdf-bulk connection').split(' '));
+const known=new Set(('tab-cat tab-dash gestor-services-link work-feedback-link btn-magic-studio btn-client-followup qo-more qo-help qo-rates-open dp-store dp-services dp-learn dp-academy dp-connection dp-feedback pth-welcome-reopen btn-open-subgestores pth-points-open btn-dash-resumen btn-dash-pedidos btn-dash-precios btn-dash-comisiones btn-dash-mas btn-dash-rendimiento btn-copy-bulk flash btn-zip-bulk btn-pdf-bulk connection').split(' '));
 const topics={'btn-radar-riesgos':'Consulta las alertas disponibles antes de continuar con la operación.','pth-saved-receipts-link':'Busca un pedido registrado y revisa el destinatario antes de reenviar el comprobante.','pth-theme':'Cambia el aspecto de la pantalla con el selector de tema.','btn-open-gen':'Revisa tus preferencias de cuenta y confirma únicamente los cambios que necesites.'};
 
 export function availableGuides(){
@@ -78,13 +80,13 @@ function label([name,,selector]){
 }
 const versionOf=g=>{let h=0;for(const ch of JSON.stringify(g))h=(Math.imul(h,31)+ch.charCodeAt(0))|0;return String(h)};
 let mounted;
-export async function open({id,current,trigger}){
+export async function open({id,current,trigger,focus,scope}){
  if(mounted||id!==current())return;
  const host=document.createElement('div');
  host.id='pth-academy';
  const root=host.attachShadow({mode:'open'});
  const css=document.createElement('link'),box=document.createElement('dialog');
- css.rel='stylesheet';css.href='/css/academy.css?v=20261222-a1';
+ css.rel='stylesheet';css.href='/css/academy.css?v=20261222-b1';
  const ready=new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=reject});
  root.append(css,box);document.body.append(host);mounted=host;
  const $=s=>root.querySelector(s);
@@ -94,7 +96,8 @@ export async function open({id,current,trigger}){
  let memory={},saved=true;
  try{const parsed=JSON.parse(localStorage.getItem(storageKey));if(parsed?.items&&typeof parsed.items==='object')memory=parsed}catch{saved=false}
  memory.items??={};
- let guides,lesson,index=0,query='',filter='Todas',savedY=0,spot=null,frame,originalY;
+ let guides,lesson,index=0,query='',filter='Todas',savedY=0,spot=null,frame;
+ const tour=tourNavigation(scope,active);
  const revision=g=>versionOf(g);
  const state=g=>memory.items[g.id]?.version===revision(g)?memory.items[g.id]:{};
  const done=g=>state(g).done;
@@ -106,8 +109,8 @@ export async function open({id,current,trigger}){
  }
  function clearSpot(){
   if(!spot)return;
-  spot=null;cancelAnimationFrame(frame);box.classList.remove('spotlight');
-  window.scrollTo({top:originalY,behavior:'instant'});
+  spot=null;cancelAnimationFrame(frame);box.classList.remove('spotlight','example');
+  if(active())tour.restore();
  }
  function close(){
   if(mounted!==host)return;
@@ -122,17 +125,31 @@ export async function open({id,current,trigger}){
  on(box,'close',close);
  try{
   const [release]=await Promise.all([
-   window.PTHGuide.edition(lifetime.signal).catch(()=>null),ready
+   (window.PTHGuide?window.PTHGuide.edition(lifetime.signal):
+    fetch('/guias/gestores.json',{cache:'no-cache',signal:lifetime.signal}).then(async r=>{
+     if(!r.ok)return null;
+     const info=await r.json();
+     return /^[a-f0-9]{64}$/.test(info.lessonsSha256)?{version:info.lessonsSha256.slice(0,16),clips:info.clips}:null;
+    })).catch(()=>null),ready
   ]);
-  const version=release?.version||'1';
+  const version=release?.version||'20261222-b1';
+  const clips=release?.clips||{};
+  const videoList=g=>videoIds(clips,g.id);
+  const recent=g=>{
+   const when=Date.parse(release?.changes?.[g.id]?.date);
+   return Number.isFinite(when)&&Date.now()-when<30*86400000;
+  };
+  const videoButton=key=>`<button class="video-link" data-video="${key}"><b>▶</b><span>${clipNames[key]}<small>Vídeo interactivo · ${(clips[key].steps.length*2.4).toFixed(1).replace('.',',')} s · ${Math.ceil(clips[key].bytes/1000)} KB</small></span></button>`;
   if(!ensure())return;
   ({groups,lessons}=await import('./academy-lessons.mjs?v='+version));
   if(!ensure())return;
   box.setAttribute('aria-label','Academia Para Tu Hogar');
   const exit=`<button data-action="exit" class="square" aria-label="Cerrar Academia">${icon('close')}</button>`;
-  const back=`<button data-action="home" class="back">${icon('back')} Academia</button>`;
+  const back=scope?`<button class="back" data-action="exit">${icon('back')} Volver</button>`:`<button data-action="home" class="back">${icon('back')} Academia</button>`;
   const status=()=>`<small class="local">${saved?'Progreso guardado en este dispositivo':'El progreso solo se conserva durante esta sesión'}</small>`;
   function screen(html){
+   const video=$('video');
+   if(video){video.pause();video.removeAttribute('src');video.load()}
    clearSpot();box.innerHTML=html;box.scrollTop=0;
    box.querySelector('h1')?.focus({preventScroll:true});
   }
@@ -145,13 +162,14 @@ export async function open({id,current,trigger}){
     <small class="local">${date} · ${Math.ceil(release.bytes/1000)} KB · Todas las guías</small>`;
   }
   function home(){
-   guides=availableGuides();lesson=null;
+   guides=scope?lessons.filter(g=>g.id===scope):availableGuides();lesson=null;
    const core=guides.filter(g=>!g.auto),n=core.filter(done).length;
    const next=core.find(g=>g.id===memory.last&&!done(g))||core.find(g=>!done(g))||core[0];
    const resume=memory.last===next.id&&Number.isInteger(state(next).index);
    screen(`<header><h1 tabindex="-1">${icon('school')} Academia <span>Para Tu Hogar</span></h1>${exit}</header>
     <div class="content">
      <label class="search">${icon('search')}<input type="search" maxlength="90" placeholder="Busca una tarea o una herramienta" aria-label="Buscar en la Academia" value="${esc(query)}"></label>
+     <div class="actions"><button data-action="ask">${icon('help')} Preguntar</button><button data-action="progress">${icon('ok')} Mi progreso</button></div>
      <section class="hero" ${query?'hidden':''}>
       <div class="hero-copy"><small>${n===core.length?'Recorrido completo':resume?'Continúa tu práctica':'Ruta de aprendizaje'}</small>
        <h2>${esc(next.title)}</h2>
@@ -160,7 +178,7 @@ export async function open({id,current,trigger}){
       <div class="art" aria-hidden="true"><div class="phone"><div>${icon('shop')} Mi tienda</div><i></i><b></b><b></b></div><div class="stamp">${icon('ok')}</div></div>
      </section>
      <div class="progress"><strong>${n} de ${core.length} guías</strong><progress max="${core.length}" value="${n}"></progress><b>${Math.round(100*n/core.length)} %</b></div>
-     <nav aria-label="Temas">${['Todas',...groups,...(guides.some(g=>g.auto)?['Accesos']:[]),'Completadas'].map(k=>`<button data-filter="${k}" aria-pressed="${k===filter}">${k}</button>`).join('')}</nav>
+     <nav aria-label="Temas">${['Todas','Novedades','Vídeos',...groups,...(guides.some(g=>g.auto)?['Accesos']:[]),'Completadas'].map(k=>`<button data-filter="${k}" aria-pressed="${k===filter}">${k}</button>`).join('')}</nav>
      <div id="results" role="status"></div><div id="guides"></div>
      <footer><span id="download"></span>${status()}</footer>
     </div>`);
@@ -171,57 +189,114 @@ export async function open({id,current,trigger}){
   function renderList(){
    const words=plain(query).split(/\s+/).filter(Boolean);
    const items=guides.filter(g=>{
-    if(filter!=='Todas'&&(filter==='Completadas'?(g.auto||!done(g)):filter!==g.group))return false;
-    const body=plain([g.title,g.keywords,g.group,...g.steps.flatMap(s=>[s[0],label(s),s[1]])].join(' '));
+    if(filter==='Vídeos'&&!videoList(g).length)return false;
+    if(filter==='Novedades'&&!recent(g))return false;
+    if(!['Todas','Vídeos','Novedades'].includes(filter)&&(filter==='Completadas'?(g.auto||!done(g)):filter!==g.group))return false;
+    const body=plain([g.title,g.keywords,g.group,...videoList(g).map(k=>clipNames[k]),...g.steps.flatMap(s=>[s[0],label(s),s[1]])].join(' '));
     return words.every(w=>body.includes(w));
    });
    $('.hero').hidden=!!words.length||filter!=='Todas';
    $('#results').textContent=items.length?(items.length===1?'1 resultado':items.length+' resultados'):'';
+   if(filter==='Vídeos'&&items.length){
+    const ids=items.flatMap(videoList);
+    $('#results').textContent=ids.length+' vídeos · Solo se descargan al abrirlos';
+    $('#guides').innerHTML=ids.map(videoButton).join('');return;
+   }
+   if(filter==='Novedades'){
+    items.sort((a,b)=>Date.parse(release.changes[b.id].date)-Date.parse(release.changes[a.id].date));
+    $('#results').textContent='Guías y vídeos nuevos o revisados en los últimos 30 días';
+   }
    $('#guides').innerHTML=items.map(g=>{
     const info=g.auto?'Acceso rápido':done(g)?'Completada':memory.items[g.id]&&!state(g).version?'Actualizada':state(g).version?'En curso':g.steps.length+' pasos';
     return `<button class="row" data-guide="${g.id}" data-color="${groups.indexOf(g.group)}">
-     <i>${icon(g.icon)}</i><span>${esc(g.title)}<small>${esc(g.group)} · ${info}</small></span>${icon(done(g)?'ok':'next')}</button>`;
+     <i>${icon(g.icon)}</i><span>${esc(g.title)}<small>${esc(g.group)} · ${info}${videoList(g).length?' · ▶ Vídeo':''}${filter==='Novedades'?' · '+new Date(release.changes[g.id].date).toLocaleDateString('es',{timeZone:'UTC'}):''}</small></span>${icon(done(g)?'ok':'next')}</button>`;
    }).join('')||`<section class="empty"><h2>${filter==='Completadas'?'Aún no hay guías completadas':'Sin coincidencias'}</h2>
      <p>Prueba con «pedido», «cobro» o «enlace».</p><button class="soft" data-action="reset">Ver todos los temas</button></section>`;
   }
   function showStep(){
    const steps=lesson.steps,s=steps[index],last=index===steps.length-1;
-   const canSee=visible(find(s[2]));
+   const canSee=tour.nodeFor(lesson,index);
    screen(`<header>${back}${exit}</header><article>
     <small class="eyebrow">${esc(lesson.group)} · Paso ${index+1} de ${steps.length}</small><h1 tabindex="-1">${esc(lesson.title)}</h1>
     <div class="steps">${steps.map((t,i)=>`<button aria-label="Paso ${i+1}. ${esc(label(t))}" aria-current="${i===index?'step':'false'}" data-step="${i}">${i+1}</button>`).join('')}</div>
     <section class="exercise"><i>${icon(lesson.icon)}</i><h2>${esc(label(s))}</h2><p>${esc(s[1])}</p>
-    ${canSee?`<button class="soft" data-action="show">${icon('target')} Ver en mi pantalla</button>`:''}</section>
+    <button class="soft" data-action="show">${icon('target')} ${canSee?'Ver en mi pantalla':'Ver paso a paso'}</button></section>
     <div class="controls"><button data-action="prev" class="soft" ${index===0?'disabled':''}>Anterior</button>
     <button class="primary" data-action="next">${last?(lesson.auto?'Terminar':'Practicar'):'Siguiente'} ${icon('next')}</button></div>
+    ${videoList(lesson).map(videoButton).join('')}
     <p class="hint">Práctica sin envíos. Tu carrito y tus pedidos se mantienen intactos.</p>
     <details><summary>Ver todos los pasos</summary><ol>${steps.map((t,i)=>`<li><button data-step="${i}">${esc(label(t))}</button>${esc(t[1])}</li>`).join('')}</ol></details>
     ${status()}</article>`);
    save();
   }
-  function spotlight(){
-   const s=lesson.steps[index],node=find(s[2]);
-   if(!visible(node))return showStep();
-   originalY=window.scrollY;spot={reposition:position};box.classList.add('spotlight');
-   box.innerHTML=`<div class="ring"></div><section class="tip"><div><small>Paso ${index+1} de ${lesson.steps.length}</small>${exit}</div>
-    <h1 tabindex="-1">${esc(label(s))}</h1><p>${esc(s[1])}</p><div class="controls">
-    <button class="soft" data-action="return">Volver</button><button class="primary" data-action="next">Siguiente ${icon('next')}</button></div></section>`;
-   node.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
-   $('h1').focus({preventScroll:true});
-   function position(){
-    if(!spot)return;
-    if(!visible(node))return showStep();
-    const r=node.getBoundingClientRect(),tip=$('.tip'),ring=$('.ring');
-    const w=box.clientWidth,h=box.clientHeight,x=Math.max(5,r.left-5),y=Math.max(5,r.top-5);
-    const above=r.top-24,below=h-r.bottom-24;
-    Object.assign(ring.style,{left:x+'px',top:y+'px',width:(Math.min(r.right+5,w-5)-x)+'px',height:(Math.min(r.bottom+5,h-5)-y)+'px'});
-    tip.style.maxHeight=Math.max(100,above,below)+'px';
-    tip.style.left=Math.max(10,Math.min(w-tip.offsetWidth-10,r.left+r.width/2-tip.offsetWidth/2))+'px';
-    tip.style.top=(below>above?r.bottom+13:r.top-tip.offsetHeight-13)+'px';
+  async function spotlight(){
+   cancelAnimationFrame(frame);
+   const marker=spot={};
+   const alive=()=>spot===marker&&active();
+   const step=lesson.steps[index];
+   box.classList.add('spotlight');
+   box.innerHTML=`<div class="preparing" role="status">Buscando el control… ${exit}</div>`;
+   const controls=`<div class="controls"><button class="soft" data-action="return">Guía</button>
+    ${index?'<button class="soft" data-action="prev">Anterior</button>':''}
+    <button class="primary" data-action="next">${index===lesson.steps.length-1?(lesson.auto?'Terminar':'Practicar'):'Siguiente'} ${icon('next')}</button></div>`;
+   const labelStep=`<small>Paso ${index+1} de ${lesson.steps.length}</small>`;
+   function example(){
+    if(!alive())return;
+    const {place,rows}=preview(lesson,index);
+    marker.reposition=null;
+    box.classList.add('example');
+    box.innerHTML=`<section class="tip"><div>${labelStep}${exit}</div>
+     <h1 tabindex="-1">${esc(step[0])}</h1>
+     <div class="demo"><small>Demostración · ${esc(place)}</small>
+      ${rows.map((r,i)=>i===1?`<button class="target" data-action="next">${icon('target')}${esc(r)}</button>`:`<span>${esc(r)}</span>`).join('')}
+     </div><p>${esc(step[1])}</p><small>Practica tocando la zona amarilla. Los datos son de ejemplo.</small>${controls}</section>`;
+    box.scrollTop=0;$('h1').focus({preventScroll:true});
    }
+   let node;
+   try{node=await tour.locate(lesson,index,alive)}catch{node=null}
+   if(!alive())return;
+   box.classList.remove('example');
+   if(!node)return example();
+   const area=node.id==='commission-overview';
+   box.innerHTML=`<button type="button" class="ring" data-action="next" aria-label="Continuar la práctica en ${esc(step[0])}">${icon('target')}</button>
+    <section class="tip"><div>${labelStep}${exit}</div>
+    <h1 tabindex="-1">${esc(label(step))}</h1><p>${esc(step[1])}</p>
+    <small>${node.disabled?'Ahora está desactivado. Puedes seguir practicando.':'Toca el área marcada para avanzar sin realizar la acción.'}</small>${controls}</section>`;
+   const tip=$('.tip'),ring=$('.ring');
+   $('h1').focus({preventScroll:true});
+   node.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+   let last='';
+   function position(){
+    if(!alive()||!ring.isConnected)return;
+    if(!node.isConnected||!node.getClientRects().length)return example();
+    const r=node.getBoundingClientRect(),w=box.clientWidth,h=box.clientHeight;
+    const x=Math.max(4,r.left-4),y=Math.max(4,r.top-4),right=Math.min(w-4,r.right+4),bottom=Math.min(h-4,r.bottom+4);
+    const sig=[x,y,right,bottom,w,h,tip.offsetHeight].join();
+    if(sig!==last){
+     if(right<=x||bottom<=y)return example();
+     last=sig;
+     Object.assign(ring.style,{left:x+'px',top:y+'px',width:(right-x)+'px',height:(bottom-y)+'px'});
+     const above=y-20,below=h-bottom-20,left=x-20,rightRoom=w-right-20;
+     const side=Math.max(above,below)<240&&Math.max(left,rightRoom)>390;
+     tip.classList.toggle('compact',!side&&Math.max(above,below)<310);
+     tip.style.maxHeight=(side?h-20:Math.max(above,below,104))+'px';
+     tip.style.left=(side?(left>rightRoom?x-tip.offsetWidth-10:right+10):Math.max(9,Math.min(w-tip.offsetWidth-9,(x+right-tip.offsetWidth)/2)))+'px';
+     tip.style.top=(side?Math.max(10,(h-tip.offsetHeight)/2):below>=above?bottom+10:Math.max(8,y-tip.offsetHeight-10))+'px';
+     if(!side&&Math.max(above,below)<108)return example();
+     if(area)ring.setAttribute('aria-label','Disponible, Liquidado y Potencial. Continuar la práctica');
+    }
+   }
+   marker.reposition=position;
    position();frame=requestAnimationFrame(position);
   }
   on(window,'resize',()=>spot?.reposition?.());
+  on(window,'scroll',()=>spot?.reposition?.());
+  on(window,'keydown',e=>{
+   if(!spot||e.altKey||e.ctrlKey||e.metaKey)return;
+   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();$(e.key==='ArrowRight'?'.tip [data-action=next]':'[data-action=prev]')?.click();
+   }
+  });
   // This simulation has no checkout, customer, messaging or cart dependencies.
   let units=1;
   function orderPractice(review=false){
@@ -262,13 +337,56 @@ export async function open({id,current,trigger}){
     <div class="success">${icon('ok')}</div><h1 tabindex="-1">Guía completada</h1>
     <p>${esc(lesson.quiz[3])}</p>
     ${next?`<button class="answer" data-guide="${next.id}">${icon(next.icon)}<span><small>Siguiente guía</small>${esc(next.title)}</span>${icon('next')}</button>`:''}
-    <div class="controls"><button class="soft" data-action="repeat">Repetir</button><button class="primary" data-action="home">Ver mi progreso</button></div>${status()}</article>`);
+    <div class="controls"><button class="soft" data-action="repeat">Repetir</button><button class="primary" data-action="home">${scope?'Volver':'Ver mi progreso'}</button></div>${status()}</article>`);
+  }
+  function ask(){
+   screen(`<header>${back}${exit}</header><article>
+    <small class="eyebrow">Asistente de la Academia</small><h1 tabindex="-1">¿Qué necesitas hacer?</h1>
+    <p>Te ayudo a encontrar el paso en las guías de tu cuenta. Tu pregunta se queda en este dispositivo.</p>
+    <form class="question"><input aria-label="Pregunta" required maxlength="160" autocomplete="off" placeholder="¿Cómo cobro mi comisión?"><button class="primary">Buscar</button></form>
+    <div class="suggest">${['¿Cómo comparto mi tienda?','¿Cómo evito duplicar un pedido?','¿Cómo cobro mis comisiones?'].map(t=>`<button class="soft" data-suggest>${t}</button>`).join('')}</div>
+    <div id="response" role="status"></div></article>`);
+   const form=$('form');
+   form.onsubmit=e=>{
+    e.preventDefault();if(!ensure())return;
+    const match=answer(form.querySelector('input').value,guides);
+    if(!match){$('#response').textContent='No encontré una respuesta entre tus guías. Prueba con «pedido», «tienda» o «precio».';return}
+    const {guide:g,index:i}=match,s=g.steps[i];
+    $('#response').innerHTML=`<section class="exercise"><small>${esc(g.title)} · Paso ${i+1}</small><h2>${esc(label(s))}</h2><p>${esc(s[1])}</p><button class="soft" data-guide="${g.id}" data-jump="${i}">${icon('target')} Ver este paso</button></section>`;
+   };
+  }
+  function progress(){
+   const standard=guides.filter(g=>!g.auto),n=standard.filter(done).length;
+   const name=window.currentUserData?.nombre||'Gestor';
+   screen(`<header>${back}${exit}</header><article>
+    <small class="eyebrow">Mi progreso</small><h1 tabindex="-1">${n} de ${standard.length} guías completadas</h1>
+    ${status()}<p>Si quieres compartir tu avance con Administración, descarga el informe y entrégalo por el canal que prefieras.</p>
+    <details open><summary>Qué contiene el informe</summary><p>Tu nombre (${esc(name)}), la fecha y las guías completadas y pendientes. No se envía automáticamente.</p></details>
+    <button class="primary" data-action="export">${icon('download')} Descargar informe</button>
+    <section>${standard.map(g=>`<button class="row" data-guide="${g.id}">${icon(done(g)?'ok':g.icon)}<span>${esc(g.title)}<small>${done(g)?'Completada':'Pendiente'}</small></span></button>`).join('')}</section></article>`);
   }
   on(box,'click',e=>{
    if(!ensure())return;
    const b=e.target.closest('button');
    if(!b)return;
    const {filter:topic,guide,step,answer,action}=b.dataset;
+   if(action==='ask')return ask();
+   if(action==='progress')return progress();
+   if(action==='export'){
+    const file=reportFile(guides.filter(g=>!g.auto),done,window.currentUserData?.nombre);
+    const a=document.createElement('a');a.download='Mi-progreso-Academia.json';a.href=URL.createObjectURL(file);
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);return;
+   }
+   if(b.hasAttribute('data-suggest')){
+    $('form input').value=b.textContent;$('form').requestSubmit();return;
+   }
+   if(b.dataset.video){
+    const key=b.dataset.video;
+    const g=guides.find(g=>videoList(g).includes(key));
+    if(!g)return;
+    if(lesson!==g){savedY=box.scrollTop;lesson=g;index=0}
+    showVideo({box,screen,exit,clip:clips[key],key});return;
+   }
    if(topic){
     filter=topic;
     for(const btn of root.querySelectorAll('[data-filter]'))btn.setAttribute('aria-pressed',String(btn===b));
@@ -278,6 +396,7 @@ export async function open({id,current,trigger}){
     if(!lesson)savedY=box.scrollTop;
     lesson=guides.find(g=>g.id===guide);const cached=state(lesson);
     index=!cached.done&&Number.isInteger(cached.index)&&lesson.steps[cached.index]?cached.index:0;
+    if(b.dataset.jump!==undefined){index=Number(b.dataset.jump);save();return spotlight()}
     return showStep();
    }
    if(step!==undefined){index=Number(step);return showStep()}
@@ -301,26 +420,32 @@ export async function open({id,current,trigger}){
    if(action==='check')return quiz();
    if(action==='exit')return close();
    if(action==='reset'){filter='Todas';query='';savedY=0;return home()}
-   if(action==='home')return home();
+   if(action==='home')return scope?close():home();
    if(action==='show')return spotlight();
    if(action==='return')return showStep();
    if(action==='repeat'){index=0;return showStep()}
-   if(action==='prev'&&index>0){index--;return showStep()}
+   if(action==='prev'&&index>0){index--;if(spot){save();return spotlight()}return showStep()}
    if(action==='next'){
-    const touring=!!spot;clearSpot();
+    if(spot&&!$('.tip'))return;
+    const touring=!!spot;
     if(index===lesson.steps.length-1){
      if(lesson.id==='pedido'){units=1;return orderPractice()}
      if(lesson.auto){save(true);return home()}
      return quiz();
     }
     index++;
-    if(touring&&visible(find(lesson.steps[index][2]))){save();return spotlight()}
+    if(touring){save();return spotlight()}
     return showStep();
    }
   });
   on(box,'cancel',e=>{e.preventDefault();if(spot)showStep();else close()});
-  home();box.showModal();$('h1').focus({preventScroll:true});
-  window.PTHGuide.available(release,lifetime.signal).then(ok=>{
+  home();
+  if(focus){
+   lesson=guides.find(g=>g.id===focus);
+   if(lesson){index=0;showStep()}
+  }
+  box.showModal();$('h1').focus({preventScroll:true});
+  window.PTHGuide?.available(release,lifetime.signal).then(ok=>{
    if(ok&&active()){hasPDF=true;download()}
   }).catch(()=>{});
  }catch(error){close();throw error}

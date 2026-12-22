@@ -612,3 +612,7 @@ html.dark #sec-catalogo .qo-actions [data-qa=share]{background:var(--sale-tint);
  #qc-dialog .qc-totals small{font-size:11px}
 }
 @media(max-height:680px){#qc-dialog footer{position:static}}
+#qo-toolbar #qo-help{flex:0 0 36px;border:1px solid #bdd4f1;color:var(--qo-blue);border-radius:15px;font-size:18px}
+#qo-toolbar #qo-help[hidden]{display:none}
+@media(max-width:405px){#qo-toolbar .qo-tabs button:not(#qo-help){padding:4px 2px;gap:3px;font-size:12px}}
+@media(max-width:354px){#qo-toolbar .qo-tabs button:not(#qo-help) svg{display:none}}

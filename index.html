@@ -253,8 +253,8 @@
     <!-- Las librerías pesadas de gestor/administración se cargan únicamente
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
-    <script src="js/storefront-support.min.js?v=20261222-academia1" defer></script>
-    <script src="js/internal-assets.js?v=20261222-academia1" defer></script>
+    <script src="js/storefront-support.min.js?v=20261222-academia2" defer></script>
+    <script src="js/internal-assets.js?v=20261222-academia2" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
     <script>
         (function (root) {
@@ -271,7 +271,7 @@
         })(document.documentElement);
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261221-pie1" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261222-academia1" defer></script>
+    <script src="js/storefront.min.js?v=20261222-academia2" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -1560,7 +1560,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div id="commission-overview" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <article class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 md:p-5">
                     <div class="mb-3 flex items-center justify-between">
                         <span class="material-symbols-outlined rounded-xl bg-emerald-600 p-2 text-white">payments</span>
@@ -1607,7 +1607,7 @@
                             <span class="material-symbols-outlined text-base">download</span> Exportar resumen de pagos
                         </button>
                     </div>
-                    <div class="flex gap-2 overflow-x-auto border-b border-slate-100 p-3">
+                    <div id="commission-filters" class="flex gap-2 overflow-x-auto border-b border-slate-100 p-3">
                         <button onclick="setCommissionCenterFilter('pending')" data-commission-filter="pending" class="commission-filter shrink-0 rounded-full bg-emerald-600 px-4 py-2 text-[9px] font-black uppercase text-white">Por cobrar</button>
                         <button onclick="setCommissionCenterFilter('paid')" data-commission-filter="paid" class="commission-filter shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-[9px] font-black uppercase text-slate-500">Liquidadas</button>
                         <button onclick="setCommissionCenterFilter('pipeline')" data-commission-filter="pipeline" class="commission-filter shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-[9px] font-black uppercase text-slate-500">En proceso</button>
@@ -2754,6 +2754,8 @@
 <!-- Contenido: Gestión de Gestores -->
 <div id="cnt-aprobaciones" class="tab-cnt hidden space-y-8">
 
+    <button id="admin-academy" type="button" class="rounded-xl bg-blue-50 px-4 py-3 text-sm font-bold text-blue-800" aria-haspopup="dialog"
+        onclick="import('/js/academy-admin.mjs?v=20261222-b1').then(m=>m.adminPanel(this)).catch(()=>alert('No se pudo abrir la Academia. Revisa tu conexión.'))">Academia · Progreso del equipo</button>
     <!-- BLOQUE 1: PENDIENTES -->
 <div class="space-y-4">
     <h4 class="font-bold text-primary">Solicitudes de gestores</h4>
@@ -3467,7 +3469,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261222-academia1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261222-academia2" defer></script>
 
 
 

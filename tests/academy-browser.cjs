@@ -5,7 +5,19 @@ const fs=require('node:fs');
 const {startFixture}=require('./fixtures/offline-normal-http.cjs');
 const out=process.env.PTH_ACADEMY_SHOTS;
 (async()=>{
+ const videos=[];
  const f=await startFixture({route(req,res,url){
+   if(/^\/assets\/academia\/[a-z]+\.mp4$/.test(url.pathname)){
+    videos.push(url.pathname);
+    const b=fs.readFileSync(url.pathname.slice(1));
+    const match=/bytes=(\d+)-(\d*)/.exec(req.headers.range||'');
+    if(match){
+     const first=Number(match[1]),last=Math.min(Number(match[2]||b.length-1),b.length-1);
+     res.writeHead(206,{'Content-Type':'video/mp4','Content-Length':last-first+1,'Content-Range':'bytes '+first+'-'+last+'/'+b.length,'Accept-Ranges':'bytes'});
+     res.end(b.subarray(first,last+1));return true;
+    }
+    res.writeHead(200,{'Content-Type':'video/mp4','Content-Length':b.length,'Accept-Ranges':'bytes'});res.end(b);return true;
+   }
    if(!['/guias/gestores.json','/guias/guia-gestores.pdf'].includes(url.pathname))return false;
    const pdf=url.pathname.endsWith('.pdf'),bytes=fs.readFileSync(url.pathname.slice(1));
    res.writeHead(200,{'Content-Type':pdf?'application/pdf':'application/json','Content-Length':bytes.length});
@@ -52,6 +64,31 @@ const out=process.env.PTH_ACADEMY_SHOTS;
    assert.deepEqual(requests,[]);
    await enter();
    await snap('Academia');
+   if(width===390){
+    assert.equal(videos.length,0);
+    await click('[data-action=ask]');
+    await inside('form input').fill('¿Cómo cobro mis comisiones?');
+    await click('form button');await inside('#response [data-guide=comisiones]').waitFor();
+    await snap('Asistente');
+    await click('[data-action=home]');
+    await click('[data-filter="Vídeos"]');
+    assert.equal(await inside('[data-video]').count(),12);assert.equal(videos.length,0);
+    await click('[data-video="pedido"]');
+    await inside('video').waitFor({state:'attached'});
+    await inside('video').evaluate(v=>new Promise((resolve,reject)=>{
+     setTimeout(()=>reject(Error('timeout '+v.networkState+' '+v.readyState)),6000);
+     if(v.readyState>=2)return resolve();
+     if(v.error)return reject(Error(v.error.message));
+     v.addEventListener('loadeddata',()=>resolve(),{once:true});
+     v.addEventListener('error',()=>reject(Error(v.error.message)),{once:true});
+    }));
+    await inside('.tap').waitFor();await snap('Video');
+    await click('.tap');assert.match(await inside('.instruction p').innerText(),/^2 \/ 3/);
+    await click('[data-rewind]');await click('[data-play]');await click('[data-play]');
+    await click('header [data-action=return]');await click('[data-action=home]');
+    await click('[data-filter=Todas]');
+    assert.deepEqual([...new Set(videos)],['/assets/academia/pedido.mp4']);
+   }
    const revision=JSON.parse(fs.readFileSync('guias/gestores.json')).revision;
    await inside('#download a').waitFor({state:'attached'});
    assert.equal(await inside('#download a').getAttribute('href'),'/guias/guia-gestores.pdf?v='+revision);
@@ -72,6 +109,23 @@ const out=process.env.PTH_ACADEMY_SHOTS;
    await inside('.ring').waitFor();await snap('Recorrido');
    await page.keyboard.press('Escape');
    await click('[data-action=home]');
+   await click('[data-guide=comisiones]');
+   await click('[data-action=show]');
+   for(const selector of ['#gestor-balance','#commission-overview','#commission-request-button','#commission-filters']){
+    await inside('.ring').waitFor();
+    const box=await page.locator(selector).boundingBox(),ring=await inside('.ring').boundingBox();
+    assert.ok(box&&ring&&Math.abs(Math.max(4,box.y-4)-ring.y)<4,JSON.stringify({selector,box,ring}));
+    if(selector==='#commission-overview')await snap('Comisiones');
+    if(selector!=='#commission-filters')await click('.tip [data-action=next]');
+   }
+   await click('[data-action=prev]');await inside('.ring').waitFor();
+   assert.equal(await page.locator('#commission-request-modal').isVisible(),false);
+   await click('[data-action=return]');await click('[data-action=home]');
+   assert.equal(await page.locator('#sec-dashboard').isVisible(),false);
+   await click('[data-guide=cliente]');await click('[data-action=show]');
+   await inside('.tip').waitFor();await click('.tip .controls [data-action=next]');
+   await inside('.demo .target').waitFor();await snap('Ejemplo');
+   await click('[data-action=return]');await click('[data-action=home]');
    await click('[data-guide=pedido]');
    await click('[data-action=next]');
    await click('[data-action=exit]');
@@ -97,6 +151,25 @@ const out=process.env.PTH_ACADEMY_SHOTS;
    assert.equal(await page.evaluate(()=>cart.length),0);
    assert.equal(await page.evaluate(()=>window.accidental),undefined);
    assert.equal(f.f.writes,0);
+   if(process.env.PTH_FULL_ACADEMY&&width===390){
+    await enter();
+    const guides=await inside('#guides button').evaluateAll(rows=>rows.map(b=>b.dataset.guide).filter(id=>!id.startsWith('acceso-')));
+    let real=0,demo=0;
+    for(const id of guides){
+     await click('#guides [data-guide="'+id+'"]');
+     const n=await inside('.steps button').count();
+     await click('.steps [data-step="0"]');await click('[data-action=show]');
+     for(let i=0;i<n;i++){
+      await inside('.tip').waitFor();
+      assert.equal(await inside('.tip>div:first-child small').first().innerText(),'Paso '+(i+1)+' de '+n,id);
+      if(await inside('.ring').count())real++;else{assert.equal(await inside('.demo .target').count(),1);demo++}
+      if(i+1<n)await click('.tip .controls [data-action=next]');
+     }
+     await click('[data-action=return]');await click('[data-action=home]');
+    }
+    console.log('PASS recorridos',guides.length,real,'live',demo,'demo');
+    assert.equal(f.f.writes,0);await click('[data-action=exit]');
+   }
    await page.evaluate(()=>showSection('dashboard'));
    await page.click('#dp-academy');await inside('dialog[open]').waitFor();
    assert.match(await inside('.progress').innerText(),/^1 de/);
@@ -110,6 +183,7 @@ const out=process.env.PTH_ACADEMY_SHOTS;
    await click('[data-guide=acceso-new-feature]');await click('[data-action=next]');
    assert.match(await inside('.exercise').innerText(),/hacer una prueba/);
    await click('[data-action=home]');await click('[data-guide=historial]');
+   await click('.steps [data-step="0"]');
    assert.equal(await inside('.exercise h2').innerText(),'Mis solicitudes');
    await page.evaluate(()=>window.dispatchEvent(new Event('pth:session-changed')));
    await a.waitFor({state:'detached'});

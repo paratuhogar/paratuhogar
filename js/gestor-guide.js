@@ -7,7 +7,7 @@
         if (!response.ok) return null;
         const value = await response.json();
         if (!value || !/^[a-f0-9]{64}$/.test(value.lessonsSha256)) return null;
-        const info = { version: value.lessonsSha256.slice(0,16) };
+        const info = { version: value.lessonsSha256.slice(0,16), changes:value.changes, clips:value.clips };
         if (value.published !== true || value.status !== 'final' || value.path !== path ||
             !Number.isSafeInteger(value.bytes) || value.bytes < 10 || value.bytes > 5000000 ||
             !/^\d{4}-\d{2}-\d{2}\.\d+$/.test(value.revision) ||
