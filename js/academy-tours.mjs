@@ -1,9 +1,9 @@
 // Only navigate between read-only seller views. Never invoke a control under the pointer.
 const pages={
  inicio:['catalogo','','catalogo','resumen'],tienda:['resumen','resumen','resumen','resumen'],
- buscar:Array(4).fill('catalogo'),oferta:['catalogo','catalogo','','catalogo'],
- entrega:['catalogo','catalogo'],comparar:['catalogo','catalogo','catalogo'],
- studio:['catalogo'],cotizar:['resumen'],difusion:['catalogo','catalogo'],seguimiento:['catalogo'],
+ buscar:Array(4).fill('catalogo'),oferta:Array(4).fill('catalogo'),cliente:['resumen'],
+ entrega:Array(4).fill('catalogo'),comparar:['catalogo','catalogo','catalogo'],
+ studio:['catalogo'],cotizar:Array(4).fill('resumen'),difusion:Array(3).fill('catalogo'),seguimiento:['catalogo','','','resumen'],
  pedido:['catalogo','catalogo'],historial:Array(4).fill('pedidos'),servicios:['catalogo'],
  garantia:['','pedidos','pedidos','pedidos'],comisiones:['','comisiones','comisiones','comisiones'],
  precios:['precios','precios','precios','catalogo'],ranking:['resumen','resumen','resumen','rendimiento'],
@@ -13,6 +13,9 @@ const targets={
  inicio:['#tab-cat','#gestor-balance','#qo-more, #tab-dash','#dp-academy'],
  tienda:['#btn-dash-resumen'],
  buscar:['#search-bar','#qo-toolbar [data-categories], #category-list button'],
+ entrega:[null,null,'#qo-delivery .qo-fields','#qo-delivery .qo-cost'],
+ cotizar:[null,'.sh [name=type]','.sh .sh-pick [data-do^="pick:"]','.sh button[type=submit]'],
+ seguimiento:[null,null,null,'.sh [data-do=tab-today]'],
  comparar:[null,'.qo-card:nth-child(2) [data-qa=compare]','#qc-tray [data-c=show]'],
  cliente:['#dp-links [onclick*="openGestorClientView"]'],
  difusion:[null,null,'#qo-sheet [data-target=btn-copy-bulk], #btn-copy-bulk'],
@@ -20,7 +23,7 @@ const targets={
  garantia:[null,null,'.dp-order [data-order-action=warranty]','#search-mi-historial'],
  comisiones:[null,'#commission-overview','#commission-request-button','#commission-filters'],
  precios:[null,null,'#dp-prices-filter select','#tab-cat'],
- ranking:[null,null,'#gestor-ranking .ranking-rules summary'],
+ ranking:[null,'#gestor-ranking .ranking-personal .grid, #gestor-ranking .ranking-rules summary','#gestor-ranking .ranking-rules summary'],
  conexion:[null,'#dp-connection','#pth-offline-work-title','#pth-offline-help summary'],
  ayuda:[null,'#dp-feedback, #work-feedback-link']
 };
@@ -61,7 +64,66 @@ export function tourNavigation(scope,current){
  const dashboard=document.querySelector('#sec-dashboard');
  const page=()=>dashboard&&!dashboard.classList.contains('hidden')?(dashboard.dataset.panel==='mas'&&dashboard.dataset.destination==='conexion'?'conexion':dashboard.dataset.panel||dashboard.dataset.destination||'resumen'):'catalogo';
  const start=page(),scroll=window.scrollY;
- let moved=false;
+ let moved=false,cleanup;
+ function clearPanel(){
+  cleanup?.();cleanup=null;
+ }
+ // A non-modal dialog under the modal Academy is inert. Leave existing panels untouched.
+ function present(panel,restore=()=>{}){
+  const style=panel.getAttribute('style'),previous=panel.inert;
+  cleanup=()=>{
+   panel.removeAttribute('open');panel.inert=previous;
+   if(style===null)panel.removeAttribute('style');else panel.setAttribute('style',style);
+   restore();
+  };
+  panel.inert=true;
+  Object.assign(panel.style,{position:'fixed',inset:'0',zIndex:'2147483000'});
+  panel.setAttribute('open','');
+  panel.scrollTop=0;
+ }
+ async function prepare(id,i,alive){
+  if(scope)return;
+  if((id==='historial'&&i>=2)||(id==='garantia'&&i===2)){
+   const action=id==='garantia'?'warranty':i===2?'download':'resend';
+   const button=document.querySelector('.dp-order [data-order-action='+action+']');
+   const options=button?.closest('.dp-options');
+   if(!options?.hidden)return;
+   const trigger=options.closest('.dp-order').querySelector('[data-order-action=options]');
+   const expanded=trigger.getAttribute('aria-expanded');
+   options.hidden=false;trigger.setAttribute('aria-expanded','true');
+   cleanup=()=>{options.hidden=true;trigger.setAttribute('aria-expanded',expanded)};
+  }
+  if(id==='oferta'&&i===2){
+   const panel=document.querySelector('#qo-menu:not([open])'),name=document.querySelector('.qo-card h3');
+   if(!panel||!name)return;
+   const title=panel.querySelector('h2'),previous=title.textContent;
+   title.textContent=name.textContent;
+   present(panel,()=>{title.textContent=previous});
+  }
+  if(id==='difusion'&&i===2){
+   const panel=document.querySelector('#qo-sheet:not([open])'),html=window.PTHGestorOrder?.moreMenu?.();
+   if(!panel||!html)return;
+   const children=[...panel.childNodes];
+   panel.innerHTML='<header><h2>Más opciones</h2></header><div class="qo-body">'+html+'</div>';
+   present(panel,()=>panel.replaceChildren(...children));
+  }
+  if(id==='entrega'&&i>=2){
+   const panel=document.querySelector('#qo-delivery:not([open])');
+   const key=document.querySelector('.qo-card [data-qa=delivery]')?.closest('.qo-card').dataset.equipment;
+   if(panel&&key&&window.PTHGestorOrder?.practiceDelivery?.(key))present(panel);
+  }
+  if((id==='cotizar'&&i>0)||(id==='seguimiento'&&i===3)){
+   if(document.querySelector('dialog.sh[open]'))return;
+   const {practiceOffers}=await import('./sales-hub.mjs?v=20261222-academia3');
+   if(!alive())return;
+   const panel=practiceOffers();
+   document.body.append(panel);present(panel,()=>panel.remove());
+   const link=document.querySelector('#sales-hub-css');
+   if(link&&!link.sheet)await new Promise(resolve=>{
+    link.addEventListener('load',resolve,{once:true});setTimeout(resolve,900);
+   });
+  }
+ }
  function move(to){
   if(scope||!to||!dashboard||!current()||to===page()||!window.showSection)return;
   moved=true;
@@ -80,6 +142,7 @@ export function tourNavigation(scope,current){
   nodeFor,
   async locate(lesson,index,alive){
    if(!alive())return;
+   clearPanel();
    const route=pages[lesson.id]?.[index];
    if(route&&(!nodeFor(lesson,index)||lesson.id==='comisiones'&&index))move(route);
    if(!scope&&route&&route!=='catalogo'&&!window.PTHDashboard){
@@ -88,10 +151,16 @@ export function tourNavigation(scope,current){
    if(!alive())return;
    if(!scope&&route&&route!=='catalogo'&&window.PTHDashboard&&dashboard?.dataset.panel!==(route==='conexion'?'mas':route))
     window.PTHDashboard.enter(route);
+   await prepare(lesson.id,index,alive);
    await new Promise(requestAnimationFrame);
-   return alive()?nodeFor(lesson,index):null;
+   if(!alive())return null;
+   const node=nodeFor(lesson,index);
+   if(!node)clearPanel();
+   return node;
   },
-  restore(){
+  restore(recover=true){
+   clearPanel();
+   if(!recover)return;
    if(moved&&current())move(start);
    if(current())window.scrollTo({top:scroll,behavior:'instant'});
    moved=false;

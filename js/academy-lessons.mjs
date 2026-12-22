@@ -10,7 +10,7 @@ guide('inicio',0,'compass','Conoce tu espacio de venta','empezar ayuda bienvenid
  ['Catálogo','Empieza aquí para ver los equipos disponibles. En cada ficha tienes el precio, la garantía y tu ganancia.','#tab-cat'],
  ['Saldo','Comprueba tu saldo. Si vas a enseñar la pantalla al cliente, usa el ojo para ocultarlo y revisa qué información sigue visible.','#gestor-balance'],
  ['Más','En el móvil, toca Más y abre Mi dashboard. En una pantalla grande puedes entrar desde la barra de navegación.','#qo-more'],
- ['Academia Para Tu Hogar','Vuelve a estas prácticas desde Más o desde Inicio en el panel. El PDF te permite repasar los pasos sin conexión.','#dp-academy']
+ ['Academia Para Tu Hogar','En Más o en Inicio abre Academia. Empieza por Tu primera venta. En Para ti encontrarás tus repasos. Consulta Errores frecuentes y aprueba el Examen final para descargar tu certificado.','#dp-academy']
 ],['¿Dónde puedes consultar el estado de tus pedidos?','En Mi dashboard','En Magic Studio','En el panel encontrarás Pedidos, Comisiones y Resultados.']);
 guide('tienda',0,'shop','Comparte tu tienda','mi tienda enlace corto link afiliado whatsapp perfil cliente',[
  ['Mi dashboard','Abre Inicio en tu panel. En el móvil, entra desde Más.','#tab-dash'],
@@ -123,7 +123,7 @@ guide('puntos',4,'star','Consulta tus puntos','incentivos saldo puntos canje ben
 guide('equipo',4,'team','Gestiona tus subgestores','invitar crear equipo red enlace registro subgestor',[
  ['Mi dashboard','Entra en Más desde el panel del gestor principal.','#btn-dash-mas'],
  ['Subgestores','Abre la herramienta de subgestores y revisa los miembros vinculados a tu cuenta.','#btn-open-subgestores'],
- ['Invitación','Copia el enlace de registro para tu equipo. Envíalo solo a la persona que quieres incorporar y comprueba su alta.'],
+ ['Invitación','En Mostrar registro directo, copia el enlace de tu equipo. Envíalo solo a la persona que quieres incorporar y comprueba su alta.'],
  ['Revisión de pedidos','Revisa las solicitudes pendientes del equipo. Comprueba producto, datos, entrega y reparto de la comisión antes de aprobar.']
 ],['¿Qué enlace sirve para incorporar a alguien al equipo?','El de registro de subgestores','El de compra de un producto','Los enlaces de venta y los de registro tienen fines diferentes.'],'network');
 guide('conexion',4,'wifi','Prepara la tienda sin conexión','modo ahorro de datos copia offline internet desconexión sincronizar',[

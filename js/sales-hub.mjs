@@ -1,5 +1,6 @@
-import {$,esc,money,api,photo,panel,copy,whatsapp,shortStore,shortInvite,thumb,valid} from './sales-api.mjs';
+import {$,esc,money,api,photo,panel,css,copy,whatsapp,shortStore,shortInvite,thumb,valid} from './sales-api.mjs';
 import {offerMessages} from './sales-messages.mjs';
+const sellerTabs={store:'Mi tienda',reviews:'Testimonios',offers:'Cotizar y compartir',today:'Hoy',stats:'Resultados',invite:'Invitar'};
 const layouts={vitrina:'Vitrina',lista:'Lista rápida',destacado:'Destacado',ofertas:'Ofertas',premium:'Premium'};
 const tones={azul:'#164883',verde:'#096b56',violeta:'#6142a1',vino:'#983154',grafito:'#324256'};
 const reasons=['Precio','Mensajería','Demora','Sin existencias','Sin respuesta','Otra oferta','Duplicado','Otro'];
@@ -11,6 +12,35 @@ const options=(items,current)=>Object.entries(items).map(([key,v])=>'<option val
 const opts=list=>Object.fromEntries(list.map(k=>[k,k]));
 const bold=(s,note='')=>'<h3>'+esc(s)+'</h3>'+(note?'<p>'+esc(note)+'</p>':'');
 const line=(title,sub,body='')=>'<article><div><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div>'+body+'</article>';
+function offersMarkup(all,draft,sets){
+  const categories=[...new Set(all.map(p=>p.categoria))];
+  return bold('Cotizaciones y colecciones','Elige equipos para una selección de tu tienda o un pedido preparado. Solo tu cliente puede confirmar la compra.')+
+   '<form><div class="tools"><select aria-label="Tipo de enlace" name="type"><option value="quote">Cotización</option><option value="collection">Colección</option></select><input name="title" aria-label="Título" required maxlength="62" value="Mi selección"></div>'+
+   '<div class="tools"><input name="term" type="search" placeholder="Buscar equipo" aria-label="Buscar equipo"><select aria-label="Filtrar categoría" name="cat">'+options({'':'Todas las categorías',...opts(categories)})+'</select></div>'+
+   '<div class="tools">'+button('budget','Menos de $100')+button('picks','Recomendados')+(draft.length?button('cart','Usar mi carrito'):'')+button('clear','Limpiar')+'</div><div class="sh-pick"></div>'+
+   '<div class="delivery"><p>Mensajería estimada · Opcional</p><div class="tools"><select name="area" aria-label="Municipio"></select><select name="place" aria-label="Reparto"></select></div></div>'+
+   '<p id="set-total"></p><small>Al crear una cotización tendrás un recordatorio para mañana en Mis oportunidades. Puedes cambiarlo o quitarlo en Recordar.</small><div class="tools"><button type="submit" class="primary">Crear enlace</button>'+button('studio','Diseñar en Magic Studio')+'</div></form>'+
+   '<div id="set-link"></div>'+bold('Mis enlaces','Al retirar un enlace, la selección deja de estar disponible.')+
+   sets.map(s=>line(s.title,(s.kind==='quote'?'Cotización':'Colección')+' · '+s.items.length+' equipos','<div class="tools">'+button('share:'+s.id,'Compartir')+(s.kind==='quote'?button('remind:'+s.id,'Recordar'):'')+button('drop:'+s.id,'Retirar')+'</div>')).join('');
+}
+function pickMarkup(p,count,quote,photo=thumb(p)){
+    const id=esc(p.id);
+    return '<div class="tools"><button type="button" data-do="pick:'+id+'" aria-pressed="'+!!count+'"><img alt="" loading="lazy" src="'+photo+'"><span>'+esc(p.nombre)+' · '+money(p.precio)+'</span><b>'+(count?'✓':'＋')+'</b></button>'+
+     (count&&quote?'<input type="number" aria-label="Cantidad de '+esc(p.nombre)+'" data-qty="'+id+'" min="1" max="20" required value="'+count+'">':'')+'</div>';
+}
+// Same form and catalogue as the sales panel. No session requests, links or submit handlers.
+export function practiceOffers(){
+ css();
+ const items=productosRaw.filter(valid).slice(0,3);
+ const box=document.createElement('dialog');
+ box.className='sh';box.inert=true;
+ box.innerHTML='<header><h2>Mi tienda y ventas</h2></header><nav>'+
+  Object.entries(sellerTabs).map(([k,v])=>button('tab-'+k,v,k==='offers'?'selected':'')).join('')+
+  '</nav><main>'+offersMarkup(items,[],[])+'</main>';
+ $('.sh-pick',box).innerHTML=items.map(p=>pickMarkup(p,0,true,'/icons/product-placeholder.svg')).join('');
+ $('form',box).onsubmit=e=>e.preventDefault();
+ return box;
+}
 let live;
 export async function open(initial='store',orderId){
  if(live?.open)return;
@@ -50,7 +80,7 @@ export async function open(initial='store',orderId){
  function go(where){page=where;return display()}
  async function display(){
   if(!context())return;
-  const tabs=initial==='admin'?{admin:'Revisión'}:{store:'Mi tienda',reviews:'Testimonios',offers:'Cotizar y compartir',today:'Hoy',stats:'Resultados',invite:'Invitar',...(me.admin?{admin:'Revisión'}:{})};
+  const tabs=initial==='admin'?{admin:'Revisión'}:{...sellerTabs,...(me.admin?{admin:'Revisión'}:{})};
   nav.innerHTML=Object.entries(tabs).map(([k,v])=>button('tab-'+k,v,page===k?'selected':'')).join('');
   $('nav .selected',box)?.scrollIntoView({block:'nearest',inline:'nearest'});
   body.replaceChildren();body.onsubmit=body.onclick=body.onchange=body.oninput=null;
@@ -191,15 +221,7 @@ export async function open(initial='store',orderId){
  } async function offers(){
   const chosen=new Map(),all=available();
   const draft=cart.filter(c=>valid(product(String(c.id))));
-  const categories=[...new Set(all.map(p=>p.categoria))];
-  body.innerHTML=bold('Cotizaciones y colecciones','Elige equipos para una selección de tu tienda o un pedido preparado. Solo tu cliente puede confirmar la compra.')+
-   '<form><div class="tools"><select aria-label="Tipo de enlace" name="type"><option value="quote">Cotización</option><option value="collection">Colección</option></select><input name="title" aria-label="Título" required maxlength="62" value="Mi selección"></div>'+
-   '<div class="tools"><input name="term" type="search" placeholder="Buscar equipo" aria-label="Buscar equipo"><select aria-label="Filtrar categoría" name="cat">'+options({'':'Todas las categorías',...opts(categories)})+'</select></div>'+
-   '<div class="tools">'+button('budget','Menos de $100')+button('picks','Recomendados')+(draft.length?button('cart','Usar mi carrito'):'')+button('clear','Limpiar')+'</div><div class="sh-pick"></div>'+
-   '<div class="delivery"><p>Mensajería estimada · Opcional</p><div class="tools"><select name="area" aria-label="Municipio"></select><select name="place" aria-label="Reparto"></select></div></div>'+
-   '<p id="set-total"></p><small>Al crear una cotización tendrás un recordatorio para mañana en Mis oportunidades. Puedes cambiarlo o quitarlo en Recordar.</small><div class="tools"><button type="submit" class="primary">Crear enlace</button>'+button('studio','Diseñar en Magic Studio')+'</div></form>'+
-   '<div id="set-link"></div>'+bold('Mis enlaces','Al retirar un enlace, la selección deja de estar disponible.')+
-   me.sets.map(s=>line(s.title,(s.kind==='quote'?'Cotización':'Colección')+' · '+s.items.length+' equipos','<div class="tools">'+button('share:'+s.id,'Compartir')+(s.kind==='quote'?button('remind:'+s.id,'Recordar'):'')+button('drop:'+s.id,'Retirar')+'</div>')).join('');
+  body.innerHTML=offersMarkup(all,draft,me.sets);
   const f=$('form',body).elements,holder=$('.sh-pick',body);
   const lines=()=>[...chosen].map(([id,qty])=>({...product(id),qty}));
   const estimate=()=>PTHCheckoutForm.estimate({lines:lines(),pickup:lines().some(PTHCheckoutForm.requiresPickup),municipio:f.area.value,localidad:f.place.value,tariffs:tarifasMensajeria});
@@ -214,9 +236,7 @@ export async function open(initial='store',orderId){
    const matches=window.PTHCatalogSearch.match(f.term.value);
    const order=all.slice().sort((a,b)=>Number(chosen.has(String(b.id)))-Number(chosen.has(String(a.id))));
    holder.innerHTML=order.filter(p=>(!f.cat.value||p.categoria===f.cat.value)&&matches(p)).map(p=>{
-    const id=esc(p.id),count=chosen.get(String(p.id));
-    return '<div class="tools"><button type="button" data-do="pick:'+id+'" aria-pressed="'+!!count+'"><img alt="" loading="lazy" src="'+thumb(p)+'"><span>'+esc(p.nombre)+' · '+money(p.precio)+'</span><b>'+(count?'✓':'＋')+'</b></button>'+
-     (count&&f.type.value==='quote'?'<input type="number" aria-label="Cantidad de '+esc(p.nombre)+'" data-qty="'+id+'" min="1" max="20" required value="'+count+'">':'')+'</div>';
+    return pickMarkup(p,chosen.get(String(p.id)),f.type.value==='quote');
    }).join('');total();
   }
   function populate(list){

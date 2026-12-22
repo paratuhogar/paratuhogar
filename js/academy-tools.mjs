@@ -47,6 +47,9 @@ export function answer(question,guides){
  return best;
 }
 export const clipNames={
+ inicio:'Encontrar la Academia',cliente:'De la tienda al pedido',cotizar:'Preparar una cotización',seguimiento:'Programar un recordatorio',
+ historial:'Descargar una prefactura',garantia:'Reportar una garantía',precios:'Filtrar precios',ranking:'Entender la clasificación',
+ puntos:'Consultar tus puntos',equipo:'Invitar a un subgestor',conexion:'Preparar el trabajo sin conexión',ayuda:'Explicar una incidencia',
  buscar:'Ordenar por precio',favoritos:'Guardar favoritos',oferta:'Copiar el enlace de afiliado',pedido:'Ajustar las unidades',
  comparar:'Comparar dos equipos',entrega:'Consultar tarifas',difusion:'Crear un mensaje',tienda:'Compartir tu tienda',
  comisiones:'Revisar movimientos',studio:'Diseñar una tarjeta',servicios:'Montaje de split',solar:'Instalación solar'

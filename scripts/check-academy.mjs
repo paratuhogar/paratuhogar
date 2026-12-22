@@ -82,6 +82,7 @@ function syncInteractive(build){
   const changes={};
   for(const lesson of lessons){
     const list=Object.entries(clips).filter(([k])=>clipOwner(k)===lesson.id);
+    assert.ok(list.length,'Falta el vídeo de '+lesson.id);
     const signature=hash(JSON.stringify([lesson,list])).slice(0,16);
     const previous=before.changes?.[lesson.id];
     changes[lesson.id]=previous?.signature===signature?previous:{signature,date:today};

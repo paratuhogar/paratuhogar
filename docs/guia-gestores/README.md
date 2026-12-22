@@ -40,3 +40,13 @@ Los MP4 se sirven desde `assets/academia/` al abrir cada vídeo. Sin audio y con
 2. Ejecuta `node scripts/academy-videos.cjs` y revisa los MP4. Para actualizar solo algunos, indica sus claves separadas por coma en `PTH_ONLY` conservando el resto de las tomas en la misma carpeta.
 3. Ejecuta `node scripts/academy-videos.cjs --publish-local`. Solo actualiza archivos locales. Después, `npm run academy:build` verifica huellas, coordenadas y tamaños y sincroniza el manifiesto. El presupuesto de esta versión es inferior a 225 KB por pieza y 2 MB en total.
 4. Revisa las guías que sugiera el comprobador y realiza `PTH_FULL_ACADEMY=1 npm run test:academy`. El recorrido completo verifica los pasos de todas las guías con un gestor de demostración. La prueba también valida la reproducción, el cambio de cuenta, los informes y el PDF.
+
+## Formación y repaso
+
+La bienvenida abre «Tu primera venta». La ruta usa nueve guías en tres etapas. Las prácticas y el examen solo usan las guías habilitadas para la cuenta, sin los accesos rápidos. En `js/academy-learning.mjs`, revisa la ruta, las soluciones y sus enlaces a pasos concretos cuando cambie una guía. Para ti propone hasta cuatro guías y considera la última práctica pendiente, los temas fallados, las revisiones y la ruta de venta.
+
+El examen usa una pregunta de cada guía disponible y cambia el orden de preguntas y opciones al empezar. Requiere un 80 % de aciertos antes del redondeo. El intento en curso se descarta al salir. El último resultado, la mejor puntuación aprobada y los temas de repaso se conservan por cuenta en el navegador. Practicar correctamente un tema lo quita del repaso. Los cambios del temario o de los permisos pueden requerir un examen nuevo. La descarga del certificado es un PDF interno que se genera localmente al abrir la vista del certificado. No se valida en un servidor y no concede permisos. El informe voluntario de progreso no contiene las notas.
+
+Los paneles de opciones, mensajería y cotización del recorrido son de solo lectura. Se reutilizan controles y plantillas sin enviar formularios, crear enlaces ni abrir conversaciones. Los pasos sin control disponible mantienen un ejemplo y acceso manual al vídeo. Cada guía debe tener al menos un vídeo y se conservan los límites de peso del conjunto. El vídeo de registro usa el formulario real con direcciones ficticias sin ejecutar el flujo de invitación. El vídeo de incidencias se genera a partir del formulario sin envíos.
+
+Antes de publicar, ejecuta `PTH_FULL_ACADEMY=1 npm run test:academy` y `PTH_FULL_ACADEMY=1 PTH_WEBKIT=1 node tests/academy-browser.cjs`. Revisa el regreso a la pantalla inicial, las restricciones del subgestor y el PDF de una cuenta ficticia.

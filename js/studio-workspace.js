@@ -87,7 +87,7 @@
      const current=()=>this.app.profile&&!this.app.expired&&window.PTHSecureData.token()&&window.PTHSecureData.accountId()===this.app.profile.id?this.app.profile.id:null;
      const id=current();
      if(!id)return this.app.message('Espera a que cargue tu cuenta para abrir la guía.');
-     try{await (await import('./academy.mjs?v=20261222-b1')).open({id,current,trigger:help,scope:'studio',focus:'studio'})}
+     try{await (await import('./academy.mjs?v=20261222-c1')).open({id,current,trigger:help,scope:'studio',focus:'studio'})}
      catch{this.app.message('No pudimos abrir la guía. Revisa tu conexión.')}
     },'ms-academy');
     help.setAttribute('aria-label','Ayuda de Magic Studio');help.setAttribute('aria-haspopup','dialog');

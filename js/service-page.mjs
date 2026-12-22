@@ -98,7 +98,7 @@ async function open(profile){
         help.onclick=async()=>{
           const current=()=>active()&&auth.accountId()===profile.id?profile.id:null;
           if(!current())return;
-          try{await (await import('./academy.mjs?v=20261222-b1')).open({id:profile.id,current,trigger:help,scope:'servicios',focus:'servicios'})}
+          try{await (await import('./academy.mjs?v=20261222-c1')).open({id:profile.id,current,trigger:help,scope:'servicios',focus:'servicios'})}
           catch{if(active())alert('No pudimos abrir la guía. Revisa tu conexión.')}
         };
         account.prepend(help);

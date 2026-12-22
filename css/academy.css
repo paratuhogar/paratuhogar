@@ -177,3 +177,34 @@ article .hint{font-size:14px}
  .actions{margin-bottom:-8px}
 }
 @media(max-width:350px){.actions button{font-size:13px;gap:3px}.actions svg{width:17px}}
+.learn-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 19px}
+.learn-nav button{justify-content:flex-start;padding:10px 12px;color:var(--ink);font-size:14px;line-height:1.25;text-align:left;border:1px solid var(--line);border-radius:13px;background:var(--paper)}
+.learn-nav button:hover{background:var(--tint)}
+.learn-nav svg{color:var(--blue)}
+.learn-nav button:last-child svg{color:var(--green)}
+.study .row{display:flex;width:100%}
+.study>.local,article>.learn-nav{margin-top:20px}
+.stage{margin:24px 0}
+.stage h2{display:flex;align-items:center;gap:12px;font-size:21px}
+.stage b{font-size:16px;border-radius:50%;background:var(--blue);color:var(--paper);display:grid;place-items:center;flex:none;width:32px;height:32px}
+.stage p{margin:9px 0 15px;font-size:14px}
+.issues{margin-bottom:20px}
+.issues details{margin:0;border-top:none}
+.issues summary{color:var(--ink);padding:16px 0}
+.issues details[open] summary{color:var(--blue);padding-bottom:2px}
+.issues details[open]{padding-bottom:16px}
+.issues p{font-size:15px;margin:9px 0 12px}
+.study progress{margin:4px 0 10px}
+.study .progress{padding-top:0}
+.study .progress progress{margin:0}
+.study .answer[aria-pressed=true]{color:var(--blue);border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);background:var(--tint)}
+.study .answer[aria-pressed=true] b{background:var(--blue);color:var(--paper)}
+.ready{background:var(--tint);border-radius:16px;padding:20px}
+.ready h2{font-size:24px;margin:4px 0 0}
+.ready p{font-size:15px;margin-bottom:0}
+.ready .primary{margin-top:14px}
+.award{margin:13px 0 4px;width:100%;color:var(--green);background:var(--pale);text-align:left;padding:16px}
+.award span{flex:1}.award small{display:block;margin-top:4px;font-size:13px}
+.diploma canvas{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 6px 25px #051f451f}
+@media(max-width:840px){.learn-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:14px}.learn-nav button{font-size:13px;padding:9px;gap:8px}.learn-nav svg{width:19px}}
+@media(max-width:365px){.learn-nav button{font-size:12px;padding:7px;gap:5px}.study .controls button{font-size:13px}}

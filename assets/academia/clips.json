@@ -1,4 +1,382 @@
 {
+  "inicio": {
+    "steps": [
+      {
+        "caption": "Abre Más",
+        "rect": [
+          337,
+          675,
+          49,
+          55
+        ]
+      },
+      {
+        "caption": "Entra en Mi dashboard",
+        "rect": [
+          18,
+          423,
+          354,
+          48
+        ]
+      },
+      {
+        "caption": "Vuelve a la Academia",
+        "rect": [
+          12,
+          345,
+          366,
+          44
+        ]
+      }
+    ],
+    "bytes": 64754,
+    "hash": "29103c3f6986a44b"
+  },
+  "cliente": {
+    "steps": [
+      {
+        "caption": "Ordena por menor precio",
+        "rect": [
+          231,
+          314,
+          118,
+          36
+        ]
+      },
+      {
+        "caption": "Añade un producto disponible",
+        "rect": [
+          21,
+          345,
+          107,
+          44
+        ]
+      },
+      {
+        "caption": "Revisa la solicitud de compra",
+        "rect": [
+          173,
+          667,
+          146,
+          48
+        ]
+      }
+    ],
+    "bytes": 96805,
+    "hash": "9dd0ed03d98ffa29"
+  },
+  "cotizar": {
+    "steps": [
+      {
+        "caption": "Entra en Mi tienda y ventas",
+        "rect": [
+          12,
+          345,
+          366,
+          44
+        ]
+      },
+      {
+        "caption": "Abre Cotizar y compartir",
+        "rect": [
+          259,
+          93,
+          121,
+          38
+        ]
+      },
+      {
+        "caption": "Selecciona un equipo para la cotización",
+        "rect": [
+          15,
+          476,
+          360,
+          60
+        ]
+      },
+      {
+        "caption": "Revisa el total antes de crear el enlace",
+        "rect": [
+          15,
+          430,
+          139,
+          43
+        ]
+      }
+    ],
+    "bytes": 102025,
+    "hash": "390c2d7fd12b4ba5"
+  },
+  "seguimiento": {
+    "steps": [
+      {
+        "caption": "Entra en Cotizar y compartir",
+        "rect": [
+          259,
+          93,
+          121,
+          38
+        ]
+      },
+      {
+        "caption": "En Mis enlaces pulsa Recordar",
+        "rect": [
+          118,
+          648,
+          86,
+          43
+        ]
+      },
+      {
+        "caption": "Elige cuándo retomar la oferta",
+        "rect": [
+          15,
+          442,
+          360,
+          44
+        ]
+      }
+    ],
+    "bytes": 67364,
+    "hash": "81778349898333de"
+  },
+  "historial": {
+    "steps": [
+      {
+        "caption": "Entra en Pedidos",
+        "rect": [
+          138,
+          212,
+          115,
+          43
+        ]
+      },
+      {
+        "caption": "Abre las opciones del pedido",
+        "rect": [
+          29,
+          345,
+          332,
+          44
+        ]
+      },
+      {
+        "caption": "Descarga la prefactura en PDF",
+        "rect": [
+          29,
+          397,
+          163,
+          44
+        ]
+      }
+    ],
+    "bytes": 60961,
+    "hash": "f3e7eae361fc9b7d"
+  },
+  "garantia": {
+    "steps": [
+      {
+        "caption": "Busca una entrega y abre Opciones",
+        "rect": [
+          29,
+          345,
+          332,
+          44
+        ]
+      },
+      {
+        "caption": "Inicia el reporte de garantía",
+        "rect": [
+          29,
+          499,
+          163,
+          44
+        ]
+      }
+    ],
+    "bytes": 37411,
+    "hash": "41f5edb7487ae11f"
+  },
+  "precios": {
+    "steps": [
+      {
+        "caption": "Abre Precios",
+        "rect": [
+          18,
+          260,
+          115,
+          43
+        ]
+      },
+      {
+        "caption": "Busca por modelo o categoría",
+        "rect": [
+          12,
+          488,
+          258,
+          44
+        ]
+      },
+      {
+        "caption": "Filtra por tipo de precio",
+        "rect": [
+          278,
+          488,
+          100,
+          44
+        ]
+      }
+    ],
+    "bytes": 78289,
+    "hash": "b83029e8a063a502"
+  },
+  "ranking": {
+    "steps": [
+      {
+        "caption": "Abre Inicio del panel",
+        "rect": [
+          18,
+          212,
+          115,
+          43
+        ]
+      },
+      {
+        "caption": "Consulta cómo cuenta cada entrega",
+        "rect": [
+          27,
+          350,
+          336,
+          34
+        ]
+      }
+    ],
+    "bytes": 46524,
+    "hash": "df95d44e6c4fb7ca"
+  },
+  "puntos": {
+    "steps": [
+      {
+        "caption": "Entra en Más",
+        "rect": [
+          257,
+          260,
+          115,
+          43
+        ]
+      },
+      {
+        "caption": "Abre Mis puntos",
+        "rect": [
+          12,
+          324,
+          144,
+          46
+        ]
+      },
+      {
+        "caption": "Consulta las reglas y tus movimientos",
+        "rect": [
+          25,
+          488,
+          340,
+          44
+        ]
+      }
+    ],
+    "bytes": 71762,
+    "hash": "695937356ce98717"
+  },
+  "equipo": {
+    "steps": [
+      {
+        "caption": "Despliega el registro directo",
+        "rect": [
+          66,
+          386,
+          270,
+          14
+        ]
+      },
+      {
+        "caption": "Copia el enlace para tu subgestor",
+        "rect": [
+          275,
+          369,
+          61,
+          46
+        ]
+      }
+    ],
+    "bytes": 49398,
+    "hash": "1768bc49f33739e8"
+  },
+  "conexion": {
+    "steps": [
+      {
+        "caption": "Abre Más en el panel",
+        "rect": [
+          257,
+          260,
+          115,
+          43
+        ]
+      },
+      {
+        "caption": "Entra en Conexión y ahorro de datos",
+        "rect": [
+          160,
+          379,
+          218,
+          46
+        ]
+      },
+      {
+        "caption": "Consulta cómo trabajar sin conexión",
+        "rect": [
+          12,
+          342,
+          366,
+          50
+        ]
+      }
+    ],
+    "bytes": 69491,
+    "hash": "0b6f54aa475aa970"
+  },
+  "ayuda": {
+    "steps": [
+      {
+        "caption": "Resume el problema",
+        "rect": [
+          33,
+          603,
+          324,
+          52
+        ]
+      },
+      {
+        "caption": "Explica qué pasó y cómo repetirlo",
+        "rect": [
+          33,
+          324,
+          324,
+          86
+        ]
+      },
+      {
+        "caption": "Adjunta solo capturas sin datos privados",
+        "rect": [
+          33,
+          543,
+          324,
+          62
+        ]
+      }
+    ],
+    "bytes": 70257,
+    "hash": "03a4151924fa47dd"
+  },
   "buscar": {
     "steps": [
       {

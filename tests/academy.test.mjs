@@ -72,8 +72,43 @@ test('El informe voluntario solo contiene el avance declarado y no admite guías
 test('Los vídeos son locales y no se precargan ni se envía telemetría a Supabase',()=>{
  const worker=readFileSync('service-worker.js','utf8');
  assert.doesNotMatch(worker,/assets\/academia\/|\.mp4/);
- for(const file of ['academy','academy-tools','academy-admin','academy-tours','academy-lessons']){
+ for(const file of ['academy','academy-tools','academy-admin','academy-tours','academy-lessons','academy-learning','academy-certificate']){
   const src=readFileSync('js/'+file+'.mjs','utf8');
   assert.doesNotMatch(src,/\.supabase\.co|\/functions\/v1|sendBeacon|localStorage\.clear\(/);
  }
+});
+
+import {pathway,stages,grade,examQuestions,recommend,solutions} from '../js/academy-learning.mjs';
+import {videoIds} from '../js/academy-tools.mjs';
+test('Cada guía tiene vídeo y cada solución lleva a un paso válido y autorizado',()=>{
+ const {clips}=JSON.parse(readFileSync('guias/gestores.json'));
+ for(const g of lessons)assert.ok(videoIds(clips,g.id).length,g.id);
+ const all=solutions(lessons);
+ assert.equal(all.length,17);
+ assert.deepEqual(pathway(lessons).flatMap(s=>s.items.map(g=>g.id)),stages.flatMap(s=>s[2]));
+ const permitted=lessons.filter(g=>!g.requires);
+ assert.ok(solutions(permitted).every(([id,i])=>permitted.find(g=>g.id===id)?.steps[i]));
+ assert.ok(!solutions(permitted).some(([id])=>['equipo','puntos','servicios'].includes(id)));
+});
+
+test('El examen admite el 80 %, respeta los permisos y exige contestar todas las preguntas',()=>{
+ const eligible=lessons.filter(g=>!g.requires).slice(0,10);
+ const questions=examQuestions(eligible);
+ assert.deepEqual(new Set(questions.map(q=>q.guide)),new Set(eligible));
+ const answers=questions.map(({guide,options})=>options.indexOf(guide.quiz[1]));
+ assert.equal(grade(questions,answers).score,100);
+ assert.throws(()=>grade(questions,answers.slice(1)));
+ answers[0]^=1;answers[1]^=1;
+ assert.deepEqual(grade(questions,answers),{hits:8,total:10,score:80,passed:true,missed:questions.slice(0,2).map(q=>q.guide.id)});
+ answers[2]^=1;
+ assert.equal(grade(questions,answers).passed,false);
+});
+
+test('Para ti prioriza la práctica pendiente, los fallos y las revisiones sin mostrar temas de otro perfil',()=>{
+ const core=lessons.filter(g=>!g.requires),version=()=> 'actual';
+ const record={items:{inicio:{version:'actual',done:true},pedido:{version:'actual',index:2},oferta:{version:'anterior',done:true}},review:{equipo:'actual',ayuda:'actual'},last:'pedido'};
+ assert.deepEqual(recommend(core,record,version).map(x=>x.guide.id),['pedido','ayuda','oferta','tienda']);
+ const items=Object.fromEntries(core.map(g=>[g.id,{version:'actual',done:true}]));
+ assert.deepEqual(recommend(core,{items},version),[]);
+ assert.equal(recommend(core,{items,review:{ayuda:'actual'}},version)[0].guide.id,'ayuda');
 });

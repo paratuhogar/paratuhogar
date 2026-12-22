@@ -29,6 +29,8 @@ const out=process.env.PTH_ACADEMY_SHOTS;
   for(const width of [390,320,768,1280]){
    const sub=width===320;
    const actor=f.actors.a;
+   actor.nombre='Gestor de prueba';
+   for(const order of f.f.rows.pedidos)if(order.id==='own-a')order.gestor=actor.nombre;
    actor.parent_id=sub?f.actors.b.id:null;
    const context=await browser.newContext({viewport:{width,height:844},isMobile:width<768,hasTouch:width<768,colorScheme:sub?'dark':'light',serviceWorkers:'block'});
    const page=await context.newPage(),errors=[],requests=[];
@@ -62,7 +64,13 @@ const out=process.env.PTH_ACADEMY_SHOTS;
     await inside('dialog[open]').waitFor();
    }
    assert.deepEqual(requests,[]);
-   await enter();
+   if(width===768){
+    await page.evaluate(()=>PTHWelcome.open());
+    await page.click('#pth-welcome-practice');
+    await inside('.stage').first().waitFor();
+    assert.equal(await inside('.study h1').innerText(),'Tu primera venta');
+    await click('header [data-action=home]');
+   }else await enter();
    await snap('Academia');
    if(width===390){
     assert.equal(videos.length,0);
@@ -72,7 +80,7 @@ const out=process.env.PTH_ACADEMY_SHOTS;
     await snap('Asistente');
     await click('[data-action=home]');
     await click('[data-filter="Vídeos"]');
-    assert.equal(await inside('[data-video]').count(),12);assert.equal(videos.length,0);
+    assert.equal(await inside('[data-video]').count(),24);assert.equal(videos.length,0);
     await click('[data-video="pedido"]');
     await inside('video').waitFor({state:'attached'});
     await inside('video').evaluate(v=>new Promise((resolve,reject)=>{
@@ -88,6 +96,19 @@ const out=process.env.PTH_ACADEMY_SHOTS;
     await click('header [data-action=return]');await click('[data-action=home]');
     await click('[data-filter=Todas]');
     assert.deepEqual([...new Set(videos)],['/assets/academia/pedido.mp4']);
+   }
+   if(width===320||width===390||width===1280){
+    await click('[data-action=route]');await snap('Ruta');
+    assert.equal(await inside('.stage .row').count(),9);
+    await click('[data-action=home]');
+    await click('[data-action=problems]');
+    assert.equal(await inside('.issues [data-guide=equipo]').count(),sub?0:1);
+    await inside('.search input').fill('duplicados');
+    await snap('Soluciones');
+    await click('.issues [data-guide=pedido]');await inside('.tip').waitFor();
+    assert.match(await inside('.tip').innerText(),/Paso 5 de 5/);
+    await click('[data-action=return]');await click('[data-action=problems]');
+    await click('[data-action=home]');
    }
    const revision=JSON.parse(fs.readFileSync('guias/gestores.json')).revision;
    await inside('#download a').waitFor({state:'attached'});
@@ -127,6 +148,7 @@ const out=process.env.PTH_ACADEMY_SHOTS;
    await inside('.demo .target').waitFor();await snap('Ejemplo');
    await click('[data-action=return]');await click('[data-action=home]');
    await click('[data-guide=pedido]');
+   await click('.steps [data-step="0"]');
    await click('[data-action=next]');
    await click('[data-action=exit]');
    await enter();
@@ -145,7 +167,7 @@ const out=process.env.PTH_ACADEMY_SHOTS;
    assert.ok(await inside('[aria-invalid]').count());
    await snap('Practica');
    await click('[data-answer=yes]');
-   await click('[data-action=home]');
+   await click('.controls [data-action=home]');
    assert.match(await inside('.progress').innerText(),/^1 de/);
    await click('[data-action=exit]');
    assert.equal(await page.evaluate(()=>cart.length),0);
@@ -162,17 +184,83 @@ const out=process.env.PTH_ACADEMY_SHOTS;
      for(let i=0;i<n;i++){
       await inside('.tip').waitFor();
       assert.equal(await inside('.tip>div:first-child small').first().innerText(),'Paso '+(i+1)+' de '+n,id);
-      if(await inside('.ring').count())real++;else{assert.equal(await inside('.demo .target').count(),1);demo++}
+      if(await inside('.ring').count()){
+       if([['cotizar',2],['entrega',2],['historial',2],['oferta',2]].some(([key,index])=>key===id&&index===i))await snap('Puntero-'+id);
+       real++;
+      }else{assert.equal(await inside('.demo .target').count(),1);demo++}
       if(i+1<n)await click('.tip .controls [data-action=next]');
      }
      await click('[data-action=return]');await click('[data-action=home]');
     }
     console.log('PASS recorridos',guides.length,real,'live',demo,'demo');
+    assert.ok(real>=61);
+    assert.equal(await page.locator('dialog.sh[open],#qo-menu[open],#qo-sheet[open],#qo-delivery[open],.dp-options:not([hidden])').count(),0);
+    assert.equal(await page.evaluate(()=>cart.length),0);
+    assert.equal(await page.evaluate(()=>window.accidental),undefined);
     assert.equal(f.f.writes,0);await click('[data-action=exit]');
+   }
+   if(width===390||width===320||width===1280){
+    await enter();
+    const {lessons}=await import('../js/academy-lessons.mjs');
+    const expected=await inside('#guides [data-guide]').evaluateAll(rows=>rows.filter(b=>!b.dataset.guide.startsWith('acceso-')).length);
+    const allowed=await inside('#guides [data-guide]').evaluateAll(rows=>rows.map(b=>b.dataset.guide));
+    async function takeExam(fail){
+     await click('[data-action=start-exam]');
+     const seen=new Set();
+     for(let i=0;i<expected;i++){
+      const title=await inside('.study h1').innerText();
+      const lesson=lessons.find(g=>g.quiz[0]===title);
+      assert.ok(lesson&&allowed.includes(lesson.id),title);
+      assert.ok(!seen.has(lesson.id));seen.add(lesson.id);
+      assert.ok(await inside('[data-action=confirm-choice]').isDisabled());
+      const option=lesson.quiz[fail?2:1];
+      const button=inside('[data-choice]').filter({hasText:option}).first();
+      assert.ok(await button.count(),option);
+      await button.click();
+      if(i===0&&!fail)await snap('Examen');
+      await click('[data-action=confirm-choice]');
+     }
+     await inside('[data-action=start-exam]').waitFor();
+    }
+    await click('[data-action=exam]');
+    if(width===390){
+     await takeExam(true);
+     assert.match(await inside('.ready h2').innerText(),/^0 %/);
+     assert.equal(await inside('[data-action=certificate]').count(),0);
+     await click('[data-action=home]');await click('[data-action=picks]');
+     assert.match(await inside('.study').innerText(),/Repasa esta pregunta/);
+     await snap('Para-ti');await click('[data-action=home]');await click('[data-action=exam]');
+    }
+    await takeExam(false);
+    assert.match(await inside('.ready h2').innerText(),/^100 %/);
+    await click('[data-action=exit]');await enter();await click('[data-action=exam]');
+    await click('[data-action=certificate]');
+    await inside('.diploma canvas').waitFor();
+    await inside('[data-action=save-certificate]:enabled').waitFor();await snap('Certificado');
+    const [cert]=await Promise.all([page.waitForEvent('download'),click('[data-action=save-certificate]')]);
+    const pdf=fs.readFileSync(await cert.path());
+    assert.equal(pdf.toString('ascii',0,5),'%PDF-');
+    assert.ok(pdf.includes('%%EOF')&&pdf.includes('xref'));
+    if(out)fs.writeFileSync(out+'/Certificado-'+width+'.pdf',pdf);
+    await click('[data-action=exit]');
+    assert.equal(f.f.writes,0);
+    if(width===390){
+     await enter();await click('[data-action=route]');
+     for(let i=0;i<8;i++){
+      await click('.study>.primary');
+      const last=await inside('.steps button').count()-1;
+      await click('.steps button[data-step="'+last+'"]');
+      await click('[data-action=next]');await click('[data-answer=yes]');
+      await click('header [data-action=route]');
+     }
+     assert.match(await inside('.study').innerText(),/Ruta completada/);
+     await snap('Ruta-completa');
+     await click('[data-action=exit]');
+    }
    }
    await page.evaluate(()=>showSection('dashboard'));
    await page.click('#dp-academy');await inside('dialog[open]').waitFor();
-   assert.match(await inside('.progress').innerText(),/^1 de/);
+   assert.match(await inside('.progress').innerText(),width===390?/^9 de/:/^1 de/);
    await click('[data-action=exit]');
    await page.click('#btn-dash-mas');
    await page.evaluate(()=>{

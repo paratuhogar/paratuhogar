@@ -42,6 +42,8 @@
     }
     function render() {
         const current = steps[step];
+        const practice = root.document.getElementById('pth-welcome-practice');
+        if (practice) practice.hidden = typeof root.openSellerAcademy !== 'function' || !root.sellerAcademyAccount?.();
         root.document.getElementById('pth-welcome-step').textContent = `${step + 1} de ${steps.length}`;
         root.document.getElementById('pth-welcome-title').textContent = current.title;
         root.document.getElementById('pth-welcome-text').textContent = current.text;
@@ -96,6 +98,12 @@
         });
         root.document.getElementById('pth-welcome-back').addEventListener('click', () => { if (dialog().open && step > 0) { step--; render(); } });
         root.document.getElementById('pth-welcome-action').addEventListener('click', navigate);
+        root.document.getElementById('pth-welcome-practice')?.addEventListener('click', event => {
+            if (!dialog().open || !eligible() || account() !== identity) return;
+            const trigger = returnFocus?.isConnected && returnFocus !== root.document.body ? returnFocus : event.currentTarget;
+            close(false);
+            root.openSellerAcademy(trigger, 'route');
+        });
         root.document.getElementById('pth-welcome-reopen')?.addEventListener('click', open);
         dialog().addEventListener('cancel', event => { event.preventDefault(); close(); });
         new MutationObserver(() => {

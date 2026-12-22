@@ -3,12 +3,390 @@
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
   "updatedAt": "2026-12-22",
-  "revision": "2026-12-22.2",
-  "bytes": 62524,
-  "sha256": "53d5bab65ee0f653309ee2fd3914662cc7f1aa41494578aae12911fc2ae25201",
-  "lessonsSha256": "a956f501c8201fff5ad7725f86bcee2495591dee4bd9223037318b50f577802a",
+  "revision": "2026-12-22.3",
+  "bytes": 62569,
+  "sha256": "830f63e0a714ac34bc93e854fd015a0004ee7720ad8271703e61a437983a560c",
+  "lessonsSha256": "fb4ec66dbe3ab863ee19cfeab913ef11b22c71a93f25779c0007ef53b3bbaa3e",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
+    "inicio": {
+      "steps": [
+        {
+          "caption": "Abre Más",
+          "rect": [
+            337,
+            675,
+            49,
+            55
+          ]
+        },
+        {
+          "caption": "Entra en Mi dashboard",
+          "rect": [
+            18,
+            423,
+            354,
+            48
+          ]
+        },
+        {
+          "caption": "Vuelve a la Academia",
+          "rect": [
+            12,
+            345,
+            366,
+            44
+          ]
+        }
+      ],
+      "bytes": 64754,
+      "hash": "29103c3f6986a44b"
+    },
+    "cliente": {
+      "steps": [
+        {
+          "caption": "Ordena por menor precio",
+          "rect": [
+            231,
+            314,
+            118,
+            36
+          ]
+        },
+        {
+          "caption": "Añade un producto disponible",
+          "rect": [
+            21,
+            345,
+            107,
+            44
+          ]
+        },
+        {
+          "caption": "Revisa la solicitud de compra",
+          "rect": [
+            173,
+            667,
+            146,
+            48
+          ]
+        }
+      ],
+      "bytes": 96805,
+      "hash": "9dd0ed03d98ffa29"
+    },
+    "cotizar": {
+      "steps": [
+        {
+          "caption": "Entra en Mi tienda y ventas",
+          "rect": [
+            12,
+            345,
+            366,
+            44
+          ]
+        },
+        {
+          "caption": "Abre Cotizar y compartir",
+          "rect": [
+            259,
+            93,
+            121,
+            38
+          ]
+        },
+        {
+          "caption": "Selecciona un equipo para la cotización",
+          "rect": [
+            15,
+            476,
+            360,
+            60
+          ]
+        },
+        {
+          "caption": "Revisa el total antes de crear el enlace",
+          "rect": [
+            15,
+            430,
+            139,
+            43
+          ]
+        }
+      ],
+      "bytes": 102025,
+      "hash": "390c2d7fd12b4ba5"
+    },
+    "seguimiento": {
+      "steps": [
+        {
+          "caption": "Entra en Cotizar y compartir",
+          "rect": [
+            259,
+            93,
+            121,
+            38
+          ]
+        },
+        {
+          "caption": "En Mis enlaces pulsa Recordar",
+          "rect": [
+            118,
+            648,
+            86,
+            43
+          ]
+        },
+        {
+          "caption": "Elige cuándo retomar la oferta",
+          "rect": [
+            15,
+            442,
+            360,
+            44
+          ]
+        }
+      ],
+      "bytes": 67364,
+      "hash": "81778349898333de"
+    },
+    "historial": {
+      "steps": [
+        {
+          "caption": "Entra en Pedidos",
+          "rect": [
+            138,
+            212,
+            115,
+            43
+          ]
+        },
+        {
+          "caption": "Abre las opciones del pedido",
+          "rect": [
+            29,
+            345,
+            332,
+            44
+          ]
+        },
+        {
+          "caption": "Descarga la prefactura en PDF",
+          "rect": [
+            29,
+            397,
+            163,
+            44
+          ]
+        }
+      ],
+      "bytes": 60961,
+      "hash": "f3e7eae361fc9b7d"
+    },
+    "garantia": {
+      "steps": [
+        {
+          "caption": "Busca una entrega y abre Opciones",
+          "rect": [
+            29,
+            345,
+            332,
+            44
+          ]
+        },
+        {
+          "caption": "Inicia el reporte de garantía",
+          "rect": [
+            29,
+            499,
+            163,
+            44
+          ]
+        }
+      ],
+      "bytes": 37411,
+      "hash": "41f5edb7487ae11f"
+    },
+    "precios": {
+      "steps": [
+        {
+          "caption": "Abre Precios",
+          "rect": [
+            18,
+            260,
+            115,
+            43
+          ]
+        },
+        {
+          "caption": "Busca por modelo o categoría",
+          "rect": [
+            12,
+            488,
+            258,
+            44
+          ]
+        },
+        {
+          "caption": "Filtra por tipo de precio",
+          "rect": [
+            278,
+            488,
+            100,
+            44
+          ]
+        }
+      ],
+      "bytes": 78289,
+      "hash": "b83029e8a063a502"
+    },
+    "ranking": {
+      "steps": [
+        {
+          "caption": "Abre Inicio del panel",
+          "rect": [
+            18,
+            212,
+            115,
+            43
+          ]
+        },
+        {
+          "caption": "Consulta cómo cuenta cada entrega",
+          "rect": [
+            27,
+            350,
+            336,
+            34
+          ]
+        }
+      ],
+      "bytes": 46524,
+      "hash": "df95d44e6c4fb7ca"
+    },
+    "puntos": {
+      "steps": [
+        {
+          "caption": "Entra en Más",
+          "rect": [
+            257,
+            260,
+            115,
+            43
+          ]
+        },
+        {
+          "caption": "Abre Mis puntos",
+          "rect": [
+            12,
+            324,
+            144,
+            46
+          ]
+        },
+        {
+          "caption": "Consulta las reglas y tus movimientos",
+          "rect": [
+            25,
+            488,
+            340,
+            44
+          ]
+        }
+      ],
+      "bytes": 71762,
+      "hash": "695937356ce98717"
+    },
+    "equipo": {
+      "steps": [
+        {
+          "caption": "Despliega el registro directo",
+          "rect": [
+            66,
+            386,
+            270,
+            14
+          ]
+        },
+        {
+          "caption": "Copia el enlace para tu subgestor",
+          "rect": [
+            275,
+            369,
+            61,
+            46
+          ]
+        }
+      ],
+      "bytes": 49398,
+      "hash": "1768bc49f33739e8"
+    },
+    "conexion": {
+      "steps": [
+        {
+          "caption": "Abre Más en el panel",
+          "rect": [
+            257,
+            260,
+            115,
+            43
+          ]
+        },
+        {
+          "caption": "Entra en Conexión y ahorro de datos",
+          "rect": [
+            160,
+            379,
+            218,
+            46
+          ]
+        },
+        {
+          "caption": "Consulta cómo trabajar sin conexión",
+          "rect": [
+            12,
+            342,
+            366,
+            50
+          ]
+        }
+      ],
+      "bytes": 69491,
+      "hash": "0b6f54aa475aa970"
+    },
+    "ayuda": {
+      "steps": [
+        {
+          "caption": "Resume el problema",
+          "rect": [
+            33,
+            603,
+            324,
+            52
+          ]
+        },
+        {
+          "caption": "Explica qué pasó y cómo repetirlo",
+          "rect": [
+            33,
+            324,
+            324,
+            86
+          ]
+        },
+        {
+          "caption": "Adjunta solo capturas sin datos privados",
+          "rect": [
+            33,
+            543,
+            324,
+            62
+          ]
+        }
+      ],
+      "bytes": 70257,
+      "hash": "03a4151924fa47dd"
+    },
     "buscar": {
       "steps": [
         {
@@ -363,7 +741,7 @@
   },
   "changes": {
     "inicio": {
-      "signature": "baadc0115fefb1d8",
+      "signature": "f73a47dc7c4d37bb",
       "date": "2026-12-22"
     },
     "tienda": {
@@ -379,7 +757,7 @@
       "date": "2026-12-22"
     },
     "cliente": {
-      "signature": "05900fa4530e5c62",
+      "signature": "fa7d93c170e4a509",
       "date": "2026-12-22"
     },
     "entrega": {
@@ -395,7 +773,7 @@
       "date": "2026-12-22"
     },
     "cotizar": {
-      "signature": "6132733a8817f2ce",
+      "signature": "266683518fd2ce76",
       "date": "2026-12-22"
     },
     "difusion": {
@@ -403,7 +781,7 @@
       "date": "2026-12-22"
     },
     "seguimiento": {
-      "signature": "753296f0468efa9e",
+      "signature": "5dc96e3e4c2ce4ce",
       "date": "2026-12-22"
     },
     "pedido": {
@@ -411,7 +789,7 @@
       "date": "2026-12-22"
     },
     "historial": {
-      "signature": "0c3b655e0b131b7b",
+      "signature": "4da19d2de967edb3",
       "date": "2026-12-22"
     },
     "servicios": {
@@ -419,7 +797,7 @@
       "date": "2026-12-22"
     },
     "garantia": {
-      "signature": "40dcfb4ac7314030",
+      "signature": "053632d3a26019a7",
       "date": "2026-12-22"
     },
     "comisiones": {
@@ -427,27 +805,27 @@
       "date": "2026-12-22"
     },
     "precios": {
-      "signature": "8f8c931ada0c1bc3",
+      "signature": "279f3c44127955eb",
       "date": "2026-12-22"
     },
     "ranking": {
-      "signature": "6f9fe34bacfedc1b",
+      "signature": "f46f31f2529875d9",
       "date": "2026-12-22"
     },
     "puntos": {
-      "signature": "e0b24dbb2fb455db",
+      "signature": "2fb97342170e53dc",
       "date": "2026-12-22"
     },
     "equipo": {
-      "signature": "76870c6e3b40706a",
+      "signature": "b7367b9d3b32bddb",
       "date": "2026-12-22"
     },
     "conexion": {
-      "signature": "bff2882841cb21fd",
+      "signature": "69ae2c71370ea052",
       "date": "2026-12-22"
     },
     "ayuda": {
-      "signature": "5202c1367961796e",
+      "signature": "90bb7d0e37390c6e",
       "date": "2026-12-22"
     }
   }

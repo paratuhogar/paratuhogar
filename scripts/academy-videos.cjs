@@ -12,6 +12,18 @@ const products=assets.map((_,i)=>({id:'p'+i,nombre:i?'Refrigerador Royal':'Venti
 const actor={id:'11111111-1111-4111-a111-111111111111',nombre:'Demo',telefono:'55555555',rol:'gestor',estado:'activo'};
 const config={published:{'climate.install':{type:'fixed',value:5},'solar.install':{type:'fixed',value:5}},zones:[],rates:{}};
 const tasks={
+ inicio:[['#qo-more','Abre Más'],['#qo-sheet [data-target=tab-dash]','Entra en Mi dashboard'],['#dp-academy','Vuelve a la Academia']],
+ cliente:[['#sort-selector-public','Ordena por menor precio'],['.sf-card [data-shop=add]','Añade un producto disponible'],['#sf-cart .sf-primary','Revisa la solicitud de compra']],
+ cotizar:[['#dp-store','Entra en Mi tienda y ventas'],['.sh [data-do=tab-offers]','Abre Cotizar y compartir'],['.sh [data-do^="pick:"]','Selecciona un equipo para la cotización'],['.sh button[type=submit]','Revisa el total antes de crear el enlace']],
+ seguimiento:[['.sh [data-do=tab-offers]','Entra en Cotizar y compartir'],['.sh [data-do^="remind:"]','En Mis enlaces pulsa Recordar'],['.sh input[name=due]','Elige cuándo retomar la oferta']],
+ historial:[['#btn-dash-pedidos','Entra en Pedidos'],['.dp-order [data-order-action=options]','Abre las opciones del pedido'],['.dp-order [data-order-action=download]','Descarga la prefactura en PDF']],
+ garantia:[['.dp-order:has([data-state=Entregado]) [data-order-action=options]','Busca una entrega y abre Opciones'],['.dp-order [data-order-action=warranty]','Inicia el reporte de garantía']],
+ precios:[['#btn-dash-precios','Abre Precios'],['#dp-prices-filter input','Busca por modelo o categoría'],['#dp-prices-filter select','Filtra por tipo de precio']],
+ ranking:[['#btn-dash-resumen','Abre Inicio del panel'],['#gestor-ranking .ranking-rules summary','Consulta cómo cuenta cada entrega']],
+ puntos:[['#btn-dash-mas','Entra en Más'],['#pth-points-open','Abre Mis puntos'],['.pth-points-earning-help summary','Consulta las reglas y tus movimientos']],
+ equipo:[['#tour-recruitment-box details summary','Despliega el registro directo'],['button[onclick="copiarLinkRegistroDirecto()"]','Copia el enlace para tu subgestor']],
+ conexion:[['#btn-dash-mas','Abre Más en el panel'],['#dp-connection','Entra en Conexión y ahorro de datos'],['#pth-offline-help summary','Consulta cómo trabajar sin conexión']],
+ ayuda:[['#title','Resume el problema'],['#workflow','Explica qué pasó y cómo repetirlo'],['#screenshot','Adjunta solo capturas sin datos privados']],
  buscar:[['.qo-tools','Abre Filtros'],['#qo-sheet [data-value=precio_asc]','Elige Menor precio'],['#qo-apply','Muestra los equipos ordenados']],
  favoritos:[['.qo-card [data-qa=favorite]','Marca la estrella'],['[data-collection=favorites]','Consulta tus favoritos']],
  oferta:[['.qo-card [data-qa=more]','Abre las opciones del equipo'],['#qo-menu [data-option=link]','Copia el enlace de tu cuenta']],
@@ -26,21 +38,41 @@ const tasks={
  solar:[['#directory','Abre todos los servicios'],['dialog [data-group=solar][data-job=install]','Elige Instalación solar']]
 };
 async function tab(browser,f,key){
+ const client=key==='cliente',staticView={equipo:'subgestores.html',ayuda:'feedback.html'}[key];
  const external=['studio','servicios','solar'].includes(key),studio=key==='studio';
  const page=await browser.newPage({viewport:{width:390,height:734},hasTouch:true,isMobile:true,serviceWorkers:'block',locale:'es-ES',reducedMotion:'reduce'});
  page.setDefaultTimeout(5500);
  page.on('dialog',d=>d.dismiss());
  page.on('pageerror',e=>console.error('page',e.message));
- await page.addInitScript(({actor,token,until})=>{
+ await page.addInitScript(({actor,token,until,client})=>{
+  if(client)return;
   for(const k of ['pth_intro_vista','pth_entry_logged'])sessionStorage.setItem(k,'true');
   for(const k of ['info_precios_v1','sl_tutorial_completed_v1','pth_subgestor_onboarding_v1'])localStorage.setItem(k,'true');
   localStorage.setItem('pth_secure_token',token);localStorage.setItem('pth_secure_token_expires_at',String(until));
   localStorage.setItem('pth_session',JSON.stringify({data:{...actor,password:'__session__'},name:actor.nombre,isAdmin:false}));
   Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{}}});
   window.open=()=>{throw Error('External navigation blocked')};
- },{actor:external?actor:f.actors.a,token:f.tokens.a,until:f.until});
+ },{client,actor:external?actor:f.actors.a,token:f.tokens.a,until:f.until});
  await page.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url()),file=url.pathname.slice(1);
+  // Isolate the actual form markup. No feedback submissions or live invitation links.
+  if(staticView&&file===staticView){
+   let html=fs.readFileSync(file,'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
+   if(key==='equipo'){
+    const styles=execFileSync('node_modules/.bin/tailwindcss',['--content','subgestores.html','--minify'],{encoding:'utf8',stdio:['ignore','pipe','ignore']});
+    html=html.replace('</head>','<style>'+styles+' @font-face{font-family:MaterialIcons;src:url(/assets/fonts/store-icons.woff2)}.material-symbols-outlined{font-family:MaterialIcons;text-transform:none;font-feature-settings:"liga"}</style></head>');
+   }
+   return route.fulfill({body:html,contentType:'text/html'});
+  }
+  if(file.endsWith('/sales-hub'))return route.fulfill({json:{data:{sets:[{id:'ejemplo',title:'Oferta de ventilador',kind:'quote',items:[{id:'pA',qty:1}]}],orders:[],requests:[],reviews:[],today:new Date().toISOString().slice(0,10),due:{}}}});
+  if(req.method()==='POST'&&file.endsWith('/secure-data')){
+   const body=req.postDataJSON();
+   if(body.action==='points_wallet')return route.fulfill({json:{data:{balance:8,pending:2,reversed:0,enabled:true,movements:[]},error:null}});
+   if(body.action==='ranking'){
+    const self={id:f.actors.a.id,rank:1,participates:true,identityReliable:true,count:4,lifetimeCount:5,alias:'Demo',nextHigherCount:null};
+    return route.fulfill({json:{data:{self,updatedAt:new Date().toISOString(),period:{kind:'created-delivered-30d',startDate:'2026-11-23',endDate:'2026-12-22',endAt:'2026-12-22T19:00:00Z'},nearby:[],top:[self],leaderCount:1},error:null}});
+   }
+  }
   if(external&&file.endsWith('/secure-data')){
    const body=req.postDataJSON();
    const data=body.action==='session'?{profile:actor}:body.action==='service_pilot'?config:body.table==='productos'?products:[];
@@ -56,20 +88,49 @@ async function tab(browser,f,key){
     return route.fulfill({path:file,...(file.endsWith('.mjs')?{contentType:'text/javascript'}:{})});
   return route.abort();
  });
+ if(staticView){
+  await page.goto(f.origin+'/'+staticView);
+  await page.evaluate(key=>{
+   if(key==='equipo'){
+    document.querySelector('#parent-dashboard-content').classList.remove('hidden');
+    document.querySelectorAll('.material-symbols-outlined').forEach(icon=>{
+     if(icon.textContent.trim()==='visibility')icon.textContent='◉';
+    });
+    document.querySelector('#label-parent-name').textContent='Gestor principal · Demo';
+    document.querySelector('#input-invite-link').value='https://ejemplo.invalid/equipo';
+    document.querySelector('#input-direct-invite-link').value='https://ejemplo.invalid/registro';
+   }else{
+    document.querySelector('#private').hidden=false;
+    document.querySelector('#message').hidden=true;
+   }
+  },key);
+  await page.evaluate(()=>document.fonts.ready);return page;
+ }
  await page.goto(external?'https://academia.invalid/'+(studio?'studio.html':'servicios.html#gestion'):f.origin+'/');
+ if(client){await page.locator('.sf-card').first().waitFor();return page}
  await page.locator(external?(studio?'.pth-studio-product-choice':'#directory'):'.qo-card').first().waitFor();
+ if(['cotizar','seguimiento','historial','garantia','precios','ranking','puntos','conexion'].includes(key)){
+  await page.evaluate(()=>showSection('dashboard'));
+  await page.waitForSelector('#dp-store');
+  if(key==='seguimiento')await page.click('#dp-store');
+  if(key==='garantia')await page.click('#btn-dash-pedidos');
+  if(['garantia','historial'].includes(key))await page.evaluate(orders=>{myOrdersData=orders;renderMyOrdersList(orders)},f.f.rows.pedidos);
+ }
  await page.evaluate(()=>document.fonts.ready);
  return page;
 }
 async function record(page,id,steps){
  const all=[],frames=[];
  for(const [index,[selector,caption]] of steps.entries()){
+  if(selector.startsWith('.dp-order'))await page.evaluate(()=>{
+   if(!document.querySelector('.dp-order'))renderMyOrdersList(myOrdersData);
+  });
   const locator=page.locator(selector).first();
   await locator.waitFor();await locator.scrollIntoViewIfNeeded();
   await page.waitForTimeout(260);
   if(!['studio','servicios','solar'].includes(id)){
    const examples=assets.map((_,i)=>'data:image/webp;base64,'+fs.readFileSync(image(i)).toString('base64'));
-   await page.evaluate(async photos=>Promise.all(Array.from(document.querySelectorAll('.qo-photo img'),async img=>{
+   await page.evaluate(async photos=>Promise.all(Array.from(document.querySelectorAll('.qo-photo img,.sf-card img'),async img=>{
     if(img.naturalWidth)return;
     img.parentElement.querySelectorAll('source').forEach(s=>s.remove());
     img.removeAttribute('srcset');img.loading='eager';img.src=photos[img.alt.includes('Royal')?1:0];await img.decode();
@@ -105,21 +166,22 @@ async function record(page,id,steps){
   for(const n of [0,0,0,0,0,0,0,1,2,0,0,0])all.push(shots[n]);
   await page.evaluate(()=>document.querySelector('.capture-overlay')?.remove());
   if(index<steps.length-1){
-   if(selector==='#qr-areas')await locator.selectOption({index:1});
+   if(selector==='#sort-selector-public')await locator.selectOption('precio_asc');
+   else if(selector==='#qr-areas')await locator.selectOption({index:1});
    else await locator.click();
    if(selector==='.ms-next')await page.waitForFunction(()=>document.querySelector('[data-preview] canvas')?.regions?.length);
   }
  }
  const file=id+'.mp4';
  if(!process.env.PTH_FRAMES_ONLY){
-  execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','5','-f','image2pipe','-vcodec','png','-i','pipe:0','-an','-vf','scale=390:734:flags=lanczos','-c:v','libx264','-preset','slow','-crf','25','-g','12','-pix_fmt','yuv420p','-movflags','+faststart',path.join(work,file)],{input:Buffer.concat(all)});
+  execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','5','-f','image2pipe','-vcodec','png','-i','pipe:0','-an','-vf','scale=390:734:flags=lanczos','-c:v','libx264','-preset','slow','-crf','28','-g','12','-pix_fmt','yuv420p','-movflags','+faststart',path.join(work,file)],{input:Buffer.concat(all)});
  }
  return frames;
 }
 async function build(){
  fs.mkdirSync(work,{recursive:true});
  const f=await startFixture();
- f.actors.a.nombre='Demo';f.f.rows.pedidos=[];
+ f.actors.a.nombre='Demo';f.f.rows.pedidos=[{id:'ejemplo',gestor:'Demo',cliente:'Cliente de ejemplo',estado:'Entregado',fecha:new Date().toISOString(),producto:'Ventilador de mesa',total:55,comision_total:5}];
  f.f.rows.productos.forEach((p,i)=>Object.assign(p,{...products[i],id:p.id,thumbnail:'https://academia.invalid/'+i+'.jpg',categoria:'HOGAR',mensajeria:'Mensajería por costo adicional'}));
  const browser=await chromium.launch({executablePath:process.env.PTH_CHROMIUM});
  try{
@@ -141,6 +203,7 @@ async function build(){
 function publish(){
  fs.mkdirSync(dest,{recursive:true});
  const clips={};
+ let total=0;
  for(const id of Object.keys(tasks)){
   const file=id+'.mp4',source=path.join(work,file),bytes=fs.readFileSync(source);
   const steps=JSON.parse(fs.readFileSync(path.join(work,id+'.json')));
@@ -148,7 +211,12 @@ function publish(){
   const {streams}=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',source]));
   assert.ok(streams.length===1&&streams[0].codec_name==='h264'&&streams[0].pix_fmt==='yuv420p'&&Math.abs(Number(streams[0].duration)-steps.length*2.4)<0.05);
   clips[id]={steps,bytes:bytes.length,hash:createHash('sha256').update(bytes).digest('hex').slice(0,16)};
-  fs.copyFileSync(source,path.join(dest,file));
+  total+=bytes.length;
+ }
+ assert.ok(total<2000000,'Más de 2 MB de vídeo');
+ for(const id of Object.keys(clips)){
+  const file=id+'.mp4';
+  fs.copyFileSync(path.join(work,file),path.join(dest,file));
  }
  fs.writeFileSync(dest+'/clips.json',JSON.stringify(clips,null,2)+'\n');
 }

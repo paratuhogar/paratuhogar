@@ -511,16 +511,18 @@
                 :zone.express && !fast?'Este producto solo tiene mensajería ordinaria para esta zona.'
                 :cart.length?'El precio es por una unidad. En el pedido se calcula el envío de todos los productos.':'';
         }
-        function open(p) {
+        function open(p, practice = false) {
             if (!current() || !live(p)) return;
             byId('qo-back-catalogue').innerHTML = (detail?.active()?'Volver al producto':'Ver catálogo')+' '+glyph('right');
             product = p;
             lastId = key(p);
-            box.querySelector('.qo-item').innerHTML = `<div>${root.PTHProductImages.render(fixDriveUrl(p.thumbnail),p.nombre,'object-contain','list')}</div>
+            const photo = practice ? '<img alt="" src="/icons/product-placeholder.svg">' : root.PTHProductImages.render(fixDriveUrl(p.thumbnail),p.nombre,'object-contain','list');
+            box.querySelector('.qo-item').innerHTML = `<div>${photo}</div>
                 <strong>${html(p.nombre)}<small>1 unidad · ${usd(Number(p.precio))}</small></strong>`;
             byId('qo-quote-price').textContent = usd(Number(p.precio));
             populate();
             draw();
+            if (practice) return;
             box.showModal();
             box.scrollTop = 0;
             root.PTHMiniPhotos?.watch(box);
@@ -618,7 +620,14 @@
         byId('checkout-form').addEventListener('reset',clear);
         root.addEventListener('online',tariffsChanged);
         root.addEventListener('offline',tariffsChanged);
-        return {open,clear,buttonText,checkout,tariffsChanged,close:()=>{box.close();directory.close();},
+        function practice(id) {
+            const p = productosRaw.find(item => key(item) === id);
+            if (!current() || !live(p) || box.open) return false;
+            const previous = product, last = lastId;
+            try { open(p, true); return true; }
+            finally { product = previous; lastId = last; }
+        }
+        return {open,practice,clear,buttonText,checkout,tariffsChanged,close:()=>{box.close();directory.close();},
             rates,usd,label,locked,useZone,get zone(){return zone}};
 
     }
@@ -1231,6 +1240,7 @@
         root.PTHGestorOrder.ready = true;
     }
     root.PTHGestorOrder = {start, prepare, card, sync, reset, collection, moreMenu,
+        practiceDelivery:id=>delivery?.practice(id),
         match:query=>sales?.matcher(query),
         checkout:show=>delivery?.checkout(show), tariffsChanged:()=>delivery?.tariffsChanged(),
         detail:(product,similar)=>detail?.show(product,similar),closeDetail:()=>detail?.close()};

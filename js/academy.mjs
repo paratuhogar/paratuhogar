@@ -1,5 +1,6 @@
-import {preview,tourNavigation} from './academy-tours.mjs?v=20261222-b1';
-import {answer,clipNames,videoIds,showVideo,reportFile} from './academy-tools.mjs?v=20261222-b1';
+import {preview,tourNavigation} from './academy-tours.mjs?v=20261222-c1';
+import {answer,clipNames,videoIds,showVideo,reportFile} from './academy-tools.mjs?v=20261222-c1';
+import {pathway,recommend,passMark,examQuestions,grade,solutions} from './academy-learning.mjs?v=20261222-c1';
 let groups,lessons;
 
 const icons={
@@ -86,7 +87,7 @@ export async function open({id,current,trigger,focus,scope}){
  host.id='pth-academy';
  const root=host.attachShadow({mode:'open'});
  const css=document.createElement('link'),box=document.createElement('dialog');
- css.rel='stylesheet';css.href='/css/academy.css?v=20261222-b1';
+ css.rel='stylesheet';css.href='/css/academy.css?v=20261222-c1';
  const ready=new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=reject});
  root.append(css,box);document.body.append(host);mounted=host;
  const $=s=>root.querySelector(s);
@@ -98,19 +99,28 @@ export async function open({id,current,trigger,focus,scope}){
  memory.items??={};
  let guides,lesson,index=0,query='',filter='Todas',savedY=0,spot=null,frame;
  const tour=tourNavigation(scope,active);
- const revision=g=>versionOf(g);
+ const versions=new WeakMap();
+ const revision=g=>{
+  if(!versions.has(g))versions.set(g,versionOf(g));
+  return versions.get(g);
+ };
  const state=g=>memory.items[g.id]?.version===revision(g)?memory.items[g.id]:{};
  const done=g=>state(g).done;
  function save(completed=false){
   if(!active())return;
   memory.items[lesson.id]={version:revision(lesson),index,done:completed||!!done(lesson)};
   if(!lesson.auto)memory.last=completed?'':lesson.id;
-  try{localStorage.setItem(storageKey,JSON.stringify(memory))}catch{saved=false}
+  if(completed&&memory.review)delete memory.review[lesson.id];
+  persist();
+ }
+ function persist(){
+  if(!active())return;
+  try{localStorage.setItem(storageKey,JSON.stringify(memory));saved=true}catch{saved=false}
  }
  function clearSpot(){
   if(!spot)return;
-  spot=null;cancelAnimationFrame(frame);box.classList.remove('spotlight','example');
-  if(active())tour.restore();
+  spot.disconnect?.();spot=null;cancelAnimationFrame(frame);box.classList.remove('spotlight','example');
+  tour.restore(active());
  }
  function close(){
   if(mounted!==host)return;
@@ -132,7 +142,7 @@ export async function open({id,current,trigger,focus,scope}){
      return /^[a-f0-9]{64}$/.test(info.lessonsSha256)?{version:info.lessonsSha256.slice(0,16),clips:info.clips}:null;
     })).catch(()=>null),ready
   ]);
-  const version=release?.version||'20261222-b1';
+  const version=release?.version||'20261222-c1';
   const clips=release?.clips||{};
   const videoList=g=>videoIds(clips,g.id);
   const recent=g=>{
@@ -161,23 +171,141 @@ export async function open({id,current,trigger,focus,scope}){
    slot.innerHTML=`<a download="Academia-Para-Tu-Hogar.pdf" href="${esc(release.url)}">${icon('download')} Guardar PDF sin conexión</a>
     <small class="local">${date} · ${Math.ceil(release.bytes/1000)} KB · Todas las guías</small>`;
   }
+  const coreGuides=()=>guides.filter(g=>!g.auto);
+  const route=()=>pathway(coreGuides()).flatMap(group=>group.items);
+  const picks=()=>recommend(coreGuides(),memory,revision);
+  const examVersion=()=>versionOf(coreGuides().map(g=>[g.id,revision(g)]));
+  const validResult=r=>r?.version===examVersion()&&r.total===coreGuides().length&&
+   Number.isInteger(r.hits)&&r.hits>=0&&r.hits<=r.total&&r.score===Math.round(100*r.hits/r.total)&&Number.isFinite(Date.parse(r.date));
+  const award=()=>validResult(memory.best)&&memory.best.hits*100>=memory.best.total*passMark?memory.best:null;
+  const nameOfAccount=()=>String(window.currentUserData?.nombre||'Gestor').trim().slice(0,90);
+  const row=(g,reason)=>`<button class="row" data-guide="${g.id}">${icon(done(g)?'ok':g.icon)}<span>${esc(g.title)}<small>${esc(reason)}</small></span>${icon('next')}</button>`;
+  const pathNav=()=>`<div class="learn-nav">
+   <button data-action="route">${icon('compass')}Tu primera venta</button>
+   <button data-action="picks">${icon('star')}Para ti</button>
+   <button data-action="problems">${icon('tools')}Errores frecuentes</button>
+   <button data-action="exam">${icon('school')}${award()?'Mi certificado':'Examen final'}</button>
+  </div>`;
+  let origin='',attempt=null;
+  function study(title,kicker,body){
+   lesson=null;
+   screen(`<header>${back}${exit}</header><article class="study"><small class="eyebrow">${esc(kicker)}</small>
+    <h1 tabindex="-1">${esc(title)}</h1>${body}${attempt?'':status()}</article>`);
+  }
+  function journey(){
+   const list=route(),count=list.filter(done).length,next=list.find(g=>!done(g));
+   study('Tu primera venta','Ruta para nuevos gestores',`
+    <p>Desde tu primer acceso hasta la entrega y el cobro. Al final de cada guía, resuelve la práctica para marcarla como completada.</p>
+    <div class="progress"><strong>${count} de ${list.length} guías</strong><progress max="${list.length}" value="${count}"></progress></div>
+    ${next?`<button class="primary" data-guide="${next.id}">${count?'Continuar':'Empezar'} · ${esc(next.title)} ${icon('next')}</button>`:
+     '<section class="ready"><h2>¡Ruta completada!</h2><p>Ya practicaste el proceso de venta. Para registrar una venta real, sal de la Academia y confirma el pedido con el cliente.</p><button class="primary" data-action="exam">Ir al examen final</button></section>'}
+    ${pathway(coreGuides()).map(({title,description,items},i)=>`<section class="stage">
+      <h2><b>${i+1}</b>${esc(title)}</h2><p>${esc(description)}</p>
+      ${items.map(g=>row(g,done(g)?'Completada':state(g).version?'En curso · Paso '+(state(g).index+1):'Pendiente')).join('')}
+    </section>`).join('')}
+    <p class="hint">Puedes practicar en cualquier orden. Aquí no se envían pedidos.</p>`);
+  }
+  function suggestions(){
+   const list=picks();
+   study('Recomendaciones para ti','Tu plan de práctica',`<p>${list.length?'Según tu avance, los temas actualizados y los errores del último examen.':'Ya completaste todas las guías disponibles y no tienes repasos pendientes.'}</p>
+    ${list.map(({guide,reason})=>row(guide,reason)).join('')}
+    <div class="controls"><button class="soft" data-action="route">Ver ruta</button><button class="primary" data-action="exam">${award()?'Ver certificado':'Examen final'}</button></div>`);
+  }
+  function help(){
+   const entries=solutions(coreGuides());
+   study('Errores frecuentes','Soluciones paso a paso',`
+    <label class="search">${icon('search')}<input type="search" maxlength="90" aria-label="Buscar un problema" placeholder="Busca por problema o palabra"></label>
+    <p class="hint" role="status"></p><div class="issues"></div>
+    <button class="soft" data-action="ask">${icon('help')} Preguntar a la Academia</button>`);
+   const filterIssues=()=>{
+    const terms=plain($('.search input').value).split(/\s+/).filter(Boolean);
+    const matches=entries.filter(([id,,q,a])=>terms.every(word=>plain(id+' '+q+' '+a).includes(word)));
+    $('.study [role=status]').textContent=matches.length===1?'1 solución disponible':matches.length?matches.length+' soluciones disponibles':'Sin coincidencias. Prueba otra palabra o consulta al asistente.';
+    $('.issues').innerHTML=matches.map(([id,i,q,a])=>`<details ${matches.length===1?'open':''}><summary>${esc(q)}</summary><p>${esc(a)}</p>
+      <button class="soft" data-guide="${id}" data-jump="${i}">${icon('target')} Mostrar el paso</button></details>`).join('');
+   };
+   $('.search input').oninput=filterIssues;filterIssues();
+  }
+  function exam(){
+   const n=coreGuides().length,best=award(),last=validResult(memory.exam)?memory.exam:null;
+   const errors=coreGuides().filter(g=>memory.review?.[g.id]===revision(g));
+   study('Examen final','Academia Para Tu Hogar',`
+    ${last?`<section class="ready"><small>Último intento</small><h2>${last.score} % · ${last.hits*100>=passMark*n?'Aprobado':'Sigue practicando'}</h2><p>${last.hits} aciertos de ${n} preguntas.</p></section>`:''}
+    ${best?`<button class="award" data-action="certificate">${icon('school')}<span>Ver mi certificado<small>Mejor resultado · ${best.score} %</small></span>${icon('next')}</button>`:''}
+    <p>Una pregunta por cada guía de tu cuenta. Necesitas ${Math.ceil(n*passMark/100)} aciertos de ${n} para aprobar (${passMark} %). Puedes repetir el examen y conservarás tu mejor nota.</p>
+    <button class="primary" data-action="start-exam">${last?'Repetir examen':'Comenzar examen'} ${icon('next')}</button>
+    <p class="hint">Completa el intento sin cerrar la Academia. Solo guardamos el resultado y los temas para repasar en este dispositivo.</p>
+    ${errors.length?`<section class="stage"><h2>Temas para repasar</h2>${errors.map(g=>row(g,g.quiz[3])).join('')}</section>`:''}`);
+  }
+  function question(){
+   const {questions,answers}=attempt;
+   const i=answers.length,{guide,options}=questions[i],n=questions.length;
+   study(guide.quiz[0],'Examen final · Pregunta '+(i+1)+' de '+n,`
+    <progress aria-label="Preguntas respondidas" max="${n}" value="${i}"></progress>
+    <p>Selecciona una respuesta.</p>
+    ${options.map((s,j)=>`<button class="answer" aria-pressed="false" data-choice="${j}"><b>${j?'B':'A'}</b>${esc(s)}</button>`).join('')}
+    <div class="controls"><button class="soft" data-action="quit-exam">Salir del examen</button>
+    <button class="primary" disabled data-action="confirm-choice">${i+1===n?'Ver resultado':'Siguiente'} ${icon('next')}</button></div>`);
+  }
+  function submitAttempt(){
+   const {questions,answers}=attempt;
+   const {hits,total,score,passed,missed}=grade(questions,answers);
+   const result={hits,total,score,date:new Date().toISOString(),version:examVersion()};
+   memory.exam=result;
+   if(passed&&(!award()||memory.best.hits<hits))memory.best=result;
+   memory.review=Object.fromEntries(questions.filter(q=>missed.includes(q.guide.id)).map(({guide})=>[guide.id,revision(guide)]));
+   attempt=null;persist();exam();
+  }
+  async function showCertificate(){
+   const best=award();
+   if(!best)return exam();
+   const name=nameOfAccount();
+   study('Certificado de formación','Examen aprobado',`<p>${esc(name)} · ${best.score} % · ${best.hits} aciertos de ${best.total}</p>
+    <div class="diploma"></div><p class="hint">Certificado interno generado en tu dispositivo. Guarda una copia para conservarla cuando cambie el temario.</p>
+    <button class="primary" data-action="save-certificate" disabled>${icon('download')} Descargar PDF</button>
+    <p role="status"></p><button class="soft" data-action="exam">Volver al examen</button>`);
+   const holder=$('.diploma'),note=$('.study [role=status]'),button=$('[data-action=save-certificate]');
+   try{
+    const {certificate,certificatePDF}=await import('./academy-certificate.mjs?v=20261222-c1');
+    if(!active()||!holder.isConnected)return;
+    const sheet=certificate(name,best);
+    sheet.setAttribute('aria-label','Certificado de '+name+', '+best.score+' por ciento');
+    holder.append(sheet);
+    const file=await certificatePDF(sheet);
+    if(!active()||!holder.isConnected)return;
+    button.disabled=false;
+    button.onclick=()=>{if(ensure()&&award())downloadFile(file,'Certificado-Para-Tu-Hogar.pdf')};
+   }catch{note.textContent='No se pudo generar el certificado. Vuelve al examen y abre tu certificado de nuevo.'}
+  }
+  const learningPages={route:journey,picks:suggestions,problems:help,exam};
+  function learningPage(action){
+   if(!origin)savedY=box.scrollTop;
+   origin=action;
+   learningPages[action]();
+  }
+  function downloadFile(file,filename){
+   const a=document.createElement('a');a.download=filename;a.href=URL.createObjectURL(file);
+   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  }
   function home(){
+   origin='';attempt=null;
    guides=scope?lessons.filter(g=>g.id===scope):availableGuides();lesson=null;
    const core=guides.filter(g=>!g.auto),n=core.filter(done).length;
-   const next=core.find(g=>g.id===memory.last&&!done(g))||core.find(g=>!done(g))||core[0];
-   const resume=memory.last===next.id&&Number.isInteger(state(next).index);
+   const pick=picks()[0],next=pick?.guide||core[0];
+   const resume=!done(next)&&memory.last===next.id&&Number.isInteger(state(next).index);
    screen(`<header><h1 tabindex="-1">${icon('school')} Academia <span>Para Tu Hogar</span></h1>${exit}</header>
     <div class="content">
      <label class="search">${icon('search')}<input type="search" maxlength="90" placeholder="Busca una tarea o una herramienta" aria-label="Buscar en la Academia" value="${esc(query)}"></label>
      <div class="actions"><button data-action="ask">${icon('help')} Preguntar</button><button data-action="progress">${icon('ok')} Mi progreso</button></div>
      <section class="hero" ${query?'hidden':''}>
-      <div class="hero-copy"><small>${n===core.length?'Recorrido completo':resume?'Continúa tu práctica':'Ruta de aprendizaje'}</small>
-       <h2>${esc(next.title)}</h2>
-       <button class="primary" data-guide="${next.id}">${n===core.length?'Repasar':resume?'Continuar':'Empezar'} ${icon('next')}</button>
+      <div class="hero-copy"><small>${esc(pick?.reason||'Recorrido completo')}</small>
+       <h2>${pick?esc(next.title):award()?'Tu certificado de formación':'Examen final'}</h2>
+       <button class="primary" ${pick?`data-guide="${next.id}"`:`data-action="${award()?'certificate':'exam'}"`}>${!pick&&award()?'Ver certificado':done(next)&&pick?'Repasar':resume?'Continuar':'Empezar'} ${icon('next')}</button>
       </div>
       <div class="art" aria-hidden="true"><div class="phone"><div>${icon('shop')} Mi tienda</div><i></i><b></b><b></b></div><div class="stamp">${icon('ok')}</div></div>
      </section>
      <div class="progress"><strong>${n} de ${core.length} guías</strong><progress max="${core.length}" value="${n}"></progress><b>${Math.round(100*n/core.length)} %</b></div>
+     ${pathNav()}
      <nav aria-label="Temas">${['Todas','Novedades','Vídeos',...groups,...(guides.some(g=>g.auto)?['Accesos']:[]),'Completadas'].map(k=>`<button data-filter="${k}" aria-pressed="${k===filter}">${k}</button>`).join('')}</nav>
      <div id="results" role="status"></div><div id="guides"></div>
      <footer><span id="download"></span>${status()}</footer>
@@ -196,6 +324,7 @@ export async function open({id,current,trigger,focus,scope}){
     return words.every(w=>body.includes(w));
    });
    $('.hero').hidden=!!words.length||filter!=='Todas';
+   $('.learn-nav').hidden=!!words.length;
    $('#results').textContent=items.length?(items.length===1?'1 resultado':items.length+' resultados'):'';
    if(filter==='Vídeos'&&items.length){
     const ids=items.flatMap(videoList);
@@ -213,10 +342,14 @@ export async function open({id,current,trigger,focus,scope}){
    }).join('')||`<section class="empty"><h2>${filter==='Completadas'?'Aún no hay guías completadas':'Sin coincidencias'}</h2>
      <p>Prueba con «pedido», «cobro» o «enlace».</p><button class="soft" data-action="reset">Ver todos los temas</button></section>`;
   }
+  function lessonBack(){
+   const place={route:'Tu primera venta',problems:'Errores frecuentes',exam:'Examen final',picks:'Para ti'}[origin];
+   return place?`<button class="back" data-action="${origin}">${icon('back')} ${place}</button>`:back;
+  }
   function showStep(){
    const steps=lesson.steps,s=steps[index],last=index===steps.length-1;
    const canSee=tour.nodeFor(lesson,index);
-   screen(`<header>${back}${exit}</header><article>
+   screen(`<header>${lessonBack()}${exit}</header><article>
     <small class="eyebrow">${esc(lesson.group)} · Paso ${index+1} de ${steps.length}</small><h1 tabindex="-1">${esc(lesson.title)}</h1>
     <div class="steps">${steps.map((t,i)=>`<button aria-label="Paso ${i+1}. ${esc(label(t))}" aria-current="${i===index?'step':'false'}" data-step="${i}">${i+1}</button>`).join('')}</div>
     <section class="exercise"><i>${icon(lesson.icon)}</i><h2>${esc(label(s))}</h2><p>${esc(s[1])}</p>
@@ -231,6 +364,7 @@ export async function open({id,current,trigger,focus,scope}){
   }
   async function spotlight(){
    cancelAnimationFrame(frame);
+   spot?.disconnect?.();
    const marker=spot={};
    const alive=()=>spot===marker&&active();
    const step=lesson.steps[index];
@@ -243,13 +377,14 @@ export async function open({id,current,trigger,focus,scope}){
    function example(){
     if(!alive())return;
     const {place,rows}=preview(lesson,index);
-    marker.reposition=null;
+    marker.disconnect?.();marker.reposition=null;
     box.classList.add('example');
     box.innerHTML=`<section class="tip"><div>${labelStep}${exit}</div>
      <h1 tabindex="-1">${esc(step[0])}</h1>
      <div class="demo"><small>Demostración · ${esc(place)}</small>
       ${rows.map((r,i)=>i===1?`<button class="target" data-action="next">${icon('target')}${esc(r)}</button>`:`<span>${esc(r)}</span>`).join('')}
-     </div><p>${esc(step[1])}</p><small>Practica tocando la zona amarilla. Los datos son de ejemplo.</small>${controls}</section>`;
+     </div><p>${esc(step[1])}</p><small>Practica tocando la zona amarilla. Los datos son de ejemplo.</small>
+     ${videoList(lesson).map(videoButton).join('')}${controls}</section>`;
     box.scrollTop=0;$('h1').focus({preventScroll:true});
    }
    let node;
@@ -287,6 +422,9 @@ export async function open({id,current,trigger,focus,scope}){
     }
    }
    marker.reposition=position;
+   const observer=new ResizeObserver(position);
+   observer.observe(node);
+   marker.disconnect=()=>observer.disconnect();
    position();frame=requestAnimationFrame(position);
   }
   on(window,'resize',()=>spot?.reposition?.());
@@ -301,7 +439,7 @@ export async function open({id,current,trigger,focus,scope}){
   let units=1;
   function orderPractice(review=false){
    const total=units*55;
-   screen(`<header>${back}${exit}</header><article>
+   screen(`<header>${lessonBack()}${exit}</header><article>
     <small class="eyebrow">Simulación · Precios de ejemplo</small>
     <h1 tabindex="-1">${review?'Revisa el total':'Prepara dos ventiladores'}</h1>
     <p>${review?'La entrega cuesta 8 USD. Elige el importe que le confirmarías al cliente.':'Un cliente quiere dos unidades del mismo modelo. Ajusta la cantidad y abre el pedido.'}</p>
@@ -324,7 +462,7 @@ export async function open({id,current,trigger,focus,scope}){
   function quiz(){
    const [question,yes,no]=lesson.quiz;
    const answers=[yes,no];if(lesson.id.length%2)answers.reverse();
-   screen(`<header>${back}${exit}</header><article>
+   screen(`<header>${lessonBack()}${exit}</header><article>
     <small class="eyebrow">Practica · ${esc(lesson.title)}</small><h1 tabindex="-1">${esc(question)}</h1>
     <p>Elige una respuesta para terminar la guía.</p>
     ${answers.map((answer,i)=>`<button class="answer" data-answer="${answer===yes?'yes':'no'}"><b>${i?'B':'A'}</b>${esc(answer)}</button>`).join('')}
@@ -332,10 +470,11 @@ export async function open({id,current,trigger,focus,scope}){
   }
   function complete(){
    save(true);
-   const next=guides.find(g=>!g.auto&&!done(g));
-   screen(`<header>${back}${exit}</header><article>
+   const path=origin==='route',next=path?route().find(g=>!done(g)):picks().find(item=>item.guide!==lesson)?.guide;
+   screen(`<header>${lessonBack()}${exit}</header><article>
     <div class="success">${icon('ok')}</div><h1 tabindex="-1">Guía completada</h1>
     <p>${esc(lesson.quiz[3])}</p>
+    ${path&&!next?'<button class="primary" data-action="route">Terminar mi ruta</button>':''}
     ${next?`<button class="answer" data-guide="${next.id}">${icon(next.icon)}<span><small>Siguiente guía</small>${esc(next.title)}</span>${icon('next')}</button>`:''}
     <div class="controls"><button class="soft" data-action="repeat">Repetir</button><button class="primary" data-action="home">${scope?'Volver':'Ver mi progreso'}</button></div>${status()}</article>`);
   }
@@ -360,7 +499,7 @@ export async function open({id,current,trigger,focus,scope}){
    const name=window.currentUserData?.nombre||'Gestor';
    screen(`<header>${back}${exit}</header><article>
     <small class="eyebrow">Mi progreso</small><h1 tabindex="-1">${n} de ${standard.length} guías completadas</h1>
-    ${status()}<p>Si quieres compartir tu avance con Administración, descarga el informe y entrégalo por el canal que prefieras.</p>
+    ${status()}${pathNav()}<p>Si quieres compartir tu avance con Administración, descarga el informe y entrégalo por el canal que prefieras.</p>
     <details open><summary>Qué contiene el informe</summary><p>Tu nombre (${esc(name)}), la fecha y las guías completadas y pendientes. No se envía automáticamente.</p></details>
     <button class="primary" data-action="export">${icon('download')} Descargar informe</button>
     <section>${standard.map(g=>`<button class="row" data-guide="${g.id}">${icon(done(g)?'ok':g.icon)}<span>${esc(g.title)}<small>${done(g)?'Completada':'Pendiente'}</small></span></button>`).join('')}</section></article>`);
@@ -370,12 +509,27 @@ export async function open({id,current,trigger,focus,scope}){
    const b=e.target.closest('button');
    if(!b)return;
    const {filter:topic,guide,step,answer,action}=b.dataset;
+   if(Object.hasOwn(learningPages,action))return learningPage(action);
+   if(action==='start-exam'){
+    origin='exam';attempt={questions:examQuestions(coreGuides()),answers:[]};return question();
+   }
+   if(action==='quit-exam'){attempt=null;return exam()}
+   if(b.dataset.choice!==undefined&&attempt){
+    for(const opt of root.querySelectorAll('[data-choice]'))opt.setAttribute('aria-pressed',String(opt===b));
+    $('[data-action=confirm-choice]').disabled=false;return;
+   }
+   if(action==='confirm-choice'&&attempt){
+    const picked=$('[data-choice][aria-pressed=true]');
+    if(!picked)return;
+    attempt.answers.push(Number(picked.dataset.choice));
+    return attempt.answers.length===attempt.questions.length?submitAttempt():question();
+   }
+   if(action==='certificate'){origin='exam';return showCertificate()}
    if(action==='ask')return ask();
    if(action==='progress')return progress();
    if(action==='export'){
     const file=reportFile(guides.filter(g=>!g.auto),done,window.currentUserData?.nombre);
-    const a=document.createElement('a');a.download='Mi-progreso-Academia.json';a.href=URL.createObjectURL(file);
-    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);return;
+    return downloadFile(file,'Mi-progreso-Academia.json');
    }
    if(b.hasAttribute('data-suggest')){
     $('form input').value=b.textContent;$('form').requestSubmit();return;
@@ -393,8 +547,10 @@ export async function open({id,current,trigger,focus,scope}){
     renderList();return;
    }
    if(guide){
-    if(!lesson)savedY=box.scrollTop;
-    lesson=guides.find(g=>g.id===guide);const cached=state(lesson);
+    if(!lesson&&!origin)savedY=box.scrollTop;
+    if(b.closest('.hero')&&route().some(g=>g.id===guide)&&!memory.review?.[guide])origin='route';
+    lesson=guides.find(g=>g.id===guide);if(!lesson)return;
+    const cached=state(lesson);
     index=!cached.done&&Number.isInteger(cached.index)&&lesson.steps[cached.index]?cached.index:0;
     if(b.dataset.jump!==undefined){index=Number(b.dataset.jump);save();return spotlight()}
     return showStep();
@@ -440,7 +596,8 @@ export async function open({id,current,trigger,focus,scope}){
   });
   on(box,'cancel',e=>{e.preventDefault();if(spot)showStep();else close()});
   home();
-  if(focus){
+  if(focus==='route'&&!scope)learningPage('route');
+  else if(focus){
    lesson=guides.find(g=>g.id===focus);
    if(lesson){index=0;showStep()}
   }
