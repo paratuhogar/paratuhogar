@@ -15,6 +15,11 @@ export async function fixture({ciRequiredFrom,houseNumberRequiredFrom,serverNow=
   then(resolve,reject){return Promise.resolve().then(()=>{
    trace.push({table:this.table,op:this.op});
    if(this.op==='insert'){
+    if(['pth_academy_announcement_ack','pth_feedback_announcement_ack'].includes(this.table)){
+     const acks=rows[this.table]??=[];
+     if(acks.some(r=>r.gestor_id===this.values.gestor_id))return {error:{code:'23505'}};
+     acks.push(structuredClone(this.values));return {error:null};
+    }
     if(this.table==='pth_secure_sessions'&&!Array.isArray(this.values)){rows[this.table].push(structuredClone(this.values));return {data:null,error:null};}
     assert.equal(Array.isArray(this.values),true);const existing=rows[this.table];
     if(this.values.some(v=>existing.some(r=>r.id===v.id||r.submission_token===v.submission_token&&r.proveedor===v.proveedor)))return {data:null,error:{code:'23505'}};
@@ -24,6 +29,10 @@ export async function fixture({ciRequiredFrom,houseNumberRequiredFrom,serverNow=
     return {data:saved,error:null};
    }
    const data=(rows[this.table]||[]).filter(r=>this.filters.every(f=>f(r)));
+   if(this.table==='gestores'&&this.columns.startsWith('feedback:pth_feedback_announcement_ack(')){
+    const ack=table=>rows[table]?.find(r=>r.gestor_id===data[0]?.id)??null;
+    return {data:data.length?{feedback:ack('pth_feedback_announcement_ack'),academy:ack('pth_academy_announcement_ack')}:null,error:null};
+   }
    if(this.op==='update'){
     for(const row of data)Object.assign(row,structuredClone(this.values));
     if(!this.returning)return {data:null,error:null};

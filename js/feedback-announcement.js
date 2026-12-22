@@ -3,6 +3,15 @@
  'use strict';
  let dialog=null,observer=null,generation=0,activeToken=null,busy=false,previousFocus=null;
  const dismissed=new Set();
+ let invitation=null;
+ function inviteToAcademy(profile,token){
+  if(invitation||root.sellerAcademyAccount?.()!==profile.id)return;
+  const controller=new AbortController();
+  invitation=controller;
+  import('./academy-announcement.mjs?v=20261222-1')
+   .then(module=>module.invite(profile.id,token,controller.signal))
+   .catch(()=>{}).finally(()=>{if(invitation===controller)invitation=null;});
+ }
  let reply=null;
  async function latestReply(profile){
   if(!['gestor','subgestor'].includes(profile.rol)||!root.PTHSecureData.feedback)return null;
@@ -98,8 +107,9 @@
      const result=await root.PTHSecureData.announcement({operation:'status'});
      if(current!==generation||token!==root.PTHSecureData.token())return;
      if(result.error||typeof result.data?.acknowledged!=='boolean'){close();return;}
-     const answer=result.data.acknowledged?await latestReply(profile):null;
+     const answer=result.data.acknowledged?await latestReply(profile).catch(()=>null):null;
      if(current!==generation||token!==root.PTHSecureData.token())return;
+     if(result.data.academyPending===true)inviteToAcademy(profile,token);
      if(result.data.acknowledged&&(!answer||otherNoticeOpen()||document.querySelector('dialog[open]'))){close();return;}
      mount();dismissed.add(profile.id);setBusy(false);
      if(answer){
@@ -121,9 +131,13 @@
    }else await ready();
   }catch(_){if(current===generation)close();}
  }
- root.addEventListener('storage',event=>{if(event.key==='pth_secure_token')close();});
- root.addEventListener('pth:session-changed',close);
- root.addEventListener('pagehide',close);
+ function reset(){
+  invitation?.abort();invitation=null;
+  close();
+ }
+ root.addEventListener('storage',event=>{if(event.key===null||event.key==='pth_secure_token')reset();});
+ root.addEventListener('pth:session-changed',reset);
+ root.addEventListener('pagehide',reset);
  root.addEventListener('pageshow',event=>{if(event.persisted)void show();});
- root.PTHFeedbackAnnouncement={show,close};
+ root.PTHFeedbackAnnouncement={show,close:reset};
 })(window);

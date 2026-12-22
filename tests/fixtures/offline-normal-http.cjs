@@ -17,6 +17,7 @@ async function startFixture(options={}) {
   const b = {...a, id: 'actor-b', nombre: 'Synthetic seller B', password: 'synthetic-only-b', telefono: '5350000002'};
   f.rows.gestores = [a, b];
   f.rows.pth_feedback_announcement_ack = [{gestor_id:a.id},{gestor_id:b.id}];
+  f.rows.pth_academy_announcement_ack = [...f.rows.pth_feedback_announcement_ack];
   f.rows.pth_secure_sessions = await Promise.all([a,b].map(async(actor,i) => ({token_hash: await hash(TOKENS[i?'b':'a']), gestor_id: actor.id, credential_hash: await hash(actor.password), expires_at: new Date(until).toISOString()})));
   // The original historical record remains untouched throughout the test.
   f.rows.pedidos.push({id:'own-a', gestor:a.nombre, cliente:MARKERS.a, telefono:'5351111111', ci:'11111111111', direccion:MARKERS.address, fecha:new Date().toISOString()},
