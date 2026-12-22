@@ -2297,6 +2297,22 @@ function getPermanentProductUrl(productOrName, absolute = false) {
     return absolute ? `${window.location.origin}${path}` : path;
 }
 
+// An explicit store in this tab takes precedence over a different tab's history.
+function customerStoreId() {
+    const account = window.PTHAffiliate;
+    const incoming = account?.checkoutReference?.();
+    if (account?.uuid(incoming)) return incoming;
+    const id = account?.current?.()?.id;
+    return account?.uuid(id) ? id : null;
+}
+
+// A remembered store by itself must never generate a fresh checkout referral.
+function customerProductPath(product) {
+    const path = getPermanentProductUrl(product), id = customerStoreId();
+    if (!id) return path;
+    return path + '?ref=' + encodeURIComponent(id) + (id === window.PTHAffiliate.checkoutReference() ? '' : '&_pth_ref=memory');
+}
+
 
 function openProductCard(event, productName) {
     if (event) event.preventDefault();
@@ -2373,7 +2389,7 @@ function pushProductView(layer, product) {
     if (layer === 'detail') rememberCatalogueView();
     const previous = history.state?.pthProductView;
     productHistoryActive = true;
-    const detailURL=new URL(getPermanentProductUrl(product),location.href);
+    const detailURL=new URL(document.body.classList.contains('sf-customer')?customerProductPath(product):getPermanentProductUrl(product),location.href);
     const invitation=window.PTHGestorInvitation?.current();
     if(invitation)detailURL.searchParams.set('invitado_por',invitation);
     history.pushState({...history.state, pthCatalogView:catalogueReturnView,
@@ -2734,8 +2750,8 @@ function loadGestorOrder() {
     const css = document.createElement('link'), script = document.createElement('script');
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
-    css.href = '/css/gestor-order.css?v=20261221-diseno1';
-    script.src = '/js/gestor-order.js?v=20261221-diseno1';
+    css.href = '/css/gestor-order.css?v=20261221-servicios1';
+    script.src = '/js/gestor-order.js?v=20261221-servicios1';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
@@ -9894,7 +9910,7 @@ const shopFeatures = new Map();
 function loadShopFeature(name) {
     if (!shopFeatures.has(name)) shopFeatures.set(name,new Promise((resolve,reject)=>{
         const script = document.createElement('script');
-        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261220-shop1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
+        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261221-servicios1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
         script.onload = resolve;
         script.onerror = () => {shopFeatures.delete(name);script.remove();reject(Error('Feature unavailable'));};
         document.head.append(script);
@@ -13470,8 +13486,24 @@ function renderVerifiedOpinionCard(review, compact = false) {
             <figcaption class="mt-1 text-[8px] font-bold text-slate-400">Foto real compartida con autorización</figcaption>
         </figure>`
         : '';
+    if (!compact) {
+        const scores = [['Atención',review.valoracion_atencion],['Mensajería',review.valoracion_mensajeria]]
+            .filter(([,score]) => Number(score)>0 && Number(score)<=5)
+            .map(([name,score]) => `<span>${name} <b>★ ${Number(score)}/5</b></span>`).join('');
+        return `<article class="pth-customer-quote">
+            <div class="pth-receipt-line"><b><svg class="sf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 2 4 .3.8 4L22 12l-2.2 3.7-.8 4-4 .3-3 2-3-2-4-.3-.8-4L2 12l2.2-3.7.8-4L9 4zM8 12l3 3 5-6"/></svg>Compra entregada</b>
+                <span>${getApproximateReviewDate(review.fecha_entrega)}</span>${municipality}</div>
+            ${review.comentario ? `<blockquote>“${gestorSafeText(review.comentario)}”</blockquote>` : ''}
+            ${scores ? `<div class="pth-review-scores">${scores}</div>` : ''}
+            <div class="pth-bought">${productImage}<div><strong>${gestorSafeText(review.producto_nombre || 'Producto verificado')}</strong>
+                ${isCurrentlyUnavailable ? '<small>Agotado actualmente</small>' : ''}
+                ${productReferencePhoto ? '<small>Imagen de referencia</small>' : ''}</div></div>
+            ${realPhoto}
+            <small>Opinión publicada con autorización</small>
+        </article>`;
+    }
     return `
-        <article class="pth-verified-review relative overflow-hidden rounded-3xl border border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-blue-50 ${compact ? 'p-4' : 'p-6'} shadow-sm">
+        <article class="pth-verified-review relative overflow-hidden rounded-3xl border border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-blue-50 p-4 shadow-sm">
             <div class="flex flex-wrap items-center gap-2">
                 <span class="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[8px] font-black uppercase tracking-wider text-white">
                     <span class="material-symbols-outlined text-xs">verified</span> Compra entregada
@@ -13538,7 +13570,19 @@ async function loadVerifiedSocialProof() {
                 </div>`;
             return;
         }
-        list.innerHTML = reviews.slice(0, 3).map(review => renderVerifiedOpinionCard(review)).join('');
+        const nav = document.getElementById('pth-review-nav');
+        let current = 0;
+        function displayReview(index) {
+            current = (index + reviews.length) % reviews.length;
+            list.innerHTML = renderVerifiedOpinionCard(reviews[current]);
+            if (nav) nav.querySelector('span').textContent = `${current + 1} de ${reviews.length}`;
+        }
+        displayReview(0);
+        if (nav) {
+            nav.hidden = reviews.length < 2;
+            nav.firstElementChild.onclick = () => displayReview(current - 1);
+            nav.lastElementChild.onclick = () => displayReview(current + 1);
+        }
     } catch (error) {
         console.error('No se pudo cargar la prueba social verificada:', error);
         if (deliveredLabel) deliveredLabel.textContent = 'Opiniones vinculadas a entregas confirmadas';

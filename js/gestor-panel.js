@@ -36,6 +36,9 @@
     #dp-links button{background:white;color:#144684;border:1px solid #cbdbee;padding:9px 5px;font-size:14px}
     #dp-links button span{font-size:18px}
     #dp-links #dp-store{background:#164883;color:white;grid-column:1/-1}
+    #dp-links #dp-services{display:none;grid-column:1/-1;flex-direction:column;gap:2px;background:#e8f1ff;color:#143e75}
+    body:has(#admin-nav.has-services) #dp-links #dp-services{display:flex}
+    #dp-services small{font-size:12px;font-weight:600}
     .dp #gestor-today-panel>div:first-child{padding:14px 16px 10px}
     .dp #gestor-today-panel h2,.dp #dp-recent h2{font-size:19px;margin:0;letter-spacing:-.04em}
     .dp #gestor-today-panel>div:first-child p:first-child,.dp #dp-recent>div:first-child p,.dp #gestor-today-total{display:none}
@@ -159,6 +162,11 @@
     const store=create('button','dp-store');
     store.type='button';store.textContent='Mi tienda y ventas';store.onclick=()=>openSalesHub('store');
     links.prepend(store);
+    const requestService=create('button','dp-services');
+    requestService.type='button';
+    requestService.innerHTML='Solicitar servicios<small>Sistemas solares · Refrigeración y clima</small>';
+    requestService.onclick=()=>byId('gestor-services-link').click();
+    store.after(requestService);
     heading.innerHTML='<div></div><button type="button" id="dp-return">Ir al catálogo →</button>';
     heading.firstChild.append(byId('gestor-home-date'),byId('gestor-home-title'));
     heading.querySelector('button').onclick=()=>showSection('catalogo');

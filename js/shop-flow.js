@@ -9,6 +9,7 @@
   "search": "M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0",
   "down": "M6 9l6 6 6-6",
   "forward": "M4 12h16m-6-6 6 6-6 6",
+  "share": "M8 10.5l8-5M8 13.5l8 5M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
   "check": "M5 12l4 4L19 6",
   "close": "M6 6l12 12M18 6L6 18",
   "cart": "M2 3h3l3 13h11l3-9H6m5 13a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 1 1 2.4 0m9 0a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 1 1 2.4 0",
@@ -50,10 +51,11 @@
   }
   function card(p, price) {
     return `<article class="sf-card" data-name="${label(p)}">
-      <a href="${text(getPermanentProductUrl(p))}" data-shop="detail" aria-label="Ver detalles de ${label(p)}"><span class="sr-only">Ver detalles</span>
+      <a href="${text(customerProductPath(p))}" data-shop="detail" aria-label="Ver detalles de ${label(p)}"><span class="sr-only">Ver detalles</span>
         ${window.PTHProductImages.render(fixDriveUrl(p.thumbnail), p.nombre, 'h-full w-full object-contain')}
       </a>
       ${favoriteButton(p)}
+      <button type="button" class="sf-share-product" data-shop="share" data-intent="share-product" data-product="${text(p.id)}" aria-label="Compartir ${label(p)}" title="Compartir producto">${icon('share')}</button>
       <small>Disponible</small>
       <h3><button data-shop="detail">${label(p)}</button></h3>
       <strong>${text(price).replace(' USD',' <small>USD</small>')}</strong>
@@ -105,6 +107,48 @@
     if(!modal.classList.contains('hidden')) refreshCheckout();
   }
   let community,scheduled=false;
+  // The server publishes only product IDs and positions, refreshed hourly.
+  let popularity,loadingPopularity;
+  const metrics={demandados:'vistas',vendidos:'ventas'};
+  function rankProducts(list,sort) {
+    const metric=metrics[sort.value],note=byId('sf-ranking-note');
+    note.textContent='';
+    if(!metric)return list;
+    if(!popularity||popularity.expires<=Date.now()){
+      note.textContent='Consultando los últimos 30 días…';
+      loadingPopularity??=loadPopularity();
+      return list;
+    }
+    const rank=p=>popularity.rows.get(String(p.id))?.[metric]??Number.MAX_SAFE_INTEGER;
+    if(!list.some(p=>rank(p)<Number.MAX_SAFE_INTEGER)){
+      note.textContent='Sin datos para estos equipos en los últimos 30 días.';
+      return list;
+    }
+    note.textContent=metric==='ventas'?'Por unidades entregadas en los últimos 30 días.':'Por visitas en los últimos 30 días.';
+    return list.slice().sort((a,b)=>{
+      if(activeCategory==='TODOS'){
+        const group=Number(PTHCheckoutForm.isWholesale(a))-Number(PTHCheckoutForm.isWholesale(b));
+        if(group)return group;
+      }
+      return rank(a)-rank(b);
+    });
+  }
+  async function loadPopularity(){
+    try{
+      const {data,error}=await supabaseClient.rpc('pth_catalog_popularity').abortSignal(AbortSignal.timeout(9000));
+      if(error||!Array.isArray(data))throw Error('ranking');
+      popularity={expires:Date.now()+15*60*1000,rows:new Map(data.map(row=>[String(row.id),row]))};
+    }catch{
+      const selector=byId('sort-selector-public');
+      if(client&&metrics[selector.value]){
+        selector.value='nuevo';
+        applySort();
+        byId('sf-ranking-note').textContent='No pudimos actualizar el orden. Mostramos los más recientes.';
+      }
+      return;
+    }finally{loadingPopularity=null}
+    if(client&&metrics[byId('sort-selector-public').value])applySort();
+  }
   function prepare(list,seller) {
     client=!seller;
     if(seller){community?.reset();scheduled=false}
@@ -141,6 +185,7 @@
       byId('sf-budget-note').textContent=!includeShipping?'':place()?'Total por equipo con envío ordinario. La recogida cuesta $0.':'Elige tu zona para incluir equipos con envío de pago. Por ahora solo se muestran los de envío gratis o recogida.';
       const hide=activeCategory!=='TODOS'||!!budget||favorites||!!byId('sf-search').value;
       if(community)list=community.arrange(list,hide,byId('sort-selector-public').value);
+      list=rankProducts(list,byId('sort-selector-public'));
       byId('sf-count').textContent=favorites ? 'Favoritos · '+list.length : units(list.length);
       if(hide)byId('sf-promo').hidden=true;else if(byId('sf-promo').hidden&&byId('sf-promo').onclick)decorateCategories();
     }
@@ -159,18 +204,19 @@
     return `<div class="sf-person"><b>${text(initials)}</b><div><strong>${text(fallback?'Para Tu Hogar':name)}</strong><small>${fallback?'Atención comercial':'Tu comercial en Para Tu Hogar'}${status.includes('Respondo más tarde')?' · Respondo más tarde':''}</small></div></div>`;
   }
   function showAdvisor() {
+    updateServiceLinks();
     const photo=byId('floating-agent-contact').querySelector('[data-wa-avatar] img');
-    for(const id of ['sf-person','sf-contact']){
+    for(const id of ['sf-person','sf-contact','pth-inquiry-person']){
       const slot=byId(id);if(!slot)continue;
       slot.innerHTML=advisor();
       if(photo)slot.querySelector('.sf-person>b').replaceChildren(photo.cloneNode());
     }
   }
-  function ask(product,other,area='',message='') {
+  function ask(product,other,area='',message='',inquiry='') {
     if (!client) return;
     const dialog=byId('sf-dialog');
     const about=other?[product,other]:product?[product]:cart;
-    const topic=about.map(p=>p.nombre).join(', ');
+    const topic=inquiry || about.map(p=>p.nombre).join(', ');
     const questions=['¿Sigue disponible?','¿Cuánto cuesta el envío y cuándo podría recibirlo?', '¿Qué cubre la garantía y cuánto dura?'];
     dialog.innerHTML=`<form method="dialog">
       <div class="sf-row"><h2 id="sf-ask-title">Consultar por WhatsApp</h2><button aria-label="Cerrar consulta" formnovalidate>${icon('close')}</button></div>
@@ -184,8 +230,8 @@
     const input=byId('sf-message'), options=dialog.querySelectorAll('[data-question]');
     function suggest(i) {
       options.forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)));
-      const question=i===0&&about.length>1?'¿Siguen disponibles?':questions[i];
-      input.value='Hola, estoy viendo '+(topic||'el catálogo')+' en Para Tu Hogar. '+(other&&i===0?'¿Me ayudas a elegir entre los dos equipos?':question)
+      const question=i===0&&!inquiry&&about.length>1?'¿Siguen disponibles?':questions[i];
+      input.value=(inquiry?'Hola, busco '+inquiry:'Hola, estoy viendo '+(topic||'el catálogo')+' en Para Tu Hogar')+'. '+(other&&i===0?'¿Me ayudas a elegir entre los dos equipos?':question)
         +((area||place())&&i===1?' La entrega sería en '+(area||place()+', '+value('municipio'))+'.':'');
     }
     options.forEach((b,i)=>b.onclick=()=>suggest(i));
@@ -290,6 +336,14 @@
       alert('No se pudo abrir la herramienta. Puedes consultar la mensajería en el paso Entrega.');
     }
   }
+  function updateServiceLinks(){
+    const ref=customerStoreId();
+    const target=new URL('/servicios.html#cliente',location.origin);
+    if(ref)target.searchParams.set('ref',ref);
+    for(const link of document.querySelectorAll('#sf-service-entry,#sf-services,#customer-services-link,#pth-store-footer a[href*="servicios.html"]')){
+      if(link.href!==target.href)link.href=target.href;
+    }
+  }
   function decorateCategories(){
     if(!client)return;
     const root=byId('category-list'),light=document.documentElement.hasAttribute('data-pth-light');
@@ -304,6 +358,17 @@
       const cover=document.createElement('i');cover.className='sf-cat-pic';cover.innerHTML=pic;
       btn.querySelector('.sf-cat-pic')?.remove();btn.prepend(cover);
     }
+    const all=root.querySelector('[data-category="TODOS"]');
+    if(all&&!byId('sf-service-entry')){
+      const entry=document.createElement('a');
+      entry.id='sf-service-entry';
+      entry.title='Solicitar servicios de sistemas solares, refrigeración y clima';
+      entry.addEventListener('click',updateServiceLinks);
+      entry.innerHTML='<i class="sf-cat-pic">'+byId('gestor-services-link').querySelector('svg').outerHTML+'</i>Servicios';
+      entry.querySelector('svg').classList.add('sf-icon');
+      all.after(entry);
+    }
+    updateServiceLinks();
     if(!light)window.PTHMiniPhotos?.watch(root);
     const kitchen=[...covers.keys()].find(c=>c.includes('COCINA'));
     const promo=byId('sf-promo');
@@ -320,6 +385,15 @@
     el.innerHTML=`<div><strong>${title}</strong><small>${text(detail)}</small></div><b>${free?'Gratis':!pickup()&&!place()?'Sin calcular':costLabel(cost)}</b>`;
   }
 
+  async function shareCatalogItem(event){
+    const button=event.target.closest('button');
+    try{
+      const shop=await import('./shop-community.mjs');
+      if(!client||!button?.isConnected)return;
+      shop.start().catch(()=>{scheduled=false});
+      await shop.actions(event);
+    }catch{alert('No se pudo abrir el menú para compartir. Revisa tu conexión.')}
+  }
   function buildStore() {
     const header=byId('cart-count').parentElement;
     document.querySelector('.store-brand-search p').insertAdjacentHTML('afterend','<strong id="sf-brand">Para Tu Hogar</strong>');
@@ -327,14 +401,16 @@
     header.insertAdjacentHTML('beforebegin',`<button id="sf-saved" aria-label="Mis favoritos" title="Mis favoritos">${icon('heart')}</button>`);
     byId('catalog-toolbar-shell').insertAdjacentHTML('afterbegin',`<div id="sf-tools">
       <div class="sf-row sf-location"><button type="button" id="sf-choose">${icon('pin')} <span id="sf-zone-name">Elegir zona de entrega</span> ${icon('down')}</button><span>${icon('shield')} Pago al recibir</span></div>
-      <div class="sf-row"><label>${icon('search')}<input type="search" id="sf-search" aria-label="Buscar equipos y modelos" placeholder="Buscar equipos y modelos"></label>
-      <button id="sf-filter" aria-controls="sf-options" aria-label="Filtrar por precio">${icon('filter')}</button></div>
+      <div class="sf-row"><label>${icon('search')}<input type="search" id="sf-search" aria-label="Buscar equipos y modelos" placeholder="Buscar equipos"></label>
+      <button id="sf-filter" aria-controls="sf-options" aria-label="Filtrar por precio">${icon('filter')}</button>
+      <button id="sf-share-store" type="button" data-intent="recommend" aria-label="Compartir tienda" title="Compartir tienda">${icon('share')}</button></div>
       <div id="sf-options" hidden><label>Precio máximo en USD<input type="number" min="0" id="sf-max" inputmode="decimal" placeholder="Sin límite"></label><button id="sf-reset">Limpiar filtros</button>
         <label class="sf-plus"><input type="checkbox" id="sf-include">Incluir mensajería</label>
         <button type="button" id="sf-budget-zone">Elegir zona</button>
         <small id="sf-budget-note" role="status"></small></div>
     </div>`);
     byId('sf-choose').onclick=()=>options('zone');
+    byId('sf-share-store').onclick=shareCatalogItem;
     byId('public-filters-bar').insertAdjacentHTML('beforebegin','<button type="button" id="sf-promo" hidden><small>Especial de cocina</small><b>Más sabor en cada comida</b><span>Explorar cocina →</span></button>');
     const sort=byId('sort-selector-public');
     sort.addEventListener('change',()=>{sort.dataset.userOrder='1'});
@@ -343,11 +419,13 @@
       const link=document.createElement('a');
       link.id='sf-services';
       link.href=service.href;
-      link.textContent='Solicitar servicios';
+      link.innerHTML='<img loading="lazy" decoding="async" src="assets/services/home.webp" alt=""><span>Sistemas solares<br>Refrigeración y clima</span><strong>Solicitar servicios '+icon('forward')+'</strong>';
       grid.after(link);
+      for(const item of [link,service,byId('pth-store-footer')])item?.addEventListener('click',updateServiceLinks);
     }
     sort.parentElement.before(Object.assign(document.createElement('span'),{id:'sf-count'}));
-    const titles={nuevo:'Más recientes',demandados:'Más populares',precio_asc:'Menor precio',precio_desc:'Mayor precio'};
+    byId('public-filters-bar').insertAdjacentHTML('beforeend','<p id="sf-ranking-note" role="status"></p>');
+    const titles={nuevo:'Más recientes',demandados:'Más vistos',vendidos:'Más vendidos',precio_asc:'Menor precio',precio_desc:'Mayor precio'};
     for(const opt of sort.options) opt.textContent=titles[opt.value]||opt.textContent;
     sort.prepend(new Option('Relevancia','defecto'));
     const oldSearch=byId('search-bar');
@@ -390,6 +468,18 @@
     observer.observe(byId('floating-agent-contact'),{childList:true,subtree:true});
     for(const part of ['name','status']) observer.observe(byId('client-assigned-advisor-'+part),{childList:true,subtree:true});
     showAdvisor();
+    // The inline contact takes over below the catalogue. Keep the order bar available.
+    if('IntersectionObserver' in window){
+      const visible=new Set();
+      const bottom=new IntersectionObserver(entries=>{
+        for(const row of entries) {
+          if(row.isIntersecting)visible.add(row.target);
+          else visible.delete(row.target);
+        }
+        document.body.classList.toggle('sf-reading-help',visible.size>0);
+      });
+      document.querySelectorAll('.pth-advice,.pth-steps,#pth-store-footer').forEach(node=>bottom.observe(node));
+    }
     new MutationObserver(bar).observe(byId('cart-count'),{childList:true,subtree:true});
     grid.addEventListener('click',event=>{
       const button=event.target.closest('[data-shop]');
@@ -401,6 +491,7 @@
         case 'ask': ask(p);break;
         case 'zone': if(window.PTHCheckoutForm.requiresPickup(p))openProductCard(event,p.nombre);else options('zone',p);break;
         case 'heart': changeFavorite(p);break;
+        case 'share': shareCatalogItem(event);break;
         case 'add': selectedProduct=p;addItemToCart(false,true);break;
         case 'minus': {
           const index=cart.findIndex(c=>c.nombre===p.nombre);

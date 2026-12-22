@@ -4,7 +4,7 @@ let owner,settings,visit,request,version=0,detailId,only=false,items,reviewList=
 const grid=$('#productos-container'),params=new URLSearchParams(location.search);
 const uuid=id=>PTHAffiliate.uuid(id)?id:null;
 const customer=()=>document.body.classList.contains('sf-customer')&&!isGestorCatalogMode();
-const current=()=>uuid(PTHAffiliate.current()?.id)||uuid(PTHAffiliate.checkoutReference());
+const current=()=>customerStoreId();
 function track(event,p){
  if(!owner||!customer()||params.get('vista')==='cliente'||owner!==current())return;
  api('event',{owner,event,product:p?String(p.id):undefined}).catch(()=>{});
@@ -52,7 +52,7 @@ function controls(area,rows,expanded=false){
   area.append(button);
  }
 }
-async function actions(event){
+export async function actions(event){
  const btn=event.target.closest('button');if(!customer()||!btn)return;
  const p=productosRaw.find(x=>String(x.id)===btn.dataset.model);
  if(p){openDetail(p.nombre,false,false,p.id);return}
@@ -61,7 +61,7 @@ async function actions(event){
   const v=version;
   try{
    const m=await import('./shop-actions.mjs');
-   if(v===version&&customer())await m.action(btn,{owner,items,track,active:()=>v===version&&customer()&&owner===current()});
+   if(v===version&&customer()&&btn.isConnected)await m.action(btn,{owner,items,track,active:()=>v===version&&customer()&&owner===current()&&btn.isConnected});
   }catch{alert('No pudimos abrir esta opción. Comprueba la conexión.')}
  }
 }
@@ -80,7 +80,7 @@ export async function start(){
  css('shop-community');
  const area=document.createElement('section');
  area.id='store-voices';area.className='sv';
- area.innerHTML='<div class="sv-feed"></div><div class="sv-actions"><button data-intent="interest">¿No encuentras lo que buscas?</button><button data-intent="recommend">Recomendar tienda</button></div>';
+ area.innerHTML='<div class="sv-feed"></div><div class="sv-actions"><button data-intent="interest">¿No encuentras lo que buscas?</button><button data-intent="recommend">Compartir tienda</button></div>';
  grid.after(area);
  const bar=document.createElement('section');bar.id='store-welcome';bar.className='sv';bar.hidden=true;
  grid.before(bar);
@@ -108,7 +108,7 @@ export async function start(){
   if(data.portrait)api('image',{id:data.portrait,owner}).then(url=>{
    if(v!==version){URL.revokeObjectURL(url);return}
    const original=new Map();
-   for(const node of document.querySelectorAll('#sf-person .sf-person>b,#sf-contact .sf-person>b')){
+   for(const node of document.querySelectorAll('#sf-person .sf-person>b,#sf-contact .sf-person>b,#pth-inquiry-person .sf-person>b')){
     const photo=Object.assign(new Image(),{src:url,alt:''});
     original.set(photo,node.textContent);node.replaceChildren(photo);
    }
@@ -144,6 +144,7 @@ export function detail(p){
  $('#store-detail')?.remove();
  const el=document.createElement('section');el.id='store-detail';el.className='sv';el.onclick=actions;
  el.innerHTML='<div class="sv-trust">Pago al recibir · Revisa la garantía y el envío antes de confirmar.</div>'+
+ '<button type="button" data-intent="share-product" data-product="'+esc(p.id)+'">Compartir producto ↗</button>'+
  (!valid(p)?'<button data-intent="interest" data-wait="yes">Avísame cuando vuelva</button>':'')+'<div class="sv-feed"></div>';
  $('#sf-detail-cost').after(el);
  track('view',p);

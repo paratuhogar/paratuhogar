@@ -24,3 +24,5 @@ const paths={
   grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z'
 };
 export const icon=key=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
+
+export const serviceTitle=`<h1 id="service-title">Servicios<br> <span class="service-brand">Para Tu Hogar.<svg aria-hidden="true" viewBox="0 0 310 20" preserveAspectRatio="none"><path d="M3 16C82 1 215 -4 308 7Q311 8 308 10C212 6 110 9 4 20Q0 20 3 16Z"/></svg></span></h1>`;

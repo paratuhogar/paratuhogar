@@ -292,8 +292,9 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     f=await fixture({houseNumberRequiredFrom:0});const {c,errors}=await context();const p=await main(c);await p.setViewportSize({width,height:844});
     if(process.env.PTH_PHONE_CLOCK_TEST==='1')await p.evaluate(hours=>{const original=Date.now;Date.now=()=>original()+hours*3600000;},width===390?1:-1);
     await fillCart(p);
-    if(delivery)await p.evaluate(async()=>{
-      await loadTarifasMensajeria();
+    // Wait for the real startup load instead of racing it with a second tariff request.
+    if(delivery)await p.locator('#check-municipio option[value="Centro Habana"]').waitFor({state:'attached'});
+    if(delivery)await p.evaluate(()=>{
       document.getElementById('check-recogida').checked=false;toggleRecogidaEnAlmacen();
       document.getElementById('check-municipio').value='Centro Habana';actualizarLocalidades();
       document.getElementById('check-localidad').value='Centro';document.getElementById('check-dir').value='Synthetic address';

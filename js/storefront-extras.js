@@ -799,19 +799,14 @@ async function getDestinoWhatsAppGestor() {
     return "5356071095";
 }
 
-// 2. Procesa el formulario de consulta rápida enviando los datos al WhatsApp del gestor correcto
-async function procesarSolicitudFormulario(event) {
+// La consulta se puede editar antes de abrir el chat del comercial asignado.
+function procesarSolicitudFormulario(event) {
     event.preventDefault();
-
-    const nombre = document.getElementById('sol-nombre').value.trim();
-    const telCliente = document.getElementById('sol-tel').value.trim();
     const equipo = document.getElementById('sol-equipo').value.trim();
-
-    const targetPhone = await getDestinoWhatsAppGestor();
-
-    const mensaje = `👋 Hola, mi nombre es *${nombre}* (${telCliente}).\n\nEstoy viendo la tienda online y quiero consultar la disponibilidad de: *${equipo}*.`;
-
-    window.open(`https://api.whatsapp.com/send?phone=${targetPhone}&text=${encodeURIComponent(mensaje)}`, '_blank');
+    if (!equipo) return;
+    const mensaje = `Hola, busco ${equipo}. ¿Me confirmas la disponibilidad, el precio y el costo de entrega?`;
+    if (window.PTHShop?.ready && !isGestorCatalogMode()) return window.PTHShop.ask(null, null, '', mensaje, equipo);
+    return contactarGestorAtribuido(mensaje);
 }
 
 // 3. Abre WhatsApp con el gestor correcto para los botones del banner y testimonios

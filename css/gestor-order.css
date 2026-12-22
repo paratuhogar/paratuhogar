@@ -194,6 +194,20 @@ body.qo-mobile #admin-nav #btn-magic-studio span:first-child {color:#7842d7}
 body.qo-mobile #admin-nav #btn-magic-studio span:nth-child(2) {display:block!important;font-size:inherit}
 body.qo-mobile #admin-nav #btn-client-followup span:nth-child(2) {font-size:0}
 body.qo-mobile #admin-nav #btn-client-followup span:nth-child(2)::after {content:"Oportunidades";font-size:11px}
+/* Keep the desktop service entry beside Catálogo, including on small screens. */
+body.qo-mobile #admin-nav.has-services{grid-template-columns:1fr 1fr 1.16fr 1.4fr .72fr}
+body.qo-mobile #admin-nav.has-services #gestor-services-link{
+ display:flex!important;flex-direction:column;gap:4px;min-width:0;min-height:44px;height:100%;margin:0;
+ border:0;border-radius:0;padding:0;background:white;color:#174888;font-size:11px;line-height:1.1;font-weight:800
+}
+body.qo-mobile #admin-nav.has-services #gestor-services-link svg{display:block;width:22px;height:24px}
+body.qo-mobile #gestor-services-link>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+body.qo-mobile #gestor-services-link::after{content:"Servicios"}
+@media(max-width:374px){
+ body.qo-mobile #admin-nav.has-services{grid-template-columns:1fr 1fr 1.22fr .93fr .72fr}
+ body.qo-mobile #admin-nav.has-services #gestor-services-link{font-size:10px}
+ body.qo-mobile #admin-nav.has-services #btn-client-followup span:nth-child(2)::after{content:"Avisos"}
+}
 @media(max-width:365px) {
  #qo-sheet .qo-pair [data-target] {font-size:12px;gap:5px}
  .qo-mobile #store-header {padding-inline:6px}

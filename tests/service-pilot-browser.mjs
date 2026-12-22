@@ -412,6 +412,14 @@ test('web services stay locked until published, then support requests, completio
   await button(p,'Pausar servicios').waitFor();
   await p.setViewportSize({width:390,height:844});
   await switchTo(seller);
+  await p.locator('#service-title .service-brand').waitFor();
+  assert.match(await p.locator('.hero p').innerText(),/comisión/);
+  await p.locator('.hero img').evaluate(img=>img.decode());
+  for(const width of [1440,390]){
+    await p.setViewportSize({width,height:844});
+    await shot(p,'gestor-servicios-'+width,false);
+    if(snapshots)await p.locator('.hero').screenshot({path:snapshots+'/portada-'+width+'.png'});
+  }
   await button(p,'Nuevo pedido').click();
   assert.equal(await p.locator('#f-task option').count(),6);
   assert.equal(await p.locator('[data-service]').count(),3);
@@ -610,9 +618,24 @@ test('web services stay locked until published, then support requests, completio
   await p.evaluate(()=>localStorage.clear());
   await p.goto('about:blank');
   await p.setViewportSize({width:390,height:844});
+  // The referral offers assistance. Only a signed-in seller can register a commissioned order.
+  f.rows.gestores.push({...seller,telefono:'50000088',estado:'activo'});
+  await p.goto(origin+'/servicios.html?ref='+seller.id+'&contact=50000011#cliente');
+  const advice=p.locator('#service-advisor a');
+  await advice.waitFor();
+  assert.equal(await p.locator('#service-title .service-brand').textContent(),'Para Tu Hogar.');
+  await shot(p,'cliente-servicios',false);
+  assert.equal(new URL(await advice.getAttribute('href')).pathname,'/5350000088');
+  assert.match(await p.locator('#account a').getAttribute('href'),new RegExp(seller.id));
+  await p.locator('.categories button').first().click();
+  const message=new URL(await advice.getAttribute('href')).searchParams.get('text');
+  assert.match(message,/montaje de split/);
+  assert.doesNotMatch(await p.innerText('body'),/comisión/i);
+  await p.goto('about:blank');
   const beforePublic=actions.length;
   await p.goto(origin+'/servicios.html#cliente');
   await p.locator('#catalog').waitFor();
+  assert.equal(await advice.isVisible(),false);
   assert.equal(await p.locator('.categories button').count(),1);
   assert.equal(await p.locator('[data-page=list], [data-page=rates]').count(),0);
   await p.locator('.categories button').click();
@@ -750,6 +773,10 @@ test('the service catalog opens the selected task, including all technical visit
   for(const width of [1280,1024,900,810,768,430,390,375,360,320]){
     await p.setViewportSize({width,height:844});
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'catalog at '+width);
+    assert.ok(await p.locator('.service-brand').evaluate(brand=>{
+      const r=brand.getBoundingClientRect(),hero=brand.closest('.hero').getBoundingClientRect();
+      return brand.textContent==='Para Tu Hogar.'&&r.right<hero.right&&r.height<parseFloat(getComputedStyle(brand).lineHeight)*1.1;
+    }),'the entire brand fits on the second line at '+width);
     if([1024,768,390,320].includes(width))await shot(p,'servicios-'+width);
   }
   await button(p,'Ver todos').click();

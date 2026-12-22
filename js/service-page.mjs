@@ -1,4 +1,4 @@
-import {icon} from './service-icons.mjs?v=20261213-8';
+import {icon,serviceTitle} from './service-icons.mjs?v=20261222-marca1';
 import {canTest,canRequest} from '../supabase/functions/secure-data/service-model.mjs?v=20261215-clima1';
 
 const auth=window.PTHSecureData,host=document.querySelector('#app'),account=document.querySelector('#account');
@@ -22,7 +22,7 @@ function signedOut(message=''){
     <img class="entry-image" src="assets/services/home.webp" alt="" width="2172" height="724">
     <section class="access">
       <div class="eyebrow">${icon('lock')} ${local?'Solo administración':'Zona de gestores'}</div>
-      <h1>Servicios para <span>tu hogar.</span></h1>
+      ${serviceTitle}
       <p>Entra con tu cuenta de ParaTuHogar para acceder a los servicios.</p>
       <form autocomplete="on" method="post">
         <div><label for="login-name">Teléfono o usuario</label><div class="login-field">${icon('user')}<input id="login-name" name="username" required autocomplete="username" maxlength="200" placeholder="Tu número o nombre de usuario"></div></div>
@@ -82,7 +82,7 @@ async function open(profile){
       await request(customer?{operation:'public_catalog'}:{operation:'portal',includeZones:true});
     if(mode==='settings')Object.assign(config,await request({operation:'publication'}));
     if(!active())return;
-    const {mount}=await import('./service-ui.mjs?v=20261215-clima1');
+    const {mount}=await import('./service-ui.mjs?v=20261222-marca1');
     if(!active())return;
     if(customer){
       account.innerHTML='<a href="index.html" aria-label="Volver a la tienda" title="Volver a la tienda">'+icon('home')+'</a>';
@@ -98,6 +98,20 @@ async function open(profile){
     host.replaceChildren(root);
     badge.textContent={demo:'Prueba',settings:'Ajustes',seller:'Gestor',customer:'Cliente'}[mode];
     unmount=mount(root,{request,config,local,mode,navigation,active,sellerPhone:mode==='seller'?profile.telefono:null});
+    if(customer){
+      const ref=new URLSearchParams(location.search).get('ref');
+      if(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(ref)){
+        // Resolve only the public profile. Never use a phone from the query string.
+        auth.publicSeller(ref).then(({data,error})=>{
+          if(!active()||error||!data?.telefono)return;
+          let phone=String(data.telefono).replace(/\D/g,'');
+          if(phone.length===8)phone='53'+phone;
+          if(!/^\d{9,15}$/.test(phone))return;
+          account.querySelector('a').href='index.html?ref='+encodeURIComponent(ref);
+          unmount.setAdvisor({name:data.name,phone});
+        }).catch(()=>{ /* The public catalogue is independent of the optional contact. */ });
+      }
+    }
   }catch(error){
     if(active())unavailable(error.message);
   }

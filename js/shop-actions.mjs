@@ -25,21 +25,43 @@ export async function action(btn,{owner,items,track,active}){
     show('Solicitud recibida','<p>Tu consulta queda pendiente de atención. No has realizado un pedido.</p>')}
    catch(error){$('.primary',f).disabled=false;$('[role=status]',box).textContent=error.message}
   };
- }else if(mode==='recommend'){
+ }else if(mode==='recommend'||mode==='share-product'){
+  const product=mode==='share-product'?productosRaw.find(p=>String(p.id)===btn.dataset.product):null;
+  const title=product?'Compartir producto':'Compartir tienda';
+  const ready=()=>{
+   if(!box.open)return false;
+   if(!active()||(mode==='share-product'&&!product)){box.close();return false}
+   return true;
+  };
   async function prepare(){
-   show('Recomendar tienda','<p>Preparando enlace…</p>');
+   if(!ready())return;
+   show(title,'<p>Preparando enlace…</p>');
    let url;
-   try{url=owner?await shortStore({id:owner}):location.origin+'/'}
+   try{
+    if(product){
+     const target=new URL(getPermanentProductUrl(product),'https://paratuhogar.org').href;
+     url=owner?await PTHShortLinks.shorten(PTHAffiliate.link(target,{id:owner}),{expectedRef:owner}):target;
+    }else url=owner?await shortStore({id:owner}):location.origin+'/';
+   }
    catch{
-    if(!box.open||!active())return;
+    if(!ready())return;
     show('No se pudo preparar el enlace','<button class="primary">Reintentar</button>');
     $('.primary',box).onclick=prepare;return;
    }
-   if(!box.open||!active())return;
-   const text='Te recomiendo *Para Tu Hogar*. Puedes consultar los equipos y pagar al recibir.\n'+url;
-   show('Recomendar tienda','<p>'+esc(text)+'</p><button class="primary">Compartir por WhatsApp</button><button class="copy">Copiar mensaje</button>');
-   $('.primary',box).onclick=()=>{if(active()){track('recommend');whatsapp(text)}};
-   $('.copy',box).onclick=async()=>{if(active()){await copy(text);$('.copy',box).textContent='Mensaje copiado'}};
+   if(!ready())return;
+   const name=product?product.nombre+' · Para Tu Hogar':'Te recomiendo *Para Tu Hogar*. Puedes consultar los equipos y pagar al recibir.';
+   const text=name+'\n'+url;
+   show(title,'<p>'+esc(text)+'</p><button class="primary">Compartir por WhatsApp</button><button class="link">Copiar enlace</button><button class="copy">Copiar mensaje</button>'+
+    (navigator.share?'<button class="native">Compartir en otra aplicación</button>':''));
+   $('.primary',box).onclick=()=>{if(ready()){track('recommend',product);whatsapp(text)}};
+   for(const [selector,value] of [['.link',url],['.copy',text]]){
+    $(selector,box).onclick=async()=>{if(ready()){await copy(value);$('[role=status]',box).textContent=selector==='.link'?'Enlace copiado':'Mensaje copiado'}};
+   }
+   if(navigator.share)$('.native',box).onclick=async()=>{
+    if(!ready())return;
+    try{await navigator.share({title:product?.nombre||'Para Tu Hogar',text:name,url})}
+    catch(error){if(error.name!=='AbortError')$('[role=status]',box).textContent='Puedes copiar el enlace y pegarlo en otra aplicación.'}
+   };
   }
   await prepare();
  }else if(mode==='quote'){

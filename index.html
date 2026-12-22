@@ -270,8 +270,8 @@
             },{once:true});
         })(document.documentElement);
     </script>
-    <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261221-diseno1" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261221-pdf1" defer></script>
+    <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261221-pie1" media="print" fetchpriority="low" onload="this.media='all'">
+    <script src="js/storefront.min.js?v=20261221-pie1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -928,7 +928,8 @@
         <label for="sort-selector-public" class="sr-only">Ordenar productos</label>
         <select id="sort-selector-public" onchange="applySort()" class="bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-700 dark:text-gray-300 focus:ring-primary p-2 cursor-pointer w-full md:w-auto" aria-label="Ordenar productos">
             <option value="nuevo">🆕 Lo Más Nuevo</option>
-            <option value="demandados">🔥 Más Demandados</option>
+            <option value="demandados">Más vistos</option>
+            <option value="vendidos">Más vendidos</option>
             <option value="precio_asc">💲 Precio: Menor a Mayor</option>
             <option value="precio_desc">💲 Precio: Mayor a Menor</option>
         </select>
@@ -1212,117 +1213,48 @@
         </div>
     </div>
 </section>
-<section class="client-only-section client-secondary-section py-16 px-4 md:px-10 bg-white">
-    <div class="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12">
-
-        <!-- Izquierda: Testimonios -->
-        <div class="lg:col-span-6 space-y-6">
-            <div>
-                <span class="text-xs font-black uppercase text-[#1a4789] tracking-wider">Lo que dicen nuestros clientes</span>
-                <h2 class="text-3xl font-black text-slate-900 mt-1">Opiniones que nos respaldan</h2>
-            </div>
-
-            <div id="verified-social-proof-list" class="space-y-4">
-                <div class="rounded-3xl border border-slate-200 bg-slate-50 p-8 text-center">
-                    <span class="material-symbols-outlined text-3xl text-slate-300">rate_review</span>
-                    <p class="mt-2 text-xs font-black text-slate-600">Cargando opiniones autorizadas…</p>
-                </div>
-            </div>
-
-            <button onclick="contactarGestorAtribuido('Hola, vi las opiniones en la tienda y quisiera asesoría sobre un equipo.')" class="inline-flex items-center gap-2 text-xs font-black text-[#1a4789] hover:underline bg-transparent border-0 p-0 cursor-pointer">
-                <span>Chatear con mi asesor de ventas</span> →
-            </button>
+<section class="client-only-section client-secondary-section pth-advice" aria-labelledby="pth-review-title">
+    <div class="pth-opinions">
+        <h2 id="pth-review-title">Opiniones que nos respaldan</h2>
+        <div id="verified-social-proof-list" aria-live="polite" aria-atomic="true">
+            <p>Cargando opiniones autorizadas…</p>
         </div>
-
-        <!-- Derecha: Formulario de Solicitud Directa (Inteligente) -->
-        <div class="lg:col-span-6">
-            <div class="bg-slate-50 p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
-                <div>
-                    <h3 class="text-2xl font-black text-slate-900">¿Buscas un equipo específico?</h3>
-                    <p class="text-xs text-slate-500 mt-1">Cuéntanos qué necesitas y te enviamos fotos y precios disponibles de inmediato.</p>
-                </div>
-
-                <form onsubmit="procesarSolicitudFormulario(event)" class="space-y-4">
-                    <div>
-                        <label class="text-[10px] font-black uppercase text-slate-500">Tu Nombre</label>
-                        <input type="text" id="sol-nombre" placeholder="Ej: Juan Pérez" class="w-full mt-1 bg-white border border-slate-200 rounded-xl p-3 text-xs font-bold focus:ring-[#1a4789]" required>
-                    </div>
-                    <div>
-                        <label class="text-[10px] font-black uppercase text-slate-500">Teléfono / WhatsApp</label>
-                        <input type="tel" id="sol-tel" placeholder="5xxxxxxx" class="w-full mt-1 bg-white border border-slate-200 rounded-xl p-3 text-xs font-bold focus:ring-[#1a4789]" required>
-                    </div>
-                    <div>
-                        <label class="text-[10px] font-black uppercase text-slate-500">Equipo que te interesa</label>
-                        <input type="text" id="sol-equipo" placeholder="Ej: Refrigerador, Split 1T, Batería..." class="w-full mt-1 bg-white border border-slate-200 rounded-xl p-3 text-xs font-bold focus:ring-[#1a4789]" required>
-                    </div>
-
-                    <button type="submit" class="w-full py-4 bg-[#1a4789] hover:bg-[#153866] text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center gap-2">
-                        <span>Consultar Disponibilidad</span>
-                        <span class="material-symbols-outlined text-sm">send</span>
-                    </button>
-                </form>
-
-                <p class="text-[10px] text-slate-400 text-center font-medium">🔒 Tu información está protegida. No compartimos tus datos.</p>
-            </div>
+        <div id="pth-review-nav" hidden>
+            <button type="button" aria-label="Opinión anterior" aria-controls="verified-social-proof-list">←</button>
+            <span></span>
+            <button type="button" aria-label="Opinión siguiente" aria-controls="verified-social-proof-list">→</button>
         </div>
-
     </div>
+    <form id="pth-inquiry" onsubmit="procesarSolicitudFormulario(event)">
+        <div id="pth-inquiry-person"></div>
+        <h2><label for="sol-equipo">¿Qué equipo buscas?</label></h2>
+        <p>Pregunta por el precio, la disponibilidad y la entrega en tu zona.</p>
+        <input type="text" id="sol-equipo" placeholder="Una lavadora de 9 kg" maxlength="240" required pattern=".*\S.*" title="Escribe el equipo que buscas">
+        <button type="submit"><svg viewBox="0 0 24 24" class="sf-icon" aria-hidden="true"><path d="M3 21l1.4-4.6a9.3 9.3 0 1 1 3.3 3.5L3 21zM8 7l1.4 3-1 1c.8 2 2.2 3.4 4.4 4.3l1.1-1.2 3 1.4q.2 2.2-2.5 2.2c-3.5 0-8-4.7-8-8Q6.4 7.5 8 7z"/></svg> Consultar por WhatsApp</button>
+        <small>Podrás editar el mensaje antes de enviarlo.</small>
+    </form>
 </section>
 
-<section class="client-only-section client-secondary-section py-16 px-4 md:px-10 bg-slate-50 border-y border-slate-200/60">
-    <div class="max-w-[1200px] mx-auto space-y-10">
-
-        <div class="text-center max-w-2xl mx-auto space-y-2">
-            <span class="text-xs font-black uppercase text-[#1a4789] tracking-wider">Proceso simple y transparente</span>
-            <h2 class="text-3xl font-black text-slate-900">Así trabajamos para ti</h2>
-            <p class="text-xs text-slate-500 font-medium">Comprar equipos para tu familia nunca fue tan fácil y seguro.</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-
-            <!-- Paso 1 -->
-            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative space-y-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1a4789] flex items-center justify-center font-black text-base">1</div>
-                <h3 class="text-sm font-black text-slate-900">Eliges tu equipo</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">Explora nuestro catálogo con fotos reales y precios claros en USD, Zelle o CUP.</p>
-            </div>
-
-            <!-- Paso 2 -->
-            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative space-y-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1a4789] flex items-center justify-center font-black text-base">2</div>
-                <h3 class="text-sm font-black text-slate-900">Ordenas por WhatsApp</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">Tu asesor confirma tus datos, dirección de entrega y coordina el envío sin adelantos.</p>
-            </div>
-
-            <!-- Paso 3 -->
-            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative space-y-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#1a4789] flex items-center justify-center font-black text-base">3</div>
-                <h3 class="text-sm font-black text-slate-900">Enviamos a tu casa</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">Mensajería rápida en 24-48h en todos los municipios de La Habana.</p>
-            </div>
-
-            <!-- Paso 4 -->
-            <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm relative space-y-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-black text-base">4</div>
-                <h3 class="text-sm font-black text-slate-900">Revisas y Pagas</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">Compruebas el equipo sellado, recibes tu propiedad/garantía y pagas en la puerta.</p>
-            </div>
-
-        </div>
-
-    </div>
-</section>
-
-<section class="client-only-section client-secondary-section client-final-cta max-w-[1200px] mx-auto my-10 px-4">
-    <div class="bg-[#1a4789] rounded-3xl p-8 md:p-12 text-white flex flex-col md:flex-row justify-between items-center gap-6 shadow-xl">
-        <div class="space-y-2 text-center md:text-left">
-            <h3 class="text-2xl md:text-3xl font-black">¿Listo para equipar tu hogar en Cuba?</h3>
-            <p class="text-xs text-blue-100">Déjanos ayudarte a encontrar el equipo ideal para tu familia con entrega inmediata.</p>
-        </div>
-        <button type="button" onclick="contactarGestorAtribuido('Hola, estoy listo para equipar mi hogar y quisiera recibir asesoría para elegir los equipos.')" class="px-8 py-4 bg-white text-[#1a4789] rounded-xl font-black text-xs uppercase tracking-wider hover:bg-blue-50 transition-all shadow-md shrink-0">
-            Escribir por WhatsApp ahora →
-        </button>
-    </div>
+<section class="client-only-section client-secondary-section pth-steps" aria-labelledby="pth-steps-title">
+    <h2 id="pth-steps-title">Así trabajamos para ti</h2>
+    <ol>
+        <li>
+            <span><svg class="sf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l1 14H3L4 7Zm5 2V6a3 3 0 0 1 6 0v3"/></svg></span>
+            <h3>Elige tu equipo</h3><p>Revisa las fotos, el precio y la garantía. Añádelo a tu pedido.</p>
+        </li>
+        <li>
+            <span><svg class="sf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14q3 0 3 3v9q0 3-3 3H9l-6 4v-4q-1-1-1-3V6q0-3 3-3Zm2 6h10M7 13h6"/></svg></span>
+            <h3>Confirma por WhatsApp</h3><p>Comprueba el total y acuerda la entrega con tu comercial.</p>
+        </li>
+        <li>
+            <span><svg class="sf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17V5h12v12H8m-6 0h2M14 9h5l3 5v3h-2m-4 0h-2M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg></span>
+            <h3>Recíbelo en casa</h3><p>En La Habana, la entrega suele tardar de 24 a 48 horas.</p>
+        </li>
+        <li>
+            <span><svg class="sf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l9-3 9 3v6q-1 7-9 11-8-4-9-11zM8 11l3 3 5-6"/></svg></span>
+            <h3>Revisa antes de pagar</h3><p>Comprueba el modelo y su estado. Si todo está bien, firma y paga.</p>
+        </li>
+    </ol>
 </section>
         </div> <!-- FIN sec-catalogo -->
 
@@ -3107,35 +3039,44 @@
 
 </section>
 
-    <!-- Footer -->
-    <footer class="bg-background-light dark:bg-background-dark pt-16 pb-8 px-4 md:px-10 lg:px-40 relative mt-20">
-    <!-- Onda Invertida Superior -->
-    <div class="absolute top-0 left-0 w-full overflow-hidden leading-[0] transform rotate-180">
-        <svg class="relative block w-full h-[30px]" viewBox="0 0 1200 120" preserveAspectRatio="none">
-            <path class="fill-primary/5" d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z"></path>
-        </svg>
-    </div>
-
-    <div class="max-w-[1200px] mx-auto grid grid-cols-1 md:grid-cols-4 gap-12">
-        <div class="flex flex-col gap-6">
-            <div class="flex items-center gap-2">
-                <div class="text-primary"><span class="material-symbols-outlined text-3xl">home_iot_device</span></div>
-                <h2 class="text-primary dark:text-white text-xl font-extrabold tracking-tight">para<span class="text-secondary">tuhogar</span></h2>
-            </div>
-            <div class="text-slate-600 dark:text-gray-400 text-sm leading-relaxed space-y-2">
-    <p>Somos tu tienda de confianza para <strong>comprar electrodomésticos en Cuba</strong>. Especialistas en envíos a La Habana.</p>
-    <p class="text-xs">Nuestro catálogo incluye <strong>splits inverter, refrigeradores, plantas eléctricas, estaciones de energía Ecoflow, baterías de litio Topmaq, y televisores Smart TV</strong>.</p>
-    <p class="text-xs">Garantizamos entregas rápidas (24-48h) en todos los municipios, con opciones de pago seguras al recibir en USD, EURO, Zelle o CUP.</p>
-</div>
+    <footer id="pth-store-footer" aria-label="Para Tu Hogar">
+        <div class="pth-word" aria-hidden="true">
+            <svg viewBox="0 0 1200 220" focusable="false">
+                <text x="20" y="161" textLength="1160" lengthAdjust="spacingAndGlyphs">paratuhogar</text>
+            </svg>
         </div>
-
-        <div>
-            <h3 class="text-primary dark:text-white text-sm font-black uppercase tracking-widest mb-6">Información</h3>
-            <ul class="flex flex-col gap-3 text-sm text-slate-600 dark:text-gray-400">
-                <li><button id="how-to-buy" type="button" class="hover:text-primary transition-colors" onclick="document.getElementById('buy-guide').showModal()">Cómo comprar</button></li>
-                <li><button type="button" class="hover:text-primary transition-colors cursor-pointer text-left" onclick="document.getElementById('modal-garantia').classList.remove('hidden')">Términos de Garantía</button></li>
-                <li><button id="footer-whatsapp" type="button" class="hover:text-primary transition-colors" onclick="consultStoreAdvisor()">WhatsApp</button></li>
-            </ul>
+        <div class="pth-glass">
+            <div class="pth-directory">
+                <section>
+                    <h2>Para Tu Hogar</h2>
+                    <p>Electrodomésticos y energía solar<br>en La Habana, Cuba.</p>
+                    <a href="mailto:paratuhogar.org@gmail.com">paratuhogar.org@gmail.com</a>
+                    <button id="footer-whatsapp" type="button" onclick="consultStoreAdvisor()">Consultar por WhatsApp <span aria-hidden="true">↗</span></button>
+                </section>
+                <nav aria-label="Categorías de productos">
+                    <h2>Catálogo</h2>
+                    <ul>
+                        <li><a href="/categoria/cocina/">Cocina</a></li>
+                        <li><a href="/categoria/energia/">Energía solar y baterías</a></li>
+                        <li><a href="/categoria/lavadoras/">Lavadoras</a></li>
+                        <li><a href="/categoria/mundo-frio/">Refrigeración y splits</a></li>
+                        <li><a href="/categoria/smart-tv/">Televisores</a></li>
+                        <li><a href="/categoria/tecnologia/">Tecnología</a></li>
+                        <li><a href="/categoria/transporte/">Motos y bicicletas</a></li>
+                        <li><a href="/categoria/ventiladores/">Ventiladores</a></li>
+                        <li><a href="/categoria/miscelanea/">Hogar</a></li>
+                    </ul>
+                </nav>
+                <nav aria-label="Ayuda para comprar">
+                    <h2>Ayuda</h2>
+                    <button id="how-to-buy" type="button" onclick="document.getElementById('buy-guide').showModal()">Cómo comprar</button>
+                    <button type="button" onclick="document.getElementById('modal-garantia').classList.remove('hidden')">Términos de garantía</button>
+                    <a href="servicios.html#cliente">Solicitar servicios</a>
+                </nav>
+            </div>
+            <div class="pth-copyright"><span>© 2026 Para Tu Hogar</span><a href="#catalog-toolbar-shell" onclick="event.preventDefault();document.getElementById('catalog-toolbar-shell').scrollIntoView({block:'start'})">Volver al catálogo <span aria-hidden="true">↑</span></a></div>
+        </div>
+    </footer>
             <dialog id="buy-guide" aria-labelledby="buy-guide-title" class="m-auto w-full max-w-md rounded-2xl bg-white dark:bg-gray-900 text-slate-900 dark:text-white p-6">
                 <form method="dialog" class="space-y-4">
                     <div class="flex items-center justify-between gap-3">
@@ -3149,35 +3090,6 @@
                     <button type="button" class="w-full bg-primary text-white rounded-xl p-3 font-bold" onclick="this.closest('dialog').close();consultStoreAdvisor()">Consultar por WhatsApp</button>
                 </form>
             </dialog>
-        </div>
-        <nav aria-label="Categorías de productos">
-            <h3 class="text-primary dark:text-white text-sm font-black uppercase tracking-widest mb-6">Catálogo por categorías</h3>
-            <ul class="flex flex-col gap-3 text-sm text-slate-600 dark:text-gray-400">
-                <li><a class="hover:text-primary transition-colors" href="/categoria/cocina/">Equipos de cocina</a></li>
-                <li><a class="hover:text-primary transition-colors" href="/categoria/energia/">Baterías, inversores y energía solar</a></li>
-                <li><a class="hover:text-primary transition-colors" href="/categoria/lavadoras/">Lavadoras</a></li>
-                <li><a class="hover:text-primary transition-colors" href="/categoria/mundo-frio/">Refrigeradores, congeladores y splits</a></li>
-                <li><a class="hover:text-primary transition-colors" href="/categoria/smart-tv/">Televisores Smart TV</a></li>
-                <li><a class="hover:text-primary transition-colors" href="/categoria/tecnologia/">Tecnología y accesorios</a></li>
-                <li><a class="hover:text-primary transition-colors" href="/categoria/transporte/">Motos y bicicletas</a></li>
-                <li><a class="hover:text-primary transition-colors" href="/categoria/ventiladores/">Ventiladores</a></li>
-                <li><a class="hover:text-primary transition-colors" href="/categoria/miscelanea/">Artículos para el hogar</a></li>
-            </ul>
-        </nav>
-        <div>
-            <h3 class="text-primary dark:text-white text-sm font-black uppercase tracking-widest mb-6">Contacto</h3>
-            <ul class="flex flex-col gap-4 text-sm text-slate-600 dark:text-gray-400">
-                <li class="flex items-center gap-3"><span class="material-symbols-outlined text-primary">mail</span> paratuhogar.org@gmail.com</li>
-                <li class="flex items-center gap-3"><span class="material-symbols-outlined text-primary">location_on</span> La Habana, Cuba</li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="max-w-[1200px] mx-auto mt-16 pt-8 border-t border-slate-200 dark:border-gray-800 flex flex-col md:flex-row justify-between items-center gap-6">
-        <p class="text-slate-500 dark:text-gray-500 text-xs font-medium">© 2026 paratuhogar. Todos los derechos reservados.</p>
-
-    </div>
-</footer>
 
     <!-- MODAL NUEVO PRODUCTO -->
 <div id="modal-producto" class="fixed inset-0 z-[300] hidden bg-black/80 backdrop-blur-sm p-4 overflow-y-auto flex justify-center items-start">
@@ -3563,7 +3475,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261221-pdf1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261221-pie1" defer></script>
 
 
 
@@ -3684,7 +3596,7 @@
     <p class="pth-welcome-hint">Puedes volver a esta bienvenida desde la guía en Mi Dashboard.</p>
 </dialog>
 
-<script src="js/storefront-extras.min.js?v=20261218-perfil1" defer></script>
+<script src="js/storefront-extras.min.js?v=20261221-pie1" defer></script>
 
 <!-- === MODAL DE EDICIÓN FINANCIERA RÁPIDA === -->
 <!-- === MODAL DE EDICIÓN MAESTRA TOTAL (LOGÍSTICA) === -->

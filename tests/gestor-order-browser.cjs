@@ -100,6 +100,10 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
    };
    const total=async n=>assert.equal(await p.locator('#qo-total').innerText(),n+(n===1?' equipo disponible':' equipos disponibles'));
    await total(60);
+   const service=p.locator('#gestor-services-link');
+   assert.ok(await service.isVisible());
+   const serviceBox=await service.boundingBox(),catalogBox=await p.locator('#tab-cat').boundingBox();
+   assert.ok(serviceBox.height>=44 && serviceBox.x>=catalogBox.x+catalogBox.width-1 && Math.abs(serviceBox.y-catalogBox.y)<1);
    const toggleTheme=async()=>{
     if(width<768){await press('#qo-more');await press('#qo-sheet [data-target="pth-theme"]');}
     else await press('#pth-theme');

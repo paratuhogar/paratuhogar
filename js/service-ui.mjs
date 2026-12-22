@@ -1,4 +1,4 @@
-import {icon} from './service-icons.mjs?v=20261213-8';
+import {icon,serviceTitle} from './service-icons.mjs?v=20261222-marca1';
 import {services,states,nextStates,customerFields,jobFields,rateLabels,optionalRates,rateFor,estimateFor,savedJobFields,batteryTiers,dailyCapacity,customerEstimate,usesZone,areasFor,installationZone} from '../supabase/functions/secure-data/service-model.mjs?v=20261215-clima1';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -164,6 +164,18 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     <footer ${logistics?'hidden':''}>${local?'Prueba local · Los datos se borran al detener el servidor.':'ParaTuHogar · Servicios'}</footer>`;
   const $=selector=>root.querySelector(selector);
   const view=$('#view'),notice=$('#notice');
+  let advisor;
+  function advisorLink(){
+    const area=$('#service-advisor');
+    if(!area||!advisor||!customer||!active())return;
+    const link=area.querySelector('a');
+    const job=draft?.service&&services[draft.service]?.tasks[draft.task];
+    const text=job?'Hola, ¿me ayudas a solicitar el servicio de '+job.toLowerCase()+'?':'Hola, ¿me ayudas a tramitar un servicio para mi hogar?';
+    link.href='https://wa.me/'+advisor.phone+'?text='+encodeURIComponent(text);
+    link.textContent='Consultar con '+(advisor.name||'mi comercial');
+    area.hidden=false;
+  }
+  const advisorBar=customer?'<div id="service-advisor" hidden><span>Tu comercial puede tramitar el servicio por ti. También puedes solicitarlo directamente aquí.</span><a class="secondary" target="_blank" rel="noopener noreferrer"></a></div>':'';
   let summaryObserver,busy=false,draft=null,stamp=0,rateDraft=null,commissionDraft=null;
   let filters={q:'',service:'',state:''},limit=50;
   const mast=(title,subtitle,action='')=>`<div class="mast"><div><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;
@@ -301,12 +313,13 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
         <img src="assets/services/home.webp" alt="" width="2172" height="724" fetchpriority="high">
         <div class="hero-copy">
           <span class="locality">${preview()?icon('clock')+' Simulador':icon('pin')+' Servicio a domicilio'}</span>
-          ${closed?'<h1 id="service-title">Servicios<br> <span>en construcción</span></h1>':`<h1 id="service-title">Servicios para<br><span>tu hogar.<svg aria-hidden="true" viewBox="0 0 310 20" preserveAspectRatio="none"><path d="M3 16C82 1 215 -4 308 7Q311 8 308 10C212 6 110 9 4 20Q0 20 3 16Z"/></svg></span></h1>`}
+          ${closed?'<h1 id="service-title">Servicios<br> <span>en construcción</span></h1>':serviceTitle}
           <p>${preview()?'Prueba los formularios y calcula precios. Las simulaciones no se envían.':local?'Refrigeración y climatización, sistemas solares y mensajería.':seller?'Elige un trabajo y revisa tu comisión antes de solicitarlo.':'Elige el trabajo y consulta el estimado. Te confirmaremos el precio y la fecha.'}</p>
           <button id="start-order" class="primary">${preview()?(draft?.dirty?'Seguir simulando':'Simular servicio'):(draft?.dirty?'Continuar pedido':'Crear pedido')} ${icon('arrow')}</button>
         </div>
         <button id="spot" ${customer&&!canOrder('climate','install')?'hidden':''} aria-label="${canOrder('climate','install')?'Solicitar':'Simular'} montaje de split" title="Montaje de split">${icon('add')}</button>
       </section>
+      ${advisorBar}
       <section class="explore" aria-labelledby="explore-title">
         <div class="section-top"><h2 id="explore-title">Explora por servicio</h2>
           <button id="directory" aria-haspopup="dialog">Ver todos ${icon('arrow')}</button></div>
@@ -315,6 +328,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
           <button data-group="${group}" data-job="${job}">${picture(group,job)}<span>${title}</span>${live()&&!canOrder(group,job)?'<small>Simulación</small>':''}</button>`).join('')}</div>
       </section>
     </div>`;
+    advisorLink();
     $('#start-order').onclick=()=>newOrder();
     if($('#spot'))$('#spot').onclick=()=>choose('climate','install');
     $('#directory').onclick=allServices;
@@ -335,7 +349,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     }
     view.innerHTML=mast('Nuevo pedido de servicio','',
       `<button id="reset" title="Limpiar formulario" class="subtle">${icon('reset')}Limpiar formulario</button>`)+
-      `<form id="create" autocomplete="off" class="split">
+      advisorBar+`<form id="create" autocomplete="off" class="split">
       <div class="stack">
         <div class="options" role="group" aria-label="Tipo de servicio">${groups().map(([key,s])=>`
           <button type="button" class="${key}" data-service="${key}" aria-pressed="${key===service}">
@@ -360,6 +374,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
         <p class="note">${icon('lock')} <span></span></p></div>
       </div></aside>
     </form><a href="#quote" id="mobile-total"><span>Ver estimado ${icon('next')}</span><b></b></a>`;
+    advisorLink();
     const form=$('#create'),shortcut=$('#mobile-total');
     // Preserve the role fragment (#gestion / #cliente) when jumping to the mobile quote.
     shortcut.onclick=e=>{
@@ -464,6 +479,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     };
     form.elements.task.onchange=e=>{
       draft.dirty=true;draft.key=crypto.randomUUID();draft.task=e.target.value;
+      advisorLink();
       updateJob();
     };
     form.onclick=e=>{
@@ -903,6 +919,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
   else catalog();
   let timer,checking=false;
   const release=()=>{closePending();clearInterval(timer);summaryObserver?.disconnect();};
+  if(customer)release.setAdvisor=profile=>{advisor=profile;advisorLink();};
   if(seller||customer){
     release.refreshPortal=async()=>{
       if(busy||checking||document.hidden||!root.isConnected||root.querySelector('dialog'))return;

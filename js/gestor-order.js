@@ -253,7 +253,7 @@
         const tools = option('btn-copy-bulk','Crear mensaje','msg',true) + option('flash','Respuesta Flash','flash',true)
             + option('btn-zip-bulk','Pack de fotos','photo',true) + option('btn-pdf-bulk','Catálogo PDF','file',true);
         const management = (mobile ? option('tab-dash','Mi dashboard','stats')
-            + option('gestor-services-link',byId('gestor-services-link').textContent.trim().replace(/\s+/g,' '),'tools')
+            + option('gestor-services-link',byId('gestor-services-title').textContent,'tools')
             + option('pth-saved-receipts-link','Reenviar por WhatsApp','refs') : '')
             + option('btn-radar-riesgos','Radar de riesgos','shield')
             + (mobile ? option('work-feedback-link','Problemas y mejoras','msg') : '');
