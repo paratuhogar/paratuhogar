@@ -1383,8 +1383,8 @@ function renderMyOrdersList(lista) {
             case 'edit':if(order.estado==='Pendiente')openGestorEdit(order.id);break;
             case 'delete':if(order.estado==='Pendiente')deleteMyOrder(order.id);break;
             case 'warranty':if(order.estado==='Entregado')openWarrantyCaseModal(order.id);break;
-            case 'download':prepararPDFDesdeHistorial(order.id,'descargar');break;
-            case 'share':prepararPDFDesdeHistorial(order.id,'compartir');break;
+            case 'download':prepararPDFDesdeHistorial(order.id,'descargar',el);break;
+            case 'share':prepararPDFDesdeHistorial(order.id,'compartir',el);break;
             case 'resend':reenviarPedidoAdmin(order.id);break;
         }
     };
@@ -1976,10 +1976,19 @@ async function buscarDuenoPorIP() {
     } catch (e) { return null; }
 }
 
-function prepararPDFDesdeHistorial(pedidoId, accion) {
+function prefacturaProduct(product, garantia) {
+    const photo = product?.thumbnail || product?.image1 || product?.image2 || product?.image3;
+    return {
+        path:product ? getPermanentProductUrl(product) : '',
+        photo:photo ? fixDriveUrl(photo) : '',
+        garantia:window.PTHCheckoutForm.warrantyLabel(garantia)
+    };
+}
+
+function prepararPDFDesdeHistorial(pedidoId, accion, button) {
     // Si estamos en el panel admin, usamos pedidosRawAdmin. Si estamos en gestor, usamos myOrdersData
-    const p = (typeof pedidosRawAdmin !== 'undefined' ? pedidosRawAdmin.find(item => item.id === pedidoId) : null) ||
-              (typeof myOrdersData !== 'undefined' ? myOrdersData.find(item => item.id === pedidoId) : null);
+    const p = myOrdersData.find(item => item.id === pedidoId) ||
+              (window.isAdmin && pedidosRawAdmin.find(item => item.id === pedidoId));
 
     if (!p) return alert("Error: No se encontró el registro del pedido.");
 
@@ -1988,7 +1997,9 @@ function prepararPDFDesdeHistorial(pedidoId, accion) {
     const couponSnapshot = window.PTHCouponEconomics?.snapshot(p);
     const totalEquiposEnPedido = couponSnapshot?.gross ?? totalVentaRegistrado - mensajeria;
 
-    const partes = p.producto.split(' + ');
+    const partes = String(p.producto||'Equipos').split(/\s+\+\s+(?=\d+x\s+)/i);
+    const warranties = String(p.garantia_venta||'').split(' | ');
+    const catalog = window.isAdmin && inventoryRawAdmin?.length ? inventoryRawAdmin : productosRaw;
     const itemsProcesados = [];
     let esPedidoB2B = false; // Bandera para saber qué PDF generar
 
@@ -1999,10 +2010,13 @@ function prepararPDFDesdeHistorial(pedidoId, accion) {
 
         let nombreLimpio = parte.replace(/^\d+x\s+/, '').split('[')[0].trim();
 
-        const productoEnCatalogo = productosRaw.find(prod => prod.nombre === nombreLimpio);
+        const productoEnCatalogo = catalog.find(prod => prod.nombre === nombreLimpio);
+        const savedTerm = warranties.find(v => v.startsWith(nombreLimpio + ': '));
+        const warranty = savedTerm?.slice(nombreLimpio.length+2) ||
+            (p.garantia_dias != null ? String(p.garantia_dias)+' días' : 'Por confirmar');
         let precioUnitario = 0;
 
-        if (productoEnCatalogo && !couponSnapshot) {
+        if (productoEnCatalogo) {
             precioUnitario = Number(productoEnCatalogo.precio);
             // Comprobar si pertenece a categoría B2B
             const cat = (productoEnCatalogo.categoria || "").toUpperCase();
@@ -2026,11 +2040,13 @@ function prepararPDFDesdeHistorial(pedidoId, accion) {
             nombre: nombreLimpio,
             qty: qty,
             price: precioUnitario,
-            total: precioUnitario * qty
+            total: precioUnitario * qty,
+            ...prefacturaProduct(productoEnCatalogo, warranty),
+            knownPrice: Boolean(productoEnCatalogo)
         });
     });
 
-    if (couponSnapshot) itemsProcesados.splice(0,itemsProcesados.length,{nombre:p.producto,qty:1,price:couponSnapshot.gross,total:couponSnapshot.gross});
+    if (couponSnapshot && esPedidoB2B) itemsProcesados.splice(0,itemsProcesados.length,{nombre:p.producto,qty:1,price:couponSnapshot.gross,total:couponSnapshot.gross});
     const datosParaPDF = {
         cliente: p.cliente,
         ci: p.ci || "---",
@@ -2047,7 +2063,20 @@ function prepararPDFDesdeHistorial(pedidoId, accion) {
     if (esPedidoB2B) {
         generarComprobanteB2B(datosParaPDF, accion);
     } else {
-        generarComprobanteVenta(datosParaPDF, accion);
+        const address = String(p.direccion||'');
+        const pickup = /^almac[eé]n$/i.test(p.municipio||'') || /^recogida (?:en )?almac[eé]n/i.test(address) || p.estado==='Recogida Almacén';
+        const sellerKey = p.subgestor_id || p.subgestor_nombre || p.gestor_id || p.gestor;
+        return generarComprobanteVenta({
+            ...datosParaPDF,
+            items:itemsProcesados.map(item=>({...item,price:item.knownPrice ? item.price : undefined})),
+            direccion:[address.split(/\s*\[NOTA:/i)[0],p.municipio].filter(Boolean).join(', '),
+            fecha:p.fecha||p.created_at,
+            recogida:pickup,
+            express:p.servicio_mensajeria==='express',
+            pago:address.match(/\[PAGO:\s*([^\]]+)\]/i)?.[1]||'',
+            referencias:p.orden_dia?[String(p.orden_dia)]:[],
+            sellerKey
+        },accion,button);
     }
 }
 
@@ -3952,7 +3981,7 @@ document.getElementById('checkout-form').onsubmit = async function(e, couponPrev
 
     // Generar PDF para el cliente
     const totalGlobalProductos = cart.reduce((acc, i) => acc + (i.precio_venta * i.qty), 0);
-    const dirPDF = notasC ? `${dirC} (${localidadC}, ${municipioC}) - NOTA: ${notasC}` : `${dirC} (${localidadC}, ${municipioC})`;
+    const dirPDF = dirC + ' (' + localidadC + ', ' + municipioC + ')';
 
     const datosParaPDF = {
         cliente: nombreC,
@@ -3964,11 +3993,31 @@ document.getElementById('checkout-form').onsubmit = async function(e, couponPrev
         mensajeria: envioTotalGlobal,
         descuento: couponCode ? quote.data.terms.reduce((sum,t)=>sum+Number(t.descuento_productos),0) : 0,
         cupon: couponCode || null,
-        items: cart.map(item => ({ nombre: item.nombre, qty: item.qty, price: item.precio_venta }))
+        items: cart.map(item => ({ nombre: item.nombre, qty: item.qty, price: item.precio_venta,
+            ...prefacturaProduct(item,item.garantia) })),
+        sellerKey:checkoutHierarchy?.agent?.id || canonicalGestor,
+        seller:checkoutHierarchy?.agent,
+        pago:metodoPagoSeleccionado,
+        recogida:isRecogida,
+        express:result.data.confirmed.some(row=>row.servicio_mensajeria==='express')
     };
 
     // === NUEVO: VERIFICAR SI DEBE GENERAR PDF MAYORISTA ===
     const isB2BOrder = cart.some(item => (item.categoria || "").toUpperCase().includes('MAYORISTA') || (item.categoria || "").toUpperCase().includes('B2B') || (item.categoria || "").toUpperCase().includes('MIPYME'));
+
+    // Keep the customer PDF only on this confirmation, never in receipt storage.
+    if (!isB2BOrder) {
+        const section=document.querySelector('#pth-checkout-confirmations section');
+        if (section && protectionOrderIds.every(id=>section.querySelector('h3')?.textContent.includes('#'+id))) {
+            const button=document.createElement('button');
+            button.type='button';button.className='pth-connectivity-action';
+            button.textContent='Compartir prefactura';
+            button.onclick=()=>{
+                if(section.isConnected && inSubmissionScope()) generarComprobanteVenta(datosParaPDF,'compartir',button);
+            };
+            section.querySelector('button')?.after(button);
+        }
+    }
 
     // Complete cleanup now, while this submission still owns the form. A
     // delayed PDF must never erase a newer cart or another account's draft.
@@ -6538,8 +6587,8 @@ function renderGestorPerformance(orders = myOrdersData) {
                     ${order.estado === 'Entregado' && phone ? `<button onclick="requestVerifiedReview('${id}')" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600" title="Solicitar opinión verificada"><span class="material-symbols-outlined text-lg">reviews</span></button>` : ''}
                     ${order.estado === 'Entregado' ? `<button onclick="openWarrantyCaseModal('${id}')" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600" title="Reportar garantía"><span class="material-symbols-outlined text-lg">health_and_safety</span></button>` : ''}
                     <button onclick="reenviarPedidoAdmin('${id}')" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600" title="Reenviar pedido"><span class="material-symbols-outlined text-lg">send</span></button>
-                    <button onclick="prepararPDFDesdeHistorial('${id}','descargar')" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600" title="Descargar factura"><span class="material-symbols-outlined text-lg">download</span></button>
-                    <button onclick="prepararPDFDesdeHistorial('${id}','compartir')" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600" title="Compartir factura"><span class="material-symbols-outlined text-lg">share</span></button>
+                    <button onclick="prepararPDFDesdeHistorial('${id}','descargar',this)" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600" title="Descargar factura"><span class="material-symbols-outlined text-lg">download</span></button>
+                    <button onclick="prepararPDFDesdeHistorial('${id}','compartir',this)" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600" title="Compartir factura"><span class="material-symbols-outlined text-lg">share</span></button>
                 </div>
             </article>`;
     }).join('');
@@ -7390,9 +7439,14 @@ function renderAdminLogistica() {
                     </button>
 
                     <!-- === NUEVO BOTÓN: DESCARGAR PDF === -->
-                    <button onclick="prepararPDFDesdeHistorial('${p.id}', 'descargar')" class="flex items-center justify-center gap-1 bg-red-50 text-red-600 border border-red-200 px-2 py-1.5 rounded-lg shadow-sm hover:bg-red-100 transition-all active:scale-95 group" title="Descargar Documento PDF">
+                    <button onclick="prepararPDFDesdeHistorial('${p.id}', 'descargar', this)" class="flex items-center justify-center gap-1 bg-red-50 text-red-600 border border-red-200 px-2 py-1.5 rounded-lg shadow-sm hover:bg-red-100 transition-all active:scale-95 group" title="Descargar Documento PDF">
                         <span class="material-symbols-outlined text-[14px] group-hover:scale-110 transition-transform">picture_as_pdf</span>
                         <span class="text-[9px] font-black uppercase">Descargar PDF</span>
+                    </button>
+                    <!-- === COMPARTIR PDF === -->
+                    <button onclick="prepararPDFDesdeHistorial('${p.id}', 'compartir', this)" class="flex items-center justify-center gap-1 bg-blue-50 text-blue-700 border border-blue-200 px-2 py-1.5 rounded-lg shadow-sm hover:bg-red-100 transition-all active:scale-95 group" title="Descargar Documento PDF">
+                        <span class="material-symbols-outlined text-[14px] group-hover:scale-110 transition-transform">share</span>
+                        <span class="text-[9px] font-black uppercase">Compartir PDF</span>
                     </button>
 
                 </div>
@@ -10662,202 +10716,29 @@ function filterAgents(tipo, btn) {
 // Función que dibuja la tabla
 
 
-async function generarComprobanteVenta(datosPedido, accion) {
-    if (window.PTHAssets && !await window.PTHAssets.ensure('pdf')) return;
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF();
-
-    // 1. IDENTIFICACIÓN ÚNICA DEL GESTOR (Para texto y para link)
-    const session = JSON.parse(localStorage.getItem('pth_session'));
-    const referrer = JSON.parse(localStorage.getItem('pth_referrer_smart'));
-
-    let nombreFinal = "ASESOR DE VENTAS";
-    let telfFinal = "5356071095"; // Teléfono de respaldo (Dueño)
-
-    // Prioridad 1: Sesión activa (Gestor logueado)
-    if (session && session.name) {
-        nombreFinal = session.name;
-        telfFinal = session.data?.telefono || getAgentPhone();
+async function generarComprobanteVenta(datosPedido, accion, button) {
+    const session=window.PTHSecureData.token(),owner=checkoutScope();
+    const valid=()=>session===window.PTHSecureData.token()&&owner===checkoutScope();
+    if(button?.disabled)return;
+    const previous=button?.innerHTML;
+    if(button){
+        button.disabled=true;
+        button.setAttribute('aria-busy','true');
+        button.textContent='Preparando PDF…';
     }
-    // Prioridad 2: Referido guardado (Cliente con dueño asignado)
-    else if (referrer && (referrer.nombre || referrer.name)) {
-        nombreFinal = referrer.nombre || referrer.name;
-        telfFinal = referrer.telefono || telfFinal;
-    }
-
-    // Construcción del Link Personalizado
-    let linkPersonal = window.location.origin + window.location.pathname;
-    if (nombreFinal !== "ASESOR DE VENTAS") {
-        linkPersonal += `?ref=${encodeURIComponent(nombreFinal)}&contact=${telfFinal}`;
-        try { linkPersonal = await getOrGenerateShortLink(nombreFinal, linkPersonal); }
-        catch (error) { linkPersonal = ''; /* A promotional-link outage must not block an already-confirmed invoice. */ }
-    } else {
-        linkPersonal = 'https://paratuhogar.org/';
-    }
-
-    nombreFinal = window.PTHAffiliate.publicName(session?.data || window.PTHAffiliate.current(), 'Asesor de ventas');
-
-    // PALETA DE COLORES PREMIUM
-    const cPrimary = [26, 71, 137];   // Azul Profundo
-    const cSecondary = [44, 111, 181]; // Azul Accento
-    const cSlate = [30, 41, 59];      // Gris Oscuro para textos
-    const cLight = [100, 116, 139];   // Gris suave para etiquetas
-
-    // --- 1. CABECERA (HEADER PREMIUM) ---
-    doc.setFillColor(...cPrimary);
-    doc.rect(0, 0, 210, 50, 'F');
-
-    doc.setTextColor(255, 255, 255);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(40);
-    doc.text("FACTURA", 15, 35);
-
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-    const fechaActual = new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' });
-    doc.text(`EMITIDA EL: ${fechaActual.toUpperCase()}`, 195, 33, { align: "right" });
-
-    // --- 2. BLOQUES DE DATOS (CLIENTE VS GESTOR) ---
-    doc.setTextColor(...cLight);
-    doc.setFontSize(9);
-    doc.setFont("helvetica", "bold");
-    doc.text("DATOS DEL CLIENTE (FACTURADO A)", 15, 65);
-    doc.text("DATOS DEL COMERCIAL (ATENDIDO POR)", 120, 65);
-
-    doc.setDrawColor(226, 232, 240);
-    doc.line(15, 67, 195, 67);
-
-    // Información del Cliente
-    doc.setTextColor(...cSlate);
-    doc.setFontSize(11);
-    doc.setFont("helvetica", "bold");
-    doc.text(datosPedido.cliente.toUpperCase(), 15, 75);
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
-    doc.text(`Carnet ID: ${datosPedido.ci || 'No especificado'}`, 15, 81);
-    doc.setTextColor(...cLight);
-    doc.text("Dirección de Entrega:", 15, 87);
-    doc.setTextColor(...cSlate);
-    doc.text(datosPedido.direccion, 15, 92, { maxWidth: 85 });
-
-    // Información del Gestor (USANDO LAS VARIABLES UNIFICADAS)
-    doc.setFont("helvetica", "bold");
-    doc.text(nombreFinal.toUpperCase(), 120, 75);
-
-    doc.setFont("helvetica", "normal");
-    doc.text(`WhatsApp: +${telfFinal}`, 120, 81);
-
-    const emailFinal = session?.data?.email || "ventas@paratuhogar.cu";
-    doc.text(`Correo: ${emailFinal}`, 120, 86);
-
-    // Botón / Link Interactivo
-    doc.setTextColor(...cSecondary);
-    doc.setFont("helvetica", "bold");
-    doc.text(linkPersonal ? "VISITAR MI TIENDA ONLINE" : "PARATUHOGAR.ORG", 120, 95);
-    doc.setDrawColor(...cSecondary);
-    doc.line(120, 96, 172, 96);
-    if (linkPersonal) doc.link(120, 92, 60, 6, { url: linkPersonal });
-
-    // --- 3. TABLA DE PRODUCTOS ---
-    const filasTabla = datosPedido.items.map(i => [
-        i.nombre.toUpperCase(),
-        i.qty,
-        `$${i.price.toLocaleString()}.00`,
-        `$${(i.price * i.qty).toLocaleString()}.00`
-    ]);
-    if (Array.isArray(datosPedido.referencias)) {
-        filasTabla.unshift(...datosPedido.referencias.filter(ref=>typeof ref==='string'&&ref).map(ref=>['PEDIDO CONFIRMADO #'+ref,'','','']));
-    }
-
-    if (Number(datosPedido.descuento) > 0) filasTabla.push([
-        'DESCUENTO ('+String(datosPedido.cupon||'')+')', '1',
-        '-$'+Number(datosPedido.descuento).toFixed(2), '-$'+Number(datosPedido.descuento).toFixed(2)
-    ]);
-    if (Number(datosPedido.mensajeria) > 0) {
-        filasTabla.push([
-            'SERVICIO DE ENTREGA Y LOGÍSTICA A DOMICILIO',
-            '1',
-            `$${datosPedido.mensajeria.toLocaleString()}.00`,
-            `$${datosPedido.mensajeria.toLocaleString()}.00`
-        ]);
-    }
-
-    doc.autoTable({
-        startY: 110,
-        head: [['DESCRIPCIÓN DEL EQUIPO / SERVICIO', 'CANT', 'PRECIO UNIT.', 'SUBTOTAL']],
-        body: filasTabla,
-        theme: 'striped',
-        headStyles: { fillColor: cPrimary, textColor: 255, fontStyle: 'bold', fontSize: 9 },
-        bodyStyles: { textColor: cSlate, fontSize: 10 },
-        columnStyles: {
-            0: { cellWidth: 'auto' },
-            1: { halign: 'center', cellWidth: 15 },
-            2: { halign: 'right', cellWidth: 35 },
-            3: { halign: 'right', cellWidth: 35, fontStyle: 'bold' }
-        },
-        alternateRowStyles: { fillColor: [248, 250, 252] }
-    });
-
-    // --- 4. RESUMEN FINANCIERO ---
-    const finalY = doc.lastAutoTable.finalY + 10;
-    doc.setFillColor(...cPrimary);
-    doc.rect(125, finalY, 70, 15, 'F');
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(10);
-    doc.text("TOTAL A PAGAR:", 130, finalY + 9.5);
-    doc.setFontSize(14);
-    doc.text(datosPedido.descuento ? '$'+Number(datosPedido.totalUSD).toFixed(2) : `$${datosPedido.totalUSD.toLocaleString()}.00`, 190, finalY + 9.5, { align: "right" });
-
-    // --- 5. NOTAS Y PIE DE PÁGINA ---
-    doc.setTextColor(...cLight);
-    doc.setFontSize(8);
-    doc.setFont("helvetica", "bold");
-    doc.text("NOTAS E INSTRUCCIONES DE PAGO:", 15, finalY + 10);
-    doc.setFont("helvetica", "normal");
-    const notas =[
-        "• El pago se realiza en efectivo o transferencia al momento de recibir el equipo.",
-        "• Verifique el estado del producto antes de que el mensajero se retire.",
-        "• Esta factura reserva el producto por un periodo de 24 horas."
-    ];
-    doc.text(notas, 15, finalY + 16);
-
-    // NUEVO: TÉRMINOS Y CONDICIONES DE GARANTÍA
-    const yGarantia = finalY + 16 + (notas.length * 3.5) + 3;
-    doc.setFont("helvetica", "bold");
-    doc.text("TÉRMINOS Y CONDICIONES DE LA GARANTÍA:", 15, yGarantia);
-    doc.setFont("helvetica", "normal");
-
-    const terminosText = "1- La Garantía del producto solo contempla la reposición por desperfectos de fábrica, en caso de que el producto se encuentre agotado, se le reintegra el monto total pagado.\n2- No CUBRE Roturas o Quemaduras por MALA MANIPULACIÓN.\n3- Antes de abrir el Producto el cliente debe revisar las características y compatibilidad del mismo, una vez abierto el producto no se aceptan devoluciones.\n4- Los productos que presenten problemas son revisados en nuestras instalaciones, a excepción de aquellos que sea preferible revisar en el domicilio para determinar las causas (Ej: split) y los que determine la empresa.";
-
-    // Auto-ajustar texto para que no se salga de los bordes (180 es el ancho)
-    const terminosLimpio = doc.splitTextToSize(terminosText, 180);
-    doc.text(terminosLimpio, 15, yGarantia + 5);
-
-    // Calcular la posición final (Footer Y) para que no choque el texto de gracias
-    const footerY = yGarantia + 5 + (terminosLimpio.length * 3.5) + 12;
-
-    doc.setFontSize(22);
-    doc.setTextColor(...cPrimary);
-    doc.setFont("helvetica", "bold");
-    doc.text("¡Gracias por elegirnos!", 195, footerY, { align: "right" });
-
-    doc.setFontSize(8);
-    doc.setTextColor(...cLight);
-    doc.setFont("helvetica", "normal");
-    doc.text("Generado automáticamente por el Sistema de Gestión paratuhogar.cu", 105, 285, { align: "center" });
-
-    // --- 6. SALIDA ---
-    const nombreArchivo = `Factura_${datosPedido.cliente.replace(/\s+/g, '_')}.pdf`;
-
-    if (accion === 'compartir' && navigator.share) {
-        const pdfBlob = doc.output('blob');
-        const file = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });
-        try {
-            await navigator.share({ files: [file], title: 'Su Factura - paratuhogar' });
-        } catch (err) { doc.save(nombreArchivo); }
-    } else {
-        doc.save(nombreArchivo);
+    try{
+        await Promise.all([window.PTHAssets.load('prefactura'),window.PTHAssets.load('pdf')]);
+        if(!valid())return;
+        await window.PTHOrderDocument.issue(datosPedido,accion,
+            async key=>(await resolveSalesHierarchy(key))?.agent,valid);
+    }catch(_){
+        if(valid())alert('No se pudo preparar el PDF. El pedido no ha cambiado. Reintenta con conexión desde el historial.');
+    }finally{
+        if(button){
+            button.disabled=false;
+            button.removeAttribute('aria-busy');
+            button.innerHTML=previous;
+        }
     }
 }
 

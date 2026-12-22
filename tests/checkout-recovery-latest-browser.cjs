@@ -302,7 +302,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     await p.evaluate(()=>{
       const rpc=supabaseClient.rpc.bind(supabaseClient);supabaseClient.rpc=(name,...args)=>{if(name==='reservar_consecutivo_pedido')throw Error('RESERVATION_FORBIDDEN');return rpc(name,...args);};
       window.openedUrls=[];window.open=url=>openedUrls.push(url);
-      generarComprobanteVenta=value=>{window.pdfPayload=value;};
+      generarComprobanteVenta=(value,action)=>{window.pdfPayload=value;window.pdfAction=action;};
     });
     await p.evaluate(()=>document.getElementById('checkout-form').onsubmit({preventDefault(){}}));
     assert.equal(f.writes,1,'checkout must work without a reservation RPC');
@@ -315,6 +315,10 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     const message=await p.evaluate(()=>decodeURIComponent(openedUrls.at(-1)));
     assert.match(message,/#A-1/);assert.match(message,/#B-1/);assert.doesNotMatch(message,/undefined|FORGED|PENDIENTE/);
     await p.waitForFunction(()=>Boolean(window.pdfPayload));assert.deepEqual(await p.evaluate(()=>pdfPayload.referencias),['A-1','B-1']);
+    assert.equal(await p.evaluate(()=>pdfAction),'descargar');
+    await p.getByRole('button',{name:'Compartir prefactura'}).click();
+    assert.equal(await p.evaluate(()=>pdfAction),'compartir');
+    assert.equal(f.writes,1,'sharing the receipt never submits another order');
     if(delivery){
       assert.match(message,/Dirección: N\.º 123-A, Synthetic address/);
       assert.match(await p.evaluate(()=>pdfPayload.direccion),/^N\.º 123-A, Synthetic address/);
