@@ -7,7 +7,7 @@ const {deflateSync,inflateSync}=require('node:zlib');
 const assert=require('node:assert/strict');
 const file='docs/guia-gestores/visual-academia.json';
 const width=390,height=734;
-function sample(data,channels,[x,y,w,h],cols,rows){
+function sample(data,channels,[x,y,w,h],cols,rows,stride=width){
  const grid=Buffer.alloc(cols*rows*3);
  let ix=0;
  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
@@ -15,7 +15,7 @@ function sample(data,channels,[x,y,w,h],cols,rows){
   const top=y+Math.floor(j*h/rows),bottom=y+Math.floor((j+1)*h/rows);
   const sum=[0,0,0];
   for(let a=top;a<bottom;a++)for(let b=left;b<right;b++){
-   const n=(a*width+b)*channels;
+   const n=(a*stride+b)*channels;
    for(let c=0;c<3;c++)sum[c]+=data[n+c];
   }
   for(const value of sum)grid[ix++]=Math.round(value/((bottom-top)*(right-left)));
@@ -62,12 +62,27 @@ function buildReferences(clips){
  }
  fs.writeFileSync(file,JSON.stringify(result,null,2)+'\n');
 }
+// The tap indicator is part of the recording, but absent in an element-only screenshot.
+// Exclude only its footprint from this second comparison.
+function compareControl(reference,grid,expected,actual){
+ const [,y,w,h]=expected;
+ const x=Math.max(12,w-10)-3,cy=(y+h>718?h-11:h-1)-3;
+ const keep=[];
+ for(let j=0;j<5;j++)for(let i=0;i<12;i++){
+  const dx=Math.max(0,Math.abs(2+(i+.5)*(w-4)/12-x)-(w-4)/24);
+  const dy=Math.max(0,Math.abs(2+(j+.5)*(h-4)/5-cy)-(h-4)/10);
+  if(Math.hypot(dx,dy)>14)keep.push(scene+(j*12+i)*3);
+ }
+ if(keep.length<15)return compare(expected,actual,reference,grid);
+ const visible=buf=>Buffer.concat([buf.subarray(0,scene),...keep.map(n=>buf.subarray(n,n+3))]);
+ return compare(expected,actual,visible(reference),visible(grid));
+}
 function checker(clips,tasks){
  const {PNG}=require('pngjs');
  const refs=JSON.parse(fs.readFileSync(file));
  assert.deepEqual(Object.keys(tasks).sort(),Object.keys(clips).sort(),'Faltan grabaciones o recorridos');
  assert.deepEqual(Object.keys(refs).sort(),Object.keys(clips).sort(),'Revisa las referencias visuales');
- return (id,i,step,png)=>{
+ return async(id,i,step,png,control)=>{
   const clip=clips[id],ref=refs[id];
   assert.equal(ref.hash,clip.hash,id+' · referencia desactualizada');
   assert.equal(ref.layout,JSON.stringify(clip.steps.map(s=>s.rect)),id+' · cambiaron los objetivos');
@@ -75,9 +90,20 @@ function checker(clips,tasks){
   assert.equal(clip.steps[i].caption,step.caption,id+' · cambió la instrucción');
   const shot=PNG.sync.read(png);
   assert.ok(shot.width===width&&shot.height===height);
-  const delta=compare(clip.steps[i].rect,step.rect,inflateSync(Buffer.from(ref.grids[i],'base64')),signature(shot.data,4,step.rect));
+  const expected=clip.steps[i].rect,reference=inflateSync(Buffer.from(ref.grids[i],'base64'));
+  const grid=signature(shot.data,4,step.rect);
+  let delta=compare(expected,step.rect,reference,grid);
+  // A small target can include the yellow frame when CSS pixels and screenshot pixels
+  // round differently. Recheck its own pixels independently, retaining both layout checks.
+  if(delta.stale&&delta.move<=10&&control){
+   const crop=PNG.sync.read(await control());
+   const {width:w,height:h}=crop;
+   assert.ok(Math.abs(w-step.rect[2])<=2&&Math.abs(h-step.rect[3])<=2,id+' · cambió el tamaño del control');
+   sample(crop.data,4,[2,2,w-4,h-4],12,5,w).copy(grid,scene);
+   delta=compareControl(reference,grid,expected,step.rect);
+  }
   if(process.env.PTH_VISUAL_DEBUG)console.log('VISUAL',id,i+1,JSON.stringify(delta));
-  if(delta.stale)throw Error('Revisar vídeo '+id+', paso '+(i+1)+' · '+step.caption+' · '+JSON.stringify(delta));
+  if(delta.stale)throw Error('Revisar vídeo '+id+', paso '+(i+1)+' · '+step.caption+' · '+JSON.stringify({expected,actual:step.rect,...delta}));
  };
 }
-module.exports={buildReferences,checker,compare,signature};
+module.exports={buildReferences,checker,compare,compareControl,signature};

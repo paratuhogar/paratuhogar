@@ -1,4 +1,4 @@
-import {compare,signature} from '../scripts/academy-visual.cjs';
+import {compare,compareControl,signature} from '../scripts/academy-visual.cjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -126,4 +126,19 @@ test('La revisión detecta controles desplazados y cambios de aspecto sin avisar
  assert.equal(stale(),true);
  image.fill(220).fill(35,0,390*170*3);
  assert.equal(stale(),true);
+});
+
+test('La segunda medición distingue el puntero del control y conserva la comparación de la pantalla',()=>{
+ const rect=[271,344,53,46],image=Buffer.alloc(390*734*3,14);
+ const control=signature(image,3,rect);
+ for(let y=378;y<390;y++)image.fill(245,(y*390+303)*3,(y*390+321)*3);
+ const reference=signature(image,3,rect);
+ assert.ok(compare(rect,rect,reference,control).stale);
+ assert.equal(compareControl(reference,control,rect,rect).stale,false);
+ assert.ok(compareControl(reference,control,rect,[295,344,53,46]).stale);
+ image.fill(14);
+ for(let y=344;y<390;y++)image.fill(225,(y*390+271)*3,(y*390+324)*3);
+ assert.ok(compareControl(reference,signature(image,3,rect),rect,rect).stale);
+ image.fill(14).fill(225,0,390*185*3);
+ assert.ok(compareControl(reference,signature(image,3,rect),rect,rect).stale);
 });

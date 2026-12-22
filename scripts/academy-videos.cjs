@@ -183,7 +183,8 @@ async function record(page,id,steps,check){
    },stage);
    const png=await page.screenshot({animations:'disabled'});
    if(!check&&stage===0)fs.writeFileSync(path.join(work,id+'-'+index+'.png'),png);
-   if(check)check(id,index,frames[index],png);else shots.push(png);
+   if(check)await check(id,index,frames[index],png,()=>locator.screenshot({animations:'disabled',style:'.capture-overlay{visibility:hidden!important}'}));
+   else shots.push(png);
   }
   if(!check)for(const n of [0,0,0,0,0,0,0,1,2,0,0,0])all.push(shots[n]);
   await page.evaluate(()=>document.querySelector('.capture-overlay')?.remove());
