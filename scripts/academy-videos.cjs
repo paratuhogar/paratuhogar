@@ -129,6 +129,14 @@ async function tab(browser,f,key){
  await page.evaluate(()=>document.fonts.ready);
  return page;
 }
+// The frame is cropped to the visual viewport. Hit testing and the fixed outline
+// use layout coordinates, which can differ on mobile after scrolling or focusing.
+function captureRect(n){
+ const r=n.getBoundingClientRect();
+ if(!n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))throw Error('El control no está a la vista: '+n.innerText);
+ const v=window.visualViewport;
+ return [r.x-(v?.offsetLeft||0),r.y-(v?.offsetTop||0),r.width,r.height].map(Math.round);
+}
 async function record(page,id,steps,check){
  const all=[],frames=[];
  for(const [index,[selector,caption]] of steps.entries()){
@@ -161,11 +169,7 @@ async function record(page,id,steps,check){
   if(id==='equipo'||(id==='ayuda'&&index<2)||rect.y<70||rect.y+rect.height>656)
    await locator.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
   await page.waitForTimeout(160);
-  const [x,y,w,h]=await locator.evaluate(n=>{
-   const r=n.getBoundingClientRect();
-   if(!n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))throw Error('El control no está a la vista: '+n.innerText);
-   return [r.x,r.y,r.width,r.height].map(Math.round);
-  });
+  const [x,y,w,h]=await locator.evaluate(captureRect);
   assert.ok(x>=-1&&x+w<=392&&y>=0&&y+h<=736);
   assert.doesNotMatch(await page.locator('body').innerText(),/PRIVATE_|Synthetic seller|535000000|5351111111|11111111111|5352222222/);
   frames.push({caption,rect:[x,y,w,h]});
@@ -249,4 +253,4 @@ if(require.main===module){
  if(process.argv.includes('--publish-local'))publish();
  else build().catch(e=>{console.error(e);process.exitCode=1});
 }
-module.exports={tab};
+module.exports={tab,captureRect};

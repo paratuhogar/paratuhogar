@@ -2,7 +2,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {startFixture}=require('./fixtures/offline-normal-http.cjs');
-const {tab}=require('../scripts/academy-videos.cjs');
+const {tab,captureRect}=require('../scripts/academy-videos.cjs');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.PTH_CHROMIUM});
  const f=await startFixture(),output=process.env.PTH_ACADEMY_SHOTS;
@@ -59,6 +59,17 @@ const {tab}=require('../scripts/academy-videos.cjs');
    }
    console.log('PASS',id);assert.deepEqual(errors,[]);await page.close();
   }
+  // Linux can size a native input a few pixels wider. An offset viewport must still
+  // point to the centre of the visible frame, not to the layout viewport.
+  const team=await tab(browser,f,'equipo');
+  await team.addStyleTag({content:'body::after{display:block;content:"";width:399px;height:1px}'});
+  const summary=team.locator('#tour-recruitment-box details summary');
+  await summary.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
+  await team.waitForFunction(()=>visualViewport.offsetTop>0,null,{timeout:3000});
+  const [,y,,h]=await summary.evaluate(captureRect);
+  assert.ok(Math.abs(y+h/2-367)<=1);
+  await team.close();
+  console.log('PASS coordenadas con desplazamiento del área visible');
   // A selection of two eligible rows is only used in the preview. The real selection stays empty.
   for(const p of f.f.rows.productos)p.categoria='HOGAR';
   const page=await tab(browser,f,'comparar'),a=page.locator('#pth-academy');
