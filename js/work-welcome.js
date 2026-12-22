@@ -2,9 +2,9 @@
 (function (root) {
     'use strict';
     const steps = [
-        { title: 'Encuentra lo que vas a ofrecer', text: 'Busca por nombre o modelo y usa los filtros del Catálogo. Abre «Ver detalles» para revisar precio, disponibilidad y garantía.', action: 'Ir al catálogo', target: 'catalogo' },
-        { title: 'Comparte y prepara el pedido', text: 'En una ficha puedes copiar la oferta o usar «Crear Story». Magic Studio prepara imágenes de varios equipos. Añade lo que el cliente confirme y revisa el pedido antes de enviarlo.', action: 'Ver productos', target: 'catalogo' },
-        { title: 'Revisa tu trabajo en el Dashboard', text: 'Consulta pedidos, comisiones y ranking. Usa Seguimientos para próximos contactos y descarga la guía. Para trabajar con poca conexión, revisa primero los requisitos en la guía.', action: 'Abrir mi Dashboard', target: 'dashboard' }
+        { title: 'Encuentra lo que vas a ofrecer', text: 'Busca por nombre o modelo y usa los filtros del Catálogo. Abre «Ver información completa» para revisar precio, disponibilidad y garantía.', action: 'Ir al catálogo', target: 'catalogo' },
+        { title: 'Comparte y prepara el pedido', text: 'En una ficha puedes copiar la oferta o usar «Crear historia rápida». Magic Studio prepara imágenes de varios equipos. Añade lo que el cliente confirme y revisa el pedido antes de enviarlo.', action: 'Ver productos', target: 'catalogo' },
+        { title: 'Revisa tu trabajo en el Dashboard', text: 'Entra en Más y abre Academia Para Tu Hogar. Practica cómo crear un pedido, consultar comisiones o preparar tu tienda sin conexión.', action: 'Abrir mi Dashboard', target: 'dashboard' }
     ];
     const prefix = 'pth_welcome_v2:';
     const seen = new Set();
@@ -36,6 +36,7 @@
         return node.getClientRects().length > 0 && style.display !== 'none' && style.visibility !== 'hidden';
     }
     function busy() {
+        if (root.document.getElementById('pth-academy')) return true;
         return Array.from(root.document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"], .fixed.inset-0'))
             .some(node => node !== dialog() && visible(node));
     }

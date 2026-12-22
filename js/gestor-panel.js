@@ -17,7 +17,7 @@
     style.textContent=`
     #sec-dashboard.dp:not(.pth-offline-settings-only){max-width:1150px;margin:0 auto;padding:15px 16px 60px;color:#112e50}
     #sec-dashboard.dp:not(.pth-offline-settings-only)>*{margin-block:0 15px;min-width:0}
-    #sec-dashboard.dp:not(.pth-offline-settings-only):not([data-panel=mas])>:is(#pth-offline-work,#pth-guide-download),
+    #sec-dashboard.dp:not(.pth-offline-settings-only):not([data-panel=mas])>#pth-offline-work,
     .dp #dp-more[hidden],.dp #dp-more [hidden],.dp #dp-main-label[hidden]{display:none!important}
     #dp-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
     #dp-heading h1{font-size:23px;font-weight:850;color:#112e50;letter-spacing:-.04em;line-height:1.24;margin:0;overflow-wrap:anywhere}
@@ -36,6 +36,8 @@
     #dp-links button{background:white;color:#144684;border:1px solid #cbdbee;padding:9px 5px;font-size:14px}
     #dp-links button span{font-size:18px}
     #dp-links #dp-store{background:#164883;color:white;grid-column:1/-1}
+    #dp-links #dp-academy{grid-column:1/-1;background:#e8f2ff;border-color:#d2e5ff;color:#133f80}
+    #dp-academy svg{width:22px;height:22px}
     #dp-links #dp-services{display:none;grid-column:1/-1;flex-direction:column;gap:2px;background:#e8f1ff;color:#143e75}
     body:has(#admin-nav.has-services) #dp-links #dp-services{display:flex}
     #dp-services small{font-size:12px;font-weight:600}
@@ -167,6 +169,12 @@
     requestService.innerHTML='Solicitar servicios<small>Sistemas solares · Refrigeración y clima</small>';
     requestService.onclick=()=>byId('gestor-services-link').click();
     store.after(requestService);
+    const academy=create('button','dp-academy');
+    academy.type='button';
+    academy.setAttribute('aria-haspopup','dialog');
+    academy.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5L2 9ZM6 11v6q6 5 12 0v-6m4-2v8"/></svg>Academia Para Tu Hogar';
+    academy.onclick=()=>openSellerAcademy(academy);
+    requestService.after(academy);
     heading.innerHTML='<div></div><button type="button" id="dp-return">Ir al catálogo →</button>';
     heading.firstChild.append(byId('gestor-home-date'),byId('gestor-home-title'));
     heading.querySelector('button').onclick=()=>showSection('catalogo');
@@ -184,6 +192,10 @@
         button.type='button';button.textContent=label;button.className='dp-action';
         button.onclick=action;extras.append(button);return button;
     };
+    const learn=openAction('Academia Para Tu Hogar',()=>openSellerAcademy(learn));
+    learn.id='dp-learn';
+    learn.setAttribute('aria-haspopup','dialog');
+    extras.append(byId('pth-welcome-reopen'));
     openAction('Conexión y ahorro de datos',()=>enter('conexion'));
     openAction('Problemas y mejoras',()=>byId('work-feedback-link').click());
     const service=openAction('Servicios',()=>byId('gestor-services-link').click());
@@ -263,7 +275,7 @@
     };
     byId('gestor-today-orders').closest('button').onclick=()=>showOrders(true);
     root.prepend(heading,nav);
-    root.append(more,byId('pth-guide-download'),byId('pth-offline-work'));
+    root.append(more,byId('pth-offline-work'));
     for(const [key,label] of Object.entries(sections)){
         const button=byId('btn-dash-'+key)||create('button','btn-dash-'+key);
         button.type='button';button.textContent=label;

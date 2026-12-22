@@ -2,8 +2,10 @@
   "published": true,
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
-  "updatedAt": "2026-10-05",
-  "revision": "2026-10-05.4",
-  "bytes": 1081373,
-  "sha256": "da90ebfefb3fab1e90a3a308a52884eb5048b5676a30dfcf7fc049d5d80096cd"
+  "updatedAt": "2026-12-22",
+  "revision": "2026-12-22.1",
+  "bytes": 62491,
+  "sha256": "9287f38c61fd59d5c9d0308ec7c6bf8d2a64ca4ecb18c7a7ffabdaba5727755c",
+  "lessonsSha256": "53505953d1f1c23ad381e3188c3fc1f16f2adc045379b27ff8625dc9698a440c",
+  "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c"
 }

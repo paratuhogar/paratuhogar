@@ -2750,8 +2750,8 @@ function loadGestorOrder() {
     const css = document.createElement('link'), script = document.createElement('script');
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
-    css.href = '/css/gestor-order.css?v=20261221-servicios1';
-    script.src = '/js/gestor-order.js?v=20261221-servicios1';
+    css.href = '/css/gestor-order.css?v=20261222-academia1';
+    script.src = '/js/gestor-order.js?v=20261222-academia1';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
@@ -9907,10 +9907,27 @@ async function magicPaste() {
 }
 
 const shopFeatures = new Map();
+function sellerAcademyAccount() {
+    const profile=window.currentUserData, auth=window.PTHSecureData;
+    if (!profile?.id || !auth?.token() || auth.accountId()!==profile.id || !isGestorCatalogMode() ||
+        profile.rol==='mensajero' || window.PTHWorkView?.isAdminView(profile) || offlineStorefront.usingCopy()) return null;
+    return profile.id;
+}
+async function openSellerAcademy(trigger) {
+    const id=sellerAcademyAccount();
+    if (!id || trigger.disabled) return;
+    trigger.setAttribute('aria-busy','true');
+    try {
+        const academy=await import('./academy.mjs?v=20261222-a1');
+        if (sellerAcademyAccount()===id) await academy.open({id,trigger,current:sellerAcademyAccount});
+    } catch {
+        if (sellerAcademyAccount()===id) alert('No pudimos abrir la Academia. Comprueba tu conexión e inténtalo de nuevo.');
+    } finally { trigger.removeAttribute('aria-busy'); }
+}
 function loadShopFeature(name) {
     if (!shopFeatures.has(name)) shopFeatures.set(name,new Promise((resolve,reject)=>{
         const script = document.createElement('script');
-        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261221-servicios1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
+        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261222-academia1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
         script.onload = resolve;
         script.onerror = () => {shopFeatures.delete(name);script.remove();reject(Error('Feature unavailable'));};
         document.head.append(script);

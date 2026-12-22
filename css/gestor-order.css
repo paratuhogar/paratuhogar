@@ -60,6 +60,7 @@ html:has(body.qo-mobile) {scroll-padding-block:65px 135px}
 #qo-sheet #qo-apply {background:#164d9b;color:white}
 #qo-sheet .qo-row {width:100%;border-radius:0;min-height:48px;text-align:left;justify-content:flex-start;gap:12px;padding-inline:5px}
 #qo-sheet .qo-row :last-child {margin-left:auto;color:#657e9e}
+#qo-sheet button[data-academy-open]{padding:8px 12px;background:#e9f3ff;color:#114884;border-radius:13px;font-weight:800;border:0}
 @media(min-width:768px){#qo-sheet{margin:auto;border-radius:22px}#qo-sheet::before{display:none}}
 .qo-active #pth-low-data-panel:empty,.qo-active #pth-low-data-panel:has(>.pth-connectivity-status:only-child:empty) {display:none}
 .qo-active #productos-container {padding:16px;gap:16px;background:var(--sale-canvas);grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}

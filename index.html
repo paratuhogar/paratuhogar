@@ -253,8 +253,8 @@
     <!-- Las librerías pesadas de gestor/administración se cargan únicamente
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
-    <script src="js/storefront-support.min.js?v=20261221-boton1" defer></script>
-    <script src="js/internal-assets.js?v=20261221-pdf1" defer></script>
+    <script src="js/storefront-support.min.js?v=20261222-academia1" defer></script>
+    <script src="js/internal-assets.js?v=20261222-academia1" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
     <script>
         (function (root) {
@@ -271,7 +271,7 @@
         })(document.documentElement);
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261221-pie1" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261221-pie1" defer></script>
+    <script src="js/storefront.min.js?v=20261222-academia1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -1271,15 +1271,7 @@
                 </div>
             </details>
         </section>
-        <aside id="pth-guide-download" hidden aria-labelledby="pth-guide-title">
-            <div class="pth-guide-copy">
-                <h2 id="pth-guide-title">Guía para gestores</h2>
-                <p>Consulta cómo compartir ofertas, registrar pedidos y usar tus herramientas.</p>
-                <p id="pth-guide-meta" class="pth-guide-meta"></p>
-                <button id="pth-welcome-reopen" type="button">Ver bienvenida</button>
-            </div>
-            <a id="pth-guide-link" download="Guia_ParaTuHogar.pdf" aria-describedby="pth-guide-meta">Descargar PDF</a>
-        </aside>
+        <button id="pth-welcome-reopen" class="dp-action" type="button">Ver bienvenida</button>
             <!-- === INICIO OPERATIVO DEL GESTOR === -->
             <div id="gestor-home" class="space-y-6">
                 <section class="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0f2d57] via-[#174b89] to-[#2563a8] text-white shadow-xl shadow-blue-950/15">
@@ -3475,7 +3467,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261221-pie1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261222-academia1" defer></script>
 
 
 
@@ -3593,7 +3585,7 @@
     <p id="pth-welcome-text"></p>
     <button id="pth-welcome-action" type="button">Ir al catálogo</button>
     <footer><button id="pth-welcome-back" type="button" disabled>Anterior</button><button id="pth-welcome-next" type="button">Continuar</button></footer>
-    <p class="pth-welcome-hint">Puedes volver a esta bienvenida desde la guía en Mi Dashboard.</p>
+    <p class="pth-welcome-hint">Entra en Más y abre la Academia Para Tu Hogar para practicar a tu ritmo.</p>
 </dialog>
 
 <script src="js/storefront-extras.min.js?v=20261221-pie1" defer></script>

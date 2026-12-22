@@ -119,6 +119,7 @@
         msg: 'M4 3h16v15H9l-5 4zM8 8h8m-8 5h6',
         file: 'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 5h6',
         stats: 'M3 3v18h18M8 16v-5m5 5V5m5 11V8',
+        school: 'M2 9l10-5 10 5-10 5L2 9ZM6 11v6q6 5 12 0v-6m4-2v8',
         tools: 'M14 4a6 6 0 0 0-4 7l-7 7 3 3 7-7a6 6 0 0 0 7-8l-4 4-3-3 3-4z',
         moon: 'M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z',
         sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
@@ -243,7 +244,7 @@
         if (!el || el.hidden || el.classList.contains('hidden') || el.style.display === 'none') return null;
         return el;
     }
-    function moreOptions() {
+    function moreMenu() {
         function option(id, name, symbol, short = false) {
             const el = available(id);
             if (!el) return '';
@@ -262,8 +263,12 @@
             + option('connection','Conexión y ahorro de datos','wifi')
             + option('btn-open-gen','Configuración','tools') + option('btn-sales-to-admin','Volver al panel administrativo','shield')
             + option('btn-master-vault','Bóveda','lock') + option('btn-logout','Cerrar sesión','right') : '';
-        showSheet('Más opciones', (tools ? `<h3>Difusión · ${activeCategory === 'TODOS'?'Todo el catálogo':html(categoryName(activeCategory))}</h3><div class="qo-pair">${tools}</div>` : '')
-            + (management?'<h3>Gestión</h3>'+management:'') + (account?'<h3>Cuenta</h3>'+account:''));
+        return (tools ? `<h3>Difusión · ${activeCategory === 'TODOS'?'Todo el catálogo':html(categoryName(activeCategory))}</h3><div class="qo-pair">${tools}</div>` : '')
+            + (management?'<h3>Gestión</h3>'+management:'') + (account?'<h3>Cuenta</h3>'+account:'');
+    }
+    function moreOptions() {
+        const help = sellerAcademyAccount() ? `<button class="qo-row" type="button" data-academy-open aria-haspopup="dialog">${glyph('school')}Academia Para Tu Hogar${glyph('right')}</button>` : '';
+        showSheet('Más opciones',help+moreMenu());
     }
     function handleSheet(event) {
         if (!owner || owner !== currentOwner()) return sheet.close();
@@ -283,6 +288,7 @@
             return;
         }
         sheet.close();
+        if (button.hasAttribute('data-academy-open')) return openSellerAcademy(more);
         if (button.id === 'qo-apply') apply(draft);
         if (target) available(target)?.click();
         if (category) { filterByCategory(category); firstResults(); }
@@ -1213,7 +1219,7 @@
         input.addEventListener('focus',()=>{if(currentOwner())enhance()});
         root.PTHGestorOrder.ready = true;
     }
-    root.PTHGestorOrder = {start, prepare, card, sync, reset, collection,
+    root.PTHGestorOrder = {start, prepare, card, sync, reset, collection, moreMenu,
         match:query=>sales?.matcher(query),
         checkout:show=>delivery?.checkout(show), tariffsChanged:()=>delivery?.tariffsChanged(),
         detail:(product,similar)=>detail?.show(product,similar),closeDetail:()=>detail?.close()};
