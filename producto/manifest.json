@@ -553,27 +553,27 @@
     "slug": "cable-solar-mc4-a-xt60i",
     "nombre": "Cable solar adaptador de 10m MC4 a XT60i",
     "categoria": "ENERGIA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/cable-solar-mc4-a-xt60i/",
-    "updated_at": "2026-12-20T18:13:40.356562+00:00"
+    "updated_at": "2026-12-21T21:06:36.697952+00:00"
   },
   {
     "id": "3f23ab56-bf35-4e78-959d-4195053a15af",
     "slug": "cable-solar-mc4-a-xt60i-15m",
     "nombre": "Cable solar adaptador de 15m MC4 a XT60i",
     "categoria": "ENERGIA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/cable-solar-mc4-a-xt60i-15m/",
-    "updated_at": "2026-12-05T18:34:03.616271+00:00"
+    "updated_at": "2026-12-21T21:06:50.081598+00:00"
   },
   {
     "id": "6d546fd1-ba83-4467-82e1-26d0e1e0d640",
     "slug": "cablesolarmc4-xt60i",
     "nombre": "Cable solar adaptador de 25m MC4 a XT60i",
     "categoria": "ENERGIA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/cablesolarmc4-xt60i/",
-    "updated_at": "2026-12-13T22:21:38.596354+00:00"
+    "updated_at": "2026-12-21T21:07:01.229164+00:00"
   },
   {
     "id": "1820b162-c5a1-405b-9dbf-7b544f0b3388",
@@ -2605,9 +2605,9 @@
     "slug": "mesas-plegables-rectangulares-efecto-ratan-7house",
     "nombre": "Mesas Plegables Rectangulares Efecto Ratán 7HOUSE",
     "categoria": "MISCELANEA",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/mesas-plegables-rectangulares-efecto-ratan-7house/",
-    "updated_at": "2026-10-06T00:29:54.734276+00:00"
+    "updated_at": "2026-12-21T21:24:54.005847+00:00"
   },
   {
     "id": "88bf7cbf-3c35-4246-9337-9905d0d23bf8",
@@ -4369,9 +4369,9 @@
     "slug": "smart-tv-55-lg-nu70b",
     "nombre": "Smart TV 55\" LG (NU70B)",
     "categoria": "SMART TV",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/smart-tv-55-lg-nu70b/",
-    "updated_at": "2026-12-14T15:07:26.677689+00:00"
+    "updated_at": "2026-12-21T22:47:24.207125+00:00"
   },
   {
     "id": "9afc6a7e-3cdb-4e4e-9c64-90c9deb35aaa",
