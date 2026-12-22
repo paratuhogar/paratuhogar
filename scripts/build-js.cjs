@@ -6,34 +6,41 @@ const { minify } = require('terser');
 const root = path.resolve(__dirname, '..');
 const entries = ['storefront', 'storefront-extras', 'sales-tools'];
 const options = { compress: false, mangle: false, format: { comments: false } };
-// Async entry points only: retain names/signatures and every original body.
+// Retain names/signatures and every original body.
 // Authentication, checkout submission and commercial calculations stay in core.
 const deferredTools = [
   'loadProDashboard', 'loadReferralNotices', 'loadAnalyticsPro',
   'loadProtectedCustomerCount', 'loadGestorWarrantyCases',
-  'loadAdminDataPass', 'loadMensajerosEnAdmin', 'loadTrafficAnalytics',
+  'loadAdminDataPass', 'loadOlderLogistics', 'loadMensajerosEnAdmin', 'loadTrafficAnalytics',
   'loadAdminReports', 'loadAdminCategorias',
   'exportToExcel', 'exportInventoryExcel', 'exportLogisticaExcel',
   // Optional read-only reviews and reports. Never submission,
   // credentials, vouchers/WhatsApp send, prices or commission calculations.
   'loadProductReviews', 'loadBeatrizPayoutRequests', 'renderRescueMissions'
 ];
+// These renderers share the module that first loads the admin orders.
+// Keep filter and page changes synchronous once the panel has loaded.
+const adminRenderers = ['renderAdminLogistica', 'populateLogisticaFilters', 'updateAdminStats'];
 async function splitStorefront(source) {
   const { ast } = await minify(source, { ...options, format: { ast: true, code: false } });
-  const selected = deferredTools.map(name => {
+  const names = [...deferredTools, ...adminRenderers];
+  const selected = names.map(name => {
     const matches = ast.body.filter(node => node.TYPE === 'Defun' && node.name.name === name);
-    if (matches.length !== 1 || !matches[0].async) throw Error('Unsafe deferred entry: ' + name);
+    if (matches.length !== 1 || !!matches[0].async !== deferredTools.includes(name)) throw Error('Unsafe deferred entry: ' + name);
     return matches[0];
   });
   const bodies = selected.map(node => source.slice(node.start.pos, node.end.pos + 1));
   let core = source;
   for (const node of selected.sort((a,b) => b.start.pos - a.start.pos)) {
     const name = node.name.name;
-    const facade = `async function ${name}(...args){return window.PTHAssets.invoke('storefrontTools', '${name}', this, args);}`;
+    const invoke = `return window.PTHAssets.invoke('storefrontTools', '${name}', this, args);`;
+    const facade = node.async
+      ? `async function ${name}(...args){${invoke}}`
+      : `function ${name}(...args){if(window.PTHStorefrontTools)return window.PTHStorefrontTools.${name}(...args);if(window.PTHWorkView?.isAdminView(window.currentUserData))${invoke}}`;
     core = core.slice(0, node.start.pos) + facade + core.slice(node.end.pos + 1);
   }
   // No strict-mode change: these bodies originally execute as classic scripts.
-  const tools = `(function(root){if(root.PTHStorefrontTools)return;\n${bodies.join('\n')}\nroot.PTHStorefrontTools=Object.freeze({${deferredTools.join(',')}});})(window);`;
+  const tools = `(function(root){if(root.PTHStorefrontTools)return;\n${bodies.join('\n')}\nroot.PTHStorefrontTools=Object.freeze({${names.join(',')}});})(window);`;
   return { core, tools };
 }
 function emit(entry, output, check) {

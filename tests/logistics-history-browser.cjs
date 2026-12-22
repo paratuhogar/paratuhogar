@@ -54,6 +54,9 @@ const path=require('node:path'),fs=require('node:fs');
   try{
    await p.goto(fixture.origin,{waitUntil:'domcontentloaded'});
    await count(1000);assert.match(await p.innerText('#logistics-period'),/1.000/);
+   assert.equal(await p.evaluate(()=>typeof window.PTHStorefrontTools.renderAdminLogistica),'function');
+   assert.equal(await p.evaluate(()=>{renderAdminLogistica(1);return logisticsPage}),1);
+   await p.evaluate(()=>renderAdminLogistica(0));
    assert.equal(await p.locator('#list-admin-pedidos tr').count(),50);
    await p.click('#logistics-next');await count(1000);
    assert.match(await p.innerText('#list-admin-pedidos'),/recent-50/);
