@@ -303,23 +303,23 @@
           "caption": "Despliega el registro directo",
           "rect": [
             66,
-            386,
-            270,
+            361,
+            258,
             14
           ]
         },
         {
           "caption": "Copia el enlace para tu subgestor",
           "rect": [
-            275,
-            369,
-            61,
+            271,
+            344,
+            53,
             46
           ]
         }
       ],
-      "bytes": 49398,
-      "hash": "1768bc49f33739e8"
+      "bytes": 40425,
+      "hash": "01eb6787603ef6cc"
     },
     "conexion": {
       "steps": [
@@ -360,7 +360,7 @@
           "caption": "Resume el problema",
           "rect": [
             33,
-            603,
+            341,
             324,
             52
           ]
@@ -384,8 +384,8 @@
           ]
         }
       ],
-      "bytes": 70257,
-      "hash": "03a4151924fa47dd"
+      "bytes": 67344,
+      "hash": "3e880b21d12c45c1"
     },
     "buscar": {
       "steps": [
@@ -711,8 +711,8 @@
           ]
         }
       ],
-      "bytes": 70612,
-      "hash": "aea0e1e4678a5dee"
+      "bytes": 58557,
+      "hash": "20c939b1fa807da5"
     },
     "solar": {
       "steps": [
@@ -729,14 +729,14 @@
           "caption": "Elige Instalación solar",
           "rect": [
             36,
-            550,
+            564,
             318,
             50
           ]
         }
       ],
-      "bytes": 70689,
-      "hash": "a2bb467be8d8a783"
+      "bytes": 58501,
+      "hash": "f07ecbabb75c0b9e"
     }
   },
   "changes": {
@@ -793,7 +793,7 @@
       "date": "2026-12-22"
     },
     "servicios": {
-      "signature": "301cfe11be3bbaa5",
+      "signature": "132ee8266b97ae50",
       "date": "2026-12-22"
     },
     "garantia": {
@@ -817,7 +817,7 @@
       "date": "2026-12-22"
     },
     "equipo": {
-      "signature": "b7367b9d3b32bddb",
+      "signature": "48be7d8b53ab924f",
       "date": "2026-12-22"
     },
     "conexion": {
@@ -825,7 +825,7 @@
       "date": "2026-12-22"
     },
     "ayuda": {
-      "signature": "90bb7d0e37390c6e",
+      "signature": "7ae81ede7dea692c",
       "date": "2026-12-22"
     }
   }

@@ -61,6 +61,8 @@ async function tab(browser,f,key){
   // Isolate the actual form markup. No feedback submissions or live invitation links.
   if(staticView&&file===staticView){
    let html=fs.readFileSync(file,'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
+   // Same local web fonts on macOS and Linux. The fixture blocks external font CDNs.
+   html=html.replace('</head>','<link rel="stylesheet" href="/css/home-fonts.css"></head>');
    if(key==='equipo'){
     const styles=execFileSync('node_modules/.bin/tailwindcss',['--content','subgestores.html','--minify'],{encoding:'utf8',stdio:['ignore','pipe','ignore']});
     html=html.replace('</head>','<style>'+styles+' @font-face{font-family:MaterialIcons;src:url(/assets/fonts/store-icons.woff2)}.material-symbols-outlined{font-family:MaterialIcons;text-transform:none;font-feature-settings:"liga"}</style></head>');
@@ -107,7 +109,12 @@ async function tab(browser,f,key){
     document.querySelector('#message').hidden=true;
    }
   },key);
-  await page.evaluate(()=>document.fonts.ready);return page;
+  await page.addStyleTag({content:'html{ text-rendering:geometricPrecision } input,select,textarea,button{ text-rendering:inherit }'});
+  await page.evaluate(async key=>{
+   const faces=await document.fonts.load(key==='equipo'?'700 12px Rajdhani':'700 14px Manrope','Copiar');
+   if(!faces.length)throw Error('Falta la tipografía local de '+key);
+   await document.fonts.ready;
+  },key);return page;
  }
  await page.goto(external?'https://academia.invalid/'+(studio?'studio.html':'servicios.html#gestion'):f.origin+'/');
  if(client){await page.locator('.sf-card').first().waitFor();return page}
@@ -129,7 +136,15 @@ async function record(page,id,steps,check){
    if(!document.querySelector('.dp-order'))renderMyOrdersList(myOrdersData);
   });
   const locator=page.locator(selector).first();
-  await locator.waitFor();await locator.scrollIntoViewIfNeeded();
+  await locator.waitFor();
+  if(id==='servicios'||id==='solar'){
+   if(!index)await page.addStyleTag({content:'body,button{ text-rendering:geometricPrecision }'});
+   await page.evaluate(async()=>{
+    await document.fonts.load('650 15px Manrope','Instalación solar');
+    await document.fonts.ready;
+   });
+  }
+  await locator.scrollIntoViewIfNeeded();
   await page.waitForTimeout(260);
   if(!['studio','servicios','solar'].includes(id)){
    const examples=assets.map((_,i)=>'data:image/webp;base64,'+fs.readFileSync(image(i)).toString('base64'));
@@ -139,8 +154,12 @@ async function record(page,id,steps,check){
     img.removeAttribute('srcset');img.loading='eager';img.src=photos[img.alt.includes('Royal')?1:0];await img.decode();
    })),examples);
   }
-  let rect=await locator.boundingBox();
-  if(rect.y<70||rect.y+rect.height>656)await locator.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
+  // Use explicit framing for native inputs and for the directory, whose autofocus can
+  // otherwise scroll a few pixels after the first paint depending on the operating system.
+  if(index&&(id==='solar'||id==='servicios'))await locator.evaluate(n=>n.closest('dialog').scrollTo({top:0,behavior:'instant'}));
+  const rect=await locator.boundingBox();
+  if(id==='equipo'||(id==='ayuda'&&index<2)||rect.y<70||rect.y+rect.height>656)
+   await locator.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
   await page.waitForTimeout(160);
   const [x,y,w,h]=await locator.evaluate(n=>{
    const r=n.getBoundingClientRect();
