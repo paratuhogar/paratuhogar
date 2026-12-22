@@ -80,7 +80,7 @@ guide('pedido',3,'cart','Crea tu primer pedido','comprar carrito venta enviar pe
  ['Revisar pedido','Revisa los datos y la entrega. Lee el total al cliente. Solo después de su confirmación, envía una vez y espera el comprobante. Si se corta la conexión, comprueba el estado antes de reintentar.']
 ],['Se perdió la conexión después de enviar. ¿Qué haces primero?','Compruebo si el pedido quedó registrado','Creo de inmediato otro pedido','Revisa Pedidos y los avisos de envío pendiente para evitar duplicados.']);
 guide('historial',3,'file','Consulta y comparte una prefactura','historial pedido pendiente corregir opciones comprobante pdf reenviar whatsapp',[
- ['Pedidos','En Mi dashboard abre Pedidos. Busca por cliente, teléfono o equipo y revisa el estado.','#btn-dash-pedidos'],
+ ['Pedidos','En Mi dashboard abre Pedidos. Busca por número de pedido, cliente, teléfono o equipo. Revisa la fecha de Cuba y el estado.','#btn-dash-pedidos'],
  ['Opciones','Elige el pedido correcto y abre Opciones. Si está pendiente y aparece Corregir, revisa los datos antes de guardar un cambio.','.dp-order [data-order-action=options]'],
  ['Descargar PDF','Descarga la prefactura o elige Compartir PDF. Verifica productos, entrega y destinatario antes de compartirla.','.dp-order [data-order-action=download]'],
  ['Reenviar por WhatsApp','Si solo faltó enviar el mensaje, usa la opción de reenvío del mismo pedido. No vuelvas a registrarlo.']
@@ -101,7 +101,7 @@ guide('comisiones',4,'wallet','Consulta y cobra tus comisiones','saldo disponibl
  ['Saldo','Usa el saldo de la cabecera o entra en Mi dashboard y abre Comisiones.','#gestor-balance'],
  ['Mis comisiones','Disponible es lo que puedes solicitar. Liquidado es lo pagado. Potencial incluye ventas pendientes de entrega.','#commission-overview'],
  ['Solicitar liquidación','Revisa el importe disponible. Si la opción está habilitada, verifica los datos de cobro antes de confirmar.','#commission-request-button'],
- ['Comprueba los movimientos','Usa Por cobrar, Liquidadas y En proceso para revisar tus ventas. Comprueba el estado de un cobro antes de volver a solicitarlo. Para trabajos a domicilio entra en Servicios.','#commission-filters']
+ ['Comprueba los movimientos','En Por cobrar, compara el número, la fecha y el importe de cada pedido, incluidos los antiguos. Revisa Liquidadas y En proceso antes de solicitar un cobro. Para trabajos a domicilio entra en Servicios.','#commission-filters']
 ],['¿Qué importe está listo para solicitar?','Disponible','Potencial','Potencial corresponde a ventas que aún tienen condiciones pendientes.']);
 guide('precios',4,'tag','Revisa precios y ganancias','margen ajustar precio flexible asignado fijo beneficio comisión',[
  ['Precios','En Mi dashboard entra en Precios. Una cuenta de subgestor puede ver Asignados en su lugar.','#btn-dash-precios'],

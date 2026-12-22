@@ -19,7 +19,7 @@ async function scenario(role, check) {
         ['activo', 'Pendiente', 15, 'Pendiente']
     ].map(([id, estado, amount, paid]) => ({
         id, estado, cliente:'Ejemplo', telefono:'5350000003', producto: id, total:150, fecha:'2026-12-01', gestor: child ? fixture.actors.b.nombre : actor.nombre,
-        subgestor_nombre: child ? actor.nombre : null, comision_total:amount, pago_gestor:paid,
+        orden_dia:id==='libre'?'DEMO-421':null, subgestor_nombre: child ? actor.nombre : null, comision_total:amount, pago_gestor:paid,
         comision_subgestor: amount/5, pago_subgestor:paid
     }));
     for (const order of fixture.f.rows.pedidos) order.producto = 'Equipo de prueba';
@@ -131,7 +131,8 @@ test('seller can open available commissions from catalogue and dashboard, retry 
     assert.ok((await balance.boundingBox()).y >= 0);
     assert.ok((await panel.boundingBox()).y >= (await page.locator('#store-header').boundingBox()).height);
     assert.equal(await page.locator('#commission-center-list article').count(),1);
-    assert.match(await page.locator('#commission-center-list').innerText(),/libre/);
+    assert.match(await page.locator('#commission-center-list').innerText(),/libre[\s\S]*#DEMO-421/);
+    assert.match(await page.locator('#list-mis-pedidos').textContent(),/#DEMO-421/);
     await page.locator('[data-commission-filter="paid"]').click();
     await balance.press('Enter');
     assert.equal(await page.locator('[data-commission-filter="pending"]').getAttribute('aria-pressed'),'true');
@@ -165,6 +166,7 @@ test('seller can open available commissions from catalogue and dashboard, retry 
 test('child sees only their assigned amount',()=>scenario('subgestor',async(page,balance)=>{
     await balance.click();
     assert.match(await page.locator('#commission-center-list').innerText(),/2\.05/);
+    assert.match(await page.locator('#commission-center-list').innerText(),/#DEMO-421/);
     await page.locator('#dp-nav #btn-dash-precios').click();
     await page.locator('#list-gestor-precios [data-price-kind]').first().waitFor();
     assert.equal(await page.locator('#list-gestor-precios :is(button,input:enabled)').count(),0);

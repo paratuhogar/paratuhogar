@@ -9,6 +9,16 @@ export async function fixture({ciRequiredFrom,houseNumberRequiredFrom,serverNow=
  class Query{
   constructor(table){this.table=table;this.filters=[];this.op='select';this.single=false;this.returning=false;this.columns='*';}
   lt(c,v){this.filters.push(r=>r[c]<v);return this;}
+  or(value){
+   assert.equal(value,'pago_gestor.is.null,pago_gestor.neq.Pagado');
+   this.filters.push(r=>r.pago_gestor!=='Pagado');return this;
+  }
+  ilike(c,v){
+   assert.equal(c,'orden_dia');
+   const pattern=v.toUpperCase();
+   this.filters.push(r=>pattern.startsWith('%')?String(r[c]).toUpperCase().endsWith(pattern.slice(1)):String(r[c]).toUpperCase()===pattern);
+   return this;
+  }
   select(columns='*'){this.returning=true;this.columns=columns;return this;}eq(c,v){this.filters.push(r=>r[c]===v);return this;}gt(c,v){this.filters.push(r=>r[c]>v);return this;}gte(c,v){this.filters.push(r=>r[c]>=v);return this;}in(c,v){this.filters.push(r=>v.includes(r[c]));return this;}order(){return this;}range(from,to){this.bounds=[from,to+1];return this;}limit(n){if(this.table==='pedidos')this.bounds=[0,n];return this;}maybeSingle(){this.single=true;return this;}
   insert(values){this.op='insert';this.values=values;return this;}
   update(values){assert.ok(values&&typeof values==='object'&&!Array.isArray(values));this.op='update';this.values=structuredClone(values);this.returning=false;return this;}

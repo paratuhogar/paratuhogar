@@ -254,7 +254,7 @@
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
     <script src="js/storefront-support.min.js?v=20261222-academia5" defer></script>
-    <script src="js/internal-assets.js?v=20261222-academia4" defer></script>
+    <script src="js/internal-assets.js?v=20261222-historial1" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
     <script>
         (function (root) {
@@ -271,7 +271,7 @@
         })(document.documentElement);
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261221-pie1" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261222-academia4" defer></script>
+    <script src="js/storefront.min.js?v=20261222-historial1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -436,6 +436,11 @@
         #logistics-filters button {min-height:40px}
         #logistics-filters #logistics-day {min-height:32px}
         #logistics-export:disabled {opacity:.5;cursor:wait}
+        #m-stat-deuda {font-size:clamp(1rem,4.6vw,1.875rem);overflow-wrap:anywhere}
+        #admin-commission-seller {max-width:100%}
+        #logistics-pages:not([hidden]) {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+        #logistics-pages button {padding:8px;font-size:12px;font-weight:700}
+        #logistics-pages button:disabled {opacity:.4}
         @media (max-width: 1023px) {
             #logistics-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
         }
@@ -2428,8 +2433,9 @@
             <h3 id="m-stat-ventas" class="text-3xl font-black text-primary">$0</h3>
         </div>
         <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm">
-            <p class="text-[10px] font-black text-gray-400 uppercase mb-1 italic">Comisiones x Pagar</p>
-            <h3 id="m-stat-deuda" class="text-3xl font-black text-orange-500">$0</h3>
+            <p class="text-[10px] font-black text-gray-400 uppercase mb-1 italic">Comisiones por pagar</p>
+            <h3 id="m-stat-deuda" class="text-3xl font-black text-orange-500">—</h3>
+            <button type="button" id="admin-commission-toggle" aria-controls="admin-commission-detail" aria-expanded="false" class="text-xs font-bold text-blue-700 dark:text-blue-300 underline py-2" onclick="toggleAdminCommissions()" disabled>Ver por gestor</button>
         </div>
         <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm">
             <p class="text-[10px] font-black text-gray-400 uppercase mb-1 italic">En Logística</p>
@@ -2440,6 +2446,15 @@
             <h3 id="m-stat-gestores" class="text-3xl font-black text-blue-500">0</h3>
         </div>
     </div>
+
+    <section id="admin-commission-detail" hidden class="bg-white dark:bg-gray-800 p-4 rounded-3xl border shadow-sm mb-8">
+        <h3 class="text-sm font-black">Comisiones pendientes de pago · Todo el historial</h3>
+        <p class="mt-1 text-xs">Ventas entregadas, incluidas las que ya tienen una solicitud en curso. Importes antes de adelantos y descuentos.</p>
+        <label class="block mt-3 text-xs font-bold" for="admin-commission-seller">Gestor</label>
+        <select id="admin-commission-seller" onchange="renderAdminCommissionLines()" class="w-full text-sm border-gray-200 rounded-lg p-2 dark:bg-gray-900"></select>
+        <p id="admin-commission-summary" role="status" class="py-3 font-bold text-sm"></p>
+        <ul id="admin-commission-lines" class="text-xs"></ul>
+    </section>
 
     <!-- NUEVO: ESTADÍSTICAS POR MUNICIPIO -->
 <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm mb-8">
@@ -2526,7 +2541,7 @@
 
             <div class="logistics-search flex flex-col gap-1">
                 <label class="text-[9px] font-black uppercase text-gray-400" for="search-logistica">Buscar</label>
-                <input type="text" id="search-logistica" oninput="renderAdminLogistica()" placeholder="Cliente, producto, teléfono o número" aria-label="Buscar por cliente, producto, teléfono o número de pedido" class="w-full text-[10px] border-gray-200 rounded-lg p-2 font-bold dark:bg-gray-900">
+                <input type="search" id="search-logistica" oninput="searchLogisticsOrders()" placeholder="Pedido, cliente, producto o teléfono" aria-label="Buscar por cliente, producto, teléfono o número de pedido" class="w-full text-[10px] border-gray-200 rounded-lg p-2 font-bold dark:bg-gray-900">
             </div>
 
             <div class="flex flex-col gap-1">
@@ -2575,8 +2590,9 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-3 text-xs font-semibold text-slate-600 dark:text-gray-300">
+        <div class="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-600 dark:text-gray-300">
             <span role="status" id="logistics-period">Elige las fechas para consultar pedidos anteriores. Hora de Cuba.</span>
+            <button type="button" id="logistics-older" hidden class="font-bold text-blue-700 underline dark:text-blue-300 py-2" onclick="loadOlderLogistics()">Cargar anteriores</button>
             <button type="button" id="logistics-retry" hidden class="font-bold text-blue-700 underline dark:text-blue-300" onclick="loadLogisticsDates(true)">Reintentar</button>
         </div>
 
@@ -2588,6 +2604,11 @@
         </div>
     </div>
 
+    <nav id="logistics-pages" aria-label="Páginas de pedidos" hidden class="px-4 py-2 text-xs">
+        <button type="button" id="logistics-prev" onclick="renderAdminLogistica(logisticsPage - 1)">Anterior</button>
+        <select id="logistics-page" aria-label="Pedidos visibles" class="text-xs border-gray-200 rounded-lg dark:bg-gray-900" onchange="renderAdminLogistica(Number(this.value))"></select>
+        <button type="button" id="logistics-next" onclick="renderAdminLogistica(logisticsPage + 1)">Siguiente</button>
+    </nav>
     <!-- D. LA TABLA DE DATOS -->
     <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
@@ -3469,7 +3490,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261222-academia5" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261222-historial1" defer></script>
 
 
 

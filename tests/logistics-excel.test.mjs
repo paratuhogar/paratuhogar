@@ -8,13 +8,13 @@ const exportCode=source.slice(source.indexOf('async function exportLogisticaExce
 const order=(ref,id,estado='Entregado')=>({orden_dia:ref,mensajero_id:id,estado,fecha:'2026-08-12T15:00:00Z',gestor:'Gestor de prueba',total:120});
 const messengers=[{id:'active',nombre:'Mensajera actual',activo:true},{id:'inactive',nombre:'Mensajero anterior',activo:false}];
 
-async function exportFixture(orders,{lookupError=false,sessionChange=false,filterChange=false}={}){
+async function exportFixture(orders,{lookupError=false,sessionChange=false,filterChange=false,search=''}={}){
  const requests=[],downloads=[],alerts=[];
  let token='fixture-session';
  const ctx={
   pedidosRawAdmin:orders,currentStatusFilter:'FINALIZADOS',
   window:{PTHSecureData:{token:()=>token},PTHAssets:{ensure:async()=>true}},
-  document:{getElementById:()=>({value:''})},
+  document:{getElementById:id=>({value:id==='search-logistica'?search:''})},
   alert:message=>alerts.push(message),
   supabaseClient:{from(table){
    const request={table};
@@ -75,4 +75,14 @@ test('changing the status tab during the lookup does not rename the historical d
  const {downloads}=await exportFixture([order('A-1','active')],{filterChange:true});
  assert.equal(downloads[0].book.sheet.rows[0]['Estado Actual'],'Entregado');
  assert.match(downloads[0].name,/^Logistica_FINALIZADOS_/);
+});
+
+test('Excel includes every matching page and exact historical numbers never match longer codes',async()=>{
+ const orders=Array.from({length:1100},(_,i)=>order('EQ-'+(i+1),null));
+ const all=await exportFixture(orders);
+ assert.equal(all.downloads[0].book.sheet.rows.length,1100);
+ for(const search of ['#eq-110','110']){
+  const result=await exportFixture(orders,{search});
+  assert.deepEqual(result.downloads[0].book.sheet.rows.map(row=>row['ID PEDIDO']),['EQ-110']);
+ }
 });

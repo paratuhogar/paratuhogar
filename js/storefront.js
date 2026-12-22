@@ -906,24 +906,18 @@ async function readGestorOrders(nombreGestor) {
     // --- DETECTAR ROL EN TIEMPO REAL ---
     const esSubgestor = window.currentUserData && window.currentUserData.parent_id;
 
+    const token = window.PTHSecureData.token();
+    const readHistory = (table, seller, date) => window.PTHAdminData.pages(() =>
+        supabaseClient.from(table).select('*').eq(seller, nombreGestor)
+            .order(date, {ascending:false}).order('id').forSession(token), {size:1000});
     let misVentas = [];
 
     if (esSubgestor) {
         // 1. Obtener pedidos aprobados (de la tabla 'pedidos')
-        const { data: aprobados, error: errAprobados } = await supabaseClient
-            .from('pedidos')
-            .select('*')
-            .eq('subgestor_nombre', nombreGestor)
-            .order('fecha', { ascending: false });
+        const aprobados = await readHistory('pedidos', 'subgestor_nombre', 'fecha');
 
         // 2. Obtener pedidos pendientes de aprobación (de 'pedidos_subgestores')
-        const { data: pendientes, error: errPendientes } = await supabaseClient
-            .from('pedidos_subgestores')
-            .select('*')
-            .eq('subgestor_nombre', nombreGestor)
-            .order('created_at', { ascending: false });
-
-        if (errAprobados || errPendientes) throw errAprobados || errPendientes;
+        const pendientes = await readHistory('pedidos_subgestores', 'subgestor_nombre', 'created_at');
 
         // Adaptar campos de aprobados y pendientes para unificar la visualización
         const listaAprobados = (aprobados || []).map(p => ({
@@ -945,14 +939,7 @@ async function readGestorOrders(nombreGestor) {
         misVentas = [...listaPendientes, ...listaAprobados];
     } else {
         // Comportamiento original para Gestores Principales
-        const { data, error } = await supabaseClient
-            .from('pedidos')
-            .select('*')
-            .eq('gestor', nombreGestor)
-            .order('fecha', { ascending: false });
-
-        if (error) throw error;
-        misVentas = data || [];
+        misVentas = await readHistory('pedidos', 'gestor', 'fecha');
     }
     return misVentas;
 }
@@ -1331,7 +1318,7 @@ function renderMyOrdersList(lista) {
     const container = document.getElementById('list-mis-pedidos');
     if (!container) return;
     const normalize = v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-    const query=normalize(document.getElementById('search-mi-historial')?.value);
+    const query=normalize(document.getElementById('search-mi-historial')?.value).replace(/^#\s*/,'');
     const rows=(lista||[]).filter(p=>(currentMyOrdersFilter==='TODOS'||p.estado===currentMyOrdersFilter
         ||(currentMyOrdersFilter==='NUEVOS_ENLACE'&&commissionAccount?.linkedOrderIds?.has(p.id))
         ||(currentMyOrdersFilter==='ACTIVOS'&&!['Entregado','Cancelado'].includes(p.estado)))
@@ -1345,7 +1332,7 @@ function renderMyOrdersList(lista) {
     const button=(action,label)=>`<button type="button" data-order-action="${action}">${label}</button>`;
     container.innerHTML=notice+(rows.length?rows.map((p,i)=>{
         const date=new Date(p.fecha||p.created_at);
-        const when=Number.isFinite(date.getTime())?date.toLocaleDateString('es-CU',{day:'numeric',month:'short',year:'numeric'}):'Fecha pendiente';
+        const when=Number.isFinite(date.getTime())?date.toLocaleDateString('es-CU',{timeZone:'America/Havana',day:'numeric',month:'short',year:'numeric'}):'Fecha pendiente';
         const phone=String(p.telefono||'').replace(/\D/g,'');
         const to=phone.length===8?'53'+phone:phone;
         const name=String(p.cliente||'').trim();
@@ -1354,7 +1341,7 @@ function renderMyOrdersList(lista) {
         const delivered=p.estado==='Entregado';
         const paid=delivered?(p.pago_gestor==='Pagado'?'Pagada':'Por cobrar'):'';
         return `<article class="dp-order p-4 bg-white text-slate-900" data-order-row="${i}">
-          <div class="dp-row"><small>${text(when)} · ${source}</small><b class="dp-state" data-state="${text(p.estado)}">${text(p.estado||'Sin estado')}</b></div>
+          <div class="dp-row"><small>${p.orden_dia ? text(getCommissionOrderReference(p)) + ' · ' : ''}${text(when)} · ${source}</small><b class="dp-state" data-state="${text(p.estado)}">${text(p.estado||'Sin estado')}</b></div>
           <h4>${text(name||'Cliente sin nombre')}</h4><p>${text(p.producto||'Equipo sin especificar')}</p>
           <div class="dp-cost"><div><small>Total del pedido</small><b>${amount(p.total)}</b></div>
           <div><small>Comisión${paid?' · '+paid:''}</small><b>${amount(p.comision_total)}</b></div></div>
@@ -4912,11 +4899,13 @@ function getCommissionOrderDate(order) {
     const raw = order?.fecha || order?.created_at;
     const date = raw ? new Date(raw) : null;
     return date && !Number.isNaN(date.getTime())
-        ? date.toLocaleDateString('es-CU', { day: '2-digit', month: 'short', year: 'numeric' })
+        ? date.toLocaleDateString('es-CU', { timeZone: 'America/Havana', day: '2-digit', month: 'short', year: 'numeric' })
         : 'Sin fecha';
 }
 
 function getCommissionOrderReference(order) {
+    const number = String(order?.orden_dia || '').trim();
+    if (number) return '#' + number;
     const id = String(order?.id || '');
     return id ? `#${id.slice(-7).toUpperCase()}` : 'Sin referencia';
 }
@@ -5026,7 +5015,7 @@ function renderCommissionCenter() {
                 </div>
                 <div class="min-w-0">
                     <p class="truncate text-xs font-black text-slate-800">${gestorSafeText(order.producto || 'Pedido')}</p>
-                    <p class="mt-1 text-[9px] font-bold text-slate-400">${getCommissionOrderReference(order)} · ${getCommissionOrderDate(order)}</p>
+                    <p class="mt-1 text-xs font-bold text-slate-600">${gestorSafeText(getCommissionOrderReference(order))} · ${getCommissionOrderDate(order)}</p>
                 </div>
                 <div class="col-start-2 flex items-center justify-between gap-3 md:col-start-auto md:block md:text-right">
                     <span class="inline-flex rounded-full px-2 py-1 text-[8px] font-black uppercase ${status.className}">${status.label}</span>
@@ -5062,7 +5051,7 @@ function requestCommissionSettlement() {
     ordersContainer.innerHTML = data.pending.map(order => `
         <label class="flex cursor-pointer items-center gap-3 rounded-xl bg-white p-3 shadow-sm">
             <input type="checkbox" class="commission-order-check rounded border-slate-300 text-emerald-600" value="${gestorSafeText(order.id)}" onchange="toggleCommissionOrder('${gestorSafeText(order.id)}',this.checked)">
-            <span class="min-w-0 flex-1"><strong class="block truncate text-[10px] text-slate-800">${gestorSafeText(order.producto || 'Pedido')}</strong><small class="text-[9px] font-bold text-slate-400">${getCommissionOrderReference(order)}</small></span>
+            <span class="min-w-0 flex-1"><strong class="block truncate text-[10px] text-slate-800">${gestorSafeText(order.producto || 'Pedido')}</strong><small class="text-xs font-bold text-slate-600">${gestorSafeText(getCommissionOrderReference(order))}</small></span>
             <strong class="text-sm text-emerald-700">$${getOrderCommission(order).toFixed(2)}</strong>
         </label>`).join('');
     const modal = document.getElementById('commission-request-modal');
@@ -6746,15 +6735,21 @@ async function openAdminMaster() {
 }
 
 let pedidosRawAdmin = []; // Active equipment list for the table, PDF, receipt and export.
-let recentAdminOrders = []; // Independent snapshot for analytics and commission balances.
+let recentAdminOrders = []; // Independent snapshot for recent analytics.
+let logisticsNumber = '', olderOffset = 0, olderAvailable = false;
+let logisticsPage = 0;
+const logisticsPageSize = 50;
 let logisticsRevision = 0, logisticsTimer, logisticsMessage = '';
 
 function describeLogisticsPeriod(text, retry = false) {
     const label = document.getElementById('logistics-period');
     if (!label) return;
     label.textContent = text || (recentAdminOrders.length >= 1000
-        ? 'Últimos 1.000 pedidos. Elige fechas para buscar en todo el historial. Hora de Cuba.'
+        ? 'Últimos 1.000 pedidos. Busca por código completo o por fechas en todo el historial. Hora de Cuba.'
         : 'Elige las fechas para consultar pedidos anteriores. Hora de Cuba.');
+    const older = document.getElementById('logistics-older');
+    older.hidden = !olderAvailable || !!logisticsMessage;
+    older.disabled = false;
     document.getElementById('logistics-retry').hidden = !retry;
     document.getElementById('logistics-export').disabled = !!logisticsMessage;
 }
@@ -6792,7 +6787,7 @@ async function loadAdminDataPass() {
     // Independent network requests start together. Only logistics depends on
     // messenger data; neither inventory nor visit analytics can hold it up.
     const messengersReady = Promise.resolve(loadMensajerosEnAdmin()).catch(error => console.error('Mensajeros:', error));
-    const ordersReady = read(supabaseClient.from('pedidos').select('*').order('fecha', {ascending: false}));
+    const ordersReady = read(supabaseClient.from('pedidos').select('*').order('fecha', {ascending: false}).order('id'));
     const productsReady = read(supabaseClient.from('productos').select('*').order('nombre', {ascending: true}));
     const viewsReady = read(supabaseClient.from('metricas_vistas').select('*'));
 
@@ -6803,16 +6798,20 @@ async function loadAdminDataPass() {
             return;
         }
         recentAdminOrders = pedidos;
-        if (document.getElementById('f-desde')?.value || document.getElementById('f-hasta')?.value) {
+        if (logisticsNumber || document.getElementById('f-desde')?.value || document.getElementById('f-hasta')?.value) {
             loadLogisticsDates(true);
         } else {
+            ++logisticsRevision;
+            olderOffset = pedidos.length;
+            olderAvailable = olderOffset === 1000;
+            logisticsMessage = '';
             pedidosRawAdmin = pedidos;
             populateLogisticaFilters();
             renderAdminLogistica();
             describeLogisticsPeriod();
         }
         renderAdminCortes();
-        updateAdminStats(pedidos);
+        updateAdminStats(pedidos, isCurrent);
         if (status) status.textContent = 'Pedidos actualizados';
     });
     const inventoryReady = productsReady.then(({ data: productos, error }) => {
@@ -7216,17 +7215,93 @@ async function removeGestor(id, nombre) {
     }
 }
 
-function updateAdminStats(pedidos) {
+// The logistics window is limited to recent orders. A commission can remain
+// unpaid for longer, so keep a separate, read-only index with no client data.
+const adminCommissions = new Map();
+const commissionDollars = cents => '$' + (cents / 100).toFixed(2);
+
+function clearAdminCommissions() {
+    adminCommissions.clear();
+    const button = document.getElementById('admin-commission-toggle');
+    if (!button) return;
+    button.disabled = true;
+    button.textContent = 'Ver por gestor';
+    button.setAttribute('aria-expanded', 'false');
+    document.getElementById('admin-commission-detail').hidden = true;
+    document.getElementById('admin-commission-seller').replaceChildren();
+    document.getElementById('admin-commission-lines').replaceChildren();
+    document.getElementById('admin-commission-summary').textContent = '';
+    document.getElementById('m-stat-deuda').textContent = '—';
+}
+
+async function loadAdminCommissions(recent, isCurrent) {
+    const token = window.PTHSecureData.token();
+    const active = () => isCurrent() && token && window.PTHWorkView.isAdminView(window.currentUserData);
+    const button = document.getElementById('admin-commission-toggle');
+    const select = document.getElementById('admin-commission-seller');
+    const selected = select.value, opened = button.getAttribute('aria-expanded') === 'true';
+    clearAdminCommissions();
+    if (!active()) return;
+    try {
+        const rows = recent.length < 1000 ? recent : await window.PTHAdminData.pages(() =>
+            supabaseClient.from('pedidos').select('id,fecha,orden_dia,gestor,comision_total,estado,pago_gestor')
+                .eq('estado', 'Entregado').or('pago_gestor.is.null,pago_gestor.neq.Pagado').gt('comision_total', 0)
+                .order('fecha', {ascending:false}).order('id').forSession(token));
+        if (!active()) return;
+        let total = 0;
+        for (const order of rows) {
+            if (order.estado !== 'Entregado' || isCommissionPaid(order) || !(Number(order.comision_total) > 0)) continue;
+            const name = order.gestor || 'Sin gestor';
+            if (!adminCommissions.has(name)) adminCommissions.set(name, {amount:0, lines:[]});
+            const group = adminCommissions.get(name);
+            const cents = Math.round(Number(order.comision_total) * 100);
+            group.lines.push({reference:getCommissionOrderReference(order), date:logisticsDateLabel(order.fecha), cents});
+            group.amount += cents;
+            total += cents;
+        }
+        document.getElementById('m-stat-deuda').textContent = commissionDollars(total);
+        select.add(new Option('Elige un gestor', ''));
+        for (const name of [...adminCommissions.keys()].sort((a,b) => a.localeCompare(b,'es'))) {
+            select.add(new Option(name + ' · ' + commissionDollars(adminCommissions.get(name).amount), name));
+        }
+        if (adminCommissions.has(selected)) select.value = selected;
+        button.disabled = !adminCommissions.size;
+        if (opened && !button.disabled) toggleAdminCommissions();
+    } catch {
+        if (!active()) return;
+        clearAdminCommissions();
+        button.textContent = 'Reintentar';
+        button.disabled = false;
+    }
+}
+
+function toggleAdminCommissions() {
+    if (!adminCommissions.size) return loadAdminData();
+    const detail = document.getElementById('admin-commission-detail');
+    const button = document.getElementById('admin-commission-toggle');
+    detail.hidden = !detail.hidden;
+    button.setAttribute('aria-expanded', String(!detail.hidden));
+    button.textContent = detail.hidden ? 'Ver por gestor' : 'Ocultar desglose';
+    if (!detail.hidden) renderAdminCommissionLines();
+}
+
+function renderAdminCommissionLines() {
+    const group = adminCommissions.get(document.getElementById('admin-commission-seller').value);
+    document.getElementById('admin-commission-summary').textContent = group
+        ? group.lines.length + (group.lines.length === 1 ? ' pedido · ' : ' pedidos · ') + commissionDollars(group.amount) + ' USD' : '';
+    document.getElementById('admin-commission-lines').innerHTML = (group?.lines || []).map(line =>
+        `<li class="flex flex-wrap justify-between gap-2 py-2 border-t"><span>${escapeDetailText(line.reference)} · ${line.date}</span><strong>${commissionDollars(line.cents)}</strong></li>`
+    ).join('');
+}
+
+function updateAdminStats(pedidos, isCurrent) {
     const entregados = pedidos.filter(p => p.estado === 'Entregado');
     const totalUSD = entregados.reduce((acc, p) => acc + Number(p.total || 0), 0);
     const pendientes = pedidos.filter(p => p.estado === 'Pendiente' || p.estado === 'En Camino').length;
-    const deuda = pedidos.filter(p =>
-        p.estado === 'Entregado' && String(p.pago_gestor || '').toLowerCase() !== 'pagado')
-                         .reduce((acc, p) => acc + Number(p.comision_total || 0), 0);
+    void loadAdminCommissions(pedidos, isCurrent);
 
     document.getElementById('m-stat-ventas').innerText = `$${totalUSD.toLocaleString()}`;
     document.getElementById('m-stat-pendientes').innerText = pendientes;
-    document.getElementById('m-stat-deuda').innerText = `$${deuda.toLocaleString()}`;
     document.getElementById('m-stat-gestores').innerText = new Set(pedidos.map(p => p.gestor)).size;
 
     // --- NUEVO: CALCULAR POR MUNICIPIO ---
@@ -7276,11 +7351,50 @@ function useLogisticsDay() {
     loadLogisticsDates(true);
 }
 
+function searchLogisticsOrders() {
+    const dated = document.getElementById('f-desde').value || document.getElementById('f-hasta').value;
+    if (!dated && (logisticsNumber || logisticsOrderNumber())) return loadLogisticsDates();
+    renderAdminLogistica();
+}
+
+async function loadOlderLogistics() {
+    const button = document.getElementById('logistics-older');
+    if (!olderAvailable || logisticsMessage || button.disabled) return;
+    const revision = ++logisticsRevision, token = window.PTHSecureData.token(), owner = window.currentUserData?.id;
+    const active = () => revision === logisticsRevision && token && token === window.PTHSecureData.token()
+        && owner && owner === window.currentUserData?.id && window.PTHWorkView.isAdminView(window.currentUserData);
+    if (!active()) return;
+    const size = 500;
+    describeLogisticsPeriod('Cargando pedidos anteriores…');
+    button.disabled = true;
+    try {
+        const {data, error} = await supabaseClient.from('pedidos').select('*')
+            .order('fecha', {ascending:false}).order('id').range(olderOffset, olderOffset + size - 1).forSession(token);
+        if (!active()) return;
+        if (error || !Array.isArray(data)) throw Error('Respuesta incompleta');
+        const orders = new Map(pedidosRawAdmin.map(row => [row.id, row]));
+        for (const row of data) orders.set(row.id, row);
+        if (data.length && orders.size === pedidosRawAdmin.length) throw Error('Página repetida');
+        olderOffset += data.length;
+        olderAvailable = data.length === size;
+        const previous = filteredLogistics(currentStatusFilter).length;
+        pedidosRawAdmin = [...orders.values()];
+        populateLogisticaFilters();
+        renderAdminLogistica(Math.floor(previous / logisticsPageSize));
+        describeLogisticsPeriod((olderAvailable ? 'Pedidos cargados' : 'Historial completo') + ' · ' + orders.size + ' · Hora de Cuba');
+    } catch {
+        if (active()) describeLogisticsPeriod('No se cargaron los pedidos anteriores. Vuelve a intentarlo.');
+    }
+}
+
 function loadLogisticsDates(immediate = false) {
     const revision = ++logisticsRevision;
     clearTimeout(logisticsTimer);
     const from = document.getElementById('f-desde').value;
     const to = document.getElementById('f-hasta').value;
+    const number = logisticsNumber = !from && !to ? logisticsOrderNumber() : '';
+    olderOffset = recentAdminOrders.length;
+    olderAvailable = !number && !from && !to && olderOffset === 1000;
     document.getElementById('logistics-day').hidden = !from || from === to;
     function show(rows, message, period, retry) {
         pedidosRawAdmin = rows;
@@ -7289,7 +7403,7 @@ function loadLogisticsDates(immediate = false) {
         if (!message) populateLogisticaFilters();
         renderAdminLogistica();
     }
-    if (!from && !to) return show(recentAdminOrders, '');
+    if (!from && !to && !number) return show(recentAdminOrders, '');
     if (from && to && from > to) return show([], 'Revisa las fechas.', 'La fecha inicial debe ser anterior o igual a la final.');
     const token = window.PTHSecureData.token(), owner = window.currentUserData?.id;
     const active = () => revision === logisticsRevision && token && token === window.PTHSecureData.token()
@@ -7302,6 +7416,7 @@ function loadLogisticsDates(immediate = false) {
             const rows = new Map(), size = 500;
             for (let offset = 0; active(); offset += size) {
                 let query = supabaseClient.from('pedidos').select('*');
+                if (number) query = query.ilike('orden_dia', number);
                 if (start) query = query.gte('fecha', start);
                 if (end) query = query.lt('fecha', end);
                 const {data, error} = await query.order('fecha', {ascending:false}).order('id')
@@ -7314,6 +7429,7 @@ function loadLogisticsDates(immediate = false) {
                 if (before === rows.size) throw Error('Página repetida');
             }
             if (!active()) return;
+            if (number) return show([...rows.values()], '', 'Búsqueda por número en todo el historial · Hora de Cuba');
             const label = d => d.split('-').reverse().join('/');
             const period = from === to ? label(from) : [from && 'Desde ' + label(from), to && 'Hasta ' + label(to)].filter(Boolean).join(' · ');
             show([...rows.values()], '', 'Fecha del pedido en Cuba · ' + period);
@@ -7327,14 +7443,17 @@ window.addEventListener('pth:session-changed', () => {
     ++logisticsRevision;
     clearTimeout(logisticsTimer);
     recentAdminOrders = pedidosRawAdmin = [];
+    clearAdminCommissions();
     logisticsMessage = '';
     if (!document.getElementById('f-desde')) return;
     resetLogisticaFilters();
 });
 
-function renderAdminLogistica() {
+function renderAdminLogistica(page = 0) {
     const container = document.getElementById('list-admin-pedidos');
     if (!container) return;
+    const pages = document.getElementById('logistics-pages');
+    pages.hidden = true;
     if (logisticsMessage) {
         for (const field of ['sum-count','sum-usd','sum-comi']) document.getElementById(field).innerText = '—';
         container.innerHTML = '<tr><td colspan="6" class="p-10 text-center">' + escapeDetailText(logisticsMessage) + '</td></tr>';
@@ -7360,7 +7479,23 @@ function renderAdminLogistica() {
     const account = window.currentUserData;
     const canRecordReason = !account?.parent_id && ['admin', 'superadmin'].includes(account?.rol);
 
-    container.innerHTML = filtrados.map(p => {
+    // Render only one page of controls. Totals and export use all matches.
+    const count = Math.ceil(filtrados.length / logisticsPageSize);
+    logisticsPage = Math.max(0, Math.min(page, count - 1));
+    if (count > 1) {
+        const select = document.getElementById('logistics-page');
+        select.replaceChildren();
+        for (let i = 0; i < count; i++) {
+            const start = i * logisticsPageSize, end = Math.min(start + logisticsPageSize, filtrados.length);
+            select.add(new Option(`${start + 1}–${end} de ${filtrados.length}`, String(i)));
+        }
+        select.value = String(logisticsPage);
+        document.getElementById('logistics-prev').disabled = logisticsPage === 0;
+        document.getElementById('logistics-next').disabled = logisticsPage === count - 1;
+        pages.hidden = false;
+    }
+    const first = logisticsPage * logisticsPageSize;
+    container.innerHTML = filtrados.slice(first, first + logisticsPageSize).map(p => {
         let colorClass = "bg-gray-100 text-gray-600";
         if(p.estado === 'Pendiente') colorClass = "bg-yellow-100 text-yellow-700";
         if(p.estado === 'Recogida Almacén') colorClass = "bg-orange-100 text-orange-700";
@@ -7442,6 +7577,8 @@ function renderAdminLogistica() {
             <td class="p-4 align-top">
                 <div class="flex flex-col gap-2">
                     <span class="bg-slate-100 px-2 py-1 rounded text-[9px] font-bold text-slate-600 w-fit">${escapeDetailText(p.gestor ?? '')}</span>
+                    ${p.estado === 'Entregado' && Number(p.comision_total) > 0
+                        ? `<span class="text-xs font-bold">Comisión ${isCommissionPaid(p) ? 'pagada' : 'por pagar'} · $${Number(p.comision_total).toFixed(2)}</span>` : ''}
 
                     <!-- Botón Contactar Gestor -->
                     <button data-gestor="${escapeDetailText(p.gestor ?? '')}" onclick="alert('Gestor: ' + this.dataset.gestor)" class="text-[9px] text-gray-400 hover:text-green-500 flex items-center gap-1 font-bold transition-colors">
@@ -7556,6 +7693,7 @@ function resetLogisticaFilters() {
     document.getElementById('f-gestor').value = "TODOS";
     document.getElementById('search-logistica').value = "";
     document.getElementById('f-municipio').value = "TODOS";
+    if (currentStatusFilter !== 'TODOS') filterLogisticaByStatus('TODOS', document.querySelector('#filter-buttons-container .btn-filter'));
     loadLogisticsDates();
 }
 
@@ -9395,17 +9533,31 @@ function logisticsDateLabel(date) {
     return date && Number.isFinite(Date.parse(date)) ? logisticsCalendar.format(new Date(date)) : '—';
 }
 
+function logisticsOrderNumber() {
+    const value = document.getElementById('search-logistica').value.trim().toUpperCase();
+    const code = value.match(/^#?\s*([A-Z]{1,12}(?:-TEMP)?)\s*[-–—]\s*(\d{1,10})$/);
+    if (code) return code[1] + '-' + code[2];
+    // Keep normal phone searches local. A leading # also allows short folios.
+    if (/^(?:#\d{1,10}|\d{3,5})$/.test(value)) return '%-' + value.replace(/^#/, '');
+    return '';
+}
+
 // Both the table and Excel consume the same fully loaded period and filters.
 function filteredLogistics(status) {
     const value = id => document.getElementById(id)?.value || 'TODOS';
     const provider = value('f-proveedor'), seller = value('f-gestor'), district = value('f-municipio');
     const query = (document.getElementById('search-logistica')?.value || '').trim().toLowerCase();
+    const number = logisticsOrderNumber();
     const phone = /^[+()\d\s-]+$/.test(query) ? query.replace(/\D/g, '') : '';
     return pedidosRawAdmin.filter(p => {
         if (status === 'FINALIZADOS' ? !['Entregado','Cancelado'].includes(p.estado) : status !== 'TODOS' && p.estado !== status) return false;
         if (provider !== 'TODOS' && (p.proveedor || 'General') !== provider) return false;
         if (seller !== 'TODOS' && p.gestor !== seller) return false;
         if (district !== 'TODOS' && p.municipio !== district) return false;
+        if (number) {
+            const code = String(p.orden_dia || '').toUpperCase();
+            return number.startsWith('%') ? code.endsWith(number.slice(1)) : code === number;
+        }
         return !query || [p.cliente, p.producto, p.gestor, p.proveedor, p.orden_dia].some(v => String(v ?? '').toLowerCase().includes(query))
             || !!(phone && String(p.telefono || '').replace(/\D/g, '').includes(phone));
     });
