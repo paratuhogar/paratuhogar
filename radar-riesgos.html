@@ -1,545 +1,174 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Radar de Riesgos | ParaTuHogar</title>
-    
-    <!-- Librerías base -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800;900&display=swap" rel="stylesheet"/>
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/secure-data.js?v=20261208-payrollnet1"></script>
-
-    <style>
-        body { font-family: 'Manrope', sans-serif; background-color: #090e17; color: #f8fafc; }
-        .material-symbols-outlined { vertical-align: middle; }
-        
-        /* Efecto Radar de fondo */
-        .scanline {
-            width: 100%; height: 100px; position: fixed; z-index: 10; pointer-events: none;
-            background: linear-gradient(0deg, rgba(0,0,0,0) 0%, rgba(239, 68, 68, 0.05) 50%, rgba(0,0,0,0) 100%);
-            animation: scan 8s linear infinite;
-        }
-        @keyframes scan { 0% { top: -100px; } 100% { top: 100vh; } }
-
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { animation: none !important; transition: none !important; }
-            .scanline { display: none; }
-        }
-        
-        /* Scrollbar elegante para la tabla en móvil */
-        .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; border-radius: 10px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #ef4444; }
-    </style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Lista negra · Radar de riesgos | Para Tu Hogar</title>
+    <link rel="icon" href="assets/icon-logo-96.webp">
+    <link rel="stylesheet" href="css/radar-riesgos.css?v=20261223-1" id="pth-product-theme">
+    <script src="js/theme.js"></script>
+    <script src="js/vendor/supabase-2.57.4.js" defer></script>
+    <script src="js/secure-data.js?v=20261218-venta1" defer></script>
+    <script src="js/radar-riesgos.js?v=20261223-1" defer></script>
 </head>
-<body class="min-h-screen relative overflow-x-hidden bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-[#090e17] to-black">
-    <div class="scanline"></div>
-
-    <div class="max-w-5xl mx-auto p-4 md:p-8 relative z-20">
-        
-        <!-- HEADER -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b border-slate-800/80 pb-6 pt-2">
-            <div class="flex items-center gap-4">
-                <div class="relative h-12 w-12 shrink-0">
-                    <div class="absolute inset-0 bg-red-500 rounded-xl blur-lg opacity-30 animate-pulse"></div>
-                    <div class="relative h-full w-full bg-slate-900 border border-red-500/50 rounded-xl flex items-center justify-center text-red-500 shadow-inner">
-                        <span class="material-symbols-outlined text-3xl">radar</span>
-                    </div>
-                </div>
-                <div>
-                    <h1 class="text-xl md:text-3xl font-black text-white uppercase tracking-widest italic leading-tight">Radar de Riesgos</h1>
-                    <p class="text-[10px] md:text-xs font-bold text-red-400 uppercase tracking-[0.2em]">Sistema Anti-Fraude / Lista Negra</p>
-                </div>
-            </div>
-            <button id="close-radar" type="button" aria-label="Volver a la tienda" class="h-10 w-10 bg-slate-800/50 hover:bg-red-500/20 text-slate-400 hover:text-red-400 border border-slate-700/50 hover:border-red-500/50 rounded-full flex items-center justify-center transition-all absolute md:static top-4 right-4">
-                <span class="material-symbols-outlined text-xl">close</span>
-            </button>
+<body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+        <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5.5V11q0 7 8.5 11 8.5-4 8.5-11V5.5Z"/><path d="m7.5 11 4.5-4 4.5 4M9 10v5h6v-5"/></symbol>
+        <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+        <symbol id="refresh" viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 15.5-5L21 9m0-6v6h-6m6 4a9 9 0 0 1-15.5 5L3 15m0 6v-6h6"/></symbol>
+        <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+        <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+        <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+        <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+        <symbol id="sort" viewBox="0 0 24 24"><path d="M7 20V4L3 8m4-4 4 4m6-4v16l4-4m-4 4-4-4"/></symbol>
+        <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+        <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></symbol>
+        <symbol id="alert" viewBox="0 0 24 24"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8zM12 7v6m0 4h.01"/></symbol>
+        <symbol id="caution" viewBox="0 0 24 24"><path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3zM12 10v4m0 3h.01"/></symbol>
+        <symbol id="share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></symbol>
+    </svg>
+    <header class="bar">
+        <div class="wrap">
+            <div class="brand"><svg aria-hidden="true"><use href="#shield"/></svg><span>Para Tu Hogar</span>Radar de riesgos</div>
+            <div id="connection" role="status" hidden>Conectando</div>
+            <button class="icon" id="refresh-list" title="Actualizar lista" aria-label="Actualizar lista" hidden><svg aria-hidden="true"><use href="#refresh"/></svg></button>
+            <a id="close-radar" href="index.html" aria-label="Volver a la tienda"><svg aria-hidden="true"><use href="#back"/></svg><span>Volver a la tienda</span></a>
         </div>
+    </header>
+    <main class="wrap">
+        <section class="lookup" aria-labelledby="title">
+            <div class="scope" aria-hidden="true">
+                <div class="sweep"></div><i></i><i></i><i></i>
+            </div>
+            <h1 id="title">Lista negra</h1>
+            <p>Los números de esta lista no pueden confirmar pedidos.</p>
+            <div class="actions" id="actions" hidden>
+                <div class="search">
+                    <svg aria-hidden="true"><use href="#search"/></svg>
+                    <input id="risk-search" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar por teléfono, motivo o gestor" aria-label="Buscar por teléfono, motivo o gestor">
+                    <button class="icon" id="clear" aria-label="Borrar búsqueda" hidden><svg aria-hidden="true"><use href="#cross"/></svg></button>
+                </div>
+                <button class="primary" id="new-report"><svg aria-hidden="true"><use href="#plus"/></svg>Reportar número</button>
+            </div>
+        </section>
 
-        <!-- PANEL SUPERIOR -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-            
-            <!-- BLOQUE 1: REPORTAR CON SELECTOR DE PAÍS -->
-            <div class="bg-slate-900/60 backdrop-blur-md border border-red-900/30 p-5 md:p-8 rounded-3xl shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
-                <h2 class="text-sm font-black text-white uppercase mb-5 flex items-center gap-2 border-b border-slate-800 pb-3">
-                    <span class="material-symbols-outlined text-red-500">add_alert</span> Reportar Nuevo Número
-                </h2>
-                
-                <form id="form-report" class="space-y-4">
-                    <div>
-                        <label for="r-tel" class="text-xs font-black text-slate-400 uppercase ml-1">País y Teléfono</label>
-                        <div class="flex gap-2">
-                            <!-- Selector de País -->
-                            <select id="r-pais" onchange="updatePlaceholder()" class="w-1/3 bg-[#0a0f18] border border-slate-700 rounded-xl p-3.5 text-sm font-bold text-white focus:border-red-500 focus:ring-1 focus:ring-red-500/50 transition-all appearance-none cursor-pointer">
-                                <option value="53">🇨🇺 +53</option>
-                                <option value="1">🇺🇸 +1</option>
-                                <option value="34">🇪🇸 +34</option>
-                                <option value="52">🇲🇽 +52</option>
-                                <option value="otro">🌐 Otro</option>
-                            </select>
-                            
-                            <!-- Input Teléfono -->
-                            <input type="tel" id="r-tel" placeholder="8 dígitos (Ej: 5xxxxxxx)" class="w-2/3 bg-[#0a0f18] border border-slate-700 rounded-xl p-3.5 text-sm font-bold text-white focus:border-red-500 focus:ring-1 focus:ring-red-500/50 placeholder:text-slate-600 transition-all" required>
-                        </div>
-                    </div>
-                    <div>
-                        <label for="r-tipo" class="text-xs font-black text-slate-400 uppercase ml-1">Gravedad</label>
-                        <select id="r-tipo" class="w-full bg-[#0a0f18] border border-slate-700 rounded-xl p-3.5 text-sm font-bold text-white focus:border-red-500 focus:ring-1 focus:ring-red-500/50 transition-all appearance-none cursor-pointer">
-                            <option value="Estafador">🛑 ESTAFADOR / Falso Comprador</option>
-                            <option value="Complicado">⚠️ COMPLICADO / Problemático</option>
+        <div class="notice" id="status" role="status">
+            <h2 id="status-title">Comprobando tu sesión…</h2>
+            <p id="status-info"></p>
+            <button id="retry" class="outline" hidden>Reintentar</button>
+            <a id="login" class="primary" href="index.html" hidden>Ir a la tienda</a>
+        </div>
+        <section id="results" aria-label="Reportes" hidden>
+            <div class="toolbar">
+                <div id="risk-filter" role="group" aria-label="Filtrar por tipo">
+                    <button data-type="" aria-pressed="true">Todos <span></span></button>
+                    <button data-type="Estafador" aria-pressed="false">Estafador <span></span></button>
+                    <button data-type="Complicado" aria-pressed="false">Complicado <span></span></button>
+                </div>
+                <div class="tools">
+                    <label class="sort"><svg aria-hidden="true"><use href="#sort"/></svg>
+                        <select id="order" aria-label="Ordenar reportes">
+                            <option value="desc">Más recientes</option>
+                            <option value="asc">Más antiguos</option>
                         </select>
-                    </div>
-                    <div>
-                        <label for="r-motivo" class="text-xs font-black text-slate-400 uppercase ml-1">¿Qué sucedió?</label>
-                        <textarea id="r-motivo" rows="2" maxlength="500" placeholder="Breve descripción del problema..." class="w-full bg-[#0a0f18] border border-slate-700 rounded-xl p-3.5 text-sm font-bold text-white focus:border-red-500 focus:ring-1 focus:ring-red-500/50 placeholder:text-slate-600 transition-all resize-none" required></textarea>
-                    </div>
-                    <button type="submit" class="w-full bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white font-black uppercase text-xs tracking-widest py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)] active:scale-95 mt-2">
-                        Añadir a Lista Negra
-                    </button>
-                </form>
-            </div>
-
-            <!-- BLOQUE 2: SINCRONIZACIÓN -->
-            <div class="bg-slate-900/60 backdrop-blur-md border border-emerald-900/30 p-5 md:p-8 rounded-3xl shadow-[0_8px_30px_rgba(0,0,0,0.5)] flex flex-col justify-center gap-5">
-                <div class="text-center mb-2">
-                    <div class="inline-flex items-center justify-center h-16 w-16 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl mb-4">
-                        <span class="material-symbols-outlined text-4xl text-emerald-400">import_contacts</span>
-                    </div>
-                    <h3 class="text-lg font-black text-white uppercase tracking-widest">Sincronizar Agenda</h3>
-                    <p class="text-xs text-slate-400 mt-2 leading-relaxed px-4">
-                        Descarga el archivo e impórtalo en tu celular. Los números de la lista negra se guardarán con alertas visuales en tus contactos para que los detectes antes de responder.
-                    </p>
-                </div>
-
-                <div class="space-y-3 mt-auto">
-                    <button onclick="downloadVCard()" class="w-full bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-600 hover:to-emerald-500 text-white py-4 rounded-xl font-black uppercase tracking-widest flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all active:scale-95 border border-emerald-500/50">
-                        <span class="material-symbols-outlined">download</span>
-                        Descargar Contactos (.VCF)
-                    </button>
-
-                    <button onclick="shareAlertToGroup()" class="w-full bg-slate-800 hover:bg-slate-700 text-[#25D366] py-3.5 rounded-xl font-black uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg transition-all active:scale-95 border border-slate-700 hover:border-[#25D366]/50">
-                        <i class="fab fa-whatsapp text-lg"></i>
-                        Avisar al Grupo
-                    </button>
+                    </label>
+                    <button id="export" class="outline"><svg aria-hidden="true"><use href="#download"/></svg>Exportar VCF</button>
                 </div>
             </div>
-        </div>
+            <div class="register">
+                <div class="columns" aria-hidden="true">
+                    <span>Teléfono</span><span>Tipo</span><span>Motivo</span><span>Reportado por</span><span>Fecha</span>
+                </div>
+                <ul id="reports" aria-label="Números reportados"></ul>
+                <div class="notice" id="empty" role="status" hidden>
+                    <svg aria-hidden="true"><use href="#search"/></svg>
+                    <h2></h2><p></p>
+                    <button id="reset" class="outline">Limpiar filtros</button>
+                </div>
+                <footer>
+                    <span id="total-count" role="status"></span>
+                    <nav aria-label="Páginas de reportes">
+                        <button id="prev" class="icon" aria-label="Página anterior"><svg aria-hidden="true"><use href="#next"/></svg></button>
+                        <span id="page"></span>
+                        <button id="forward" class="icon" aria-label="Página siguiente"><svg aria-hidden="true"><use href="#next"/></svg></button>
+                    </nav>
+                </footer>
+            </div>
+        </section>
+        <noscript>Activa JavaScript para consultar la lista negra.</noscript>
+    </main>
+    <template id="row">
+        <li>
+            <div class="number"><span class="flag" aria-hidden="true"></span><b></b>
+                <button class="icon copy" title="Copiar teléfono"><svg aria-hidden="true"><use href="#copy"/></svg></button>
+            </div>
+            <span class="badge"><svg aria-hidden="true"><use/></svg><span></span></span>
+            <span class="reason"></span><span class="author"></span><time></time>
+            <button class="icon view" title="Ver reporte"><svg aria-hidden="true"><use href="#next"/></svg></button>
+        </li>
+    </template>
 
-        <!-- PANEL INFERIOR: TABLA -->
-        <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-3xl overflow-hidden shadow-2xl">
-            <div class="p-5 border-b border-slate-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-                <h3 class="font-black text-white uppercase text-sm tracking-widest flex items-center gap-2">
-                    <span class="material-symbols-outlined text-slate-500 text-lg">database</span>
-                    Base de Datos Restringida
-                </h3>
-                <div class="flex flex-col sm:flex-row w-full lg:w-auto gap-2">
-                    <label for="risk-search" class="sr-only">Buscar por teléfono, motivo o gestor</label>
-                    <input id="risk-search" type="search" placeholder="Buscar teléfono o motivo…" class="w-full sm:w-64 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-red-500 focus:ring-1 focus:ring-red-500/50">
-                    <label for="risk-filter" class="sr-only">Filtrar por gravedad</label>
-                    <select id="risk-filter" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:border-red-500">
-                        <option value="Todos">Todos</option>
+    <dialog id="report" aria-labelledby="report-title">
+        <header><h2 id="report-title">Reportar número</h2><button class="icon close" aria-label="Cerrar"><svg aria-hidden="true"><use href="#cross"/></svg></button></header>
+        <form id="form-report" autocomplete="off" novalidate>
+            <fieldset>
+                <div class="phone-input">
+                    <label>Prefijo
+                        <select id="r-pais">
+                            <option value="53">🇨🇺 +53</option>
+                            <option value="1">🇺🇸 +1</option>
+                            <option value="34">🇪🇸 +34</option>
+                            <option value="52">🇲🇽 +52</option>
+                            <option value="otro">Otro</option>
+                        </select>
+                    </label>
+                    <label>Teléfono<input type="tel" id="r-tel" required autofocus maxlength="40"></label>
+                </div>
+                <label>Tipo de reporte
+                    <select id="r-tipo" required>
+                        <option value="">Elige un tipo</option>
                         <option value="Estafador">Estafador</option>
                         <option value="Complicado">Complicado</option>
                     </select>
-                    <span id="total-count" class="shrink-0 bg-red-500/10 text-red-400 border border-red-500/30 px-3 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest">0 Registros</span>
+                </label>
+                <label>Motivo
+                    <textarea id="r-motivo" rows="3" required maxlength="500" placeholder="Describe los hechos sin incluir datos personales." aria-describedby="privacy"></textarea>
+                </label>
+                <p class="hint" id="privacy">El comprador puede ver el motivo al intentar confirmar un pedido.</p>
+                <div id="confirmation" hidden>
+                    <div class="summary"><strong id="confirm-phone"></strong><span id="confirm-type"></span></div>
+                    <p class="full-reason"></p>
+                    <p class="warning">Este número quedará bloqueado para hacer pedidos en la tienda y el equipo recibirá una alerta.</p>
                 </div>
+            </fieldset>
+            <p class="error" role="alert"></p>
+            <div class="buttons">
+                <button type="button" class="outline" id="edit" hidden>Editar</button>
+                <button type="submit" class="primary">Revisar reporte</button>
             </div>
-            
-            <!-- CONTENEDOR CON SCROLL HORIZONTAL PARA MÓVIL -->
-            <div id="blacklist-cards" class="md:hidden divide-y divide-slate-800/60"></div>
-            <div class="hidden md:block overflow-x-auto max-h-[500px] custom-scrollbar">
-                <table class="w-full text-left border-collapse min-w-[700px]">
-                    <thead class="bg-slate-950 text-[9px] font-black uppercase text-slate-500 sticky top-0 z-10 shadow-sm">
-                        <tr>
-                            <th class="p-4 w-32">Teléfono</th>
-                            <th class="p-4 w-40">Gravedad</th>
-                            <th class="p-4">Motivo / Incidencia</th>
-                            <th class="p-4 w-32">Reportado Por</th>
-                            <th class="p-4 text-right w-24">Fecha</th>
-                        </tr>
-                    </thead>
-                    <tbody id="blacklist-table" class="divide-y divide-slate-800/50 text-xs">
-                        <tr><td colspan="5" class="p-10 text-center text-slate-500 font-bold tracking-widest uppercase">Cargando base de datos... <span class="animate-pulse">_</span></td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        </form>
+    </dialog>
 
-    </div>
+    <dialog id="detail" aria-labelledby="detail-title">
+        <header><h2 id="detail-title">Detalle del reporte</h2><button class="icon close" aria-label="Cerrar"><svg aria-hidden="true"><use href="#cross"/></svg></button></header>
+        <div class="summary"><strong id="detail-phone"></strong><span id="detail-type" class="badge"><svg aria-hidden="true"><use/></svg><span></span></span></div>
+        <h3>Motivo</h3><p class="full-reason"></p>
+        <div class="meta"><div><h3>Reportado por</h3><p id="detail-author"></p></div><div><h3>Fecha y hora de Cuba</h3><p id="detail-date"></p></div></div>
+        <label class="check"><input type="checkbox" id="share-reason">Incluir el motivo en el mensaje</label>
+        <a class="primary" id="share-link" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#share"/></svg>Compartir por WhatsApp</a>
+    </dialog>
 
-    <div id="toast-region" aria-live="polite" aria-atomic="true" class="fixed z-50 right-4 bottom-4 left-4 sm:left-auto sm:w-96 space-y-2"></div>
-
-    <!-- Script para iconos de WhatsApp -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-
-    <script>
-        // CONFIGURACIÓN DE SUPABASE
-        const SUPABASE_URL = 'https://ljqwaovevfatkiigirhf.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_DAuFcu0JjUo15yLDAev3MQ_9x5GIVXt'; 
-        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-        let blacklistData = [];
-        let gestorActivo = "Anónimo";
-        let lastKnownKey = null;
-        let justReportedPhone = null;
-
-        const COUNTRY_RULES = {
-            '53': { length: 8, label: 'Cuba' },
-            '1': { length: 10, label: 'EE.UU.' },
-            '34': { length: 9, label: 'España' },
-            '52': { length: 10, label: 'México' }
-        };
-
-        function digitsOnly(value) {
-            return String(value || '').replace(/\D/g, '');
-        }
-
-        function normalizeReportedPhone(prefix, value) {
-            let national = digitsOnly(value);
-            const rule = COUNTRY_RULES[prefix];
-
-            if (!rule) {
-                if (national.length < 8 || national.length > 15) {
-                    throw new Error('Para otro país, escribe el código de país y el número completo (8 a 15 dígitos).');
-                }
-                return national;
-            }
-
-            if (national.startsWith(prefix) && national.length === prefix.length + rule.length) {
-                national = national.slice(prefix.length);
-            }
-            if (national.length !== rule.length) {
-                throw new Error(`${rule.label}: el número debe tener exactamente ${rule.length} dígitos sin el prefijo.`);
-            }
-            return prefix + national;
-        }
-
-        function phoneCandidates(storedPhone) {
-            const phone = digitsOnly(storedPhone);
-            const values = new Set([phone]);
-            if (phone.startsWith('53') && phone.length === 10) values.add(phone.slice(2));
-            if (phone.length === 8) values.add('53' + phone);
-            return [...values];
-        }
-
-        function displayPhone(value) {
-            const phone = digitsOnly(value);
-            return phone.length === 8 ? `+53 ${phone}` : `+${phone}`;
-        }
-
-        function showToast(message, tone = 'info') {
-            const toast = document.createElement('div');
-            const colors = tone === 'error'
-                ? 'border-red-500/50 bg-red-950 text-red-100'
-                : tone === 'success'
-                    ? 'border-emerald-500/50 bg-emerald-950 text-emerald-100'
-                    : 'border-sky-500/50 bg-slate-900 text-slate-100';
-            toast.className = `border ${colors} rounded-xl px-4 py-3 shadow-2xl text-sm font-bold`;
-            toast.textContent = message;
-            document.getElementById('toast-region').appendChild(toast);
-            setTimeout(() => toast.remove(), 5500);
-        }
-
-        window.onload = async () => {
-            const sessionData = localStorage.getItem('pth_session');
-            if (sessionData) {
-                try {
-                    const s = JSON.parse(sessionData);
-                    gestorActivo = String(s.name || 'Agente').slice(0, 80);
-                } catch (error) {
-                    console.warn('Sesión local inválida', error);
-                }
-            }
-            await loadBlacklist();
-            subscribeToRiskAlerts();
-        };
-
-        document.getElementById('close-radar').addEventListener('click', () => {
-            if (window.history.length > 1) window.history.back();
-            else window.location.href = 'index.html';
-        });
-
-        // Cambiar Placeholder según el país
-        function updatePlaceholder() {
-            const pais = document.getElementById('r-pais').value;
-            const telInput = document.getElementById('r-tel');
-            
-            if (pais === '53') telInput.placeholder = "8 dígitos (Ej: 5xxxxxxx)";
-            else if (pais === '1') telInput.placeholder = "10 dígitos (Ej: 305xxxxxxx)";
-            else if (pais === '34') telInput.placeholder = "9 dígitos (Ej: 6xxxxxxxx)";
-            else if (pais === '52') telInput.placeholder = "10 dígitos (Ej: 55xxxxxxxx)";
-            else telInput.placeholder = "Número con código de área";
-        }
-
-        // Cargar Base de Datos
-        async function loadBlacklist() {
-            const tbody = document.getElementById('blacklist-table');
-            const cards = document.getElementById('blacklist-cards');
-            const { data, error } = await supabaseClient
-                .from('blacklist')
-                .select('telefono, tipo, motivo, reportado_por, created_at')
-                .order('created_at', { ascending: false });
-
-            if (error) {
-                console.error(error);
-                tbody.replaceChildren(createTableMessage('No se pudo cargar la base de datos. Intenta nuevamente.'));
-                cards.replaceChildren(createCardMessage('No se pudo cargar la base de datos.'));
-                showToast('No se pudo cargar el Radar de Riesgos.', 'error');
-                return;
-            }
-
-            blacklistData = data || [];
-            lastKnownKey = blacklistData[0] ? `${blacklistData[0].telefono}|${blacklistData[0].created_at}` : null;
-            renderBlacklist();
-        }
-
-        function createTableMessage(message) {
-            const tr = document.createElement('tr');
-            const td = document.createElement('td');
-            td.colSpan = 5;
-            td.className = 'p-10 text-center text-slate-500 font-bold uppercase tracking-widest';
-            td.textContent = message;
-            tr.appendChild(td);
-            return tr;
-        }
-
-        function createCardMessage(message) {
-            const div = document.createElement('div');
-            div.className = 'p-8 text-center text-slate-500 font-bold uppercase tracking-widest text-xs';
-            div.textContent = message;
-            return div;
-        }
-
-        function filteredBlacklist() {
-            const query = digitsOnly(document.getElementById('risk-search').value);
-            const rawQuery = document.getElementById('risk-search').value.trim().toLocaleLowerCase('es');
-            const type = document.getElementById('risk-filter').value;
-            return blacklistData.filter(row => {
-                const matchesType = type === 'Todos' || row.tipo === type;
-                const text = `${row.motivo || ''} ${row.reportado_por || ''}`.toLocaleLowerCase('es');
-                const matchesSearch = !rawQuery || (query && digitsOnly(row.telefono).includes(query)) || text.includes(rawQuery);
-                return matchesType && matchesSearch;
-            });
-        }
-
-        function makeBadge(row) {
-            const isHigh = row.tipo === 'Estafador';
-            const badge = document.createElement('span');
-            badge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-black uppercase border whitespace-nowrap ${isHigh ? 'bg-red-500/10 text-red-400 border-red-500/30' : 'bg-amber-500/10 text-amber-400 border-amber-500/30'}`;
-            badge.textContent = `${isHigh ? '🛑' : '⚠️'} ${row.tipo || 'Complicado'}`;
-            return badge;
-        }
-
-        function renderBlacklist() {
-            const rows = filteredBlacklist();
-            const tbody = document.getElementById('blacklist-table');
-            const cards = document.getElementById('blacklist-cards');
-            tbody.replaceChildren();
-            cards.replaceChildren();
-            document.getElementById('total-count').textContent = `${rows.length} DE ${blacklistData.length}`;
-
-            if (!rows.length) {
-                tbody.appendChild(createTableMessage(blacklistData.length ? 'No hay coincidencias.' : 'No hay registros aún.'));
-                cards.appendChild(createCardMessage(blacklistData.length ? 'No hay coincidencias.' : 'No hay registros aún.'));
-                return;
-            }
-
-            rows.forEach(row => {
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-800/40 transition-colors';
-                const values = [displayPhone(row.telefono), '', row.motivo || 'Sin motivo', row.reportado_por || 'Sin identificar', new Date(row.created_at).toLocaleDateString('es-CU')];
-                values.forEach((value, index) => {
-                    const td = document.createElement('td');
-                    td.className = index === 0 ? 'p-4 font-mono font-bold text-white text-sm whitespace-nowrap' : index === 4 ? 'p-4 text-right text-slate-500 font-bold text-[10px]' : 'p-4 text-slate-300 font-medium leading-relaxed break-words';
-                    if (index === 1) td.appendChild(makeBadge(row));
-                    else td.textContent = value;
-                    tr.appendChild(td);
-                });
-                tbody.appendChild(tr);
-
-                const card = document.createElement('article');
-                card.className = 'p-5 space-y-3';
-                const top = document.createElement('div');
-                top.className = 'flex items-center justify-between gap-3';
-                const phone = document.createElement('strong');
-                phone.className = 'font-mono text-base text-white';
-                phone.textContent = displayPhone(row.telefono);
-                top.append(phone, makeBadge(row));
-                const reason = document.createElement('p');
-                reason.className = 'text-sm text-slate-300 leading-relaxed break-words';
-                reason.textContent = row.motivo || 'Sin motivo';
-                const meta = document.createElement('p');
-                meta.className = 'text-[11px] text-slate-500 font-bold uppercase tracking-wide';
-                meta.textContent = `${row.reportado_por || 'Sin identificar'} · ${new Date(row.created_at).toLocaleDateString('es-CU')}`;
-                card.append(top, reason, meta);
-                cards.appendChild(card);
-            });
-        }
-
-        document.getElementById('risk-search').addEventListener('input', renderBlacklist);
-        document.getElementById('risk-filter').addEventListener('change', renderBlacklist);
-
-        // GUARDAR REPORTE (Con Validaciones Exactas por País)
-        document.getElementById('form-report').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const btn = e.target.querySelector('button[type="submit"]');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = "PROCESANDO...";
-            btn.disabled = true;
-
-            const prefijo = document.getElementById('r-pais').value;
-            let numeroFinal_BD;
-            try {
-                numeroFinal_BD = normalizeReportedPhone(prefijo, document.getElementById('r-tel').value);
-            } catch (error) {
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-                showToast(error.message, 'error');
-                document.getElementById('r-tel').focus();
-                return;
-            }
-
-            const tipo = document.getElementById('r-tipo').value;
-            const motivo = document.getElementById('r-motivo').value.trim();
-
-            const candidates = phoneCandidates(numeroFinal_BD);
-            const { data: existing, error: checkError } = await supabaseClient
-                .from('blacklist')
-                .select('telefono')
-                .in('telefono', candidates)
-                .limit(1);
-
-            if (checkError) {
-                showToast('No se pudo verificar si el número ya existe.', 'error');
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-                return;
-            }
-            if (existing?.length) {
-                showToast('Este número ya estaba reportado en el Radar.', 'error');
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-                return;
-            }
-
-            // ENVIAR A SUPABASE
-            const { error } = await supabaseClient.from('blacklist').insert([{
-                telefono: numeroFinal_BD,
-                tipo: tipo,
-                motivo: motivo,
-                reportado_por: gestorActivo
-            }]);
-
-            if (error) {
-                if (error.code === '23505') showToast('Este número ya estaba reportado en el Radar.', 'error');
-                else showToast('No se pudo bloquear el número: ' + error.message, 'error');
-            } else {
-                justReportedPhone = numeroFinal_BD;
-                showToast('Número bloqueado. Los demás gestores recibirán la alerta.', 'success');
-                document.getElementById('form-report').reset();
-                await loadBlacklist();
-            }
-
-            btn.innerHTML = originalText;
-            btn.disabled = false;
-        });
-
-        // DESCARGAR CONTACTOS VCF
-        // DESCARGAR CONTACTOS VCF (CORREGIDO PARA MÓVILES)
-        async function downloadVCard() {
-            if (blacklistData.length === 0) return alert("La lista está vacía.");
-
-            let vcfContent = "";
-            let contadorE = 1;
-            let contadorC = 1;
-
-            blacklistData.forEach(row => {
-                const prefix = row.tipo === 'Estafador' ? '🛑 ESTAFADOR' : '⚠️ COMPLICADO';
-                const count = row.tipo === 'Estafador' ? contadorE++ : contadorC++;
-                const contactName = `${prefix} PTH ${count}`; 
-                
-                // Aseguramos el +53 para Cuba, o el + para otros
-                const phoneVCF = displayPhone(row.telefono).replace(/\s/g, '');
-
-                // LIMPIEZA CRÍTICA: Quitar saltos de línea reales del texto que escribió el gestor
-                // porque rompen el archivo VCF en los teléfonos.
-                const escapeVCard = value => String(value || '').replace(/\\/g, '\\\\').replace(/\r?\n|\r/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
-                let motivoLimpio = escapeVCard(row.motivo || 'Sin motivo');
-                const reportadoPor = escapeVCard(row.reportado_por || 'Sin identificar');
-
-                // CONSTUCCIÓN DEL VCF CON FORMATO ESTRICTO (\r\n) Y UTF-8
-                vcfContent += "BEGIN:VCARD\r\n";
-                vcfContent += "VERSION:3.0\r\n";
-                vcfContent += `N;CHARSET=UTF-8:;${contactName};;;\r\n`;
-                vcfContent += `FN;CHARSET=UTF-8:${contactName}\r\n`;
-                vcfContent += `TEL;TYPE=CELL:${phoneVCF}\r\n`;
-                vcfContent += `NOTE;CHARSET=UTF-8:Motivo: ${motivoLimpio} (Reportado por ${reportadoPor})\r\n`;
-                vcfContent += "END:VCARD\r\n";
-            });
-
-            // Crear el archivo con codificación estricta
-            const blob = new Blob([vcfContent], { type: 'text/vcard;charset=utf-8' });
-            const fileName = `Lista_Negra_PTH_${new Date().toISOString().split('T')[0]}.vcf`;
-            const file = new File([blob], fileName, { type: 'text/vcard' });
-
-            // INTENTO 1: Usar el menú de compartir nativo del celular (Abre "Contactos" directo)
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                try {
-                    await navigator.share({
-                        files: [file],
-                        title: 'Radar de Riesgos PTH',
-                        text: 'Importa esta lista de estafadores a tus contactos.'
-                    });
-                    return; // Si funcionó el menú de compartir, terminamos aquí.
-                } catch (e) {
-                    if (e?.name === 'AbortError') return;
-                    console.warn('No se pudo compartir el archivo; se descargará.', e);
-                }
-            }
-
-            // INTENTO 2: Descarga clásica (Para PC o navegadores viejos)
-            const link = document.createElement('a');
-            const objectUrl = window.URL.createObjectURL(blob);
-            link.href = objectUrl;
-            link.download = fileName;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            window.URL.revokeObjectURL(objectUrl);
-            showToast('Archivo descargado. Ábrelo para importar los contactos.', 'success');
-        }
-
-        // COMPARTIR ALERTA A WHATSAPP
-        function shareAlertToGroup() {
-            if (blacklistData.length === 0) return alert("Añade primero a alguien a la lista para generar una alerta.");
-            const ultimo = blacklistData[0]; 
-            
-            const phoneLabel = displayPhone(ultimo.telefono);
-
-            const texto = `🚨 *ALERTA DE SEGURIDAD (RADAR)* 🚨\n\nSe reportó un número problemático:\n\n📱 *Número:* ${phoneLabel}\n🏷️ *Tipo:* ${String(ultimo.tipo).toUpperCase()}\n📝 *Motivo:* ${ultimo.motivo}\n\n_Recomendación: consulten el Radar de Riesgos y actualicen sus contactos._`;
-            
-            window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
-        }
-
-        function subscribeToRiskAlerts() {
-            supabaseClient
-                .channel('blacklist-alerts')
-                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'blacklist' }, payload => {
-                    const eventKey = `${payload.new?.telefono}|${payload.new?.created_at}`;
-                    if (eventKey === lastKnownKey || digitsOnly(payload.new?.telefono) === justReportedPhone) return;
-                    const reporter = payload.new?.reportado_por || 'Otro gestor';
-                    showToast(`🚨 ${reporter} reportó ${displayPhone(payload.new?.telefono)} como número problemático.`, 'error');
-                    loadBlacklist();
-                })
-                .subscribe(status => {
-                    if (status === 'CHANNEL_ERROR') console.warn('Las alertas en tiempo real no están disponibles.');
-                });
-        }
-    </script>
+    <dialog id="export-dialog" aria-labelledby="export-title">
+        <header><h2 id="export-title">Exportar contactos</h2><button class="icon close" aria-label="Cerrar"><svg aria-hidden="true"><use href="#cross"/></svg></button></header>
+        <p>Abre el archivo VCF en tu teléfono para importar los números con su tipo de reporte. Guárdalo solo en un dispositivo de confianza.</p>
+        <fieldset id="export-options">
+            <label class="check"><input type="radio" name="range" value="filtered"><span></span></label>
+            <label class="check"><input type="radio" name="range" value="all"><span></span></label>
+        </fieldset>
+        <label class="check"><input type="checkbox" id="export-notes">Incluir el motivo y el nombre del gestor</label>
+        <button class="primary" id="download-vcf"><svg aria-hidden="true"><use href="#download"/></svg>Descargar VCF</button>
+    </dialog>
+    <div id="toast-region" role="status" aria-atomic="true"></div>
 </body>
 </html>

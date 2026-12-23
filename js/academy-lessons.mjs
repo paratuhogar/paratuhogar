@@ -9,7 +9,7 @@ function guide(id,group,icon,title,keywords,steps,quiz,requires=''){
 guide('inicio',0,'compass','Conoce tu espacio de venta','empezar ayuda bienvenida panel dashboard',[
  ['Catálogo','Empieza aquí para ver los equipos disponibles. En cada ficha tienes el precio, la garantía y tu ganancia.','#tab-cat'],
  ['Saldo','Comprueba tu saldo. Si vas a enseñar la pantalla al cliente, usa el ojo para ocultarlo y revisa qué información sigue visible.','#gestor-balance'],
- ['Más','En el móvil, toca Más y abre Mi dashboard. En una pantalla grande puedes entrar desde la barra de navegación.','#qo-more'],
+ ['Más','Abre Más en el catálogo para consultar el Radar de riesgos. Para entrar en Mi dashboard, usa Más en el móvil o la barra de navegación en una pantalla grande.','#qo-more'],
  ['Academia Para Tu Hogar','En Más o en Inicio abre Academia. Empieza por Tu primera venta. En Para ti encontrarás tus repasos. Si ves un aviso con un botón Academia, úsalo para consultar el paso y volver a tu tarea. Aprueba el Examen final para descargar tu certificado.','#dp-academy']
 ],['¿Dónde puedes consultar el estado de tus pedidos?','En Mi dashboard','En Magic Studio','En el panel encontrarás Pedidos, Comisiones y Resultados.']);
 guide('tienda',0,'shop','Comparte tu tienda','mi tienda enlace corto link afiliado whatsapp perfil cliente',[
@@ -132,8 +132,10 @@ guide('conexion',4,'wifi','Prepara la tienda sin conexión','modo ahorro de dato
  ['Comprueba la fecha','Antes de trabajar sin conexión, verifica que la copia corresponde a tu cuenta y que terminó de prepararse.'],
  ['Al reconectar','Revisa las solicitudes pendientes y vuelve a comprobar disponibilidad y precios antes de comprometer la entrega.']
 ],['¿Qué haces antes de salir de una zona con cobertura?','Compruebo mi copia en este dispositivo','Confío en una copia de otro teléfono','La copia local pertenece al dispositivo y la cuenta que la prepararon.']);
-guide('ayuda',4,'help','Reporta un problema o una mejora','soporte incidencia error sugerencia ayuda problemas y mejoras',[
+guide('ayuda',4,'help','Reporta fallos y revisa la lista negra','soporte incidencia error sugerencia ayuda problemas y mejoras radar de riesgos bloqueo teléfono reportar número contactos vcf',[
  ['Más','Abre Más desde el panel. Antes de reportar, identifica la sección y la acción que falló.','#btn-dash-mas'],
  ['Problemas y mejoras','Explica los pasos, el resultado que esperabas y lo que ocurrió. Indica el equipo y el navegador que usaste.','#work-feedback-link'],
- ['Protege los datos','Si adjuntas una captura, oculta teléfonos, direcciones, importes privados y datos del cliente. Nunca incluyas contraseñas.']
+ ['Protege los datos','Si adjuntas una captura, oculta teléfonos, direcciones, importes privados y datos del cliente. Nunca incluyas contraseñas.'],
+ ['Radar de riesgos','En Más del catálogo, abre Radar de riesgos. Busca el teléfono en la lista negra y toca el reporte para compartirlo por WhatsApp. Exportar VCF permite guardar los contactos filtrados o todos.'],
+ ['Reportar número','Revisa el prefijo, el tipo y el motivo, que verá el comprador. Pulsa Revisar reporte y corrige los errores con Editar. Confirmar bloqueo impide hacer pedidos con ese número.']
 ],['¿Qué información ayuda a reproducir un fallo?','Los pasos y el resultado observado','Tu contraseña de acceso','El equipo puede revisar una incidencia sin conocer tus credenciales.']);

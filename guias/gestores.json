@@ -2,11 +2,11 @@
   "published": true,
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
-  "updatedAt": "2026-12-22",
-  "revision": "2026-12-22.5",
-  "bytes": 62888,
-  "sha256": "65ce91a1a9f5c044f9ca14f4b4d54f3fd6967159ac31966a81280b80cdf094f5",
-  "lessonsSha256": "0ea13f644b693ae4027ed4374220dfaa5fcb4918c9758746b4253cb46f00fcfc",
+  "updatedAt": "2026-12-23",
+  "revision": "2026-12-23.3",
+  "bytes": 63418,
+  "sha256": "ff54bea1cd45a9463f6b9832633926cbc68d8b690ef6195a51bf1435bc10f7c5",
+  "lessonsSha256": "77d7abadbb01ddcb44c1de4006178f955110ac6cbe12a15b4c93a9ca614746f7",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
     "inicio": {
@@ -741,8 +741,8 @@
   },
   "changes": {
     "inicio": {
-      "signature": "96e8e22128c97e5d",
-      "date": "2026-12-22"
+      "signature": "a6f9a54f4116a254",
+      "date": "2026-12-23"
     },
     "tienda": {
       "signature": "acd358b32c7f9f71",
@@ -825,8 +825,8 @@
       "date": "2026-12-22"
     },
     "ayuda": {
-      "signature": "7ae81ede7dea692c",
-      "date": "2026-12-22"
+      "signature": "5fd90ed12c5fb56d",
+      "date": "2026-12-23"
     }
   }
 }
