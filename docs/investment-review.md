@@ -1,44 +1,97 @@
-# Revisión privada de inversiones
+# Inversiones de Para Tu Hogar
 
-La Bóveda muestra el enlace únicamente después de recibir una respuesta positiva
-de `investment-review?check=1`. La página independiente vuelve a verificar el
-acceso para cada apertura. La comprobación local del rol en la Bóveda solo evita
-tráfico innecesario. El servidor exige una sesión vigente de `secure-data`, una
-cuenta principal activa con rol `superadmin` y una invitación por identificador.
-El nombre, el rol local y los parámetros de la URL no conceden acceso.
+## Administración
 
-## Despliegue
+La Bóveda muestra el enlace solo tras verificar la sesión en el servidor. Las
+dos cuentas invitadas deben ser principales, activas y de rol superadmin.
+La página abre el resumen. El botón Panel permite gestionar compras en USD.
 
-La función usa la sesión opaca propia de la tienda y verifica el encabezado
-Authorization mediante la operación de sesión de `secure-data`, como Studio.
-Se despliega con `verify_jwt=false` porque la sesión de la tienda no es un JWT.
-Solo necesita la URL y la clave anónima del entorno. No consulta ni modifica
-pedidos, perfiles, saldos, inventarios ni pagos por su cuenta.
+- En Productos se crea cada lote con su primer producto y su fecha de inicio
+  en La Habana. Se pueden añadir artículos físicos o vincular referencias del
+  catálogo. Un producto web no puede tener dos ventanas de pedido superpuestas.
+  El cambio de costo recalcula el margen de esa compra. Fijar un precio solo
+  cambia la proyección de unidades libres. Nunca modifica el catálogo.
+- En Aportes se introduce el total acumulado y recibido de cada persona por
+  lote, además del transporte. Se pueden registrar participantes nuevos.
+  Cuando no hay aportes aún, queda pendiente el reparto.
+- En Venta física se anota una entrega cobrada que no tenga pedido web. Se
+  indica fecha, cantidad, precio y comisión por unidad. Una anulación requiere
+  motivo y conserva el registro. Si luego se carga la misma venta en la web,
+  anular el registro físico para evitar duplicaciones.
+- En Accesos se puede generar, renovar o revocar un código para un participante
+  con aporte. Cada emisión se confirma expresamente. El código aparece una vez.
+  Al cerrar u ocultar la página se borra de la vista. Si se pierde, renovarlo.
 
-Para volver a desplegar, recuperar el paquete completo de la función desde el
-proyecto autorizado, en un directorio de trabajo privado fuera de la web.
-Conservar `review.private.mjs` de esa versión, que exporta `reviewers` (dos UUID
-distintos) y `documentHTML` (documento autónomo sin scripts, formularios ni
-recursos remotos). Sustituir los archivos de código por los de este repositorio
-y comprobar la lista y el documento antes de publicar el paquete. Nunca subir
-el módulo privado, fichas de inversión ni capturas a Pages o a un repositorio.
-Para retirar un acceso, desactivar la función o sustituir la configuración
-privada por la nueva lista autorizada. Retirar el enlace por sí solo es insuficiente.
+El panel guarda los cambios en la base de datos de la web. No sincroniza la
+hoja externa ni crea cobros, pagos, pedidos o movimientos del inventario general.
+La primera versión parte del plan privado de la función. Cada cambio añade una
+revisión con actor, operación y fecha. El número de revisión es único y protege
+contra repeticiones y cambios concurrentes. Si aparece un conflicto o hay un
+corte de red, actualizar y verificar el último estado antes de repetir.
 
-## Verificación y tráfico
+## Consulta individual
 
-Ejecutar `node --test tests/investment-review.test.mjs` y
-`node tests/investment-review-browser.cjs`. Para comprobar el diseño, pasar
-`PTH_REVIEW_FIXTURE` con la ruta al HTML privado fuera del repositorio.
-Usar únicamente sesiones de prueba locales. Verificar en producción que la
-consulta anónima devuelve 401 sin datos tanto en el enlace como en el documento.
+La dirección pública de entrada es `/inversiones.html#consulta`. Funciona sin
+sesión de gestor y no da acceso a la Bóveda. Entregar el código por separado
+en privado. Cualquier persona que lo conozca puede ver ese resumen. El servidor
+recibe el código solo por POST, guarda su huella y comprueba su vigencia en cada
+apertura. Caduca a los 30 días. Renovar, revocar o retirar todos los aportes
+impide nuevas consultas. Las vistas abiertas duran hasta 15 minutos. El
+documento solo contiene los importes propios y el avance de los productos en
+los lotes con aporte. No devuelve el plan ni los nombres de otros participantes.
 
-El catálogo y las cuentas de ventas no cargan esta sección. Cada comprobación
-desde la Bóveda de un superadministrador y cada apertura de la revisión ejecutan
-una función y una validación interna de sesión. Solo una apertura autorizada
-descarga la simulación. No hay sondeos. Al volver de otra pestaña se vuelve a
-validar si estaba abierta. Los cambios de vista y escenario se hacen localmente.
-La respuesta se sirve sin caché, en un marco aislado sin scripts. Se retira al
-ocultar la página, cambiar de cuenta, perder conexión o vencer el acceso, con un
-máximo de 15 minutos por apertura. La simulación es de solo lectura y no representa
-un libro contable en vivo.
+## Cálculos
+
+El capital asignado se limita al menor entre costo y aportes de cada lote, en
+proporción al aporte individual. No acredita el pago al proveedor. Al no existir
+un identificador de lote en los pedidos web, se asocian provisionalmente por
+nombre y fecha. Las ventas web de un solo producto en USD conservan el importe
+sin mensajería y la comisión registrada. Se distinguen entregas y pedidos en
+curso. Los cancelados se excluyen. Los mixtos, incompletos y excesos quedan por
+verificar. Las ventas físicas mantienen precio y comisión del registro sin tarifa
+web. Los productos completados pasan al historial cuando se ha confirmado cada
+venta física y conciliado cada entrega web, sin incidencias.
+
+La estimación reparte el 80 % del margen positivo por lote después de la compra
+y comisiones, antes de transporte y tarifa del sistema. El transporte se muestra
+aparte en partes iguales. Se incluye el escenario de deducir la tarifa antes del
+reparto. No se calculan pagos exigibles ni se distribuyen pérdidas.
+
+## Despliegue y seguridad
+
+Aplicar las migraciones de inversiones antes de la función. Las revisiones
+tienen RLS, denegación directa y solo SELECT e INSERT para el servicio. El
+servidor valida la sesión opaca con secure-data y una lista privada de dos
+identificadores. Mantener `verify_jwt=false` porque la sesión propia no es JWT.
+La verificación de invitado se limita a una consulta sin operaciones de edición.
+El cliente no decide el rol, el titular de un código ni la cuenta que edita.
+
+Recuperar el paquete completo de investment-review en un directorio privado.
+Conservar su módulo `review.private.mjs` con reviewers, viewerPositions, plan
+y assets. Los importes del plan son centavos. Actualizar el resto de los módulos
+con el código del repositorio. Nunca publicar el módulo privado en Git ni en
+Pages. Desplegar después el cliente estático. No almacenar documentos, códigos
+ni datos financieros en caché local. Los resúmenes se sirven en un marco
+aislado sin scripts. Los formularios se retiran al ocultar o bloquear la página.
+
+## Tráfico y pruebas
+
+El enlace de Bóveda solo comprueba la autorización. Cada apertura administrativa
+llama a la función y valida la sesión, lee la última revisión y hace hasta dos
+lecturas de catálogo y pedidos. La consulta individual sustituye la sesión por
+la verificación del código. El límite de 500 pedidos evita usar resultados
+truncados. Si faltan pedidos se indica y se bloquean altas físicas de referencias
+web. No hay sondeos. Los cambios de sección y simulación son locales.
+
+Buscar en el catálogo devuelve hasta 15 coincidencias por petición explícita.
+Cada guardado autorizado lee una revisión, revalida disponibilidad cuando
+corresponde, inserta una versión y vuelve a pedir el resumen. Una vinculación
+web comprueba además el producto y la ventana nueva. Cada revisión conserva
+el plan completo con límite de 300 000 caracteres. Vigilar el tamaño de la tabla.
+
+Ejecutar `node --test tests/investment-*.test.mjs`,
+`node tests/investment-panel-browser.mjs` y `node tests/investment-review-browser.cjs`.
+Estos controles aíslan las ventas, las cuentas y la base reales. Para probar
+el diseño con una copia local privada, definir PTH_REVIEW_FIXTURE fuera del
+repositorio. Comprobar en producción el acceso autorizado en modo de consulta
+y que las solicitudes de administración sin sesión vuelvan con 401.

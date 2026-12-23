@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src https://ljqwaovevfatkiigirhf.supabase.co; script-src 'self'; frame-src 'self' about:; img-src 'self' data:; style-src 'unsafe-inline'; font-src data:">
-    <title>Revisión privada · Para Tu Hogar</title>
+    <title>Inversiones · Para Tu Hogar</title>
     <style>
         *{box-sizing:border-box}
         body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#f0f5fa;color:#112e55;font:16px/1.5 system-ui,sans-serif}
@@ -21,12 +21,37 @@
         p{color:#49617b}
         main button,main a{display:inline-block;color:#1554a3;margin-right:16px}
         iframe{width:100%;border:0;flex:1;min-height:0}
+        #toggle-panel{background:#d7f4ed;color:#084937;border-radius:10px;padding:7px 16px}
+        #panel-page{overflow:auto;flex:1;min-height:0}
+        #panel-page>div{width:min(94%,820px);margin:18px auto 60px}
+        #panel-page h1{margin:4px 0}
+        h2{font-size:19px;margin:8px 0 16px;line-height:1.22}
+        #panel-page p,#guest-login p{font-size:14px;margin:7px 0 12px}
+        #panel-page .box{border-radius:18px;background:white;border:1px solid #d2dfec;padding:clamp(14px,3vw,26px);margin-top:12px}
+        .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}
+        label{display:block;font-weight:650;font-size:14px;overflow-wrap:anywhere;margin:9px 0}
+        input,select{display:block;margin:5px 0 2px;width:100%;height:46px;padding:9px 10px;border:1px solid #aec3d7;border-radius:9px;background:white;color:#123354;font:400 16px system-ui}
+        input[type=checkbox]{width:20px;height:20px;display:inline-block;vertical-align:middle;margin:2px 5px 3px 0;accent-color:#076b61}
+        .pillbar{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+        #panel-page button,#guest-login button{background:#e0eaf5;color:#16436e;border-radius:10px;padding:10px 15px;margin:2px 0;font-size:14px;overflow-wrap:anywhere}
+        #panel-page button[aria-pressed=true],#guest-login button{color:white;background:#18569f}
+        #panel-page button.save{background:#076b61;color:white}
+        #panel-page button.warn{color:#962c29;background:#fbeae7}
+        #panel-page button:disabled{opacity:.5;cursor:progress}
+        #panel-page small{color:#47607d;display:block;font-size:13px}
+        #panel-page .info,#panel-page .alert{background:#e8f6f3;color:#074e44;padding:12px 14px;border-radius:12px;overflow-wrap:anywhere}
+        #panel-page .alert{background:#fff0d3;color:#724008}
+        #panel-page .record{border-top:1px solid #dde5ef;padding:12px 0}
+        #panel-page .record b{display:block;overflow-wrap:anywhere}
+        @media(max-width:530px){nav{font-size:13px;padding:4px 10px}#toggle-panel{padding:6px 10px}.pillbar{display:grid;grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}#panel-page h1{font-size:23px}#panel-page button{padding-inline:9px}#panel-page .save{width:100%}}
     </style>
-    <script defer src="js/investment-review.js?v=20261222-1"></script>
+    <script defer src="js/investment-panel.js?v=20261223-1"></script>
+    <script defer src="js/investment-review.js?v=20261223-1"></script>
 </head>
 <body>
     <nav id="review-tools" hidden aria-label="Acceso privado">
-        <a href="master.html">← Bóveda Financiera</a>
+        <a id="vault-link" href="master.html">← Bóveda</a>
+        <button type="button" id="toggle-panel" hidden>Panel</button>
         <button type="button" id="lock-review">Ocultar revisión</button>
     </nav>
     <main id="review-lock">
@@ -34,8 +59,17 @@
         <h1>Revisión privada</h1>
         <p id="review-status" role="status">Comprobando el acceso…</p>
         <noscript>Activa JavaScript para comprobar el acceso.</noscript>
-        <a href="./" target="_blank" rel="noopener noreferrer">Abrir la tienda</a>
+        <div id="guest-login" hidden>
+          <p>Consulta tus aportes con el código personal que te entregó el administrador. No necesitas cuenta de gestor.</p>
+          <form id="guest-form" autocomplete="off">
+            <label>Código de consulta<input type="password" id="guest-code" required autocomplete="off" spellcheck="false" maxlength="45"></label>
+            <button type="submit">Ver mis inversiones</button>
+          </form>
+        </div>
+        <a id="store-link" href="./" target="_blank" rel="noopener noreferrer">Abrir la tienda</a>
         <button type="button" id="review-retry" hidden>Comprobar acceso</button>
+        <a id="guest-link" href="#consulta">Entrar con código de inversor</a>
     </main>
+    <section id="panel-page" hidden aria-label="Panel de inversiones"></section>
 </body>
 </html>

@@ -35,7 +35,7 @@ const master = read('master.html').match(/<div id="private-review-entry"[\s\S]*?
         const req=route.request(),url=new URL(req.url());
         if(url.origin===site){
           if(url.pathname==='/master.html')return route.fulfill({contentType:'text/html',body:master});
-          if([entry,'/js/investment-review.js','/assets/icon-logo-96.webp'].includes(url.pathname))
+          if([entry,'/js/investment-review.js','/js/investment-panel.js','/assets/icon-logo-96.webp'].includes(url.pathname))
             return route.fulfill({path:path.join(root,url.pathname)});
         } else if(url.pathname==='/functions/v1/investment-review'){
           const r=await handler(new Request(url,{method:req.method(),headers:req.headers()}));
@@ -68,13 +68,40 @@ const master = read('master.html').match(/<div id="private-review-entry"[\s\S]*?
       const content=page.frameLocator('iframe');
       await content.locator('h1').waitFor();
       if(privateFixture){
+        const product = content.locator('#lots > .item').first();
+        const person = content.locator('#admin > .item').first();
+        const fits = async () => assert(await content.locator('body').evaluate(node=>node.scrollWidth<=window.innerWidth));
+        const before = calls.length;
+        await product.locator('summary').click();
+        await product.locator('.inside').waitFor();
+        const history = await product.locator('.sale').allInnerTexts();
+        for(const width of [320,390,768,1280]){
+          await page.setViewportSize({width,height:920});
+          await fits();
+        }
+        await content.locator('#step1').check();
+        assert.deepEqual(await product.locator('.sale').allInnerTexts(),history);
+        await product.locator('summary').click();
+        assert(await product.locator('.inside').isHidden());
+        await content.locator('#history > summary').click();
+        assert(await content.locator('#history[open]').count());
+        await content.locator('#history > summary').click();
         await content.locator('#view1').check();
         await content.locator('#admin').waitFor();
+        await person.locator('summary').click();
+        await person.locator('.inside').waitFor();
         await content.locator('#step2').check();
         assert.match(await content.locator('#amount').innerText(),/USD/);
+        for(const width of [320,390,768,1280]){
+          await page.setViewportSize({width,height:920});
+          await fits();
+        }
+        await person.locator('summary').click();
         await content.locator('#view0').check();
         assert(await content.locator('#admin').isHidden());
         await content.locator('#step0').check();
+        assert.equal(calls.length,before);
+        await content.locator('.brand').scrollIntoViewIfNeeded();
         for(const width of [320,390,1280]){
           await page.setViewportSize({width,height:920});
           assert(await content.locator('body').evaluate(node=>node.scrollWidth<=window.innerWidth));
