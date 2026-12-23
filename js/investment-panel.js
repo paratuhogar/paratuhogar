@@ -2,6 +2,7 @@
 window.PTHInvestmentPanel = function(data,frame,request,refresh,state) {
   'use strict';
   const root=document.getElementById('panel-page'), toggle=document.getElementById('toggle-panel');
+  const label=document.getElementById('panel-label');
   const $=id=>root.querySelector('#'+id);
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const dollars=n=>n==null?'':(n/100).toFixed(2);
@@ -33,7 +34,7 @@ window.PTHInvestmentPanel = function(data,frame,request,refresh,state) {
   function switchView(open){
     if(busy)return;
     root.hidden=!open;frame.hidden=open;
-    toggle.textContent=open?'Resumen':'Panel';
+    label.textContent=open?'Volver al resumen':'Abrir panel de gestión';
     toggle.setAttribute('aria-expanded',String(open));
     if(open)render();
     else {root.replaceChildren();state=null;}
@@ -41,6 +42,7 @@ window.PTHInvestmentPanel = function(data,frame,request,refresh,state) {
   function contributions(l) {
     return '<h2>Aportes recibidos</h2><p>Introduce el total acumulado de cada persona en este lote, en USD. Guarda solo dinero que ya se haya entregado.</p>'+
       grid(field('title','Nombre del lote',l.title,'required maxlength="85"'),amount('shipping','Transporte total · opcional',l.shipping,true))+
+      '<small>El transporte se registra como dato del lote, sin asignar cargos automáticos a los inversores.</small>'+
       grid(...data.people.map((name,i)=>amount('fund'+i,name,l.funds[i])))+
       '<h2>Nuevo participante</h2>'+grid(field('person','Nombre · opcional','','maxlength="64"'),amount('newFund','Aporte recibido',null,true))+
       '<p class="info" id="subtotal"></p>'+save('Guardar aportes');
@@ -200,5 +202,5 @@ window.PTHInvestmentPanel = function(data,frame,request,refresh,state) {
   toggle.hidden=false;
   toggle.onclick=()=>switchView(root.hidden);
   if(state)switchView(true);
-  return ()=>{disposed=true;state=null;root.hidden=true;root.replaceChildren();toggle.hidden=true;toggle.onclick=null;toggle.textContent='Panel';};
+  return ()=>{disposed=true;state=null;root.hidden=true;root.replaceChildren();toggle.hidden=true;toggle.onclick=null;toggle.setAttribute('aria-expanded','false');label.textContent='Abrir panel de gestión';};
 };

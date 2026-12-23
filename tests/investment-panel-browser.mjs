@@ -2,6 +2,7 @@
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import {readFileSync} from 'node:fs';
 import {createHandler} from '../supabase/functions/investment-review/handler.mjs';
 import {investmentService} from '../supabase/functions/investment-review/service.mjs';
 const base='https://paratuhogar.org/inversiones.html';
@@ -15,7 +16,8 @@ for(const engine of [chromium,webkit]){
  try{
   const c=await browser.newContext({viewport:{width:390,height:820}});
   let db={revision:0,plan:sample};
-  const api=investmentService(sample,{license:''},{load:async()=>db,save:async(rev,plan)=>{assert.equal(rev,db.revision);db={plan,revision:rev+1};},
+  const assets={license:'',logo:readFileSync('assets/icon-logo-96.webp','base64'),font:readFileSync('assets/fonts/pth-8bd97e6bbbc1f602.woff2','base64')};
+  const api=investmentService(sample,assets,{load:async()=>db,save:async(rev,plan)=>{assert.equal(rev,db.revision);db={plan,revision:rev+1};},
     get:async()=>match,search:async()=>[match]},async()=>({orders:[],products:[match]}));
   const handler=createHandler(async()=>({profile:{id:ids[0],rol:'superadmin',estado:'activo'},expiresAt:new Date(Date.now()+60000).toISOString()}),
     ids,()=>api.open(0),api);
@@ -43,7 +45,19 @@ for(const engine of [chromium,webkit]){
     catch(e){console.error(await page.locator('body').innerText(),errors);throw e;}
     assert.equal(db.revision,n);
   }
+  const toggle=l('#toggle-panel');
+  await toggle.waitFor();
+  assert.equal(await l('nav #toggle-panel').count(),0);
+  await page.getByRole('button',{name:'Abrir panel de gestión'}).waitFor();
+  for(const width of [320,390,1280]){
+    await page.setViewportSize({width,height:820});
+    const nav=await l('nav').boundingBox(), button=await toggle.boundingBox();
+    assert(button.y>=nav.y+nav.height && button.height>=44 && button.width>=width*.8);
+    if(process.env.PTH_REVIEW_SCREENSHOTS && engine===chromium)
+      await page.screenshot({path:path.join(process.env.PTH_REVIEW_SCREENSHOTS,'open-panel-'+width+'.png')});
+  }
   await click('#toggle-panel');
+  await page.getByRole('button',{name:'Volver al resumen'}).waitFor();
   for(const width of [320,390,1280]){
    await page.setViewportSize({width,height:820});
    for(const i of [0,1,2,3]){
@@ -75,6 +89,8 @@ for(const engine of [chromium,webkit]){
   await fill('#guest-code',code);await click('#guest-form button');
   const guest=page.frameLocator('iframe');
   await guest.getByText('Mis inversiones',{exact:true}).waitFor();
+  await guest.getByText('Condiciones de inversión',{exact:true}).click();
+  await guest.getByText('a los 15 días',{exact:true}).waitFor();
   assert(!/Ejemplo B|Persona C|Otro lote/.test(await guest.locator('body').innerText()));
   assert(await l('#toggle-panel').isHidden()&&await l('#vault-link').isHidden());
   await click('#lock-review');assert.equal(await l('iframe').count(),0);

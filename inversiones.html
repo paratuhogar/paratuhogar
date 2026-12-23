@@ -21,7 +21,15 @@
         p{color:#49617b}
         main button,main a{display:inline-block;color:#1554a3;margin-right:16px}
         iframe{width:100%;border:0;flex:1;min-height:0}
-        #toggle-panel{background:#d7f4ed;color:#084937;border-radius:10px;padding:7px 16px}
+        #toggle-panel{display:flex;flex:none;align-items:center;gap:12px;width:min(93%,1070px);margin:12px auto 0;padding:12px 18px;min-height:50px;border-radius:12px;background:#1659ae;color:white;font-size:16px;font-weight:750;text-align:left;box-shadow:0 3px 7px #0a213d18}
+        #toggle-panel:hover{background:#104a94;text-decoration:none}
+        #toggle-panel svg{width:22px;height:22px;flex:none}
+        #toggle-panel small{font-size:14px;color:#e4efff;font-weight:500}
+        #toggle-panel::after{content:'';border:solid currentColor;border-width:2px 2px 0 0;width:8px;height:8px;transform:rotate(45deg);margin-left:auto}
+        #toggle-panel[aria-expanded=true]{max-width:820px;background:white;color:#164e89;border:1px solid #bfd4eb;box-shadow:none}
+        #toggle-panel[aria-expanded=true]::after{order:-1;transform:rotate(-135deg);margin-left:0}
+        #toggle-panel[aria-expanded=true] :is(svg,small){display:none}
+        @media(max-width:790px){#toggle-panel{max-width:620px;width:94%;margin-top:9px}#toggle-panel small{display:none}}
         #panel-page{overflow:auto;flex:1;min-height:0}
         #panel-page>div{width:min(94%,820px);margin:18px auto 60px}
         #panel-page h1{margin:4px 0}
@@ -43,17 +51,24 @@
         #panel-page .alert{background:#fff0d3;color:#724008}
         #panel-page .record{border-top:1px solid #dde5ef;padding:12px 0}
         #panel-page .record b{display:block;overflow-wrap:anywhere}
-        @media(max-width:530px){nav{font-size:13px;padding:4px 10px}#toggle-panel{padding:6px 10px}.pillbar{display:grid;grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}#panel-page h1{font-size:23px}#panel-page button{padding-inline:9px}#panel-page .save{width:100%}}
+        @media(max-width:530px){nav{font-size:13px;padding:4px 12px}#toggle-panel{padding:10px 16px}.pillbar{display:grid;grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}#panel-page h1{font-size:23px}#panel-page button{padding-inline:9px}#panel-page .save{width:100%}}
     </style>
-    <script defer src="js/investment-panel.js?v=20261223-1"></script>
+    <script defer src="js/investment-panel.js?v=20261223-2"></script>
     <script defer src="js/investment-review.js?v=20261223-1"></script>
 </head>
 <body>
     <nav id="review-tools" hidden aria-label="Acceso privado">
         <a id="vault-link" href="master.html">← Bóveda</a>
-        <button type="button" id="toggle-panel" hidden>Panel</button>
         <button type="button" id="lock-review">Ocultar revisión</button>
     </nav>
+    <button type="button" id="toggle-panel" aria-controls="panel-page" aria-expanded="false" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/>
+            <circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>
+        </svg>
+        <span id="panel-label">Abrir panel de gestión</span>
+        <small aria-hidden="true">Aportes, productos, ventas físicas y accesos</small>
+    </button>
     <main id="review-lock">
         <img src="assets/icon-logo-96.webp" width="48" height="48" alt="Para Tu Hogar">
         <h1>Revisión privada</h1>

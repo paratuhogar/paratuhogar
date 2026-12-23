@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {portfolio,validatePlan} from '../supabase/functions/investment-review/portfolio.mjs';
-import {renderReview} from '../supabase/functions/investment-review/render.mjs';
+import {renderReview,renderGuest} from '../supabase/functions/investment-review/render.mjs';
 import {readPortfolio} from '../supabase/functions/investment-review/source.mjs';
 import {createHandler} from '../supabase/functions/investment-review/handler.mjs';
 
@@ -13,6 +13,31 @@ const order=(n,price,other={})=>({producto:n+'x Equipo de prueba [USD]',fecha:st
   estado_financiero:'Pendiente',total:n*price+4, costo_mensajeria:4,comision_total:3*n,...other});
 const catalog=[{id:'x',precio:25,comision:3,nombre:'Equipo de prueba'}];
 const run=(orders,products=catalog)=>portfolio(plan,orders,products);
+test('admin and guest apply the same distribution terms to the whole purchase',()=>{
+  const copy=structuredClone(plan);
+  const lot=copy.lots[0];
+  lot.shipping=1234;
+  const other={...lot.items[0],id:'y',name:'Otro producto',localOnly:true,units:1};
+  lot.items.push(other);
+  const live={orders:[order(5,25)],products:catalog};
+  for(const render of [renderReview,renderGuest]){
+    const html=render(copy,{license:''},0,live);
+    assert.match(html,/Condiciones de inversión/);
+    assert.match(html,/más del 20 %/);
+    assert.match(html,/mayoría de votos/);
+    assert.match(html,/no te excluye del último corte/);
+    assert.doesNotMatch(html,/partes iguales|se pierde el último|6,17 USD/);
+    assert.match(html,/Corte cada 30 días.*5 de 6/);
+    assert.match(render(copy,{license:''},0,null),/Corte por confirmar/);
+    other.offline=[{date:'2026-01-01',price:2200,comm:0,n:1}];
+    assert.match(render(copy,{license:''},0,live),/Corte a los 15 días.*6 de 6/);
+    const reserved={...live,orders:[order(5,25,{estado:'Pendiente'})]};
+    assert.match(render(copy,{license:''},0,reserved),/Corte cada 30 días.*1 de 6/);
+    assert.match(render(copy,{license:''},0,{...live,orders:[...live.orders,order(1,25)]}),/Corte por confirmar/);
+    other.offline[0].voided=true;
+    assert.match(render(copy,{license:''},0,live),/Corte cada 30 días.*5 de 6/);
+  }
+});
 test('preserves 30 then 25, delivery charge, different commissions and future prices',()=>{
   const sales=[order(2,30),order(1,25,{comision_total:5})];
   const p=run(sales).items[0];

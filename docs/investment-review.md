@@ -4,7 +4,9 @@
 
 La Bóveda muestra el enlace solo tras verificar la sesión en el servidor. Las
 dos cuentas invitadas deben ser principales, activas y de rol superadmin.
-La página abre el resumen. El botón Panel permite gestionar compras en USD.
+La página abre el resumen. Debajo de la barra de navegación, el botón azul
+**Abrir panel de gestión** permite gestionar compras en USD. En el panel,
+**Volver al resumen** devuelve a la consulta de inversiones.
 
 - En Productos se crea cada lote con su primer producto y su fecha de inicio
   en La Habana. Se pueden añadir artículos físicos o vincular referencias del
@@ -53,9 +55,17 @@ web. Los productos completados pasan al historial cuando se ha confirmado cada
 venta física y conciliado cada entrega web, sin incidencias.
 
 La estimación reparte el 80 % del margen positivo por lote después de la compra
-y comisiones, antes de transporte y tarifa del sistema. El transporte se muestra
-aparte en partes iguales. Se incluye el escenario de deducir la tarifa antes del
-reparto. No se calculan pagos exigibles ni se distribuyen pérdidas.
+y comisiones, antes de transporte y tarifa del sistema. El transporte queda
+como total informativo del lote, sin cargos automáticos por participante.
+Se incluye el escenario de deducir la tarifa antes del reparto.
+
+Las condiciones aparecen en el resumen y en la consulta individual. El corte
+ordinario es cada 30 días y pasa a 15 días si se vende el 100 % de la mercancía
+del lote. Solo se cuentan entregas web y ventas físicas vigentes. Con incidencias
+o sin datos web necesarios se indica que el corte está por confirmar. El plazo
+es orientativo y no genera pagos ni fechas automáticas. Si un inversor se retira,
+recupera su aporte al venderse toda la mercancía y mantiene su participación en
+el último corte. No se calculan pagos exigibles ni se distribuyen pérdidas.
 
 ## Despliegue y seguridad
 
@@ -76,6 +86,7 @@ aislado sin scripts. Los formularios se retiran al ocultar o bloquear la página
 
 ## Tráfico y pruebas
 
+El cambio de vista y el cálculo del plazo no hacen consultas adicionales.
 El enlace de Bóveda solo comprueba la autorización. Cada apertura administrativa
 llama a la función y valida la sesión, lee la última revisión y hace hasta dos
 lecturas de catálogo y pedidos. La consulta individual sustituye la sesión por
