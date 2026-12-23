@@ -22,6 +22,7 @@ const tasks={
  historial:[['#btn-dash-pedidos','Entra en Pedidos'],['.dp-order [data-order-action=options]','Abre las opciones del pedido'],['.dp-order [data-order-action=download]','Descarga la prefactura en PDF']],
  garantia:[['.dp-order:has([data-state=Entregado]) [data-order-action=options]','Busca una entrega y abre Opciones'],['.dp-order [data-order-action=warranty]','Inicia el reporte de garantía']],
  precios:[['#btn-dash-precios','Abre Precios'],['#dp-prices-filter input','Busca por modelo o categoría'],['#dp-prices-filter select','Filtra por tipo de precio']],
+ resultados:[['#btn-dash-rendimiento','Entra en Resultados'],['#gr-dates [data-days="30"]','Elige los últimos 30 días'],['#gr-available','Deja solo los disponibles'],['#gr-sort [data-sort="commission"]','Ordena por comisión acumulada'],['#gr-rows .gr-product:first-child [data-view]','Revisa entregas y abre la ficha']],
  ranking:[['#btn-dash-resumen','Abre Inicio del panel'],['#gestor-ranking .ranking-rules summary','Consulta cómo cuenta cada entrega']],
  puntos:[['#btn-dash-mas','Entra en Más'],['#pth-points-open','Abre Mis puntos'],['.pth-points-earning-help summary','Consulta las reglas y tus movimientos']],
  equipo:[['#tour-recruitment-box details summary','Despliega el registro directo'],['button[onclick="copiarLinkRegistroDirecto()"]','Copia el enlace para tu subgestor']],
@@ -119,9 +120,19 @@ async function tab(browser,f,key){
  await page.goto(external?'https://academia.invalid/'+(studio?'studio.html':'servicios.html#gestion'):f.origin+'/');
  if(client){await page.locator('.sf-card').first().waitFor();return page}
  await page.locator(external?(studio?'.pth-studio-product-choice':'#directory'):'.qo-card').first().waitFor();
- if(['cotizar','seguimiento','historial','garantia','precios','ranking','puntos','conexion'].includes(key)){
+ if(['cotizar','seguimiento','historial','garantia','precios','ranking','resultados','puntos','conexion'].includes(key)){
   await page.evaluate(()=>showSection('dashboard'));
   await page.waitForSelector('#dp-store');
+  if(key==='resultados'){
+   await page.waitForFunction(()=>commissionAccount?.ordersReady&&!commissionAccount.loading);
+   await page.clock.setFixedTime(new Date('2026-12-23T17:30:00Z'));
+   await page.evaluate(()=>{
+    const example=myOrdersData[0];
+    myOrdersData=['Ventilador de mesa','Ventilador de mesa','Refrigerador Royal'].map((producto,i)=>({
+     ...example,id:'venta-'+i,producto,fecha:'2026-12-'+(20+i)+'T12:00:00Z',total:i===2?370:55,comision_total:i===2?15:5
+    }));
+   });
+  }
   if(key==='seguimiento')await page.click('#dp-store');
   if(key==='garantia')await page.click('#btn-dash-pedidos');
   if(['garantia','historial'].includes(key))await page.evaluate(orders=>{myOrdersData=orders;renderMyOrdersList(orders)},f.f.rows.pedidos);

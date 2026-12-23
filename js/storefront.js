@@ -835,9 +835,16 @@ async function processRegister() {
                 resumeSalesStart(window.PTHSalesStart.take());
                 window.dispatchEvent(new Event('pth:catalogue-ready'));
             }
+            if (noticeAccount) noticeAccount.initialHistory = true;
             void Promise.resolve(loadProDashboard(name)).then(() => {
                 if (stillCurrent() && typeof loadAnalyticsPro === 'function') return loadAnalyticsPro(name);
-            }).catch(error => console.warn('No se pudo actualizar el panel', error));
+            }).catch(error => {
+                if (stillCurrent() && noticeAccount && !noticeAccount.ordersReady) {
+                    noticeAccount.ordersError = true;
+                    renderGestorPerformance();
+                }
+                console.warn('No se pudo actualizar el panel', error);
+            }).finally(() => { if (noticeAccount) noticeAccount.initialHistory = false; });
             window.PTHRanking?.load();
             void loadMyPayoutRequests();
         }
@@ -1081,12 +1088,15 @@ async function loadProDashboard(nombreGestor) {
     const account = commissionAccount;
     if (!isCommissionAccountCurrent(account) || account.name !== nombreGestor) return;
     const revision = ++account.ordersRevision;
+    account.ordersError = false;
+    if (!account.ordersReady) renderGestorPerformance();
     let misVentas;
     try {
         misVentas = await readGestorOrders(nombreGestor);
     } catch (error) {
         if (!isCommissionAccountCurrent(account) || revision !== account.ordersRevision) return;
         account.ordersReady = false;
+        account.ordersError = true;
         renderCommissionCenter();
         console.warn('No se pudieron actualizar los pedidos del gestor.', error.message);
         return;
@@ -1096,34 +1106,11 @@ async function loadProDashboard(nombreGestor) {
     myOrdersData = misVentas;
     void loadReferralNotices(account);
 
-    // 2. Cálculos Financieros
-    const misEntregados = misVentas.filter(p => p.estado === 'Entregado');
-    const misPendientes = misVentas.filter(p => !['Entregado','Cancelado','Rechazado'].includes(p.estado));
-
-    const porCobrar = misEntregados
-        .filter(p => p.pago_gestor === 'Pendiente' || !p.pago_gestor)
-        .reduce((acc, curr) => acc + getOrderCommission(curr), 0);
-
-    const cobrado = misEntregados
-        .filter(p => p.pago_gestor === 'Pagado')
-        .reduce((acc, curr) => acc + getOrderCommission(curr), 0);
-
-    renderGestorHome({
-        ventas: misVentas,
-        entregados: misEntregados,
-        pendientes: misPendientes,
-        porCobrar,
-        cobrado
-    });
-    // 3. RENDERIZAR TABLA DE MIS PEDIDOS
+    renderGestorHomeFromCache();
     renderMyOrdersList(misVentas);
-
-    // 4. GRÁFICA DE FUENTES
-    renderSourceChart(misVentas);
 
     // These widgets are independent of each other and of the rendered totals.
     await Promise.all([
-        loadGestorWarrantyCases(),
         injectLinksSection(nombreGestor),
         window.PTHRanking?.load()
     ]);
@@ -1321,7 +1308,7 @@ function renderMyOrdersList(lista) {
     const query=normalize(document.getElementById('search-mi-historial')?.value).replace(/^#\s*/,'');
     const rows=(lista||[]).filter(p=>(currentMyOrdersFilter==='TODOS'||p.estado===currentMyOrdersFilter
         ||(currentMyOrdersFilter==='NUEVOS_ENLACE'&&commissionAccount?.linkedOrderIds?.has(p.id))
-        ||(currentMyOrdersFilter==='ACTIVOS'&&!['Entregado','Cancelado'].includes(p.estado)))
+        ||(currentMyOrdersFilter==='ACTIVOS'&&!['Entregado','Cancelado','Rechazado'].includes(p.estado)))
         && (!query||normalize([p.cliente,p.telefono,p.producto,p.orden_dia].join(' ')).includes(query)));
     const text=escapeDetailText;
     const amount=n=>n!=null&&String(n).trim()&&Number.isFinite(Number(n))
@@ -4508,7 +4495,7 @@ function getGestorFollowupStats() {
 
 function renderGestorToday(orders = myOrdersData, followupStats = getGestorFollowupStats()) {
     const activeOrders = (Array.isArray(orders) ? orders : [])
-        .filter(order => order.estado !== 'Entregado' && order.estado !== 'Cancelado')
+        .filter(order => !['Entregado','Cancelado','Rechazado'].includes(order.estado))
         .sort((a, b) => new Date(b.fecha || b.created_at || 0) - new Date(a.fecha || a.created_at || 0));
     const todayFollowups = Number(followupStats.today) || 0;
     const overdueFollowups = Number(followupStats.overdue) || 0;
@@ -4734,6 +4721,17 @@ function isCommissionAccountCurrent(account) {
 
 function setCommissionAccount(user) {
     commissionAccount?.removeWelcome?.();
+    window.PTHResults?.clear();
+    const warranties = document.getElementById('gr-warranties');
+    if (warranties) {
+        warranties.open = false;
+        gestorWarrantyCases = [];
+        document.getElementById('gestor-warranty-count').textContent = '';
+        document.getElementById('gestor-warranty-list').replaceChildren();
+        warranties.ontoggle = () => {
+            if (warranties.open && isCommissionAccountCurrent(commissionAccount)) void loadGestorWarrantyCases();
+        };
+    }
     const banner = document.getElementById('referral-notice');
     if (banner) {
         banner.hidden = true;
@@ -4775,7 +4773,7 @@ window.addEventListener('storage', event => {
 
 function refreshGestorBalance(event) {
     const account = commissionAccount;
-    if (!isCommissionAccountCurrent(account) || account.loading || document.hidden || !navigator.onLine
+    if (!isCommissionAccountCurrent(account) || account.loading || (account.initialHistory && !account.ordersReady) || document.hidden || !navigator.onLine
         || !document.getElementById('commission-request-modal').classList.contains('hidden')) return;
     if (event?.type === 'online' || event?.persisted || !account.ordersReady
         || !commissionPayoutDetailsLoaded || Date.now() - account.updatedAt >= 60000)
@@ -4816,12 +4814,12 @@ async function loadMyPayoutRequests(refreshOrders = false) {
             refreshOrders ? readGestorOrders(account.name) : null
         ]);
         if (!isCommissionAccountCurrent(account) || revision !== account.payoutRevision) return;
-        if (requests.error || details.error) throw requests.error || details.error;
         if (refreshOrders && ordersRevision === account.ordersRevision) {
             myOrdersData = orders;
             account.ordersReady = true;
             void loadReferralNotices(account);
         }
+        if (requests.error || details.error) throw requests.error || details.error;
         commissionPayoutRequests = requests.data || [];
         commissionReservedOrderIds = new Set((details.data || []).map(detail => String(detail.pedido_id)));
         commissionPayoutDetailsLoaded = true;
@@ -4829,6 +4827,7 @@ async function loadMyPayoutRequests(refreshOrders = false) {
     } catch (error) {
         if (!isCommissionAccountCurrent(account) || revision !== account.payoutRevision) return;
         console.warn('No se pudo actualizar el saldo de comisiones.', error.message);
+        if (refreshOrders && ordersRevision === account.ordersRevision && !account.ordersReady) account.ordersError = true;
         commissionPayoutRequests = [];
         commissionReservedOrderIds.clear();
     }
@@ -4866,7 +4865,7 @@ function getCommissionCenterData() {
     const paid = delivered.filter(isCommissionPaid);
     const pipeline = orders.filter(order =>
         order.estado !== 'Entregado'
-        && order.estado !== 'Cancelado'
+        && !['Cancelado','Rechazado'].includes(order.estado)
         && getOrderCommission(order) > 0);
     const sum = list => list.reduce((total, order) => total + getOrderCommission(order), 0);
     // Las solicitudes liquidan estos mismos pedidos: no sumar de nuevo el recibo.
@@ -4911,6 +4910,7 @@ function getCommissionOrderReference(order) {
 }
 
 function renderCommissionCenter() {
+    void renderGestorPerformance();
     const list = document.getElementById('commission-center-list');
     if (!list) return;
     const data = getCommissionCenterData();
@@ -4921,7 +4921,6 @@ function renderCommissionCenter() {
     gestorBalanceView.render(commissionAccount, ready ? data.pendingTotal : null, status);
     const available = ready ? `$${data.pendingTotal.toFixed(2)}` : '—';
     const amountValues = {
-        'gestor-kpi-receivable': available,
         'commission-center-pending': available,
         'commission-center-paid': `$${data.paidTotal.toFixed(2)}`,
         'commission-center-pipeline': `$${data.pipelineTotal.toFixed(2)}`,
@@ -5747,7 +5746,7 @@ function openProtectionFollowups() {
     showDashSection('rendimiento');
 }
 
-function renderGestorHome({ ventas = [], entregados = [], pendientes = [], porCobrar = 0 }) {
+function renderGestorHome({ ventas = [], pendientes = [] }) {
     prepareGestorDashboardLayout();
 
     const firstName = (window.gestorName || 'gestor').trim().split(/\s+/)[0];
@@ -5757,9 +5756,6 @@ function renderGestorHome({ ventas = [], entregados = [], pendientes = [], porCo
         day: 'numeric',
         month: 'long'
     });
-    const deliveredTotal = entregados.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
-    const averageTicket = entregados.length ? deliveredTotal / entregados.length : 0;
-
     const title = document.getElementById('gestor-home-title');
     const date = document.getElementById('gestor-home-date');
     const summary = document.getElementById('gestor-home-summary');
@@ -5771,22 +5767,11 @@ function renderGestorHome({ ventas = [], entregados = [], pendientes = [], porCo
             : 'Todo está al día. Es un buen momento para compartir ofertas y generar nuevas ventas.';
     }
 
-    const values = {
-        'gestor-kpi-active': pendientes.length,
-        'gestor-kpi-receivable': `$${porCobrar.toFixed(2)}`,
-        'gestor-kpi-delivered': entregados.length,
-        'gestor-kpi-ticket': `$${averageTicket.toFixed(0)}`
-    };
-    Object.entries(values).forEach(([id, value]) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = value;
-    });
     window.PTHRanking?.load();
     renderGestorDailyOpportunity();
     renderGestorToday(ventas);
     updateGestorSalesPulse();
     renderCommissionCenter();
-    renderGestorPerformance(ventas);
     loadProtectedCustomerCount();
 
     const list = document.getElementById('gestor-home-orders');
@@ -5846,7 +5831,7 @@ window.addEventListener('pth:followups-updated', event => {
 function contactGestorOrder(phone) {
     const cleanPhone = String(phone || '').replace(/\D/g, '');
     if (!cleanPhone) return;
-    const normalizedPhone = cleanPhone.startsWith('53') ? cleanPhone : `53${cleanPhone}`;
+    const normalizedPhone = cleanPhone.length === 8 ? `53${cleanPhone}` : cleanPhone;
     const message = 'Hola, te escribo de ParaTuHogar para dar seguimiento a tu pedido.';
     window.open(`https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
 }
@@ -5856,7 +5841,7 @@ function requestVerifiedReview(orderId) {
     if (!order || order.estado !== 'Entregado') return alert('La opinión solo puede solicitarse para una compra entregada.');
     const cleanPhone = String(order.telefono || '').replace(/\D/g, '');
     if (!cleanPhone) return alert('Este pedido no tiene un teléfono válido.');
-    const normalizedPhone = cleanPhone.startsWith('53') ? cleanPhone : `53${cleanPhone}`;
+    const normalizedPhone = cleanPhone.length === 8 ? `53${cleanPhone}` : cleanPhone;
     const firstName = String(order.cliente || 'cliente').trim().split(/\s+/)[0];
     const product = String(order.producto || 'tu compra').replace(/\s*\[.*?\]\s*/g, '').trim();
     const message = `Hola ${firstName}. Esperamos que estés disfrutando tu compra de *${product}* en ParaTuHogar.\n\nQueremos conocer tu experiencia:\n\n1️⃣ ¿Cómo valoras nuestra atención del 1 al 5?\n2️⃣ ¿Cómo valoras la mensajería del 1 al 5?\n3️⃣ ¿Qué comentario deseas compartir?\n\nSi estás de acuerdo con que publiquemos tu opinión de forma anónima, responde también: *AUTORIZO SU PUBLICACIÓN*.\n\nSolo mostraremos el producto y la fecha aproximada. El municipio y cualquier foto se publicarán únicamente si los autorizas por separado. Nunca publicaremos tu nombre, teléfono ni esta conversación.`;
@@ -6150,6 +6135,7 @@ async function loadGestorWarrantyCases() {
     if (!container || !window.gestorName) return;
     const owner = window.currentUserData?.id;
     const token = window.PTHSecureData.token();
+    container.textContent = 'Cargando casos de garantía…';
     const { data, error } = await supabaseClient
         .from('casos_garantia')
         .select('*')
@@ -6159,454 +6145,78 @@ async function loadGestorWarrantyCases() {
     if (owner !== window.currentUserData?.id || token !== window.PTHSecureData.token()) return;
     if (error) {
         console.error('Centro de garantía no disponible:', error);
-        container.innerHTML = '<div class="p-6 text-center text-[10px] font-bold text-slate-400">Ejecuta el archivo SQL del centro de posventa para activar esta sección.</div>';
+        container.innerHTML = '<div class="p-6 text-center text-[10px] font-bold text-slate-400">No se pudieron cargar las garantías. Vuelve a abrir esta sección para reintentar.</div>';
         return;
     }
     gestorWarrantyCases = data || [];
     renderGestorWarrantyCases();
 }
 
-function getGestorOrderSource(order) {
-    const source = String(order?.origen || '').trim().toLowerCase();
-    if (source.includes('enlace')) return 'link';
-    return 'manual';
-}
-
-function getGestorCustomerKey(order) {
-    const phone = String(order?.telefono || '').replace(/\D/g, '');
-    if (phone) return `tel:${phone.slice(-8)}`;
-    return `name:${String(order?.cliente || '').trim().toLowerCase().replace(/\s+/g, ' ')}`;
-}
-
-const gestorPerformanceCharts = {};
-
-function replaceGestorPerformanceChart(key, canvasId, config) {
-    const canvas = document.getElementById(canvasId);
-    if (!canvas || typeof Chart === 'undefined') return;
-    if (gestorPerformanceCharts[key]) gestorPerformanceCharts[key].destroy();
-    gestorPerformanceCharts[key] = new Chart(canvas.getContext('2d'), config);
-}
-
-function getPerformanceChartDefaults() {
-    return {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: { duration: 650, easing: 'easeOutQuart' },
-        interaction: { mode: 'index', intersect: false },
-        plugins: {
-            legend: { display: false },
-            tooltip: {
-                backgroundColor: '#0f172a',
-                titleColor: '#fff',
-                bodyColor: '#e2e8f0',
-                padding: 12,
-                cornerRadius: 12,
-                displayColors: true
-            }
+// The history is already authorized and priced for this account. Never query again for a filter.
+async function renderGestorPerformance() {
+    const account = commissionAccount;
+    const root = document.getElementById('gestor-results');
+    const visible = () => root && !root.closest('.hidden') && isCommissionAccountCurrent(account);
+    if (!visible()) return;
+    const status = (message, retry) => {
+        root.replaceChildren();
+        const text = document.createElement('p');
+        text.setAttribute('role','status');
+        text.textContent = message;
+        root.append(text);
+        if (retry) {
+            const button = document.createElement('button');
+            button.textContent = 'Reintentar';
+            button.type = 'button';
+            button.onclick = () => { if (visible()) retry(); };
+            root.append(button);
         }
     };
-}
-
-function renderGestorPerformanceCharts(all, delivered) {
-    const chartSection = document.getElementById('sub-dash-rendimiento');
-    if (chartSection?.classList.contains('hidden')) return;
-    if (typeof Chart === 'undefined' && window.PTHAssets) {
-        window.PTHAssets.load('charts').then(() => {
-            if (!chartSection?.classList.contains('hidden')) renderGestorPerformance();
-        }).catch(error => console.warn(error.message));
+    if (!account.ordersReady) {
+        if (account.ordersError) status('No se pudieron cargar tus pedidos.', () => loadProDashboard(account.name));
+        else status('Cargando tus pedidos…');
         return;
     }
-    const baseOptions = getPerformanceChartDefaults();
-    const monthFormatter = new Intl.DateTimeFormat('es-CU', { month: 'short' });
-    const now = new Date();
-    const months = Array.from({ length: 6 }, (_, index) => {
-        const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
-        return {
-            key: `${date.getFullYear()}-${date.getMonth()}`,
-            label: monthFormatter.format(date).replace('.', '').replace(/^\w/, letter => letter.toUpperCase())
-        };
-    });
-    const deliveredByMonth = Object.fromEntries(months.map(month => [month.key, { sales: 0, commission: 0, count: 0 }]));
-    delivered.forEach(order => {
-        const date = new Date(order.fecha || order.created_at || 0);
-        const key = `${date.getFullYear()}-${date.getMonth()}`;
-        if (!deliveredByMonth[key]) return;
-        deliveredByMonth[key].sales += Number(order.total) || 0;
-        deliveredByMonth[key].commission += getOrderCommission(order);
-        deliveredByMonth[key].count += 1;
-    });
-    replaceGestorPerformanceChart('sales', 'performance-sales-chart', {
-        type: 'bar',
-        data: {
-            labels: months.map(month => month.label),
-            datasets: [
-                {
-                    type: 'bar',
-                    label: 'Ventas entregadas',
-                    data: months.map(month => deliveredByMonth[month.key].sales),
-                    backgroundColor: '#2563eb',
-                    hoverBackgroundColor: '#1d4ed8',
-                    borderRadius: 8,
-                    borderSkipped: false,
-                    maxBarThickness: 44
-                },
-                {
-                    type: 'line',
-                    label: 'Comisiones',
-                    data: months.map(month => deliveredByMonth[month.key].commission),
-                    borderColor: '#10b981',
-                    backgroundColor: '#10b981',
-                    pointBackgroundColor: '#ffffff',
-                    pointBorderColor: '#10b981',
-                    pointBorderWidth: 3,
-                    pointRadius: 4,
-                    pointHoverRadius: 6,
-                    borderWidth: 3,
-                    tension: 0.35,
-                    yAxisID: 'commission'
-                }
-            ]
-        },
-        options: {
-            ...baseOptions,
-            scales: {
-                x: {
-                    grid: { display: false },
-                    border: { display: false },
-                    ticks: { color: '#64748b', font: { size: 11, weight: 'bold' } }
-                },
-                y: {
-                    beginAtZero: true,
-                    border: { display: false },
-                    grid: { color: '#eef2f7' },
-                    ticks: {
-                        color: '#64748b',
-                        callback: value => `$${Number(value).toLocaleString('es-CU')}`
-                    }
-                },
-                commission: {
-                    beginAtZero: true,
-                    position: 'right',
-                    border: { display: false },
-                    grid: { display: false },
-                    ticks: { color: '#059669', callback: value => `$${value}` }
+    if (!window.PTHResults) status('Preparando tus resultados…');
+    try {
+        await window.PTHAssets.load('results');
+        if (!visible() || !account.ordersReady) return;
+        const rows = myOrdersData;
+        window.PTHResults.render({
+            rows, catalog:productosRaw, child:Boolean(window.currentUserData?.parent_id),
+            linked:account.linkedOrderIds, commission:getOrderCommission, available:isProductCurrentlyAvailable,
+            confirmed:commissionPayoutDetailsLoaded, reserved:commissionReservedOrderIds, paid:isCommissionPaid,
+            valid:() => visible() && rows === myOrdersData && account.ordersReady,
+            browse:() => showSection('catalogo'),
+            open:product => {
+                const current = productosRaw.find(p => p.id === product.id && p.nombre === product.nombre);
+                if (isProductCurrentlyAvailable(current)) openDetail(current.nombre,false,false,current.id);
+                else {
+                    renderGestorPerformance();
+                    alert('La ficha cambió. Comprueba la disponibilidad en el catálogo.');
                 }
             },
-            plugins: {
-                ...baseOptions.plugins,
-                tooltip: {
-                    ...baseOptions.plugins.tooltip,
-                    callbacks: {
-                        label: context => `${context.dataset.label}: $${Number(context.raw || 0).toFixed(2)}`
-                    }
-                }
+            contact:contactGestorOrder,
+            follow:() => openGestorFollowups('hoy'),
+            order:(action,row,button) => {
+                const id = String(row.id);
+                if (action === 'review') requestVerifiedReview(id);
+                if (action === 'warranty') openWarrantyCaseModal(id);
+                if (action === 'send') reenviarPedidoAdmin(id);
+                if (action === 'descargar' || action === 'compartir') prepararPDFDesdeHistorial(id,action,button);
             }
-        }
-    });
-
-    const statusGroups = [
-        { label: 'Pendientes', test: state => state.includes('pendiente'), color: '#f59e0b' },
-        { label: 'En preparación', test: state => state.includes('prepar') || state.includes('confirm'), color: '#8b5cf6' },
-        { label: 'Con mensajero', test: state => state.includes('mensaj') || state.includes('asignado'), color: '#0ea5e9' },
-        { label: 'Recogida', test: state => state.includes('recog'), color: '#14b8a6' },
-        { label: 'Entregados', test: state => state.includes('entregado'), color: '#10b981' }
-    ];
-    const funnelValues = statusGroups.map(group => all.filter(order =>
-        group.test(String(order.estado || 'Pendiente').toLowerCase())).length);
-    replaceGestorPerformanceChart('funnel', 'performance-funnel-chart', {
-        type: 'bar',
-        data: {
-            labels: statusGroups.map(group => group.label),
-            datasets: [{
-                data: funnelValues,
-                backgroundColor: statusGroups.map(group => group.color),
-                borderRadius: 8,
-                borderSkipped: false,
-                barThickness: 24
-            }]
-        },
-        options: {
-            ...baseOptions,
-            indexAxis: 'y',
-            scales: {
-                x: {
-                    beginAtZero: true,
-                    grace: '10%',
-                    border: { display: false },
-                    grid: { color: '#eef2f7' },
-                    ticks: { precision: 0, color: '#64748b' }
-                },
-                y: {
-                    grid: { display: false },
-                    border: { display: false },
-                    ticks: { color: '#334155', font: { size: 11, weight: 'bold' } }
-                }
-            },
-            plugins: {
-                ...baseOptions.plugins,
-                tooltip: {
-                    ...baseOptions.plugins.tooltip,
-                    callbacks: { label: context => `${context.raw} pedidos` }
-                }
-            }
-        }
-    });
-
-    const commissionData = getCommissionCenterData();
-    const commissionValues = [
-        commissionData.paidTotal,
-        commissionData.pendingTotal,
-        commissionData.pipelineTotal
-    ];
-    replaceGestorPerformanceChart('commission', 'performance-commission-chart', {
-        type: 'doughnut',
-        data: {
-            labels: ['Liquidado', 'Por cobrar', 'En proceso'],
-            datasets: [{
-                data: commissionValues,
-                backgroundColor: ['#10b981', '#f59e0b', '#3b82f6'],
-                hoverOffset: 7,
-                borderColor: '#ffffff',
-                borderWidth: 5
-            }]
-        },
-        options: {
-            ...baseOptions,
-            cutout: '72%',
-            plugins: {
-                ...baseOptions.plugins,
-                tooltip: {
-                    ...baseOptions.plugins.tooltip,
-                    callbacks: { label: context => `${context.label}: $${Number(context.raw || 0).toFixed(2)}` }
-                }
-            }
-        }
-    });
-    const commissionLegend = document.getElementById('performance-commission-legend');
-    if (commissionLegend) {
-        const total = commissionValues.reduce((sum, value) => sum + value, 0);
-        const rows = [
-            ['Liquidado', commissionValues[0], 'bg-emerald-500'],
-            ['Por cobrar', commissionValues[1], 'bg-amber-500'],
-            ['En proceso', commissionValues[2], 'bg-blue-500']
-        ];
-        commissionLegend.innerHTML = rows.map(([label, value, color]) => `
-            <div class="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
-                <span class="flex items-center gap-2 text-[10px] font-black text-slate-600"><i class="h-2.5 w-2.5 rounded-full ${color}"></i>${label}</span>
-                <span class="text-xs font-black text-slate-900">$${Number(value).toFixed(2)} <small class="text-[8px] text-slate-400">${total ? Math.round((value / total) * 100) : 0}%</small></span>
-            </div>`).join('');
-    }
-
-    const sourceLabels = ['Por mi enlace', 'Registrado por mí'];
-    const sourceValues = ['link', 'manual'].map(source =>
-        all.filter(order => getGestorOrderSource(order) === source).length);
-    replaceGestorPerformanceChart('sources', 'performance-source-chart', {
-        type: 'doughnut',
-        data: {
-            labels: sourceLabels,
-            datasets: [{
-                data: sourceValues,
-                backgroundColor: ['#2563eb', '#f97316'],
-                borderColor: '#ffffff',
-                borderWidth: 5,
-                hoverOffset: 6
-            }]
-        },
-        options: {
-            ...baseOptions,
-            cutout: '68%',
-            plugins: {
-                ...baseOptions.plugins,
-                tooltip: {
-                    ...baseOptions.plugins.tooltip,
-                    callbacks: { label: context => `${context.label}: ${context.raw} pedidos` }
-                }
-            }
-        }
-    });
-}
-
-function renderGestorPerformance(orders = myOrdersData) {
-    const section = document.getElementById('sub-dash-rendimiento');
-    if (!section) return;
-    const all = (Array.isArray(orders) ? orders : []).filter(order => order.estado !== 'Cancelado');
-    const delivered = all.filter(order => order.estado === 'Entregado');
-    const deliveredValue = delivered.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
-    const closeRate = all.length ? Math.round((delivered.length / all.length) * 100) : 0;
-    const deliveredCommission = delivered.reduce((sum, order) => sum + getOrderCommission(order), 0);
-    const activeOrders = all.filter(order => order.estado !== 'Entregado');
-
-    const now = new Date();
-    const thirtyDaysAgo = new Date(now);
-    thirtyDaysAgo.setDate(now.getDate() - 30);
-    const sixtyDaysAgo = new Date(now);
-    sixtyDaysAgo.setDate(now.getDate() - 60);
-    const orderDate = order => new Date(order.fecha || order.created_at || 0);
-    const currentDelivered = delivered.filter(order => orderDate(order) >= thirtyDaysAgo).length;
-    const previousDelivered = delivered.filter(order => {
-        const date = orderDate(order);
-        return date >= sixtyDaysAgo && date < thirtyDaysAgo;
-    }).length;
-    const trend = currentDelivered - previousDelivered;
-
-    const customerMap = new Map();
-    all.forEach(order => {
-        const key = getGestorCustomerKey(order);
-        if (key === 'name:') return;
-        if (!customerMap.has(key)) {
-            customerMap.set(key, {
-                name: order.cliente || 'Cliente',
-                phone: String(order.telefono || '').replace(/\D/g, ''),
-                orders: []
-            });
-        }
-        customerMap.get(key).orders.push(order);
-    });
-    const repeatCustomers = [...customerMap.values()]
-        .filter(customer => customer.orders.length >= 2)
-        .sort((a, b) => {
-            if (b.orders.length !== a.orders.length) return b.orders.length - a.orders.length;
-            return Math.max(...b.orders.map(order => orderDate(order).getTime())) -
-                Math.max(...a.orders.map(order => orderDate(order).getTime()));
         });
-    const uniqueCustomers = customerMap.size;
-    const repeatRate = uniqueCustomers ? Math.round((repeatCustomers.length / uniqueCustomers) * 100) : 0;
-
-    const values = {
-        'performance-delivered': String(delivered.length),
-        'performance-close-rate': `${closeRate}%`,
-        'performance-repeat-count': String(repeatCustomers.length),
-        'performance-sales-total': `$${deliveredValue.toFixed(0)}`,
-        'performance-average-ticket': `$${(delivered.length ? deliveredValue / delivered.length : 0).toFixed(0)}`,
-        'performance-average-commission': `$${(delivered.length ? deliveredCommission / delivered.length : 0).toFixed(2)}`,
-        'performance-active-orders': String(activeOrders.length),
-        'performance-repeat-rate': `${repeatRate}%`
-    };
-    Object.entries(values).forEach(([id, value]) => {
-        const element = document.getElementById(id);
-        if (element) element.textContent = value;
-    });
-    const trendElement = document.getElementById('performance-delivered-trend');
-    if (trendElement) {
-        trendElement.textContent = trend === 0
-            ? `${currentDelivered} en los últimos 30 días · sin cambio`
-            : `${currentDelivered} en 30 días · ${trend > 0 ? '+' : ''}${trend} vs. periodo anterior`;
+    } catch (error) {
+        if (!visible()) return;
+        console.warn('No se pudieron mostrar los resultados.',error.message);
+        status('No se pudieron mostrar tus resultados.',renderGestorPerformance);
     }
-    const insight = document.getElementById('performance-main-insight');
-    if (insight) {
-        if (!all.length) {
-            insight.textContent = 'Con tu primer pedido verás aquí tus ventas, clientes y entregas.';
-        } else if (repeatCustomers.length) {
-            insight.textContent = `Tienes ${repeatCustomers.length} ${repeatCustomers.length === 1 ? 'cliente que ya volvió' : 'clientes que ya volvieron'}. Recontactarlos puede ser tu camino más corto hacia la próxima venta.`;
-        } else if (closeRate >= 60) {
-            insight.textContent = `Se entregó el ${closeRate}% de tus pedidos válidos. Revisa los que siguen pendientes.`;
-        } else {
-            insight.textContent = `Se entregó el ${closeRate}% de tus pedidos válidos. Revisa los pedidos activos y los contactos atrasados.`;
-        }
-    }
-
-    const sourceDefinitions = [
-        { key: 'link', label: 'Por mi enlace', color: 'bg-blue-600', text: 'text-blue-700' },
-        { key: 'manual', label: 'Registrado por mí', color: 'bg-orange-500', text: 'text-orange-700' }
-    ];
-    const knownSourceTotal = all.length;
-    const sourcesContainer = document.getElementById('performance-sources');
-    if (sourcesContainer) {
-        sourcesContainer.innerHTML = sourceDefinitions.map(source => {
-            const count = all.filter(order => getGestorOrderSource(order) === source.key).length;
-            const percentage = knownSourceTotal ? Math.round((count / knownSourceTotal) * 100) : 0;
-            return `
-                <div>
-                    <div class="mb-2 flex items-center justify-between gap-3 text-[10px] font-black">
-                        <span class="${source.text}">${source.label}</span>
-                        <span class="text-slate-700">${count} · ${percentage}%</span>
-                    </div>
-                    <div class="h-2 overflow-hidden rounded-full bg-slate-100">
-                        <div class="h-full rounded-full ${source.color}" style="width:${percentage}%"></div>
-                    </div>
-                </div>`;
-        }).join('');
-    }
-    const sourceNote = document.getElementById('performance-source-note');
-    if (sourceNote) {
-        sourceNote.textContent = '“Por mi enlace” identifica pedidos atribuidos a tu enlace personal. Los demás corresponden a órdenes registradas directamente por ti.';
-    }
-    renderGestorPerformanceCharts(all, delivered);
-
-    const repeatContainer = document.getElementById('performance-repeat-customers');
-    if (repeatContainer) {
-        if (!repeatCustomers.length) {
-            repeatContainer.innerHTML = `
-                <div class="p-8 text-center">
-                    <span class="material-symbols-outlined text-3xl text-slate-300">group</span>
-                    <p class="mt-2 text-xs font-black text-slate-700">Aún no hay compradores recurrentes</p>
-                    <p class="mt-1 text-[10px] font-bold text-slate-400">Se destacarán automáticamente al completar su segundo pedido.</p>
-                </div>`;
-        } else {
-            repeatContainer.innerHTML = repeatCustomers.slice(0, 6).map(customer => {
-                const deliveredCount = customer.orders.filter(order => order.estado === 'Entregado').length;
-                const total = customer.orders
-                    .filter(order => order.estado === 'Entregado')
-                    .reduce((sum, order) => sum + (Number(order.total) || 0), 0);
-                const phone = customer.phone;
-                return `
-                    <article class="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 p-4 md:px-6">
-                        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-                            <span class="material-symbols-outlined">workspace_premium</span>
-                        </div>
-                        <div class="min-w-0">
-                            <p class="truncate text-xs font-black text-slate-800">${gestorSafeText(customer.name)}</p>
-                            <p class="mt-1 text-[9px] font-bold text-slate-400">${customer.orders.length} pedidos · ${deliveredCount} entregados · $${total.toFixed(0)}</p>
-                        </div>
-                        ${phone ? `<button onclick="contactGestorOrder('${phone}')" class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600" title="Recontactar por WhatsApp"><i class="fab fa-whatsapp"></i></button>` : ''}
-                    </article>`;
-            }).join('');
-        }
-    }
-
-    const ordersContainer = document.getElementById('performance-orders');
-    if (!ordersContainer) return;
-    const recent = [...all].sort((a, b) => orderDate(b) - orderDate(a)).slice(0, 12);
-    if (!recent.length) {
-        ordersContainer.innerHTML = '<div class="p-8 text-center text-xs font-bold text-slate-400">Todavía no hay pedidos para gestionar.</div>';
-        return;
-    }
-    ordersContainer.innerHTML = recent.map(order => {
-        const id = String(order.id || '').replace(/'/g, '');
-        const phone = String(order.telefono || '').replace(/\D/g, '');
-        const source = getGestorOrderSource(order);
-        const sourceLabels = { link: 'Mi enlace', manual: 'Registrado por mí' };
-        return `
-            <article class="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:px-6">
-                <div class="min-w-0">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <p class="truncate text-xs font-black text-slate-800">${gestorSafeText(order.cliente || 'Cliente')}</p>
-                        <span class="rounded-full bg-slate-100 px-2 py-1 text-[8px] font-black uppercase text-slate-500">${sourceLabels[source]}</span>
-                        <span class="rounded-full bg-blue-50 px-2 py-1 text-[8px] font-black uppercase text-blue-700">${gestorSafeText(order.estado || 'Pendiente')}</span>
-                    </div>
-                    <p class="mt-1 truncate text-[10px] font-bold text-slate-500">${gestorSafeText(order.producto || 'Pedido')}</p>
-                    <p class="mt-1 text-[9px] font-bold text-slate-400">${getCommissionOrderDate(order)} · $${(Number(order.total) || 0).toFixed(0)}</p>
-                </div>
-                <div class="flex gap-2 overflow-x-auto">
-                    ${phone ? `<button onclick="contactGestorOrder('${phone}')" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600" title="WhatsApp"><i class="fab fa-whatsapp"></i></button>` : ''}
-                    ${order.estado === 'Entregado' && phone ? `<button onclick="requestVerifiedReview('${id}')" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600" title="Solicitar opinión verificada"><span class="material-symbols-outlined text-lg">reviews</span></button>` : ''}
-                    ${order.estado === 'Entregado' ? `<button onclick="openWarrantyCaseModal('${id}')" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600" title="Reportar garantía"><span class="material-symbols-outlined text-lg">health_and_safety</span></button>` : ''}
-                    <button onclick="reenviarPedidoAdmin('${id}')" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600" title="Reenviar pedido"><span class="material-symbols-outlined text-lg">send</span></button>
-                    <button onclick="prepararPDFDesdeHistorial('${id}','descargar',this)" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600" title="Descargar factura"><span class="material-symbols-outlined text-lg">download</span></button>
-                    <button onclick="prepararPDFDesdeHistorial('${id}','compartir',this)" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600" title="Compartir factura"><span class="material-symbols-outlined text-lg">share</span></button>
-                </div>
-            </article>`;
-    }).join('');
 }
 
 function renderGestorHomeFromCache() {
     const ventas = Array.isArray(myOrdersData) ? myOrdersData : [];
-    const entregados = ventas.filter(order => order.estado === 'Entregado');
-    const pendientes = ventas.filter(order => order.estado !== 'Entregado' && order.estado !== 'Cancelado');
-    const porCobrar = entregados
-        .filter(order => order.pago_gestor === 'Pendiente' || !order.pago_gestor)
-        .reduce((sum, order) => sum + (Number(order.comision_total) || 0), 0);
-    renderGestorHome({ ventas, entregados, pendientes, porCobrar });
+    const pendientes = ventas.filter(order => !['Entregado','Cancelado','Rechazado'].includes(order.estado));
+    renderGestorHome({ventas, pendientes});
 }
 
 function openGestorTool(tool) {
@@ -6647,6 +6257,7 @@ function toggleGestorAdvanced(forceOpen) {
         : Array.from(blocks).some(block => block.classList.contains('hidden'));
     blocks.forEach(block => block.classList.toggle('hidden', !shouldOpen));
     document.getElementById('gestor-advanced-icon')?.classList.toggle('rotate-180', shouldOpen);
+    if (shouldOpen && window.gestorName && typeof loadAnalyticsPro === 'function') void loadAnalyticsPro(window.gestorName);
     const label = document.querySelector('#gestor-advanced-toggle > span:first-child');
     if (label) {
         label.innerHTML = `<span class="material-symbols-outlined text-lg">monitoring</span> ${shouldOpen ? 'Ocultar análisis avanzado' : 'Ver análisis e historial completo'}`;
@@ -8939,18 +8550,28 @@ function generateStoryForProduct(name) { return openStoryComposer(name); }
 function generateQuickStoryForProduct(name) { return openStoryComposer(name); }
 
 async function loadAnalyticsPro(nombreGestor) {
-    const { data: pedidos, error } = await supabaseClient.from('pedidos').select('*');
-    if (error || !pedidos) return;
-
+    const account = commissionAccount;
+    const radar = document.getElementById('ana-tendencia-global');
+    if (!isCommissionAccountCurrent(account) || account.name !== nombreGestor || !account.ordersReady || !radar || radar.closest('.hidden')) return;
     const level = window.currentGestorLevel || 0;
-    const misPedidos = pedidos.filter(p => p.gestor === nombreGestor && p.estado !== 'Cancelado');
+    let insights;
+    if (level >= 3) {
+        try {
+            await window.PTHAssets.load('results');
+            if (!isCommissionAccountCurrent(account) || radar.closest('.hidden')) return;
+            insights = window.PTHResults.advanced(myOrdersData,level);
+        } catch {
+            if (isCommissionAccountCurrent(account)) radar.textContent = 'Vuelve a abrir el análisis para reintentar.';
+            return;
+        }
+    }
 
     // --- MEJOR HORARIO (EL ORÁCULO DE VENTAS) ---
     const elHorario = document.getElementById('ana-hora-pico');
     if (elHorario) {
         if (level >= 4) {
-            elHorario.innerText = getPeakSalesTime(misPedidos);
-            elHorario.className = "text-3xl font-black text-primary animate-pulse";
+            elHorario.innerText = insights.peak;
+            elHorario.className = "text-3xl font-black text-primary";
         } else {
             elHorario.innerHTML = `
                 <div class="flex flex-col items-center justify-center py-2 opacity-40">
@@ -8963,32 +8584,27 @@ async function loadAnalyticsPro(nombreGestor) {
         }
     }
 
-    // --- TENDENCIA GLOBAL (EL RADAR DE DINERO) ---
-    const elTendencia = document.getElementById('ana-tendencia-global');
-    if (elTendencia) {
-        if (level >= 3) {
-            const tendencias = getGlobalTrendRadar(pedidos);
-            elTendencia.innerHTML = tendencias.map((t, i) => `
-                <div class="flex justify-between items-center mb-1 group">
-                    <span class="text-[10px] font-black uppercase text-gray-500">#${i+1} ${t.name}</span>
-                    <span class="bg-emerald-100 text-emerald-600 text-[10px] font-black px-2 py-0.5 rounded-full">
-                        ${t.count} VENTAS HOY
-                    </span>
+    if (level >= 3) {
+        radar.innerHTML = insights.top.map((t, i) => `
+            <div class="flex justify-between items-center mb-1 group">
+                <span class="text-[10px] font-black uppercase text-gray-500">#${i+1} ${gestorSafeText(t.name)}</span>
+                <span class="bg-emerald-100 text-emerald-600 text-[10px] font-black px-2 py-0.5 rounded-full">
+                    ${t.count} ENTREGAS · 7 DÍAS
+                </span>
+            </div>
+        `).join('') || 'Sin entregas en los últimos 7 días.';
+    } else {
+        radar.innerHTML = `
+            <div class="flex flex-col items-center justify-center py-2">
+                <div class="relative mb-2">
+                    <span class="material-symbols-outlined text-4xl text-slate-200">radar</span>
+                    <span class="material-symbols-outlined absolute top-0 right-0 text-sm text-red-500 animate-ping">lock</span>
                 </div>
-            `).join('');
-        } else {
-            elTendencia.innerHTML = `
-                <div class="flex flex-col items-center justify-center py-2">
-                    <div class="relative mb-2">
-                        <span class="material-symbols-outlined text-4xl text-slate-200">radar</span>
-                        <span class="material-symbols-outlined absolute top-0 right-0 text-sm text-red-500 animate-ping">lock</span>
-                    </div>
-                    <p class="text-[10px] font-bold uppercase tracking-widest text-center text-slate-300">
-                        <span class="text-slate-400">Radar de Mercado</span> Bloqueado<br>
-                        Mira qué están vendiendo los Pro en Nivel 3.
-                    </p>
-                </div>`;
-        }
+                <p class="text-[10px] font-bold uppercase tracking-widest text-center text-slate-300">
+                    <span class="text-slate-400">Tus tendencias</span><br>
+                    Revisa tus productos con más entregas en el nivel 3.
+                </p>
+            </div>`;
     }
 }
 
@@ -10085,7 +9701,7 @@ async function openSellerAcademy(trigger,focus,contextStep) {
     if (!id || trigger.disabled) return;
     trigger.setAttribute('aria-busy','true');
     try {
-        const academy=await import('./academy.mjs?v=20261222-d1');
+        const academy=await import('./academy.mjs?v=20261223-resultados1');
         if (sellerAcademyAccount()===id) await academy.open({id,trigger,current:sellerAcademyAccount,focus,contextStep});
     } catch {
         if (sellerAcademyAccount()===id) alert('No pudimos abrir la Academia. Comprueba tu conexión e inténtalo de nuevo.');
@@ -10094,7 +9710,7 @@ async function openSellerAcademy(trigger,focus,contextStep) {
 function loadShopFeature(name) {
     if (!shopFeatures.has(name)) shopFeatures.set(name,new Promise((resolve,reject)=>{
         const script = document.createElement('script');
-        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261222-academia4':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
+        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261223-resultados1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
         script.onload = resolve;
         script.onerror = () => {shopFeatures.delete(name);script.remove();reject(Error('Feature unavailable'));};
         document.head.append(script);
@@ -10839,56 +10455,6 @@ function fileToBase64(file) {
     });
 }
 
-// --- LÓGICA NIVEL 4: MEJOR HORARIO (Basado en pedidos del gestor) ---
-function getPeakSalesTime(misPedidos) {
-    if (!misPedidos || misPedidos.length === 0) return "Sin datos";
-
-    // Creamos un mapa de 24 horas
-    const horasConteo = Array(24).fill(0);
-
-    misPedidos.forEach(p => {
-        const fecha = new Date(p.fecha || p.created_at);
-        const hora = fecha.getHours();
-        horasConteo[hora]++;
-    });
-
-    // Encontramos la hora con más pedidos
-    const maxVentas = Math.max(...horasConteo);
-    const horaPico = horasConteo.indexOf(maxVentas);
-
-    // Formateamos el rango (Ej: 14:00 - 16:00)
-    const inicio = horaPico;
-    const fin = (horaPico + 2) % 24;
-
-    const format = (h) => h === 0 ? "12 AM" : h > 12 ? `${h - 12} PM` : `${h} AM`;
-
-    return `${format(inicio)} - ${format(fin)}`;
-}
-
-// --- LÓGICA NIVEL 3: RADAR DE TENDENCIAS (Global - Últimos 7 días) ---
-function getGlobalTrendRadar(todosLosPedidos) {
-    if (!todosLosPedidos || todosLosPedidos.length === 0) return "Analizando mercado...";
-
-    const hace7Dias = new Date();
-    hace7Dias.setDate(hace7Dias.getDate() - 7);
-
-    // Filtramos solo pedidos recientes para detectar "Tendencia", no historia
-    const pedidosRecientes = todosLosPedidos.filter(p => new Date(p.fecha || p.created_at) >= hace7Dias);
-
-    const conteoProductos = {};
-    pedidosRecientes.forEach(p => {
-        // Limpiamos el nombre del producto (ej: "1x Split..." -> "Split")
-        let nombre = p.producto.replace(/^\d+x\s+/, '').split('[')[0].trim();
-        conteoProductos[nombre] = (conteoProductos[nombre] || 0) + 1;
-    });
-
-    // Ordenamos y tomamos los 3 mejores
-    return Object.entries(conteoProductos)
-        .sort(([, a], [, b]) => b - a)
-        .slice(0, 3)
-        .map(([name, count]) => ({ name, count }));
-}
-
 // 1. Cargar gestores pendientes (Llamar esto dentro de loadAdminData)
 // Variables globales para los filtros
 let globalAgentsList = [];
@@ -11057,12 +10623,6 @@ async function buscarDuenoPorIP() {
     } catch (e) { return null; }
 }
 
-// --- NUEVA FUNCIÓN: GRÁFICA DE ORIGEN DE VENTAS ---
-function renderSourceChart(ventas) {
-    const existingChart = document.getElementById('chart-sources-container');
-    if (existingChart) existingChart.remove();
-    renderGestorPerformance(ventas);
-}
 function esMensajeriaAmbigua(texto) {
     if (!texto) return false;
     const t = texto.toLowerCase();

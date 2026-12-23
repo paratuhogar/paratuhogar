@@ -60,6 +60,8 @@ test('Cada paso tiene una demostración y el asistente respeta los permisos',()=
  assert.equal(answer('¿Cómo comparto mi tienda?',lessons).guide.id,'tienda');
  assert.equal(answer('Quiero instalar un split',lessons.filter(g=>!g.requires)),null);
  assert.equal(answer('¿Cómo solicito un servicio solar?',lessons).guide.id,'servicios');
+ assert.equal(answer('¿Qué me conviene vender?',lessons).guide.id,'resultados');
+ assert.equal(answer('¿Qué producto me deja más comisión?',lessons).index,3);
  assert.equal(answer('abcdefxyz',lessons),null);
 });
 test('El informe voluntario solo contiene el avance declarado y no admite guías inventadas',async()=>{
@@ -85,7 +87,7 @@ test('Cada guía tiene vídeo y cada solución lleva a un paso válido y autoriz
  const {clips}=JSON.parse(readFileSync('guias/gestores.json'));
  for(const g of lessons)assert.ok(videoIds(clips,g.id).length,g.id);
  const all=solutions(lessons);
- assert.equal(all.length,17);
+ assert.equal(all.length,18);
  assert.deepEqual(pathway(lessons).flatMap(s=>s.items.map(g=>g.id)),stages.flatMap(s=>s[2]));
  const permitted=lessons.filter(g=>!g.requires);
  assert.ok(solutions(permitted).every(([id,i])=>permitted.find(g=>g.id===id)?.steps[i]));

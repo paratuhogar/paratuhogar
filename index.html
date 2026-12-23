@@ -254,7 +254,7 @@
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
     <script src="js/storefront-support.min.js?v=20261222-academia5" defer></script>
-    <script src="js/internal-assets.js?v=20261222-historial2" defer></script>
+    <script src="js/internal-assets.js?v=20261223-resultados1" defer></script>
     <script defer src="/js/google-measurement.js?v=20260928-google-1"></script>
     <script>
         (function (root) {
@@ -271,7 +271,7 @@
         })(document.documentElement);
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261221-pie1" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261222-historial2" defer></script>
+    <script src="js/storefront.min.js?v=20261223-resultados1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -1343,41 +1343,6 @@
                     <p class="mt-2 text-xs text-slate-500">Comprobando entregas y posición…</p>
                 </section>
 
-                <section aria-label="Indicadores principales" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
-                        <div class="mb-4 flex items-center justify-between">
-                            <span class="rounded-xl bg-amber-50 p-2 text-amber-600 material-symbols-outlined">pending_actions</span>
-                            <span class="text-[9px] font-black uppercase tracking-wider text-slate-400">Atender</span>
-                        </div>
-                        <strong id="gestor-kpi-active" class="block text-2xl font-black text-slate-900">—</strong>
-                        <span class="text-[11px] font-bold text-slate-500">Pedidos activos</span>
-                    </article>
-                    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
-                        <div class="mb-4 flex items-center justify-between">
-                            <span class="rounded-xl bg-emerald-50 p-2 text-emerald-600 material-symbols-outlined">payments</span>
-                            <span class="text-[9px] font-black uppercase tracking-wider text-slate-400">Disponible</span>
-                        </div>
-                        <strong id="gestor-kpi-receivable" class="block text-2xl font-black text-slate-900">—</strong>
-                        <span class="text-[11px] font-bold text-slate-500">Comisión por cobrar</span>
-                    </article>
-                    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
-                        <div class="mb-4 flex items-center justify-between">
-                            <span class="rounded-xl bg-blue-50 p-2 text-blue-600 material-symbols-outlined">task_alt</span>
-                            <span class="text-[9px] font-black uppercase tracking-wider text-slate-400">Histórico</span>
-                        </div>
-                        <strong id="gestor-kpi-delivered" class="block text-2xl font-black text-slate-900">—</strong>
-                        <span class="text-[11px] font-bold text-slate-500">Pedidos entregados</span>
-                    </article>
-                    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
-                        <div class="mb-4 flex items-center justify-between">
-                            <span class="rounded-xl bg-violet-50 p-2 text-violet-600 material-symbols-outlined">receipt_long</span>
-                            <span class="text-[9px] font-black uppercase tracking-wider text-slate-400">Promedio</span>
-                        </div>
-                        <strong id="gestor-kpi-ticket" class="block text-2xl font-black text-slate-900">—</strong>
-                        <span class="text-[11px] font-bold text-slate-500">Importe por entrega</span>
-                    </article>
-                </section>
-
                 <section id="gestor-sales-pulse" class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
                     <div class="flex items-start justify-between gap-4 border-b border-slate-100 p-5 md:px-6">
                         <div class="flex min-w-0 items-start gap-3">
@@ -1669,159 +1634,14 @@
             </div>
         </div>
 
-        <!-- 4. RENDIMIENTO, CLIENTES Y GESTIÓN COMERCIAL -->
-        <section id="sub-dash-rendimiento" class="hidden animate-fade-in space-y-5">
-            <div class="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0b2550] via-[#174f91] to-[#1f78b9] p-6 text-white shadow-xl shadow-blue-950/15 md:p-8">
-                <p class="text-[10px] font-black uppercase tracking-[0.2em] text-blue-100">Centro de rendimiento</p>
-                <h2 class="mt-2 text-2xl font-black tracking-tight md:text-3xl">Mis resultados</h2>
-                <p id="performance-main-insight" class="mt-3 max-w-3xl text-sm leading-relaxed text-blue-50">Analizando tus pedidos, clientes y canales de venta…</p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <article class="rounded-2xl border border-blue-100 bg-blue-50 p-4">
-                    <span class="text-[9px] font-black uppercase tracking-wider text-blue-700">Entregas</span>
-                    <strong id="performance-delivered" class="mt-2 block text-2xl font-black text-blue-950">0</strong>
-                    <span id="performance-delivered-trend" class="text-[9px] font-bold text-blue-600">Últimos 30 días</span>
-                </article>
-                <article class="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
-                    <span class="text-[9px] font-black uppercase tracking-wider text-emerald-700">Tasa de cierre</span>
-                    <strong id="performance-close-rate" class="mt-2 block text-2xl font-black text-emerald-950">0%</strong>
-                    <span class="text-[9px] font-bold text-emerald-600">Entregados / pedidos válidos</span>
-                </article>
-                <article class="rounded-2xl border border-violet-100 bg-violet-50 p-4">
-                    <span class="text-[9px] font-black uppercase tracking-wider text-violet-700">Clientes recurrentes</span>
-                    <strong id="performance-repeat-count" class="mt-2 block text-2xl font-black text-violet-950">0</strong>
-                    <span class="text-[9px] font-bold text-violet-600">Compraron 2 veces o más</span>
-                </article>
-                <article class="rounded-2xl border border-amber-100 bg-amber-50 p-4">
-                    <span class="text-[9px] font-black uppercase tracking-wider text-amber-700">Venta entregada</span>
-                    <strong id="performance-sales-total" class="mt-2 block text-2xl font-black text-amber-950">$0</strong>
-                    <span class="text-[9px] font-bold text-amber-600">Valor histórico gestionado</span>
-                </article>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <span class="text-[8px] font-black uppercase tracking-wider text-slate-400">Ticket promedio</span>
-                    <strong id="performance-average-ticket" class="mt-1 block text-xl font-black text-slate-900">$0</strong>
-                </article>
-                <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <span class="text-[8px] font-black uppercase tracking-wider text-slate-400">Comisión media</span>
-                    <strong id="performance-average-commission" class="mt-1 block text-xl font-black text-emerald-700">$0</strong>
-                </article>
-                <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <span class="text-[8px] font-black uppercase tracking-wider text-slate-400">Pedidos activos</span>
-                    <strong id="performance-active-orders" class="mt-1 block text-xl font-black text-amber-700">0</strong>
-                </article>
-                <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <span class="text-[8px] font-black uppercase tracking-wider text-slate-400">Tasa de recompra</span>
-                    <strong id="performance-repeat-rate" class="mt-1 block text-xl font-black text-violet-700">0%</strong>
-                </article>
-            </div>
-
-            <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-                <div class="border-b border-slate-100 p-5 md:flex md:items-center md:justify-between md:px-6">
-                    <div>
-                        <p class="text-[10px] font-black uppercase tracking-[0.16em] text-amber-700">Posventa responsable</p>
-                        <h3 class="mt-1 text-lg font-black text-slate-900">Garantías de mis clientes</h3>
-                        <p class="mt-1 text-[10px] font-bold text-slate-500">Organiza el caso, coordina con Ángel y mantén informado al cliente.</p>
-                    </div>
-                    <span id="gestor-warranty-count" class="mt-3 inline-flex rounded-full bg-amber-50 px-3 py-2 text-[9px] font-black uppercase text-amber-700 md:mt-0">0 casos activos</span>
-                </div>
-                <div id="gestor-warranty-list" class="divide-y divide-slate-100">
-                    <div class="p-8 text-center text-xs font-bold text-slate-400">Cargando casos de garantía…</div>
-                </div>
-            </section>
-
-            <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-                <div class="flex flex-col gap-3 border-b border-slate-100 p-5 md:flex-row md:items-center md:justify-between md:px-6">
-                    <div>
-                        <p class="text-[10px] font-black uppercase tracking-[0.16em] text-blue-700">Evolución comercial</p>
-                        <h3 class="mt-1 text-lg font-black text-slate-900">Ventas y comisiones por mes</h3>
-                        <p class="mt-1 text-[10px] font-bold text-slate-500">Las barras muestran ventas entregadas; la línea, comisiones generadas.</p>
-                    </div>
-                    <div class="flex items-center gap-3 text-[9px] font-black">
-                        <span class="flex items-center gap-1.5 text-blue-700"><i class="h-2.5 w-2.5 rounded-sm bg-blue-600"></i> Ventas</span>
-                        <span class="flex items-center gap-1.5 text-emerald-700"><i class="h-0.5 w-4 bg-emerald-500"></i> Comisión</span>
-                    </div>
-                </div>
-                <div class="overflow-x-auto p-4 md:p-6">
-                    <div class="relative h-[280px] min-w-[660px]">
-                        <canvas id="performance-sales-chart" aria-label="Gráfico mensual de ventas y comisiones"></canvas>
-                    </div>
-                </div>
-            </section>
-
-            <div class="grid gap-5 xl:grid-cols-2">
-                <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-                    <div class="border-b border-slate-100 p-5 md:px-6">
-                        <p class="text-[10px] font-black uppercase tracking-[0.16em] text-amber-700">Flujo operativo</p>
-                        <h3 class="mt-1 text-lg font-black text-slate-900">Embudo de pedidos</h3>
-                        <p class="mt-1 text-[10px] font-bold text-slate-500">Detecta dónde se concentran las ventas que aún no han llegado a entrega.</p>
-                    </div>
-                    <div class="overflow-x-auto p-4 md:p-6">
-                        <div class="relative h-[250px] min-w-[520px]">
-                            <canvas id="performance-funnel-chart" aria-label="Embudo por estado de pedidos"></canvas>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-                    <div class="border-b border-slate-100 p-5 md:px-6">
-                        <p class="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-700">Ganancia del gestor</p>
-                        <h3 class="mt-1 text-lg font-black text-slate-900">Estado de tus comisiones</h3>
-                        <p class="mt-1 text-[10px] font-bold text-slate-500">Compara lo liquidado, lo disponible y lo que está en proceso.</p>
-                    </div>
-                    <div class="grid gap-4 p-4 sm:grid-cols-[240px_1fr] sm:items-center md:p-6">
-                        <div class="relative mx-auto h-[220px] w-[220px]">
-                            <canvas id="performance-commission-chart" aria-label="Distribución de comisiones"></canvas>
-                        </div>
-                        <div id="performance-commission-legend" class="space-y-3"></div>
-                    </div>
-                </section>
-            </div>
-
-            <div class="grid gap-5 xl:grid-cols-2">
-                <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
-                    <div class="flex items-start justify-between gap-4">
-                        <div>
-                            <p class="text-[10px] font-black uppercase tracking-[0.16em] text-blue-700">Canales que convierten</p>
-                            <h3 class="mt-1 text-lg font-black text-slate-900">Origen de tus pedidos</h3>
-                        </div>
-                        <span class="material-symbols-outlined rounded-xl bg-blue-50 p-2 text-blue-600">donut_large</span>
-                    </div>
-                    <div class="relative mx-auto mt-5 h-[190px] w-[190px]">
-                        <canvas id="performance-source-chart" aria-label="Distribución de origen de pedidos"></canvas>
-                    </div>
-                    <div id="performance-sources" class="mt-5 space-y-4"></div>
-                    <p id="performance-source-note" class="mt-5 rounded-xl bg-slate-50 p-3 text-[10px] font-bold leading-relaxed text-slate-500"></p>
-                </section>
-
-                <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex items-start justify-between gap-4 border-b border-slate-100 p-5 md:p-6">
-                        <div>
-                            <p class="text-[10px] font-black uppercase tracking-[0.16em] text-violet-700">Oportunidad de recompra</p>
-                            <h3 class="mt-1 text-lg font-black text-slate-900">Clientes que vuelven</h3>
-                        </div>
-                        <button onclick="openGestorFollowups('hoy')" class="rounded-xl border border-violet-100 bg-violet-50 px-3 py-2 text-[9px] font-black uppercase text-violet-700">Seguimientos</button>
-                    </div>
-                    <div id="performance-repeat-customers" class="divide-y divide-slate-100"></div>
-                </section>
-            </div>
-
-            <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-                <div class="border-b border-slate-100 p-5 md:flex md:items-center md:justify-between md:px-6">
-                    <div>
-                        <p class="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-700">Mesa de trabajo</p>
-                        <h3 class="mt-1 text-lg font-black text-slate-900">Pedidos y próximas acciones</h3>
-                        <p class="mt-1 text-[10px] font-bold text-slate-500">Contacta, reenvía, descarga o comparte la factura sin salir de tu rendimiento.</p>
-                    </div>
-                    <button onclick="openGestorFollowups('hoy')" class="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-[9px] font-black uppercase text-white md:mt-0">
-                        <span class="material-symbols-outlined text-base">notifications_active</span> Ver seguimiento
-                    </button>
-                </div>
-                <div id="performance-orders" class="divide-y divide-slate-100"></div>
-            </section>
+        <!-- 4. Resultados del gestor -->
+        <section id="sub-dash-rendimiento" class="hidden space-y-5">
+            <div id="gestor-results"></div>
+            <details id="gr-warranties" class="gr-card">
+                <summary>Garantías de mis clientes · Fuera del filtro de fechas</summary>
+                <p>Se muestran los casos más recientes. <span id="gestor-warranty-count"></span></p>
+                <div id="gestor-warranty-list" class="divide-y divide-slate-100"></div>
+            </details>
         </section>
 
 
@@ -1894,20 +1714,20 @@
    <!-- En tu sección de analítica -->
 <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border border-gray-100 dark:border-gray-700">
     <h4 class="text-[10px] font-black uppercase text-gray-400 mb-4 flex items-center gap-2">
-        <span class="material-symbols-outlined text-sm">auto_graph</span> El Bloque de Oro
+        <span class="material-symbols-outlined text-sm">auto_graph</span> Hora con más pedidos
     </h4>
     <div id="ana-hora-pico" class="text-2xl font-black text-gray-200">--:--</div>
-    <p class="text-[9px] text-gray-400 mt-2 italic">La hora exacta donde tus clientes sacan la billetera.</p>
+    <p class="text-[9px] text-gray-400 mt-2 italic">Hora de creación de pedidos válidos en Cuba. Se usa todo tu historial.</p>
 </div>
 
 <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border border-gray-100 dark:border-gray-700">
     <h4 class="text-[10px] font-black uppercase text-gray-400 mb-4 flex items-center gap-2">
-        <span class="material-symbols-outlined text-sm">monitoring</span> Radar de Oportunidades
+        <span class="material-symbols-outlined text-sm">monitoring</span> Productos con más entregas
     </h4>
     <div id="ana-tendencia-global" class="space-y-2">
         <!-- Contenido bloqueado o data -->
     </div>
-    <p class="text-[9px] text-gray-400 mt-2 italic">No adivines qué publicar. Mira lo que ya tiene éxito.</p>
+    <p class="text-[9px] text-gray-400 mt-2 italic">Tus pedidos creados en los últimos 7 días de Cuba que ya se entregaron.</p>
 </div>
 
     <!-- 2. BUZÓN DE INTELIGENCIA (Reportes) -->
@@ -2776,7 +2596,7 @@
 <div id="cnt-aprobaciones" class="tab-cnt hidden space-y-8">
 
     <button id="admin-academy" type="button" class="rounded-xl bg-blue-50 px-4 py-3 text-sm font-bold text-blue-800" aria-haspopup="dialog"
-        onclick="import('/js/academy-admin.mjs?v=20261222-d1').then(m=>m.adminPanel(this)).catch(()=>alert('No se pudo abrir la Academia. Revisa tu conexión.'))">Academia · Progreso del equipo</button>
+        onclick="import('/js/academy-admin.mjs?v=20261223-resultados1').then(m=>m.adminPanel(this)).catch(()=>alert('No se pudo abrir la Academia. Revisa tu conexión.'))">Academia · Progreso del equipo</button>
     <!-- BLOQUE 1: PENDIENTES -->
 <div class="space-y-4">
     <h4 class="font-bold text-primary">Solicitudes de gestores</h4>
@@ -3490,7 +3310,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261222-historial2" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261223-resultados1" defer></script>
 
 
 

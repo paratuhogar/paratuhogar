@@ -99,14 +99,14 @@
     #list-gestor-precios label:has(input[type=checkbox]){min-height:37px;padding:0 6px}
     #list-gestor-precios label:has(input[type=checkbox]) div{transform:scale(1.3)}
     #list-gestor-precios button[id^=save-price]{font-size:14px;background:#164989;box-shadow:none}
-    .dp #dp-kpis article>div span:first-child,.dp #sub-dash-comisiones article>div .material-symbols-outlined{box-sizing:content-box}
-    .dp :is(#dp-kpis,#sub-dash-comisiones,#sub-dash-rendimiento) article>div span:not(.material-symbols-outlined){letter-spacing:0;text-transform:none;font-size:12px}
-    .dp :is(#dp-kpis,#sub-dash-comisiones,#sub-dash-rendimiento) article{padding:12px;overflow-wrap:anywhere}
-    .dp #sub-dash-comisiones>div:first-child,.dp #dp-kpis+div{box-shadow:none;border-radius:19px}
-    .dp #sub-dash-comisiones>div:first-child>div,.dp #dp-kpis+div{padding:17px;gap:15px}
-    .dp #sub-dash-comisiones>div:first-child>div>div>div:first-child,.dp #dp-kpis+div>p:first-child{display:none}
+    .dp #sub-dash-comisiones article>div .material-symbols-outlined{box-sizing:content-box}
+    .dp #sub-dash-comisiones article>div span:not(.material-symbols-outlined){letter-spacing:0;text-transform:none;font-size:12px}
+    .dp #sub-dash-comisiones article{padding:12px;overflow-wrap:anywhere}
+    .dp #sub-dash-comisiones>div:first-child{box-shadow:none;border-radius:19px}
+    .dp #sub-dash-comisiones>div:first-child>div{padding:17px;gap:15px}
+    .dp #sub-dash-comisiones>div:first-child>div>div>div:first-child{display:none}
     .dp :is(#sub-dash-comisiones,#sub-dash-rendimiento) h2{font-size:20px;margin:0}
-    .dp :is(#commission-center-role-note,#performance-main-insight){margin-top:5px}
+    .dp #commission-center-role-note{margin-top:5px}
     .dp #sub-dash-comisiones article>span,.dp #sub-dash-rendimiento article>span{font-size:12px;letter-spacing:0}
     #dp-more{display:grid;gap:12px}
     #dp-more .dp-group summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:16px 17px;list-style:none;min-height:60px}
@@ -130,9 +130,6 @@
     .dp #my-orders-tabs .my-order-tab{min-height:41px;flex:1;letter-spacing:0;text-transform:none;font-size:12px;padding:7px}
     .dp #list-mis-pedidos{max-height:none;overflow:visible}
     .dp #search-mi-historial{font-size:16px;min-height:44px}
-    .dp #dp-kpis{margin-top:16px}
-    .dp #dp-kpis article>div{margin-bottom:8px}
-    .dp #dp-kpis article span:last-child{font-size:12px;letter-spacing:0;text-transform:none}
     .dp #pth-offline-work{scroll-margin-top:180px}
     @media(min-width:850px){
       .dp #gestor-home:not(.hidden){grid-template-columns:1.1fr 1fr}
@@ -248,9 +245,6 @@
     new MutationObserver(filterPrices).observe(prices,{childList:true});
     query.oninput=kind.onchange=filterPrices;
     filterPrices();
-    const kpi=byId('gestor-kpi-active').closest('section');
-    kpi.id='dp-kpis';
-    byId('sub-dash-rendimiento').prepend(kpi);
     home.append(byId('gestor-public-name'),byId('gestor-advanced-toggle'));
     orders.id='dp-order-list';
     const history=byId('list-mis-pedidos').parentElement;
@@ -278,7 +272,7 @@
     const help=create('button','dp-help');
     help.type='button';help.textContent='?';help.title='Ayuda de esta sección';
     help.setAttribute('aria-label',help.title);help.setAttribute('aria-haspopup','dialog');
-    help.onclick=()=>openSellerAcademy(help,({resumen:'inicio',pedidos:'historial',precios:'precios',comisiones:'comisiones',rendimiento:'ranking',mas:'ayuda',conexion:'conexion'})[root.dataset.panel==='mas'&&root.dataset.destination==='conexion'?'conexion':root.dataset.panel||root.dataset.destination]);
+    help.onclick=()=>openSellerAcademy(help,({resumen:'inicio',pedidos:'historial',precios:'precios',comisiones:'comisiones',rendimiento:'resultados',mas:'ayuda',conexion:'conexion'})[root.dataset.panel==='mas'&&root.dataset.destination==='conexion'?'conexion':root.dataset.panel||root.dataset.destination]);
     heading.insertBefore(help,byId('dp-return'));
     root.prepend(heading,nav);
     root.append(more,byId('pth-offline-work'));

@@ -6,7 +6,7 @@ const pages={
  studio:['catalogo'],cotizar:Array(4).fill('resumen'),difusion:Array(4).fill('catalogo'),seguimiento:['catalogo','','','resumen'],
  pedido:Array(5).fill('catalogo'),historial:Array(4).fill('pedidos'),servicios:['catalogo'],
  garantia:['catalogo','pedidos','pedidos','pedidos'],comisiones:['','comisiones','comisiones','comisiones'],
- precios:['precios','precios','precios','catalogo'],ranking:['resumen','resumen','resumen','rendimiento'],
+ precios:['precios','precios','precios','catalogo'],ranking:['resumen','resumen','resumen','rendimiento'],resultados:Array(5).fill('rendimiento'),
  puntos:['mas','mas'],equipo:['mas','mas'],conexion:['catalogo','mas','conexion','conexion'],ayuda:['mas','mas']
 };
 const targets={
@@ -31,7 +31,7 @@ const sections={
  inicio:'Catálogo',tienda:'Inicio • Mi tienda',buscar:'Catálogo',cliente:'Tienda del cliente',oferta:'Opciones del equipo',
  entrega:'Calcular mensajería',comparar:'Comparar equipos',studio:'Magic Studio',cotizar:'Cotizar y compartir',
  difusion:'Más • Difusión',seguimiento:'Mis oportunidades',pedido:'Ver pedido',historial:'Pedidos • Opciones',
- servicios:'Servicios',garantia:'Pedidos entregados',comisiones:'Mis comisiones',precios:'Precios',ranking:'Inicio • Clasificación',
+ servicios:'Servicios',garantia:'Pedidos entregados',comisiones:'Mis comisiones',precios:'Precios',ranking:'Inicio • Clasificación',resultados:'Mi dashboard • Resultados',
  puntos:'Mis puntos',equipo:'Subgestores',conexion:'Conexión y ahorro de datos',ayuda:'Problemas y mejoras'
 };
 // Synthetic examples for controls that require prior input, another role or a separate page.
@@ -50,6 +50,7 @@ const examples={
  garantia:[['Entrega','Revisar el equipo','Confirmar con el cliente'],,['Opciones','Reportar garantía','Pedido entregado'],['Pedido de ejemplo','Referencia del caso','Estado de la revisión']],
  comisiones:[['Mi dashboard','Saldo','Comisiones'],['Disponible','Liquidado','Potencial'],['Mis comisiones','Solicitar liquidación','Disponible según saldo y fecha'],['Por cobrar','Liquidadas','En proceso']],
  precios:[,,['Tipo de precio','Precio flexible','Ganancia estimada'],['Equipo de ejemplo','Precio al público','Ver información completa']],
+ resultados:[['Resultados','30 días','Fecha de creación en Cuba'],['Ventilador de mesa','3 entregas · 4 unidades','Antes hubo 2 entregas'],['Solo disponibles','Entregados · 3 de 4','1 pedido activo'],['Comisión actual · $5 por unidad','Acumulada · $10*','Una entrega mixta va al total'],['Balance del período','Activos · 1','Pedidos del período']],
  ranking:[,['Últimos 30 días','Tu puesto','Próxima meta'],['Ranking','Cómo cuenta cada entrega','Estado · Entregado']],
  puntos:[,,['Mis puntos','Movimientos','Disponibles · Reservados']],
  equipo:[,,['Gestionar equipo','Enlace de registro','Invitar'],['Pedidos de subgestores','Solicitudes pendientes','Revisar la comisión']],
@@ -146,6 +147,11 @@ export function tourNavigation(scope,current){
  }
  async function prepare(id,i,alive){
   if(scope)return;
+  // The results controls arrive with the lazy panel. Only wait on the first step.
+  if(id==='resultados'&&i===0){
+   for(let n=0;n<40&&alive()&&!document.getElementById('gr-dates');n++)await new Promise(r=>setTimeout(r,40));
+   return;
+  }
   if(id==='cliente'&&i>0)return shopPanel(true,i,alive);
   if(id==='pedido'&&i>=2)return shopPanel(false,i-1,alive);
   if(id==='pedido'&&i===1){

@@ -80,7 +80,7 @@ const out=process.env.PTH_ACADEMY_SHOTS;
     await snap('Asistente');
     await click('[data-action=home]');
     await click('[data-filter="Vídeos"]');
-    assert.equal(await inside('[data-video]').count(),24);assert.equal(videos.length,0);
+    assert.equal(await inside('[data-video]').count(),25);assert.equal(videos.length,0);
     await click('[data-video="pedido"]');
     await inside('video').waitFor({state:'attached'});
     await inside('video').evaluate(v=>new Promise((resolve,reject)=>{
@@ -192,6 +192,7 @@ const out=process.env.PTH_ACADEMY_SHOTS;
      for(let i=0;i<n;i++){
       await inside('.tip').waitFor();
       assert.equal(await inside('.tip>div:first-child small').first().innerText(),'Paso '+(i+1)+' de '+n,id);
+      if(id==='resultados')assert.equal(await inside('.ring').count(),1,'Resultados '+i);
       if(await inside('.ring').count()){
        if([['cotizar',2],['entrega',2],['historial',2],['oferta',2],['pedido',2],['difusion',3],['comparar',3]].some(([key,index])=>key===id&&index===i))await snap('Puntero-'+id);
        real++;

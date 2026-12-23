@@ -109,11 +109,18 @@ guide('precios',4,'tag','Revisa precios y ganancias','margen ajustar precio flex
  ['Revisar condiciones','Comprueba si el importe es fijo o admite cambios. Si puedes editarlo, respeta el rango que se muestra y verifica tu ganancia.'],
  ['Comprobar el catálogo','Si hiciste cambios, espera a que se guarden y revisa el precio público antes de compartir la oferta.']
 ],['¿Qué haces si el precio es fijo?','Respeto el importe mostrado','Prometo un descuento por mi cuenta','Solo se deben ofrecer precios admitidos por la ficha.']);
-guide('ranking',4,'star','Entiende tu puesto en el ranking','clasificación metas ranking resultados entregados podio posición últimos 30 días',[
+guide('resultados',4,'tag','Decide qué vender con tus resultados','estadísticas qué vender productos comisión por unidad entregas ventas resultados disponibilidad pedidos activos',[
+ ['Elige el período','En Mi dashboard abre Resultados. Elige 7, 30 o 90 días, o Todo. Se usa la fecha de creación en Cuba y el estado actual.','#gr-dates'],
+ ['Qué vender','Compara las entregas con el período anterior y la comisión por unidad. Se sugieren productos disponibles con más entregas que bajas. Una entrega es poca evidencia.','#gr-pick .gr-label, #gr-pick h3'],
+ ['Compara productos','Usa Solo mis ventas si tienes equipo. Ordena por Pedidos o Entregas, marca Solo disponibles y revisa cancelaciones y rechazos antes de abrir Ver ficha.','#gr-sort'],
+ ['Revisa la comisión','Ordena por Comisión. Las entregas de varios productos suman solo al total. El asterisco indica una cifra parcial. Confirma la comisión actual en la ficha.','#gr-method summary'],
+ ['Comprueba el balance','Los activos aún no son entregas. La recompra requiere dos compras entregadas con el mismo teléfono. Abre Pedidos del período para ver los detalles.','#gr-orders summary']
+],['¿Qué conviene revisar antes de repetir una oferta?','Entregas, bajas, comisión y disponibilidad','Solo la cantidad de pedidos','Si un producto tiene diez pedidos y solo dos entregas, revisa los activos y las bajas antes de promocionarlo.']);
+guide('ranking',4,'star','Entiende tu puesto en el ranking','clasificación metas ranking entregados podio posición últimos 30 días',[
  ['Inicio','Entra en Mi dashboard y abre Inicio. Localiza la clasificación de los últimos 30 días.','#btn-dash-resumen'],
  ['Tu puesto','Si faltan los datos, comprueba tu conexión y pulsa Reintentar clasificación. Revisa las entregas, la próxima meta y Cómo cuenta cada entrega.','#gestor-ranking .ranking-rules summary'],
  ['Comprueba el período','Cuentan los pedidos creados en los últimos 30 días de calendario de Cuba, incluido hoy, cuyo estado actual es Entregado. El reconocimiento mensual se calcula aparte.'],
- ['Resultados','Abre Resultados para consultar tu actividad. Si comparas cifras, verifica el período y el estado de los pedidos.','#btn-dash-rendimiento']
+ ['Resultados','En Resultados elige 30 días y, si aparece, Solo mis ventas. El ranking cuenta entregas propias con vendedor identificado. Con mi equipo incluye también los pedidos de tus subgestores.','#btn-dash-rendimiento']
 ],['¿Cuenta un pedido creado hace 40 días y entregado hoy?','No, queda fuera del período','Sí, porque se entregó hoy','Se usa la fecha de creación y se comprueba que el estado actual sea Entregado.']);
 guide('puntos',4,'star','Consulta tus puntos','incentivos saldo puntos canje beneficios recompensa',[
  ['Más','Dentro de Mi dashboard abre Más.','#btn-dash-mas'],

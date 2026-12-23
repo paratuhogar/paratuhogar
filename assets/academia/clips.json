@@ -230,6 +230,57 @@
     "bytes": 78289,
     "hash": "b83029e8a063a502"
   },
+  "resultados": {
+    "steps": [
+      {
+        "caption": "Entra en Resultados",
+        "rect": [
+          138,
+          260,
+          115,
+          43
+        ]
+      },
+      {
+        "caption": "Elige los últimos 30 días",
+        "rect": [
+          103,
+          391,
+          93,
+          38
+        ]
+      },
+      {
+        "caption": "Deja solo los disponibles",
+        "rect": [
+          27,
+          358,
+          19,
+          19
+        ]
+      },
+      {
+        "caption": "Ordena por comisión acumulada",
+        "rect": [
+          248,
+          241,
+          111,
+          38
+        ]
+      },
+      {
+        "caption": "Revisa entregas y abre la ficha",
+        "rect": [
+          27,
+          547,
+          167,
+          42
+        ]
+      }
+    ],
+    "bytes": 129850,
+    "hash": "0c67b6381e206fcf"
+  },
   "ranking": {
     "steps": [
       {

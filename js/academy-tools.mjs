@@ -19,7 +19,9 @@ const intents=[
  [/mensajeria|reparto|envio.*(precio|costo)|cuanto.*envio/,'entrega',2],
  [/magic|studio|tarjeta|diseno/,'studio',1], [/cotiza|presupuesto/,'cotizar',1],
  [/ranking|clasifica|puesto/,'ranking',2], [/puntos/,'puntos',1],
- [/comparar|comparacion/,'comparar',0], [/crear.*pedido|armar.*pedido|primer pedido/,'pedido',0]
+ [/comparar|comparacion/,'comparar',0], [/crear.*pedido|armar.*pedido|primer pedido/,'pedido',0],
+ [/que (puedo |debo |me conviene )?(vender|ofrecer|promocionar)|mis (productos|equipos) mas vendidos|resultados|estadisticas de (mis )?ventas/,'resultados',1],
+ [/comision (por (producto|unidad)|parcial)|entrega(s)? mixta(s)?|que (equipo|producto).*comision/,'resultados',3]
 ];
 export function answer(question,guides){
  const q=normalized(question);
@@ -48,7 +50,7 @@ export function answer(question,guides){
 }
 export const clipNames={
  inicio:'Encontrar la Academia',cliente:'De la tienda al pedido',cotizar:'Preparar una cotización',seguimiento:'Programar un recordatorio',
- historial:'Descargar una prefactura',garantia:'Reportar una garantía',precios:'Filtrar precios',ranking:'Entender la clasificación',
+ historial:'Descargar una prefactura',garantia:'Reportar una garantía',precios:'Filtrar precios',ranking:'Entender la clasificación',resultados:'Elegir qué vender',
  puntos:'Consultar tus puntos',equipo:'Invitar a un subgestor',conexion:'Preparar el trabajo sin conexión',ayuda:'Explicar una incidencia',
  buscar:'Ordenar por precio',favoritos:'Guardar favoritos',oferta:'Copiar el enlace de afiliado',pedido:'Ajustar las unidades',
  comparar:'Comparar dos equipos',entrega:'Consultar tarifas',difusion:'Crear un mensaje',tienda:'Compartir tu tienda',
