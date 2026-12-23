@@ -144,3 +144,13 @@ test('La segunda medición distingue el puntero del control y conserva la compar
  image.fill(14).fill(225,0,390*185*3);
  assert.ok(compareControl(reference,signature(image,3,rect),rect,rect).stale);
 });
+
+test('La ayuda dirige a la factura del pedido incluso con el nombre anterior',()=>{
+ for(const q of ['Descargar factura','compartir prefactura','reenviar comprobante']){
+   const result=answer(q,lessons);
+   assert.equal(result.guide.id,'historial');
+   assert.equal(result.index,2);
+   assert.match(result.guide.steps[result.index][1],/la factura/);
+   assert.doesNotMatch(JSON.stringify(result.guide),/prefactura/i);
+ }
+});

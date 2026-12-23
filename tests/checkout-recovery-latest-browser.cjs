@@ -317,7 +317,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     assert.match(message,/#A-1/);assert.match(message,/#B-1/);assert.doesNotMatch(message,/undefined|FORGED|PENDIENTE/);
     await p.waitForFunction(()=>Boolean(window.pdfPayload));assert.deepEqual(await p.evaluate(()=>pdfPayload.referencias),['A-1','B-1']);
     assert.equal(await p.evaluate(()=>pdfAction),'descargar');
-    await p.getByRole('button',{name:'Compartir prefactura'}).click();
+    await p.getByRole('button',{name:'Compartir factura'}).click();
     assert.equal(await p.evaluate(()=>pdfAction),'compartir');
     assert.equal(f.writes,1,'sharing the receipt never submits another order');
     if(delivery){

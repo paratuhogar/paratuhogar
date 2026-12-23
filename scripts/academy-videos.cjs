@@ -19,7 +19,7 @@ const tasks={
  cliente:[['#sort-selector-public','Ordena por menor precio'],['.sf-card [data-shop=add]','Añade un producto disponible'],['#sf-cart .sf-primary','Revisa la solicitud de compra']],
  cotizar:[['#dp-store','Entra en Mi tienda y ventas'],['.sh [data-do=tab-offers]','Abre Cotizar y compartir'],['.sh [data-do^="pick:"]','Selecciona un equipo para la cotización'],['.sh button[type=submit]','Revisa el total antes de crear el enlace']],
  seguimiento:[['.sh [data-do=tab-offers]','Entra en Cotizar y compartir'],['.sh [data-do^="remind:"]','En Mis enlaces pulsa Recordar'],['.sh input[name=due]','Elige cuándo retomar la oferta']],
- historial:[['#btn-dash-pedidos','Entra en Pedidos'],['.dp-order [data-order-action=options]','Abre las opciones del pedido'],['.dp-order [data-order-action=download]','Descarga la prefactura en PDF']],
+ historial:[['#btn-dash-pedidos','Entra en Pedidos'],['.dp-order [data-order-action=options]','Abre las opciones del pedido'],['.dp-order [data-order-action=download]','Descarga la factura en PDF']],
  garantia:[['.dp-order:has([data-state=Entregado]) [data-order-action=options]','Busca una entrega y abre Opciones'],['.dp-order [data-order-action=warranty]','Inicia el reporte de garantía']],
  precios:[['#btn-dash-precios','Abre Precios'],['#dp-prices-filter input','Busca por modelo o categoría'],['#dp-prices-filter select','Filtra por tipo de precio']],
  resultados:[['#btn-dash-rendimiento','Entra en Resultados'],['#gr-dates [data-days="30"]','Elige los últimos 30 días'],['#gr-available','Deja solo los disponibles'],['#gr-sort [data-sort="commission"]','Ordena por comisión acumulada'],['#gr-rows .gr-product:first-child [data-view]','Revisa entregas y abre la ficha']],

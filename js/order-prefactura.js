@@ -132,7 +132,7 @@ function draw(doc,order,seller,images=new Map()){
  const destination=clean(order.direccion)||'Por coordinar';
  const pickup=order.recogida;
  const refs=order.refs;
- const wa=seller.phone?'https://wa.me/'+seller.phone+'?text='+encodeURIComponent('Hola, quisiera consultar mi prefactura'+(refs.length?' '+refs.join(', '):'')+'.'):'';
+ const wa=seller.phone?'https://wa.me/'+seller.phone+'?text='+encodeURIComponent('Hola, quisiera consultar mi factura'+(refs.length?' '+refs.join(', '):'')+'.'):'';
  const clientLines=split(name,161,15,true);
  const addressLines=split(destination,335,13.5,true);
  const referenceLines=split(refs.map(r=>'#'+r).join('  ·  '),230,13.5,true);
@@ -156,7 +156,7 @@ function draw(doc,order,seller,images=new Map()){
   }
   if(logo)link(seller.url,left,14,74,78);
   link(seller.url,brand,12,202,49);
-  text('PREFACTURA',right,39,24,true,white,'right');
+  text('FACTURA',right,39,24,true,white,'right');
   referenceLines.forEach((v,i)=>text(v,right,61+i*16,13.5,true,'#F7C15A','right'));
   text(order.date,right,83+refHeight,12.6,false,white,'right');
   y=height+(compact?12:15);
@@ -204,7 +204,7 @@ function draw(doc,order,seller,images=new Map()){
  // Keep the entire total, notices and actions on one page.
  if(y+summaryHeight+65+198+66>799)next();
  text(pickup?'Pago al recoger':'Pago al recibir',left+3,y+23,14.7,true);
- text(order.pago||'Según lo acordado con el gestor',left+3,y+41,12.5,false,muted,'left',255);
+ text(order.pago||'Según lo acordado con el comercial',left+3,y+41,12.5,false,muted,'left',255);
  if(cash)block(['Si pagas en efectivo en USD, entrega','billetes sin roturas ni manchas.'],left+3,y+58,14,12,true,'#774400');
  let iy=y+23;
  function subtotal(key,value){
@@ -225,7 +225,7 @@ function draw(doc,order,seller,images=new Map()){
  const staff=pickup?'al personal del almacén':'al mensajero';
  block(['Comprueba que el equipo te sirve y revisa el color, el tamaño y el material.',
   'Si hay daños visibles o algo no coincide con tu pedido, avisa '+staff,
-  'y al gestor de inmediato. No firmes ni pagues hasta aclararlo.'],41,y+52,17,12.8);
+  'y al comercial de inmediato. No firmes ni pagues hasta aclararlo.'],41,y+52,17,12.8);
  block([pickup?'Una vez que salgas del almacén, no se aceptarán cambios porque prefieras':'Una vez que se retire el mensajero, no se aceptarán cambios porque prefieras',
   'otro color, tamaño o material, o necesites un equipo para un uso diferente.'],41,y+109,17,12.45,true);
  line(41,y+137,554,y+137,'#E5C982');
@@ -245,11 +245,11 @@ function draw(doc,order,seller,images=new Map()){
   text('Entra y compra en nuestra tienda',x+(right-x)/2-10,y+30,15,true,blue,'center');
   arrow(right-29,y+29);link(seller.url,x,y,right-x,49);
  }
- if(!wa&&!seller.url)text('Consulta a tu gestor para coordinar la entrega.',left,y+28,13,true);
+ if(!wa&&!seller.url)text('Consulta a tu comercial para coordinar la entrega.',left,y+28,13,true);
  text('La garantía por defectos de fábrica sigue vigente según las condiciones de cada equipo.',left,y+66,11.6,true,navy,'left',width);
  for(let i=1;i<=pages;i++){
   doc.setPage(i);line(left,808,right,808);
-  text('Esta prefactura no acredita el pago.',left,825,11,false,muted);
+  text('Esta factura no acredita el pago.',left,825,11,false,muted);
   text(i+' de '+pages,right,825,11,false,muted,'right');
  }
 }
@@ -265,12 +265,12 @@ function present(result,valid){
  const dialog=document.createElement('dialog');
  dialog.id='pth-prefactura';dialog.setAttribute('aria-labelledby','prefactura-title');
  dialog.style.cssText='width:min(410px,calc(100% - 24px));border:0;border-radius:20px;padding:0;margin:auto;max-height:90dvh;overflow:auto;color:#071a2c;background:#fff;box-shadow:0 12px 80px #071a2c42;font:15px/1.45 Manrope,sans-serif';
- dialog.innerHTML='<header style="display:flex;align-items:center;justify-content:space-between;padding:12px 12px 12px 20px;background:#071a2c;color:#fff;border-bottom:3px solid #e9aa32"><h2 id="prefactura-title" style="font-size:19px;font-weight:800">Prefactura lista</h2><button type="button" aria-label="Cerrar" style="height:44px;width:44px;font-size:24px;color:white">×</button></header>'+
+ dialog.innerHTML='<header style="display:flex;align-items:center;justify-content:space-between;padding:12px 12px 12px 20px;background:#071a2c;color:#fff;border-bottom:3px solid #e9aa32"><h2 id="prefactura-title" style="font-size:19px;font-weight:800">Factura lista</h2><button type="button" aria-label="Cerrar" style="height:44px;width:44px;font-size:24px;color:white">×</button></header>'+
   '<div style="padding:20px;display:grid;gap:12px;overflow-wrap:anywhere"><strong></strong><p></p><div role="status"></div><button type="button" data-share>Compartir PDF</button><button type="button" data-save>Descargar PDF</button></div>';
  const status=dialog.querySelector('[role=status]'),share=dialog.querySelector('[data-share]'),save=dialog.querySelector('[data-save]');
  const can=canSend(file);
  const missing=!seller.url&&!seller.direct;
- const hint=missing?'No se pudo verificar el enlace del gestor. Este PDF no incluye enlaces a la tienda. Cierra y reintenta con conexión.':
+ const hint=missing?'No se pudo verificar el enlace del comercial. Este PDF no incluye enlaces a la tienda. Cierra y reintenta con conexión.':
   can?'Elige WhatsApp y el chat del cliente. Revisa el archivo antes de enviarlo.':'Adjunta el PDF en WhatsApp como documento para conservar sus enlaces.';
  dialog.querySelector('strong').textContent=clean(order.cliente)+' · '+money(order.total)+' USD';
  dialog.querySelector('p').textContent='PDF · '+Math.ceil(file.size/1024)+' KB · '+seller.name;
@@ -301,10 +301,10 @@ async function build(data,lookup){
  const order=prepare(data);
  const [seller,images]=await Promise.all([contact(order,lookup),pictures(order.items)]);
  const doc=new root.jspdf.jsPDF({unit:'pt',format:'a4',compress:true,putOnlyUsedFonts:true});
- doc.setProperties({title:'Prefactura · ParaTuHogar',author:'ParaTuHogar'});
+ doc.setProperties({title:'Factura · ParaTuHogar',author:'ParaTuHogar'});
  draw(doc,order,seller,images);
  const ref=order.refs.join('_').replace(/[^0-9a-z_-]/gi,'').slice(0,60);
- const file=new File([doc.output('blob')],'Prefactura_'+(ref||'ParaTuHogar')+'.pdf',{type:'application/pdf'});
+ const file=new File([doc.output('blob')],'Factura_'+(ref||'ParaTuHogar')+'.pdf',{type:'application/pdf'});
  return {file,seller,order};
 }
 async function issue(data,action,lookup,valid){

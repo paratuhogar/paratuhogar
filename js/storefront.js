@@ -4001,7 +4001,7 @@ document.getElementById('checkout-form').onsubmit = async function(e, couponPrev
         if (section && protectionOrderIds.every(id=>section.querySelector('h3')?.textContent.includes('#'+id))) {
             const button=document.createElement('button');
             button.type='button';button.className='pth-connectivity-action';
-            button.textContent='Compartir prefactura';
+            button.textContent='Compartir factura';
             button.onclick=()=>{
                 if(section.isConnected && inSubmissionScope()) generarComprobanteVenta(datosParaPDF,'compartir',button);
             };
@@ -9701,7 +9701,7 @@ async function openSellerAcademy(trigger,focus,contextStep) {
     if (!id || trigger.disabled) return;
     trigger.setAttribute('aria-busy','true');
     try {
-        const academy=await import('./academy.mjs?v=20261223-resultados1');
+        const academy=await import('./academy.mjs?v=20261223-factura1');
         if (sellerAcademyAccount()===id) await academy.open({id,trigger,current:sellerAcademyAccount,focus,contextStep});
     } catch {
         if (sellerAcademyAccount()===id) alert('No pudimos abrir la Academia. Comprueba tu conexión e inténtalo de nuevo.');

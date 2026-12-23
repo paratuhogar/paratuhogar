@@ -79,12 +79,12 @@ guide('pedido',3,'cart','Crea tu primer pedido','comprar carrito venta enviar pe
  ['Entrega','Elige domicilio o almacén. Para la entrega, revisa municipio, localidad, dirección y costo. Escribe el número de vivienda o S/N si no tiene.'],
  ['Revisar pedido','Revisa los datos y la entrega. Lee el total al cliente. Solo después de su confirmación, envía una vez y espera el comprobante. Si se corta la conexión, comprueba el estado antes de reintentar.']
 ],['Se perdió la conexión después de enviar. ¿Qué haces primero?','Compruebo si el pedido quedó registrado','Creo de inmediato otro pedido','Revisa Pedidos y los avisos de envío pendiente para evitar duplicados.']);
-guide('historial',3,'file','Consulta y comparte una prefactura','historial pedido pendiente corregir opciones comprobante pdf reenviar whatsapp',[
+guide('historial',3,'file','Consulta y comparte una factura','historial pedido pendiente corregir opciones comprobante pdf reenviar whatsapp',[
  ['Pedidos','En Mi dashboard abre Pedidos. Busca por número de pedido, cliente, teléfono o equipo. Revisa la fecha de Cuba y el estado.','#btn-dash-pedidos'],
  ['Opciones','Elige el pedido correcto y abre Opciones. Si está pendiente y aparece Corregir, revisa los datos antes de guardar un cambio.','.dp-order [data-order-action=options]'],
- ['Descargar PDF','Descarga la prefactura o elige Compartir PDF. Verifica productos, entrega y destinatario antes de compartirla.','.dp-order [data-order-action=download]'],
+ ['Descargar PDF','Descarga la factura o elige Compartir PDF. Comprueba el destinatario, los productos, el total y el contacto del comercial.','.dp-order [data-order-action=download]'],
  ['Reenviar por WhatsApp','Si solo faltó enviar el mensaje, usa la opción de reenvío del mismo pedido. No vuelvas a registrarlo.']
-],['¿Una prefactura demuestra que se pagó?','No, resume el pedido','Sí, acredita el pago','La prefactura permite comprobar el pedido y sus condiciones antes del pago.']);
+],['¿Una factura demuestra que se pagó?','No, resume el pedido','Sí, acredita el pago','La factura detalla el pedido y sus condiciones. Por sí sola no acredita el pago.']);
 guide('servicios',3,'tools','Solicita un servicio a domicilio','sistemas solares split refrigeración clima paneles comisión instalación mantenimiento',[
  ['Servicios','Desde el catálogo, entra en Servicios con tu cuenta. Si lo haces desde Inicio, busca Solicitar servicios.','#gestor-services-link'],
  ['Elige el trabajo','En Sistemas solares o Refrigeración y clima elige el trabajo. También puedes entrar por Crear pedido. Una opción marcada Simulación solo permite practicar.'],

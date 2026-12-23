@@ -3,10 +3,10 @@
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
   "updatedAt": "2026-12-23",
-  "revision": "2026-12-23.5",
-  "bytes": 68026,
-  "sha256": "88b3538ed4f56fed1e02b3351d19ff92155354dc1c4421b037464d805efce45f",
-  "lessonsSha256": "0dbba1de53129ce219db30792482ab7ea6ad5a8e3c15121c8baa814a0bba0f5d",
+  "revision": "2026-12-23.6",
+  "bytes": 68057,
+  "sha256": "ef4ead92b9d2b4a47680e3858284d51ceda91fde200a6e3493ba6c46e0b57f2f",
+  "lessonsSha256": "c2c3dbd08ae8edfe54e084a5fc26bab1987a05fe9be49ab9c9942b380a4c95d2",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
     "inicio": {
@@ -171,7 +171,7 @@
           ]
         },
         {
-          "caption": "Descarga la prefactura en PDF",
+          "caption": "Descarga la factura en PDF",
           "rect": [
             29,
             397,
@@ -840,8 +840,8 @@
       "date": "2026-12-22"
     },
     "historial": {
-      "signature": "d75c1ea841b8e54b",
-      "date": "2026-12-22"
+      "signature": "1e054c328a27618c",
+      "date": "2026-12-23"
     },
     "servicios": {
       "signature": "132ee8266b97ae50",

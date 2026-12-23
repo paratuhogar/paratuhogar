@@ -60,6 +60,7 @@ const id='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
   assert.deepEqual(errors,[]);
   const dialog=page.locator('#pth-prefactura');
   await dialog.waitFor();
+  assert.equal(await dialog.locator('h2').innerText(),'Factura lista');
   assert.match(await dialog.innerText(),/335 USD/);
   if(width===1280)assert.match(await dialog.innerText(),/Gestora original/);
   assert.doesNotMatch(await dialog.innerText(),/No se pudo verificar/);
@@ -72,7 +73,7 @@ const id='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
   }
   const ready=page.waitForEvent('download');await dialog.locator('[data-save]').click();
   const file=await ready,bytes=fs.readFileSync(await file.path());
-  assert.equal(file.suggestedFilename(),'Prefactura_PTH-DEMO-024.pdf');
+  assert.equal(file.suggestedFilename(),'Factura_PTH-DEMO-024.pdf');
   if(width!==320)assert(bytes.equals(Buffer.from(await page.evaluate(()=>window.shared))));
   if(output)fs.writeFileSync(path.join(output,'order-'+width+'.pdf'),bytes);
   await dialog.locator('header button').click();await dialog.waitFor({state:'detached'});
@@ -82,7 +83,7 @@ const id='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
     const lines=Array.from({length:16},(_,i)=>({nombre:'Artículo '+i+' con un nombre descriptivo de varias palabras y más detalles',price:10,qty:1,garantia:'1 año'}));
     await generarComprobanteVenta({...order,referencias:['RO-12','AA-1'],direccion:'Almacén',sellerKey:order.gestor,items:lines,totalUSD:155.5,cupon:'SOL',descuento:4.5,recogida:true,pago:'Zelle'},'descargar');
    },order);
-   const long=await downloaded;assert.equal(long.suggestedFilename(),'Prefactura_RO-12_AA-1.pdf');
+   const long=await downloaded;assert.equal(long.suggestedFilename(),'Factura_RO-12_AA-1.pdf');
    if(output)await long.saveAs(path.join(output,'long.pdf'));
   }
   assert.deepEqual(errors,[]);assert.equal(f.f.writes,0);

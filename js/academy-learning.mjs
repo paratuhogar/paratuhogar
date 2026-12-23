@@ -2,7 +2,7 @@
 export const stages=[
  ['Prepara tu tienda','Ubica las herramientas y comprueba tu enlace.',['inicio','tienda']],
  ['Atiende al cliente','Encuentra un equipo, envía la oferta y calcula el importe con entrega.',['buscar','oferta','cliente','entrega']],
- ['Acompaña la venta','Practica el pedido, comprueba la prefactura y revisa tu comisión.',['pedido','historial','comisiones']]
+ ['Acompaña la venta','Practica el pedido, comprueba la factura y revisa tu comisión.',['pedido','historial','comisiones']]
 ];
 export const passMark=80;
 export function pathway(core){
@@ -55,7 +55,7 @@ const problems=[
  ['oferta',2,'Compartí la foto y el cliente no sabe dónde comprar','Vuelve a la ficha y copia el enlace de afiliado desde las opciones. Envíalo junto a la imagen para que el cliente abra la ficha de tu tienda.'],
  ['entrega',2,'La mensajería aparece sin calcular','Selecciona municipio y localidad. Si la tarifa sigue por confirmar, comprueba la cobertura o la recogida. Evita prometer envío gratuito.'],
  ['pedido',4,'Se cortó la conexión y no sé si se envió el pedido','Antes de volver a enviarlo, busca el pedido en el panel y revisa los envíos pendientes. Si no puedes confirmar el estado, consulta con Administración para evitar duplicados.'],
- ['historial',2,'No llegó la prefactura','Busca la solicitud original y abre Opciones. Descarga o comparte el PDF de ese pedido. Verifica el destinatario antes de reenviar.'],
+ ['historial',2,'No llegó la factura','Busca la solicitud original y abre Opciones. Descarga o comparte el PDF de ese pedido. Verifica el destinatario antes de reenviar.'],
  ['comisiones',1,'Mi comisión aparece en Potencial','Comprueba el estado de la entrega y revisa En proceso. Solo el importe disponible se puede solicitar. Si ya pediste el cobro, revisa los movimientos antes de repetirlo.'],
  ['precios',2,'No puedo cambiar el precio','Revisa si está marcado como fijo o asignado. Si es flexible, respeta el rango y confirma el precio del catálogo antes de compartirlo.'],
  ['garantia',2,'No aparece Reportar garantía','Localiza el pedido entregado y entra en Opciones. Si el estado aún no refleja la entrega, conserva los comprobantes y consulta con Administración.'],

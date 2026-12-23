@@ -14,7 +14,7 @@ const intents=[
  [/enlace.*(equipo|producto)|afiliad/,'oferta',2],
  [/solar|clima|split|instalaci|refrigera|servicio/,'servicios',1],
  [/comision.*(servicio|clima|solar|split)|(servicio|clima|solar|split).*comision/,'servicios',2],
- [/prefactura|comprobante|reenvi/,'historial',2],
+ [/factura|comprobante|reenvi/,'historial',2],
  [/garantia|reclam/,'garantia',2], [/sin (datos|internet|conexion)|desconect/,'conexion',1],
  [/mensajeria|reparto|envio.*(precio|costo)|cuanto.*envio/,'entrega',2],
  [/magic|studio|tarjeta|diseno/,'studio',1], [/cotiza|presupuesto/,'cotizar',1],
@@ -50,7 +50,7 @@ export function answer(question,guides){
 }
 export const clipNames={
  inicio:'Encontrar la Academia',cliente:'De la tienda al pedido',cotizar:'Preparar una cotización',seguimiento:'Programar un recordatorio',
- historial:'Descargar una prefactura',garantia:'Reportar una garantía',precios:'Filtrar precios',ranking:'Entender la clasificación',resultados:'Elegir qué vender',
+ historial:'Descargar una factura',garantia:'Reportar una garantía',precios:'Filtrar precios',ranking:'Entender la clasificación',resultados:'Elegir qué vender',
  puntos:'Consultar tus puntos',equipo:'Invitar a un subgestor',conexion:'Preparar el trabajo sin conexión',ayuda:'Explicar una incidencia',
  buscar:'Ordenar por precio',favoritos:'Guardar favoritos',oferta:'Copiar el enlace de afiliado',pedido:'Ajustar las unidades',
  comparar:'Comparar dos equipos',entrega:'Consultar tarifas',difusion:'Crear un mensaje',tienda:'Compartir tu tienda',

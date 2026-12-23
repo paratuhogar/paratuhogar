@@ -17,7 +17,7 @@ export async function adminPanel(trigger){
   !document.getElementById('sec-admin-master')?.classList.contains('hidden')?window.currentUserData.id:null;
  const user=account();
  if(!user||document.querySelector('#academy-reports'))return;
- const {lessons}=await import('./academy-lessons.mjs?v=20261223-resultados1');
+ const {lessons}=await import('./academy-lessons.mjs?v=20261223-factura1');
  if(account()!==user||document.querySelector('#academy-reports'))return;
  const ids=new Map(lessons.map(l=>[l.id,l.title]));
  const host=document.createElement('div');host.id='academy-reports';
