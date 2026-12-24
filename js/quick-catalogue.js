@@ -32,9 +32,10 @@
       #pth-quick article {min-width:0;background:white;border:1px solid #dae4f0;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:9px}
       #pth-quick .qphoto {font-size:13px;color:#506380;height:106px;width:100%;display:flex;align-items:center;justify-content:center;border-radius:10px;overflow:hidden;background:#fff}
       #pth-quick .qphoto:empty {background:#f6f8fc}
-      #pth-quick h3 {font:700 15px/1.35 system-ui;margin:0;overflow-wrap:anywhere}
+      #pth-quick h2 {font:700 15px/1.35 system-ui;margin:0;overflow-wrap:anywhere}
       #pth-quick strong {color:#1a4789;font-size:20px;margin-top:auto}
       #pth-quick small {color:#047953;font-weight:700}
+      #pth-quick:not([data-confirmed]) small {color:#855100}
       #pth-quick .qmore {margin-top:14px;width:100%}
       #pth-quick .qnotice {position:sticky;top:0;z-index:1;background:white;padding:14px 16px;border-bottom:1px solid #dae4f0;box-shadow:0 4px 10px #173b6814}
       #pth-quick .qnotice p {font-size:13px;margin:4px 0;color:#425777}
@@ -44,7 +45,7 @@
       #pth-quick [hidden] {display:none!important}
     </style>
     <div class="qbar"><div class="qinner">
-      <div class="qrow"><span class="qbrand">paratuhogar</span><button type="button" data-full>Tienda completa</button></div>
+      <div class="qrow"><span class="qbrand" role="heading" aria-level="1">Para Tu Hogar</span><button type="button" data-full>Tienda completa</button></div>
       <input type="search" autocomplete="off" aria-label="Buscar productos" placeholder="Buscar productos o categorías">
     </div></div>
     <div class="qnotice" role="status" hidden></div>
@@ -58,6 +59,7 @@
   const more = box.querySelector('.qmore');
   search.value = params.get('catalog_q') || '';
   let items = [], count = 16, cached = false, selected = null, done = false;
+  let savedTime = "";
   let timer, slow = false, partial = '', displayed = '';
   function close() {
     done = true;
@@ -106,7 +108,7 @@
     const matches = items.filter(api.PTHCatalogSearch.match(search.value));
     more.hidden = count >= matches.length;
     const summary = matches.length ? matches.length+' productos' : 'Sin resultados';
-    status.textContent = (cached ? 'Copia guardada · Comprobando precios' : 'Ahorro de datos') +
+    status.textContent = (cached ? 'Copia guardada · Comprobando precios y existencias · ' + savedTime : 'Ahorro de datos') +
       ' · ' + (partial || summary);
     box.toggleAttribute('data-confirmed',!cached);
     // Keep already decoded pictures and focus when only the total changes.
@@ -125,8 +127,24 @@
       }
       const state = doc.createElement('small');
       state.textContent = cached ? 'Por confirmar' : 'Disponible';
-      const title = doc.createElement('h3');
+      const title = doc.createElement('h2');
+      // Preserve the active seller and any pending verification in the normal detail flow.
       title.textContent = p.nombre;
+      if (!owner && !cached) {
+        const slug = p.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,90);
+        if (slug) {
+          const link = doc.createElement('a');
+          link.href = '/producto/'+slug+'/';
+          link.textContent = p.nombre;
+          link.style.color = 'inherit';
+          link.onclick = event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            request(p);
+          };
+          title.replaceChildren(link);
+        }
+      }
       const price = doc.createElement('strong');
       price.textContent = '$'+p.precio+' USD';
       const button = doc.createElement('button');
@@ -179,7 +197,10 @@
   }
   async function load() {
     const copy = !owner && storage.readPublic();
-    if (copy && !copy.stale && copy.products.length) show(copy.products,true);
+    if (copy && !copy.stale && copy.products.length) {
+      savedTime = 'Guardada el '+new Date(copy.savedAt).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+      show(copy.products,true);
+    }
     const initial = root.PTHQuickProducts;
     delete root.PTHQuickProducts;
     const [rows, policy] = await Promise.all([initial,resolvePrices(owner)]);

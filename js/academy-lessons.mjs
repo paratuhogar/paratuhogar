@@ -40,7 +40,7 @@ guide('entrega',1,'truck','Calcula la mensajería','costo transporte envío repa
  ['Mensajería','Abre el directorio de tarifas para consultar las zonas de entrega.','#qo-rates-open'],
  ['Calcular mensajería','Usa el botón de la ficha del equipo concreto. El tamaño y el tipo de entrega pueden cambiar el importe.','.qo-card [data-qa=delivery]'],
  ['Municipio y reparto','Elige ambos según la dirección del cliente. Si falta la tarifa, vuelve a cargar las zonas. Confirma la mensajería antes de indicar un total.'],
- ['Total con entrega','Distingue el precio del equipo del total. Para varios productos revisa el importe final en el pedido antes de prometer una cifra.']
+ ['Total con entrega','En la tienda del cliente, elige la zona para comparar totales por unidad con envío ordinario. Si falta la tarifa, confírmala. Para varios equipos revisa el carrito.']
 ],['Si aún no sabes el reparto, ¿qué debes decir?','El envío está por confirmar','El envío es gratis','Una tarifa pendiente no equivale a una entrega gratuita.']);
 guide('comparar',1,'compare','Compara dos productos','comparar enviar garantía diferencias precio final',[
  ['Comparar','Pulsa Comparar en la ficha del primer equipo. Quedará marcado como Elegido.','.qo-card [data-qa=compare]'],

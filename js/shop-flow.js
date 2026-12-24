@@ -264,7 +264,7 @@
   }
   function deliveryLabel(p){
     if(window.PTHCheckoutForm.requiresPickup(p))return 'Solo recogida en almacén';
-    if(!place())return window.PTHCheckoutForm.freeDelivery(p)?'Envío ordinario gratis':'Calcular mensajería';
+    if(!place()&&!window.PTHCheckoutForm.freeDelivery(p))return 'Calcular mensajería';
     // Delivery is priced for a single item. Always show its own currency,
     // even when the visitor displays the equipment price in CUP.
     const cost=rate(p),price=Number(p.precio);
@@ -287,6 +287,7 @@
   function accessory(p){
     const name=PTHCatalogSearch.normalize(p.nombre);
     const pairs=[
+      [/cocina.*induccion/,/calderos.*(para |de )?induccion/],
       [/mousepad/,/mouse gaming|teclado.*mouse/],[/mouse gaming|teclado.*mouse/,/mousepad/],
       [/cocina de gas/,/calderos aluminio/],[/calderos aluminio/,/cocina de gas/],
       [/cafetera/,/tostadora|sandwichera|batidora/],[/sandwichera|batidora|tostadora/,/cafetera/],
@@ -309,9 +310,12 @@
   function updateRates(){
     if(!client)return;
     if(budget&&includeShipping)applySort();
-    byId('sf-zone-name').textContent=place()?place()+' · '+value('municipio'):'Elegir zona de entrega';
+    byId('sf-zone-help').textContent=place()?'Total por unidad con envío ordinario a '+place()+'. El pedido completo se recalcula en el carrito.':'Elige una zona para comparar precios con mensajería incluida.';
+    byId('sf-zone-name').textContent=place()?place()+' · '+value('municipio'):'Elegir zona y ver totales';
+    const pricesByName=new Map();
+    for(const product of productosRaw)if(!pricesByName.has(product.nombre))pricesByName.set(product.nombre,product);
     for(const node of grid.querySelectorAll('.sf-card')){
-      const p=item(node.dataset.name);
+      const p=pricesByName.get(node.dataset.name);
       if(p)node.querySelector('.sf-fee').innerHTML=deliveryLabel(p);
     }
     detailDelivery();
@@ -399,7 +403,7 @@
     header.setAttribute('aria-label','Ver pedido');
     header.insertAdjacentHTML('beforebegin',`<button id="sf-saved" aria-label="Mis favoritos" title="Mis favoritos">${icon('heart')}</button>`);
     byId('catalog-toolbar-shell').insertAdjacentHTML('afterbegin',`<div id="sf-tools">
-      <div class="sf-row sf-location"><button type="button" id="sf-choose">${icon('pin')} <span id="sf-zone-name">Elegir zona de entrega</span> ${icon('down')}</button><span>${icon('shield')} Pago al recibir</span></div>
+      <div class="sf-row sf-location"><button type="button" id="sf-choose" aria-describedby="sf-zone-help">${icon('pin')} <span id="sf-zone-name">Elegir zona y ver totales</span> ${icon('down')}</button><span>${icon('shield')} Pago al recibir</span><div id="sf-zone-help" role="status" class="sr-only">Elige una zona para comparar precios con mensajería incluida.</div></div>
       <div class="sf-row"><label>${icon('search')}<input type="search" id="sf-search" aria-label="Buscar equipos y modelos" placeholder="Buscar equipos"></label>
       <button id="sf-filter" aria-controls="sf-options" aria-label="Filtrar por precio">${icon('filter')}</button>
       <button id="sf-share-store" type="button" data-intent="recommend" aria-label="Compartir tienda" title="Compartir tienda">${icon('share')}</button></div>
