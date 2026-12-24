@@ -15,7 +15,7 @@ new MutationObserver(function (_, observer) {
   const light = document.documentElement.hasAttribute('data-pth-light');
   const card = document.querySelector('#pth-quick[data-confirmed] article, #productos-container article');
   const search = document.querySelector('#pth-quick input') || document.getElementById('search-bar');
-  if (!card?.querySelector('h3')?.textContent.trim() || !card.getClientRects().length ||
+  if (!card?.querySelector(light ? 'h2' : 'h3')?.textContent.trim() || !card.getClientRects().length ||
       !card.textContent.includes('USD') || !search || search.disabled) return;
   if (light && (card.getBoundingClientRect().top >= innerHeight || !search.getClientRects().length)) return;
   if (light) {

@@ -187,7 +187,7 @@ test('fast public search is usable before core and carries the query into the fu
   assert.equal(reads.length,1,'the early read is consumed exactly once');
   assert.equal(reads[0].hasAuthorization,false);
   await quick.locator('input').fill('Equipo B');
-  assert.equal(await quick.locator('article h3').innerText(),'Equipo B');
+  assert.equal(await quick.locator('article h2').innerText(),'Equipo B');
   release();
   await quick.waitFor({state:'detached'});
   assert.equal(await page.locator('#search-bar').inputValue(),'Equipo B');
@@ -203,7 +203,7 @@ test('fast child referral never shows base price, public history or hidden produ
   await quick.locator('article strong').first().waitFor();
   assert.equal(await quick.locator('article').count(),1);
   assert.equal(await quick.locator('article strong').innerText(),'$139 USD');
-  assert.equal(await quick.locator('article h3').innerText(),'Equipo A');
+  assert.equal(await quick.locator('article h2').innerText(),'Equipo A');
   await quick.getByRole('button',{name:'Ver detalles de Equipo A'}).click();
   release();
   await page.locator('#detail-modal').waitFor({state:'visible'});
@@ -223,7 +223,7 @@ test('on a failed price lookup the fast referral cannot fall back to public pric
 test('a recent public copy is labelled until fresh prices arrive, without replacing the offline copy with partial data',async()=>{
  await firstScreen(async({page,quick,releaseProducts})=>{
   await quick.getByText('Por confirmar').waitFor();
-  assert.equal(await quick.locator('article h3').innerText(),'Solo copia');
+  assert.equal(await quick.locator('article h2').innerText(),'Solo copia');
   assert.equal(await quick.getAttribute('data-confirmed'),null);
   releaseProducts();
   await quick.getByText('Equipo A').waitFor();
@@ -320,7 +320,7 @@ test('the newest 16 products arrive first and an in-progress search finds later 
   await quick.locator('input').fill('');
   await quick.getByText(/28 productos/).waitFor();
   await quick.getByRole('button',{name:'Ver más productos'}).click();
-  const titles=await quick.locator('h3').allTextContents();
+  const titles=await quick.locator('h2').allTextContents();
   assert.equal(titles.length,28);
   assert.equal(new Set(titles).size,28);
  },{paged:true});
