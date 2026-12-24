@@ -29,8 +29,8 @@
         ]
       }
     ],
-    "bytes": 64754,
-    "hash": "29103c3f6986a44b"
+    "bytes": 67752,
+    "hash": "9ad15334d628e59c"
   },
   "cliente": {
     "steps": [
@@ -104,8 +104,8 @@
         ]
       }
     ],
-    "bytes": 102025,
-    "hash": "390c2d7fd12b4ba5"
+    "bytes": 105511,
+    "hash": "c3e133907100f379"
   },
   "seguimiento": {
     "steps": [
@@ -170,8 +170,8 @@
         ]
       }
     ],
-    "bytes": 60961,
-    "hash": "f3e7eae361fc9b7d"
+    "bytes": 63204,
+    "hash": "92a050da09c2eadb"
   },
   "garantia": {
     "steps": [
@@ -227,8 +227,8 @@
         ]
       }
     ],
-    "bytes": 78289,
-    "hash": "b83029e8a063a502"
+    "bytes": 83166,
+    "hash": "af5cbdf2175813aa"
   },
   "resultados": {
     "steps": [
@@ -278,8 +278,8 @@
         ]
       }
     ],
-    "bytes": 129850,
-    "hash": "0c67b6381e206fcf"
+    "bytes": 135873,
+    "hash": "69f0fa2e193952c3"
   },
   "ranking": {
     "steps": [
@@ -302,27 +302,27 @@
         ]
       }
     ],
-    "bytes": 46524,
-    "hash": "df95d44e6c4fb7ca"
+    "bytes": 49022,
+    "hash": "43fa18e1f1486733"
   },
   "actividad": {
     "steps": [
       {
-        "caption": "Busca Más en tu panel",
+        "caption": "Abre Inicio en Mi dashboard",
         "rect": [
-          257,
-          260,
+          18,
+          212,
           115,
           43
         ]
       },
       {
-        "caption": "Abre Mis puntos",
+        "caption": "Toca Mis puntos junto a Saldo",
         "rect": [
-          12,
-          324,
-          144,
-          46
+          145,
+          73,
+          75,
+          44
         ]
       },
       {
@@ -344,27 +344,27 @@
         ]
       }
     ],
-    "bytes": 71713,
-    "hash": "9ef8d0141d72349b"
+    "bytes": 71137,
+    "hash": "ad474380902948a7"
   },
   "puntos": {
     "steps": [
       {
-        "caption": "Entra en Más",
+        "caption": "Abre Inicio en Mi dashboard",
         "rect": [
-          257,
-          260,
+          18,
+          212,
           115,
           43
         ]
       },
       {
-        "caption": "Abre Mis puntos",
+        "caption": "Toca la tarjeta Mis puntos",
         "rect": [
           12,
           324,
-          144,
-          46
+          366,
+          70
         ]
       },
       {
@@ -395,8 +395,8 @@
         ]
       }
     ],
-    "bytes": 99444,
-    "hash": "7c3f32e43f741802"
+    "bytes": 98985,
+    "hash": "df5a5c6a6e60627c"
   },
   "equipo": {
     "steps": [
@@ -436,9 +436,9 @@
       {
         "caption": "Entra en Conexión y ahorro de datos",
         "rect": [
-          160,
+          12,
           379,
-          218,
+          366,
           46
         ]
       },
@@ -452,8 +452,8 @@
         ]
       }
     ],
-    "bytes": 69491,
-    "hash": "0b6f54aa475aa970"
+    "bytes": 72002,
+    "hash": "e98b223608140437"
   },
   "ayuda": {
     "steps": [
@@ -722,15 +722,15 @@
         ]
       }
     ],
-    "bytes": 79902,
-    "hash": "05285e8309b6bc55"
+    "bytes": 69610,
+    "hash": "1de2428ce9fb6333"
   },
   "comisiones": {
     "steps": [
       {
         "caption": "Abre tu saldo",
         "rect": [
-          251,
+          179,
           8,
           59,
           46
@@ -755,8 +755,8 @@
         ]
       }
     ],
-    "bytes": 92268,
-    "hash": "bd4324c48ea7d5c0"
+    "bytes": 82988,
+    "hash": "e8df5eb0d3f1c3c8"
   },
   "studio": {
     "steps": [

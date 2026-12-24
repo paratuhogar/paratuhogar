@@ -87,9 +87,15 @@ test('Cada guía tiene vídeo y cada solución lleva a un paso válido y autoriz
  const {clips}=JSON.parse(readFileSync('guias/gestores.json'));
  for(const g of lessons)assert.ok(videoIds(clips,g.id).length,g.id);
  const all=solutions(lessons);
- assert.equal(all.length,22);
+ assert.equal(all.length,23);
+ for(const query of ['¿Dónde puedo ver mis puntos?', 'Mis puntos', 'Saldo de puntos']){
+  const result=answer(query,lessons);
+  assert.equal(result.guide.id,'puntos');
+  assert.equal(result.index,0);
+  assert.match(result.guide.steps[0][1],/Inicio.*Mis puntos.*junto a Saldo/);
+ }
  assert.equal(answer('Me faltan puntos',lessons).guide.id,'actividad');
- assert.deepEqual(all.filter(([id])=>id==='puntos').map(([,i])=>i).sort(),[1,2,4]);
+ assert.deepEqual(all.filter(([id])=>id==='puntos').map(([,i])=>i).sort(),[0,1,2,4]);
  assert.equal(answer('¿Cómo reservar premio?',lessons).index,4);
  assert.deepEqual(pathway(lessons).flatMap(s=>s.items.map(g=>g.id)),stages.flatMap(s=>s[2]));
  const permitted=lessons.filter(g=>!g.requires);

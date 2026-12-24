@@ -34,8 +34,8 @@
  }
  function paint(){
   if(!header||!badge)return;
-  header.textContent='★ '+pts(badge.available);header.classList.toggle('rw-new',badge.unread>0);
-  header.title='Mis puntos disponibles · '+pts(badge.available)+(badge.unread?' · '+badge.unread+' avisos sin leer':'');
+  header.querySelector('strong').textContent='★ '+pts(badge.available);header.classList.toggle('rw-new',badge.unread>0);
+  header.title='Mis puntos disponibles · '+pts(badge.available)+(badge.unread===1?' · 1 aviso sin leer':badge.unread?' · '+badge.unread+' avisos sin leer':'');
   header.setAttribute('aria-label',header.title);
   header.hidden=false;
   changed();
@@ -46,6 +46,8 @@
   if(!key||!balance||root.navigator.onLine===false)return;
   if(!header){
    header=doc.createElement('button');header.type='button';header.id='rw-open';header.hidden=true;
+   header.setAttribute('aria-haspopup','dialog');
+   header.innerHTML='<span>Mis puntos</span><strong></strong>';
    header.onclick=()=>root.PTHPointsWallet.open();balance.after(header);
   }
   try{

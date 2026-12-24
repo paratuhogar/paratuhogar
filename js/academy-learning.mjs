@@ -63,6 +63,7 @@ const problems=[
  ['servicios',2,'No encuentro la comisión de un servicio','Entra desde tu cuenta, elige el trabajo y revisa el estimado. La comisión depende de la actividad. Comprueba si estás en Simulación y si la solicitud se hizo desde tu sesión.'],
  ['actividad',4,'Me faltan puntos de un pedido','Revisa los movimientos y los pendientes. En Reclamaciones indica la referencia del pedido y explica la diferencia sin datos personales.'],
  ['actividad',1,'Quiero recibir avisos de puntos','En Mi perfil abre Avisos. Selecciona Puntos, metas y premios y guarda tus preferencias. También puedes leerlos dentro de Mis puntos.'],
+ ['puntos',0,'Dónde veo mis puntos','En Mi dashboard, abre Inicio y toca Mis puntos encima de Atender hoy. También tienes un acceso junto a Saldo. Si ocultaste los importes, pulsa el ojo en el catálogo móvil para volver a verlos.'],
  ['puntos',2,'No veo el bono de mi publicación','En Contenido comprueba si está en revisión. Una aprobación puede darte 10 puntos si ese es el valor publicado. El bono por venta exige una compra referida verificada.'],
  ['puntos',4,'No puedo reservar mi premio','Revisa saldo disponible, fechas, existencias y canjes previos. Si ya reservaste o solicitaste un cobro, esos puntos quedan apartados.'],
  ['puntos',1,'Una venta todavía no suma puntos','Abre Mis puntos y revisa Por validar e Historial. Según la regla del pedido, puede faltar entrega o conciliación. Comprueba si cuenta una venta manual. Una devolución revierte los puntos.'],

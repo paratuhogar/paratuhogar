@@ -2,11 +2,11 @@
   "published": true,
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
-  "updatedAt": "2026-12-23",
-  "revision": "2026-12-23.8",
-  "bytes": 72044,
-  "sha256": "fb03473281a4ee5183bebe52b95b64b3e140413bcea831be4739cd7275912b78",
-  "lessonsSha256": "b11eaff86bf5fb60dd8cbf71ed97ec84035943cf594a65fcbb66af5250ec77b1",
+  "updatedAt": "2026-12-24",
+  "revision": "2026-12-24.1",
+  "bytes": 72161,
+  "sha256": "62cb851f1bae9ba9744ed7482479bb0df04e2a755d8c2515e46d80ff7c7ca83c",
+  "lessonsSha256": "81d365a2732de107e1e9ae6912b03d53a699537da2b2af978155cd814ec5c6a0",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
     "inicio": {
@@ -39,8 +39,8 @@
           ]
         }
       ],
-      "bytes": 64754,
-      "hash": "29103c3f6986a44b"
+      "bytes": 67752,
+      "hash": "9ad15334d628e59c"
     },
     "cliente": {
       "steps": [
@@ -114,8 +114,8 @@
           ]
         }
       ],
-      "bytes": 102025,
-      "hash": "390c2d7fd12b4ba5"
+      "bytes": 105511,
+      "hash": "c3e133907100f379"
     },
     "seguimiento": {
       "steps": [
@@ -180,8 +180,8 @@
           ]
         }
       ],
-      "bytes": 60961,
-      "hash": "f3e7eae361fc9b7d"
+      "bytes": 63204,
+      "hash": "92a050da09c2eadb"
     },
     "garantia": {
       "steps": [
@@ -237,8 +237,8 @@
           ]
         }
       ],
-      "bytes": 78289,
-      "hash": "b83029e8a063a502"
+      "bytes": 83166,
+      "hash": "af5cbdf2175813aa"
     },
     "resultados": {
       "steps": [
@@ -288,8 +288,8 @@
           ]
         }
       ],
-      "bytes": 129850,
-      "hash": "0c67b6381e206fcf"
+      "bytes": 135873,
+      "hash": "69f0fa2e193952c3"
     },
     "ranking": {
       "steps": [
@@ -312,27 +312,27 @@
           ]
         }
       ],
-      "bytes": 46524,
-      "hash": "df95d44e6c4fb7ca"
+      "bytes": 49022,
+      "hash": "43fa18e1f1486733"
     },
     "actividad": {
       "steps": [
         {
-          "caption": "Busca Más en tu panel",
+          "caption": "Abre Inicio en Mi dashboard",
           "rect": [
-            257,
-            260,
+            18,
+            212,
             115,
             43
           ]
         },
         {
-          "caption": "Abre Mis puntos",
+          "caption": "Toca Mis puntos junto a Saldo",
           "rect": [
-            12,
-            324,
-            144,
-            46
+            145,
+            73,
+            75,
+            44
           ]
         },
         {
@@ -354,27 +354,27 @@
           ]
         }
       ],
-      "bytes": 71713,
-      "hash": "9ef8d0141d72349b"
+      "bytes": 71137,
+      "hash": "ad474380902948a7"
     },
     "puntos": {
       "steps": [
         {
-          "caption": "Entra en Más",
+          "caption": "Abre Inicio en Mi dashboard",
           "rect": [
-            257,
-            260,
+            18,
+            212,
             115,
             43
           ]
         },
         {
-          "caption": "Abre Mis puntos",
+          "caption": "Toca la tarjeta Mis puntos",
           "rect": [
             12,
             324,
-            144,
-            46
+            366,
+            70
           ]
         },
         {
@@ -405,8 +405,8 @@
           ]
         }
       ],
-      "bytes": 99444,
-      "hash": "7c3f32e43f741802"
+      "bytes": 98985,
+      "hash": "df5a5c6a6e60627c"
     },
     "equipo": {
       "steps": [
@@ -446,9 +446,9 @@
         {
           "caption": "Entra en Conexión y ahorro de datos",
           "rect": [
-            160,
+            12,
             379,
-            218,
+            366,
             46
           ]
         },
@@ -462,8 +462,8 @@
           ]
         }
       ],
-      "bytes": 69491,
-      "hash": "0b6f54aa475aa970"
+      "bytes": 72002,
+      "hash": "e98b223608140437"
     },
     "ayuda": {
       "steps": [
@@ -732,15 +732,15 @@
           ]
         }
       ],
-      "bytes": 79902,
-      "hash": "05285e8309b6bc55"
+      "bytes": 69610,
+      "hash": "1de2428ce9fb6333"
     },
     "comisiones": {
       "steps": [
         {
           "caption": "Abre tu saldo",
           "rect": [
-            251,
+            179,
             8,
             59,
             46
@@ -765,8 +765,8 @@
           ]
         }
       ],
-      "bytes": 92268,
-      "hash": "bd4324c48ea7d5c0"
+      "bytes": 82988,
+      "hash": "e8df5eb0d3f1c3c8"
     },
     "studio": {
       "steps": [
@@ -852,12 +852,12 @@
   },
   "changes": {
     "inicio": {
-      "signature": "483a6ddae18fc593",
-      "date": "2026-12-23"
+      "signature": "f4a3f45c8ca9501d",
+      "date": "2026-12-24"
     },
     "tienda": {
-      "signature": "acd358b32c7f9f71",
-      "date": "2026-12-22"
+      "signature": "696b29576364929f",
+      "date": "2026-12-24"
     },
     "buscar": {
       "signature": "aa956b0a623c94ba",
@@ -884,8 +884,8 @@
       "date": "2026-12-23"
     },
     "cotizar": {
-      "signature": "a0ad22cbcc869289",
-      "date": "2026-12-22"
+      "signature": "8a4589b0f5bdd632",
+      "date": "2026-12-24"
     },
     "difusion": {
       "signature": "7866bb5e1bdba9eb",
@@ -900,8 +900,8 @@
       "date": "2026-12-22"
     },
     "historial": {
-      "signature": "1e054c328a27618c",
-      "date": "2026-12-23"
+      "signature": "bc2099938f22ebaa",
+      "date": "2026-12-24"
     },
     "servicios": {
       "signature": "132ee8266b97ae50",
@@ -912,36 +912,36 @@
       "date": "2026-12-22"
     },
     "comisiones": {
-      "signature": "57bd1a4121d55309",
-      "date": "2026-12-22"
+      "signature": "2a2da9a1f47f8915",
+      "date": "2026-12-24"
     },
     "precios": {
-      "signature": "279f3c44127955eb",
-      "date": "2026-12-22"
+      "signature": "e3c66f77dbbd103f",
+      "date": "2026-12-24"
     },
     "resultados": {
-      "signature": "15de68350b553003",
-      "date": "2026-12-23"
+      "signature": "84dc535aa46d2cc2",
+      "date": "2026-12-24"
     },
     "ranking": {
-      "signature": "80423bc5bd5595f9",
-      "date": "2026-12-23"
+      "signature": "cc0a82551c424f50",
+      "date": "2026-12-24"
     },
     "puntos": {
-      "signature": "924384ed6398eccf",
-      "date": "2026-12-23"
+      "signature": "774e143cdc5eb9af",
+      "date": "2026-12-24"
     },
     "actividad": {
-      "signature": "2241111414769d63",
-      "date": "2026-12-23"
+      "signature": "e2c8500a0e5a6ce1",
+      "date": "2026-12-24"
     },
     "equipo": {
       "signature": "d2547b2132be7653",
       "date": "2026-12-23"
     },
     "conexion": {
-      "signature": "69ae2c71370ea052",
-      "date": "2026-12-22"
+      "signature": "93768f874199426b",
+      "date": "2026-12-24"
     },
     "ayuda": {
       "signature": "5fd90ed12c5fb56d",

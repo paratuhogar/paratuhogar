@@ -8,7 +8,7 @@ function guide(id,group,icon,title,keywords,steps,quiz,requires=''){
 }
 guide('inicio',0,'compass','Conoce tu espacio de venta','empezar ayuda bienvenida panel dashboard',[
  ['Catálogo','Empieza aquí para ver los equipos disponibles. Compara precio, ganancia y puntos. La estrella indica una regla especial. Revisa si necesitas vender por enlace.','#tab-cat'],
- ['Saldo','Comprueba tu saldo. Si vas a enseñar la pantalla al cliente, usa el ojo para ocultarlo y revisa qué información sigue visible.','#gestor-balance'],
+ ['Saldo y puntos','Saldo abre tus comisiones en USD. A su lado, Mis puntos muestra los puntos disponibles. En el catálogo móvil usa el ojo para ocultar ambos importes antes de mostrar la pantalla.','#gestor-balance'],
  ['Más','Abre Más en el catálogo para consultar el Radar de riesgos. Para entrar en Mi dashboard, usa Más en el móvil o la barra de navegación en una pantalla grande.','#qo-more'],
  ['Academia Para Tu Hogar','En Más o en Inicio abre Academia. Empieza por Tu primera venta. En Para ti encontrarás tus repasos. Si ves un aviso con un botón Academia, úsalo para consultar el paso y volver a tu tarea. Aprueba el Examen final para descargar tu certificado.','#dp-academy']
 ],['¿Dónde puedes consultar el estado de tus pedidos?','En Mi dashboard','En Magic Studio','En el panel encontrarás Pedidos, Comisiones y Resultados.']);
@@ -123,14 +123,14 @@ guide('ranking',4,'star','Entiende tu puesto en el ranking','clasificación meta
  ['Resultados','En Resultados elige 30 días y, si aparece, Solo mis ventas. El ranking cuenta entregas propias con vendedor identificado. Con mi equipo incluye también los pedidos de tus subgestores.','#btn-dash-rendimiento']
 ],['¿Cuenta un pedido creado hace 40 días y entregado hoy?','No, queda fuera del período','Sí, porque se entregó hoy','Se usa la fecha de creación y se comprueba que el estado actual sea Entregado.']);
 guide('puntos',4,'star','Gana puntos y elige tu premio','incentivos saldo puntos canje recompensas metas premios retos concursos visitas clics videos contenido cobros reservas',[
- ['Mis puntos','En Mi dashboard abre Más. También puedes tocar la estrella junto al saldo. En Por validar revisa si falta entrega o conciliación.','#btn-dash-mas'],
- ['Cómo sumar','Por tamaño ganas 1, 2 o 3 puntos por unidad, salvo regla especial. Usa tu enlace. Revisa si cuentan manuales o el doble para el principal.','#pth-points-open'],
+ ['Mis puntos','En Mi dashboard abre Inicio. Toca la tarjeta dorada Mis puntos, encima de Atender hoy, o el botón Mis puntos junto a Saldo. Si elegiste un premio, la tarjeta indica cuánto te falta.','#btn-dash-resumen'],
+ ['Cómo sumar','Abre Mis puntos. Ganas 1, 2 o 3 puntos por unidad según el tamaño, salvo regla especial. Revisa las reglas de ventas manuales y de equipo. En Por validar comprueba si falta la entrega o la conciliación.','#pth-points-open'],
  ['Visitas y contenido','Si está activo, el bono llega cada 200 visitas válidas. En Contenido envía un enlace o idea y revisa su aprobación.'],
  ['Metas y retos','Elige una meta en Premios. Revisa los productos sugeridos y la simulación del carrito. Reclama el reto hasta 30 días tras el cierre.'],
  ['Canje trimestral','Consulta el calendario, las unidades y el presupuesto. Cobrar y canjear usan el mismo saldo. Cancela antes de que esté listo.']
 ],['¿Qué reduce tu saldo disponible?','Reservar un premio','Elegir una meta','La reserva aparta puntos. Si la cancelas, se liberan. Una devolución puede revertir puntos y cancelar una reserva.'],'points');
 guide('actividad',4,'star','Revisa tus puntos y reclama faltantes','avisos notificaciones actividad reclamar puntos incidencia ranking insignias simulador premios historial filtros',[
- ['Consulta tu avance','En Mi dashboard abre Más y Mis puntos. El ranking trimestral cuenta puntos ganados sin reversos. Cobrar o canjear conserva tu puesto.','#btn-dash-mas'],
+ ['Consulta tu avance','En Mi dashboard entra en Inicio y toca Mis puntos. El ranking trimestral cuenta puntos ganados sin reversos. Cobrar o canjear conserva tu puesto.','#btn-dash-resumen'],
  ['Avisos e insignias','En Resumen revisa tus insignias y avisos. Para recibirlos en el teléfono activa Puntos, metas y premios en Mi perfil y Avisos.','#pth-points-open'],
  ['Antes de vender','El carrito simula los puntos por cantidad. Si indica Por enlace, envía tu enlace al cliente. El pedido manual sumaría cero.'],
  ['Actividad','Filtra movimientos, canjes, pedidos por validar o contenido. Busca la referencia y revisa las páginas. Los bonos por venta de contenido requieren revisión.'],

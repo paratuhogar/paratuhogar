@@ -24,8 +24,8 @@ const tasks={
  precios:[['#btn-dash-precios','Abre Precios'],['#dp-prices-filter input','Busca por modelo o categoría'],['#dp-prices-filter select','Filtra por tipo de precio']],
  resultados:[['#btn-dash-rendimiento','Entra en Resultados'],['#gr-dates [data-days="30"]','Elige los últimos 30 días'],['#gr-available','Deja solo los disponibles'],['#gr-sort [data-sort="commission"]','Ordena por comisión acumulada'],['#gr-rows .gr-product:first-child [data-view]','Revisa entregas y abre la ficha']],
  ranking:[['#btn-dash-resumen','Abre Inicio del panel'],['#gestor-ranking .ranking-rules summary','Consulta cómo cuenta cada entrega']],
- actividad:[['#btn-dash-mas','Busca Más en tu panel'],['#pth-points-open','Abre Mis puntos'],['.rw [data-rw=list][data-id=disputes]','Consulta tus reclamaciones'],['.rw-dispute summary','Explica la diferencia con la referencia']],
- puntos:[['#btn-dash-mas','Entra en Más'],['#pth-points-open','Abre Mis puntos'],['#rw-rules summary','Comprueba qué ventas suman'],['.rw [data-tab=prizes]','Compara los premios disponibles'],['.rw [data-rw=goal]','Elige una meta sin gastar puntos']],
+ actividad:[['#btn-dash-resumen','Abre Inicio en Mi dashboard'],['#rw-open','Toca Mis puntos junto a Saldo'],['.rw [data-rw=list][data-id=disputes]','Consulta tus reclamaciones'],['.rw-dispute summary','Explica la diferencia con la referencia']],
+ puntos:[['#btn-dash-resumen','Abre Inicio en Mi dashboard'],['#pth-points-open','Toca la tarjeta Mis puntos'],['#rw-rules summary','Comprueba qué ventas suman'],['.rw [data-tab=prizes]','Compara los premios disponibles'],['.rw [data-rw=goal]','Elige una meta sin gastar puntos']],
  equipo:[['#tour-recruitment-box details summary','Despliega el registro directo'],['button[onclick="copiarLinkRegistroDirecto()"]','Copia el enlace para tu subgestor']],
  conexion:[['#btn-dash-mas','Abre Más en el panel'],['#dp-connection','Entra en Conexión y ahorro de datos'],['#pth-offline-help summary','Consulta cómo trabajar sin conexión']],
  ayuda:[['#title','Resume el problema'],['#workflow','Explica qué pasó y cómo repetirlo'],['#screenshot','Adjunta solo capturas sin datos privados']],
@@ -74,7 +74,7 @@ async function tab(browser,f,key){
   if(file.endsWith('/sales-hub'))return route.fulfill({json:{data:{sets:[{id:'ejemplo',title:'Oferta de ventilador',kind:'quote',items:[{id:'pA',qty:1}]}],orders:[],requests:[],reviews:[],today:new Date().toISOString().slice(0,10),due:{}}}});
   if(req.method()==='POST'&&file.endsWith('/secure-data')){
    const body=req.postDataJSON();
-   if(body.action==='points_wallet'&&body.operation==='rewards'&&['puntos','actividad'].includes(key)){
+   if(body.action==='points_wallet'&&body.operation==='rewards'&&['inicio','tienda','cotizar','historial','precios','ranking','resultados','conexion','puntos','actividad','comisiones'].includes(key)&&['badge','center','disputes'].includes(body.payload?.screen)){
     const data={rows:[],cfg:{enabled:true,team:true,settlement:true,visit_bonus:1,creative_bonus:10,creative_cap:3},available:8,approved:1,
      today:'2026-12-23',clicks:160,team:[],pending_orders:[],challenges:[],exchanges:[],creations:[],gallery:[],
      prizes:[{id:'demo',name:'Ventilador de mesa',price:12,remaining:2,starts:'2026-12-01',ends:'2026-12-31'}]};

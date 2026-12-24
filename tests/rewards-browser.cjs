@@ -63,6 +63,7 @@ const fs=require('node:fs');
       if(body.op==='read'&&body.payload.screen==='disputes')return ok({rows:[]});
       if(body.op==='goal')data.goal=body.payload.id;
       if(body.op==='read'&&body.payload.screen==='results')return ok({orders:{demo:{state:'earned',points:4,lines:[[product.nombre,4]]}},other:[]});
+      if(body.op==='read'&&body.payload.screen==='badge')return ok({...data,goal:15});
       return ok(body.op==='read'?data:{ok:true});
      }
      if(body.name?.startsWith('mis_'))return ok([]);
@@ -84,9 +85,16 @@ const fs=require('node:fs');
     await page.click('.pth-points-close');
    }
    await page.waitForSelector('.qo-card .rw-unit:not(:empty)');await page.waitForSelector('#rw-open');
+   assert.match(await page.locator('#rw-open').innerText(),/Mis puntos\s*★ 8 pts/);
    await snap('catalog');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-   await page.click('#qo-privacy');assert.equal(await page.locator('#rw-open').isVisible(),false);await page.click('#qo-privacy');
+   await page.click('#qo-privacy');assert.equal(await page.locator('#rw-open').isVisible(),false);
+   assert.equal(await page.locator('#pth-points-badge').textContent(),'•••');
+   await page.click('#qo-privacy');
+   await page.evaluate(()=>showSection('dashboard'));
+   await page.waitForSelector('#gestor-home > #pth-points-open');
+   assert.equal(await page.locator('#dp-points-note').innerText(),'Te faltan 7 puntos para tu meta');
+   await page.click('#dp-return');await page.waitForSelector('.qo-card');
    await page.evaluate(()=>{document.getElementById('sort-selector').value='pts_special';applySort()});
    assert.equal(await page.locator('.qo-card').count(),1);
    await page.evaluate(()=>{cart=[{...productosRaw[0],qty:2,precio_venta:100,comision_actual:5}];renderCart()});
@@ -126,6 +134,23 @@ const fs=require('node:fs');
    await page.click('.pth-points-close');
    await page.evaluate(()=>showSection('dashboard'));
    await page.waitForFunction(()=>commissionAccount.ordersReady&&!commissionAccount.loading);
+   const entry=page.locator('#gestor-home > #pth-points-open');
+   await entry.waitFor({state:'visible'});
+   assert.equal(await page.locator('#btn-dash-resumen').getAttribute('aria-pressed'),'true');
+   assert.equal(await page.locator('#pth-points-open').count(),1);
+   assert.match(await entry.innerText(),/Meta alcanzada/);
+   assert.equal(await page.locator('#pth-points-badge').textContent(),'8');
+   for(const width of [320,390,768,1280]){
+    await page.setViewportSize({width,height:800});
+    const [money,points,profile,card,today]=await Promise.all(['#gestor-balance','#rw-open','#gestor-profile-open','#pth-points-open','#gestor-today-panel'].map(id=>page.locator(id).boundingBox()));
+    assert.ok(money.x+money.width<=points.x&&points.x+points.width<=profile.x&&Math.abs(money.y-points.y)<4,'Mis puntos junto a Saldo');
+    assert.ok(card.y+card.height<=today.y&&card.y+card.height<800&&card.x+card.width<=width,'Tarjeta visible antes de Atender hoy');
+   }
+   await page.setViewportSize({width:child?320:390,height:800});
+   assert.equal(calls.filter(c=>c.payload.screen==='badge').length,1,'Reuse the header balance on the dashboard');
+   await snap('dashboard');
+   await entry.click();await page.waitForSelector('.rw-hero');await page.keyboard.press('Escape');
+   await page.waitForFunction(()=>document.activeElement.id==='pth-points-open');
    await page.click('#btn-dash-rendimiento');
    await page.waitForSelector('#gr-points');
    await page.click('[data-sort=points]');await page.click('[data-days="7"]');
@@ -133,6 +158,7 @@ const fs=require('node:fs');
    assert.equal(calls.filter(c=>c.payload.screen==='results').length,1);
    await page.evaluate(()=>{localStorage.removeItem('pth_session');window.dispatchEvent(new Event('pth:session-changed'));});
    assert.equal(await page.locator('#rw-open').count(),0);
+   assert.equal(await page.locator('#pth-points-open').count(),0);
    assert.deepEqual(errors,[]);
    await page.close();console.log('OK',child?'subgestor':'gestor');
   }

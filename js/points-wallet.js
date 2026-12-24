@@ -126,6 +126,24 @@
   function paintBadge(balance, gain = 0) {
     const badge = doc.getElementById('pth-points-badge'), entry = doc.getElementById('pth-points-open');
     if (!badge || !entry) return;
+    const note = doc.getElementById('dp-points-note'), unit = doc.getElementById('dp-points-unit');
+    const hidden = doc.getElementById('gestor-balance')?.classList.contains('qo-private');
+    if (hidden) {
+      badge.textContent = '•••';
+      if (note) note.textContent = 'Ver premios y actividad';
+      if (unit) unit.textContent = '';
+      entry.title = 'Abrir Mis puntos';
+      entry.setAttribute('aria-label', 'Mis puntos, saldo oculto');
+      return;
+    }
+    if (note && unit) {
+      const goal = root.PTHRewards?.badge?.goal;
+      const missing = Number.isSafeInteger(goal) && goal > 0 && balance !== null ? goal - balance : null;
+      note.textContent = missing === null ? 'Ver premios y actividad' : missing <= 0 ? 'Meta alcanzada · Ver premios' :
+        missing === 1 ? 'Te falta 1 punto para tu meta' : 'Te faltan ' + number(missing) + ' puntos para tu meta';
+      unit.textContent = balance === null ? '' : balance === 1 ? 'pt' : 'pts';
+      entry.setAttribute('aria-describedby', note.id);
+    }
     badge.textContent = balance === null ? root.navigator.onLine === false ? '—' : '…' : number(balance);
     badge.classList.toggle('pth-points-badge-gain', gain > 0);
     const description = badgeState.cash ? 'disponibles' : 'confirmados';
@@ -602,7 +620,10 @@
       list.append(card);
     },'Ver más ventas');
   }
-  root.PTHPointsWallet = { open: () => open(false), openAdmin: () => open(true) };
+  function refreshEntry() { paintBadge(root.navigator.onLine === false ? null : badgeState.balance); }
+  const balanceButton = doc.getElementById('gestor-balance');
+  if (balanceButton) new MutationObserver(refreshEntry).observe(balanceButton, {attributes:true, attributeFilter:['class']});
+  root.PTHPointsWallet = { open: () => open(false), openAdmin: () => open(true), refreshEntry };
   root.addEventListener('pth:reward-data', () => {
     const data = root.PTHRewards?.badge;
     if (!identity || !data || isAdmin(currentProfile) || !Number.isSafeInteger(data.available)) return;

@@ -7,7 +7,7 @@ const pages={
  pedido:Array(5).fill('catalogo'),historial:Array(4).fill('pedidos'),servicios:['catalogo'],
  garantia:['catalogo','pedidos','pedidos','pedidos'],comisiones:['','comisiones','comisiones','comisiones'],
  precios:['precios','precios','precios','catalogo'],ranking:['resumen','resumen','resumen','rendimiento'],resultados:Array(5).fill('rendimiento'),
- puntos:['mas','mas'],actividad:['mas','mas'],equipo:['mas','mas'],conexion:['catalogo','mas','conexion','conexion'],ayuda:['mas','mas']
+ puntos:['resumen','resumen'],actividad:['resumen','resumen'],equipo:['mas','mas'],conexion:['catalogo','mas','conexion','conexion'],ayuda:['mas','mas']
 };
 const targets={
  inicio:['#tab-cat','#gestor-balance','#qo-more, #tab-dash','#dp-academy'],

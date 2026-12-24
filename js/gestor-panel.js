@@ -118,7 +118,27 @@
     .dp-group>section>div{border-radius:0;box-shadow:none}
     .dp-group :is(p,button){font-size:13px;line-height:1.5}
     .dp-group button[id^=gestor-pulse]{font-size:12px}
-    .dp-access #pth-points-open{flex:1 0 120px;margin:0 8px 0 0}
+    #gestor-home>#pth-points-open{
+      grid-column:1/-1;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
+      gap:12px;align-items:center;padding:13px 16px;border:1px solid #edc866;border-radius:17px;
+      background:linear-gradient(105deg,#fff9e8,#ffedb0);color:#112e50;text-align:left;white-space:normal
+    }
+    #gestor-home>#pth-points-open:hover{border-color:#bf870b;background:#ffe99a}
+    #pth-points-open .dp-coin{width:42px;height:42px}
+    #pth-points-open .dp-points-title{display:block;font-size:17px;font-weight:850;letter-spacing:-.03em}
+    #pth-points-open .dp-points-note{display:block;font-size:12px;line-height:1.4;color:#6c5012;font-weight:650}
+    #pth-points-open #pth-points-badge{
+      position:static;height:auto;min-width:0;padding:0;background:none;border:none;box-shadow:none;
+      font-size:26px;font-weight:850;letter-spacing:-.04em;color:inherit;line-height:1.15;overflow-wrap:anywhere
+    }
+    #pth-points-open .dp-points-total{display:flex;align-items:baseline;gap:4px;max-width:38vw;font-size:13px}
+    html.dark #gestor-home>#pth-points-open{background:#373127;color:#ffdf79;border-color:#927034}
+    html.dark #pth-points-open .dp-points-note{color:#fbe8b6}
+    @media(max-width:380px){
+      #gestor-home>#pth-points-open{padding:11px;gap:8px}
+      #pth-points-open .dp-coin{width:34px;height:34px}
+      #pth-points-open #pth-points-badge{font-size:22px}
+    }
     .dp-access{display:flex;gap:9px;flex-wrap:wrap}
     .dp-access .dp-action,#dp-more #btn-open-subgestores{font-size:13px;background:white;color:#174c95;min-height:46px;border-radius:12px;text-transform:none;letter-spacing:0;border:1px solid #c9daef;flex-grow:1}
     .dp #dp-order-list{padding:0;border:none;box-shadow:none;background:none}
@@ -136,6 +156,9 @@
       .dp #gestor-today-panel{grid-row:1;grid-column:1}
       #dp-recent{grid-column:2;grid-row:1/3}
       #dp-links{grid-column:1;grid-row:2}
+      .dp #pth-points-open~#gestor-today-panel{grid-row:2}
+      #pth-points-open~#dp-recent{grid-row:2/4}
+      #pth-points-open~#dp-links{grid-row:3}
       .dp #gestor-ranking,.dp #gestor-advanced-toggle,.dp #gestor-public-name{grid-column:1/-1}
     }
     @media(max-width:849px){
@@ -197,13 +220,6 @@
     openAction('Conexión y ahorro de datos',()=>enter('conexion')).id='dp-connection';
     openAction('Problemas y mejoras',()=>byId('work-feedback-link').click()).id='dp-feedback';
     const service=openAction('Servicios',()=>byId('gestor-services-link').click());
-    // The wallet may be mounted later by its own session-aware module.
-    function positionWallet(){
-        const points=byId('pth-points-open');
-        if(points?.parentElement===nav)extras.prepend(points);
-    }
-    new MutationObserver(positionWallet).observe(nav,{childList:true});
-    positionWallet();
     const network=byId('btn-open-subgestores');
     extras.append(network);
     const disclosures=[
@@ -220,6 +236,25 @@
     actions[0].lastChild.textContent=' Oportunidades';
     actions[1].lastChild.textContent=' Ver pedidos';
     home.prepend(today,links,recent);
+    // Keep the wallet's session checks, badge, focus return and click handler.
+    function positionWallet(){
+        const points=byId('pth-points-open'),badge=byId('pth-points-badge');
+        if(points?.parentElement!==nav||!badge)return;
+        points.setAttribute('aria-haspopup','dialog');
+        points.innerHTML=`<svg class="dp-coin" viewBox="0 0 44 44" aria-hidden="true">
+          <circle cx="22" cy="22" r="21" fill="#ffdc60" stroke="#da9e17"/>
+          <circle cx="22" cy="22" r="17" fill="none" stroke="#fff7cf" stroke-width="2"/>
+          <path fill="#784406" d="m22 9 3.9 8 8.9 1.3-6.4 6.2 1.5 8.8-7.9-4.2-7.9 4.2 1.5-8.8-6.4-6.2 8.9-1.3Z"/>
+        </svg><span><span class="dp-points-title">Mis puntos</span><small class="dp-points-note" id="dp-points-note"></small></span>
+        <span class="dp-points-total" aria-hidden="true"><span id="dp-points-unit"></span></span>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="m5 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        points.querySelector('.dp-points-total').prepend(badge);
+        home.prepend(points);
+        nav.classList.remove('pth-points-entry-nav');
+        window.PTHPointsWallet?.refreshEntry();
+    }
+    new MutationObserver(positionWallet).observe(nav,{childList:true});
+    positionWallet();
     for(const [name,desc,content] of disclosures){
         const group=document.createElement('details');
         group.className='dp-group';
