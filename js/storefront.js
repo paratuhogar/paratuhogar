@@ -3282,7 +3282,7 @@ function getCheckoutFailureMessage(error) {
         case 'DUPLICATE_CHECK_UNAVAILABLE':
             return error.message || 'Revisa los pedidos recientes antes de confirmar otra compra. Tus datos se conservan.';
         default:
-            return '❌ No pudimos completar el pedido. No cierres esta pantalla y vuelve a intentarlo. Si el problema continúa, informa al administrador.';
+            return '❌ No pudimos completar el pedido. No cierres esta pantalla y vuelve a intentarlo. Si el problema continúa, revisa tus pedidos antes de volver a enviar.';
     }
 }
 
@@ -3413,6 +3413,7 @@ document.getElementById('checkout-form').onsubmit = async function(e, couponPrev
     const inSubmissionScope = () => checkoutScope() === submissionOwner && window.PTHSecureData.token() === submissionSession && !window.PTHPendingCheckoutUI?.guard();
     const assertSubmissionScope = () => { if (!inSubmissionScope()) throw Object.assign(new Error('Session changed'),{code:'SESSION_CHANGED'}); };
     const waitForCheckout = window.PTHCheckoutSubmitGuard.waitForCheckout;
+    let checkoutStage = 'Preparación del pedido';
     let checkoutFinished = false;
     const visible = !window.PTHPendingCheckoutUI?.active();
     const step = (label, state) => { if (visible && inSubmissionScope()) checkoutButton(label, state); };
@@ -3854,7 +3855,18 @@ document.getElementById('checkout-form').onsubmit = async function(e, couponPrev
             && addressInput.value === checkoutAddressText && (houseInput?.value || '') === checkoutHouseNumber));
     if (expressSelected) request.delivery.service = 'express';
     step(couponPreviewOnly ? 'Revisando cupón…' : 'Verificando total…');
-    const quote = await waitForCheckout(window.PTHSecureData.checkout({ ...request, operation: 'quote' }));
+    checkoutStage = 'Verificación del total';
+    const checkTotal = () => waitForCheckout(window.PTHSecureData.checkout({ ...request, operation: 'quote' }));
+    let quote = await checkTotal();
+    if (['NETWORK_ERROR','SERVICE_UNAVAILABLE','REQUEST_TIMEOUT','CHECKOUT_UNAVAILABLE'].includes(quote.error?.code) && window.navigator?.onLine !== false) {
+        const firstError = quote.error;
+        step('Volviendo a verificar el total…');
+        await new Promise(resolve => window.setTimeout(resolve, 800));
+        assertSubmissionScope();
+        checkoutStage = 'Reintento de verificación del total';
+        quote = await checkTotal();
+        if (!quote.error && inSubmissionScope()) window.PTHSecureData.reportCheckoutError?.(firstError,checkoutStage,true);
+    }
     if (quote.error) throw quote.error;
     if (checkoutScope() !== submissionOwner || window.PTHPendingCheckoutUI?.guard() || window.PTHSecureData.token() !== submissionSession) throw Object.assign(new Error('Session changed'),{code:'SESSION_CHANGED'});
     if (quote.data.complete) step('✓ Pedido confirmado', 'confirmed');
@@ -3922,6 +3934,7 @@ document.getElementById('checkout-form').onsubmit = async function(e, couponPrev
         return;
     }
     step('Enviando pedido…');
+    checkoutStage = 'Envío del pedido';
     const result = await waitForCheckout(window.PTHSecureData.checkout({ ...request, operation: 'submit', attempt: quote.data.attempt, quote: quote.data.quote,duplicateReview }));
     assertSubmissionScope();
     if (result.error) {
@@ -4049,9 +4062,10 @@ document.getElementById('checkout-form').onsubmit = async function(e, couponPrev
     checkoutSubmitGuard.succeed();
     checkoutFinished = true;
     } catch (checkoutError) {
-        console.error("Error inesperado al procesar el pedido:", checkoutError);
+        const ref = inSubmissionScope() && window.PTHSecureData.reportCheckoutError?.(checkoutError,checkoutFinished ? 'Comprobante' : checkoutStage);
+        const failureText = getCheckoutFailureMessage(checkoutError) + (ref ? ' Referencia del error #' + ref : '');
         if (String(checkoutError.code||'').startsWith('COUPON_')) window.PTHCoupons?.failure(checkoutError);
-        window.PTHPendingCheckoutUI?.failure(checkoutError,getCheckoutFailureMessage(checkoutError));
+        window.PTHPendingCheckoutUI?.failure(checkoutError,failureText);
         if (!inSubmissionScope()) return;
         if (checkoutFinished) {
             notifyNewCheckout('El servidor confirmó el pedido. No necesitas enviarlo otra vez. No se pudo completar el comprobante o la comunicación; revisa el pedido en tu panel.');
@@ -4059,7 +4073,7 @@ document.getElementById('checkout-form').onsubmit = async function(e, couponPrev
         } else if (expressSelected && ['DELIVERY_UNAVAILABLE','CONDITIONS_CHANGED'].includes(checkoutError.code)) {
             try { await loadTarifasMensajeria(); } catch (_) {}
             if (inSubmissionScope()) notifyNewCheckout('El servidor no pudo confirmar el exprés. Revisa el servicio disponible para esta entrega y confirma nuevamente.');
-        } else notifyNewCheckout(getCheckoutFailureMessage(checkoutError));
+        } else notifyNewCheckout(failureText);
     } finally {
         if (!checkoutFinished) checkoutSubmitGuard.fail();
     }

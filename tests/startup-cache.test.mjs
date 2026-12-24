@@ -16,13 +16,13 @@ test('readiness acknowledges only a fully persisted application shell and reject
 });
 test('normal public template and local SDK reopen without private response or product image precaching',async()=>{const f=fixture();let install;f.events.install({waitUntil:p=>install=p});await install;
  for(const resource of ['/offline-catalog.html','/offline.html','/js/low-connectivity.js?v=20261218-speed1','/js/offline-catalog.js?v=20261002-lowdata2','/css/offline-catalog.css?v=20261002-lowdata1','/js/product-images.js?v=20261219-caja1'])assert.ok(f.entries.has(resource));
- for(const resource of ['/index.html','/js/storefront-support.min.js?v=20261223-puntos2','/js/vendor/supabase-2.57.4.js','/js/storefront.min.js?v=20261224-inicio1','/css/storefront-support.css?v=20261128-perf2','/js/checkout-form-shared.js?v=20261220-venta2','/js/offline-checkout-copy.js?v=20261112-medium1'])assert.ok(f.entries.has(resource));
+ for(const resource of ['/index.html','/js/storefront-support.min.js?v=20261223-puntos2','/js/vendor/supabase-2.57.4.js','/js/storefront.min.js?v=20261224-errores1','/css/storefront-support.css?v=20261128-perf2','/js/checkout-form-shared.js?v=20261220-venta2','/js/offline-checkout-copy.js?v=20261112-medium1'])assert.ok(f.entries.has(resource));
  const support = fs.readFileSync(new URL('js/storefront-support.min.js',root),'utf8');
  for (const api of ['PTHQuestionnaire','PTHRegistrationSteps','PTHCheckoutConfirmation','PTHOfflineStorefrontAdapter'])
    assert.ok(support.includes(api),api+' remains bundled in the offline shell');
  assert.equal([...f.entries.keys()].some(u=>/img_productos|functions\/v1|feedback\.html|notifications\.html|servicios\.html|service-(?:ui|page|model)|pedidos|secure_sessions/.test(u)),false);
  assert.ok(f.entries.has('/offline-order.html'));
- assert.ok(f.entries.has('/js/secure-data.js?v=20261218-venta1'),'static gateway adapter only; API responses are never cached');
+ assert.ok(f.entries.has('/js/secure-data.js?v=20261224-errores1'),'static gateway adapter only; API responses are never cached');
 });
 test('cached root remains available offline; private routes get only offline fallback',async()=>{const f=fixture();let p;f.events.install({waitUntil:x=>p=x});await p;f.offline();
  for(const [url,expected] of [['/','/index.html'],['/?ref=cuenta','/index.html'],['/index.html','/index.html'],['/producto/modelo/','/index.html'],['/offline-catalog.html','/offline-catalog.html'],['/offline-catalog.html?catalog_q=panel','/offline-catalog.html'],['/offline-order.html','/offline-order.html'],['/offline-order.html?x=1','/offline-order.html'],['/feedback.html','/offline.html'],['/notifications.html','/offline.html'],['/servicios.html','/offline.html'],['/catalog-maker.html','/offline.html']]){let response;f.events.fetch({request:{method:'GET',mode:'navigate',url:'https://paratuhogar.org'+url},respondWith:x=>response=x});assert.equal(await (await response).text(),fs.readFileSync(new URL(expected.slice(1),root),'utf8'));}
@@ -35,7 +35,7 @@ test('the public wallet display is available offline but its private operations 
 });
 test('catalogue upgrade installs the new reader and removes only previous static caches',async()=>{
  const f=fixture();let p;f.events.install({waitUntil:value=>p=value});await p;
- assert.deepEqual(f.opened,['pth-public-static-2026-12-24-cabecera1']);
+ assert.deepEqual(f.opened,['pth-public-static-2026-12-24-errores1']);
  assert.ok(f.entries.has('/css/storefront-support.css?v=20261128-perf2'));
  assert.ok(f.entries.has('/js/gestor-ranking.js?v=20261222-academia4'));
  assert.ok(f.entries.has('/js/offline-catalog.js?v=20261002-lowdata2'));

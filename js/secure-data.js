@@ -239,6 +239,44 @@
  root.PTHSecureData.hasPendingPrivatePurge=hasPendingPrivatePurge;
  root.PTHSecureData.completePrivatePurge=completePrivatePurge;
  root.PTHSecureData.privatePurgePersistenceFailed=privatePurgePersistenceFailed;
+ // Only controlled labels cross the feedback boundary. Never serialize the
+ // exception, request, URL, signed receipt or customer fields.
+ const incidentCodes=new Set(('NETWORK_ERROR REQUEST_TIMEOUT INVALID_RESPONSE SERVICE_UNAVAILABLE ORDER_OUTCOME_UNKNOWN SESSION_UNAVAILABLE SESSION_INVALID HOUSE_NUMBER_REQUIRED CI_REQUIRED COUPON_INVALID COUPON_UNAVAILABLE COUPON_RATE_LIMIT SELLER_IDENTITY_AMBIGUOUS SELLER_IDENTITY_INVALID SELLER_NOT_FOUND ATTEMPT_EXPIRED PAYLOAD_CHANGED CONDITIONS_CHANGED DELIVERY_UNAVAILABLE PRODUCT_UNAVAILABLE POSSIBLE_DUPLICATE DUPLICATE_CHECK_UNAVAILABLE INTERNAL_ERROR ATTEMPT_INVALID CHECKOUT_INVALID CHECKOUT_UNAVAILABLE CHECKOUT_FAILED TypeError ReferenceError RangeError SyntaxError').split(' '));
+ const recentIncidents=new Map();
+ function reportIncident(error,stage,recovered=false){
+  try{
+   const token=storage.getItem(tokenKey);
+   if(!token||!profile?.id||token!==verifiedToken||error?.code==='SESSION_CHANGED')return;
+   const code=incidentCodes.has(error?.code)?error.code:incidentCodes.has(error?.name)?error.name:'SIN_CODIGO';
+   const status=Number.isInteger(error?.status)&&error.status>=400&&error.status<=599?' HTTP '+error.status:'';
+   const key=[profile.id,stage,code,status,recovered].join('/');
+   const now=Date.now();
+   for(const [k,item] of recentIncidents)if(now-item.time>60000)recentIncidents.delete(k);
+   if(recentIncidents.has(key))return recentIncidents.get(key).ref;
+   if(recentIncidents.size>=8)return;
+   const id=root.crypto.randomUUID(),ref=id.slice(0,8).toUpperCase();
+   recentIncidents.set(key,{time:now,ref});
+   const body={action:'feedback',operation:'create',id,kind:'problema',page:'/index.html',
+    title:'Error automático #'+ref+' · '+stage+' · '+code,
+    need:code+status+' · '+new Date(now).toISOString()+' · versión 20261224-errores1',
+    workflow:stage+' · '+(recovered?'Recuperado automáticamente':'Revisar en administración')};
+   async function deliver(retry){
+    if(token!==storage.getItem(tokenKey)||token!==verifiedToken)return;
+    const result=await send(body,token);
+    if(!retry||!['NETWORK_ERROR','REQUEST_TIMEOUT','INVALID_RESPONSE','SERVICE_UNAVAILABLE'].includes(result?.error?.code))return;
+    const again=()=>deliver(false).catch(()=>{});
+    if(root.navigator?.onLine===false)root.addEventListener('online',again,{once:true});
+    else root.setTimeout(again,3000);
+   }
+   deliver(true).catch(()=>{});
+   return ref;
+  }catch(_){ /* Diagnostics must never block checkout. */ }
+ }
+ root.PTHSecureData.reportCheckoutError=(error,stage,recovered)=>reportIncident(error,stage,recovered);
+ if(root.location?.pathname==='/'||root.location?.pathname==='/index.html'){
+  root.addEventListener?.('error',event=>{if(event.error)reportIncident(event.error,'Error de aplicación');});
+  root.addEventListener?.('unhandledrejection',event=>reportIncident(event.reason,'Operación sin completar'));
+ }
  // Receipt is the approved capability-only read. Other operations keep the
  // existing verified session and fail if it changes while restoring.
  root.PTHSecureData.checkout=async body=>{
@@ -253,7 +291,10 @@
   const changed=()=>token!==storage.getItem(tokenKey);
   if(!changed()&&root.navigator?.onLine!==false){
    const receipt=await send({action:'checkout',operation:'receipt',attempt:body.attempt},null);
-   if(!changed()&&!receipt.error&&receipt.data?.complete===true&&receipt.data.confirmed?.length)return receipt;
+   if(!changed()&&!receipt.error&&receipt.data?.complete===true&&receipt.data.confirmed?.length){
+    reportIncident(result.error,'Envío confirmado por recibo',true);
+    return receipt;
+   }
   }
   return {data:null,error:{code:changed()?'SESSION_CHANGED':'ORDER_OUTCOME_UNKNOWN',message:'Comprueba el recibo antes de volver a enviar.'}};
  };
