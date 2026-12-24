@@ -2364,7 +2364,7 @@
     "categoria": "LAVADORAS",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/lavadora-semiautomatica-16kg-godline/",
-    "updated_at": "2026-12-22T02:45:23.706631+00:00"
+    "updated_at": "2026-12-23T23:08:24.792353+00:00"
   },
   {
     "id": "ae33493c-522e-4740-a5a1-553010d23baf",
@@ -2443,9 +2443,9 @@
     "slug": "lavadora-semiautomatica-startronic-de-9-kg-str-lvs9",
     "nombre": "Lavadora semiautomática Startronic de 9 kg - STR-LVS9",
     "categoria": "LAVADORAS",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/lavadora-semiautomatica-startronic-de-9-kg-str-lvs9/",
-    "updated_at": "2026-12-17T14:24:26.236954+00:00"
+    "updated_at": "2026-12-23T23:08:49.569755+00:00"
   },
   {
     "id": "9c04551b-ce5b-43db-82cd-590a5a4441bb",
