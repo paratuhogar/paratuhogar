@@ -1,6 +1,6 @@
 import {pushConfiguration,validatePushEndpoint} from '../secure-data/push.mjs';
 const origins=new Set(['https://paratuhogar.org','https://www.paratuhogar.org','https://paratuhogar.github.io']);
-const topics=new Set(['referral','delivered','commission','available','paid','new','back','empty','drop','raise','interest']);
+const topics=new Set(['points','referral','delivered','commission','available','paid','new','back','empty','drop','raise','interest']);
 const priority=new Set(['referral','delivered','commission','available','paid']);
 export function pushUrgency(payload){
  return payload.kinds.some(k=>priority.has(k))?'high':'normal';

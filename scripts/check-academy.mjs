@@ -104,6 +104,7 @@ const rules = [
   [/^(index\.html|js\/storefront\.js|(js|css)\/gestor-order\.(js|css))$/, 'inicio buscar tienda oferta entrega comparar difusion pedido servicios conexion'],
   [/gestor-panel|gestor-guide|work-welcome|work-navigation|work-support|admin-work-view/, 'inicio tienda historial garantia comisiones precios puntos equipo ranking ayuda'],
   [/ranking/, 'ranking'],
+  [/rewards|seller-push/, 'puntos actividad resultados equipo studio'],
   [/gestor-results|gestor-panel|^index\.html$|^js\/storefront\.js$/, 'resultados ranking historial comisiones'],
   [/service-worker|offline|pending-checkout|low-connectivity|pwa\.js/, 'conexion pedido'],
   [/service-|servicios/, 'servicios'],

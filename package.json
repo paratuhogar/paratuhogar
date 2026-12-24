@@ -19,6 +19,7 @@
     "test:checkout:browser": "node --test tests/sales-start-browser.cjs && node tests/pending-service-recovery-browser.cjs && node tests/checkout-recovery-latest-browser.cjs && node tests/checkout-ci-browser.cjs && node tests/checkout-validation-feedback-browser.cjs && node tests/checkout-shipping-quote-browser.cjs && node tests/admin-cancellation-browser.cjs && node tests/offline-checkout-form-browser.cjs && node tests/checkout-atomic-numbering-browser.cjs && node tests/checkout-server-clock-browser.cjs",
     "check:checkout-release": "npm run test:checkout:unit && npm run test:checkout:browser",
     "check:css": "node scripts/build-support-css.cjs --check",
+    "test:rewards": "node --test tests/rewards-gateway.test.mjs tests/rewards-db.cjs && node tests/rewards-browser.cjs",
     "test:points:unit": "node --test tests/points-wallet-gateway.test.mjs tests/points-wallet-client.test.cjs",
     "test:points:db": "node --test tests/points-wallet-db.cjs tests/points-referral-db.cjs",
     "test:points:integration": "node --test tests/points-wallet-integration.test.mjs",

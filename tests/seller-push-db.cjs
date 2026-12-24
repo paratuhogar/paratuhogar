@@ -4,7 +4,7 @@ const {randomUUID}=require('node:crypto');
 const {readFileSync}=require('node:fs');
 const {startPointsPostgres}=require('./helpers/points-postgres.cjs');
 test('private push outbox, opt-in, duplicate names, role checks and grouped changes',async()=>{
- const db=await startPointsPostgres();
+ const db=await startPointsPostgres({cashPayouts:true});
  const q=(sql,p)=>db.query(sql,p);
  const A=randomUUID(),B=randomUUID(),C=randomUUID(),P=randomUUID(),O=randomUUID();
  const endpoint='https://fcm.googleapis.com/fcm/send/';
@@ -122,6 +122,18 @@ test('private push outbox, opt-in, duplicate names, role checks and grouped chan
  assert.equal(await jobs('check',released.id,released.lease,null,released.device),false);
  const quiet=await q("select awake, extract(hour from now() at time zone 'America/Havana') between 8 and 21 as expected from pth_seller_push.live");
  assert.equal(quiet.rows[0].awake,quiet.rows[0].expected);
+ await q(readFileSync(__dirname+'/../supabase/migrations/20261223231449_rewards_center.sql','utf8'));
+ await q(readFileSync(__dirname+'/../supabase/migrations/20261223234621_rewards_push.sql','utf8'));
+ const notify=key=>db.service("select pth_points.append_movement($1,null,2,'manual_credit','private details',null,$2)",[A,key]);
+ await notify('prior');
+ assert.equal((await q("select count(*)::int n from pth_seller_push.jobs where items @> '[{\"kind\":\"points\"}]'")).rows[0].n,0);
+ await settings('a','save',{topics:['points'],quiet:false});
+ await notify('second');await notify('third');
+ const records=await jobs('claim');
+ assert.equal(records.length,1);assert.deepEqual(records[0].kinds,['points']);
+ assert.ok(!JSON.stringify(records).includes('private details'));
+ await settings('a','save',{topics:['new'],quiet:false});
+ assert.equal(await jobs('check',records[0].id,records[0].lease,null,records[0].device),false);
  await q("update pth_secure_sessions set expires_at=now()-interval '1 min' where token_hash='a'");
  assert.equal((await settings('a','config')).error,401);
  await q("delete from pth_secure_sessions where token_hash='a'");

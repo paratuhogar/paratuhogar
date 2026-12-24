@@ -1,3 +1,4 @@
+import {rewards,rewardVisit} from './rewards.mjs';
 import {saveSellerPrice} from './seller-price.mjs';
 import './questionnaire-validation.js';
 import {servicePilot} from './service-pilot.mjs';
@@ -216,7 +217,7 @@ async function canonicalSale(db,table,input,actor,checkoutPrices=false) {
   // The insertion wrapper consumes it before calling the unchanged row writer.
   if(checkoutPrices&&seller?.id&&!parent)row._binding_seller_id=seller.id;
   // A commission owner can come from an organic returning customer's binding.
-  // Only the separate entry-link reference may qualify it for points. The
+  // The entry-link reference distinguishes referral rewards from optional direct sales. The
   // quote signs this reference; neither raw origen nor reward flags authorize it.
   const referral=input._referral_reference;
   const viaLink=!actor?.id&&seller?.id&&typeof referral==='string'&&
@@ -375,6 +376,10 @@ export function createHandler({db,pushEnv={},pushPilot,checkoutSecret,ciRequired
       if(body.action==='checkout'&&body.operation==='receipt') return new Response(JSON.stringify(await checkout(body,null)),{headers});
       if(body.action==='login') return new Response(JSON.stringify({data:await login(db,body,request),error:null}),{headers});
       if(body.action==='login_messenger') return new Response(JSON.stringify({data:await loginMessenger(db,body),error:null}),{headers});
+      if(body.action==='reward_visit'){
+        if(pointsEnabled)await rewardVisit(db,body,request,checkoutSecret,hash);
+        return new Response(JSON.stringify({data:null,error:null}),{headers});
+      }
       const bearer=request.headers.get('Authorization')?.replace(/^Bearer\s+/i,'')||'';
       const actor=await resolveActor(db,bearer);
       let result;
@@ -388,6 +393,7 @@ export function createHandler({db,pushEnv={},pushPilot,checkoutSecret,ciRequired
       else if(body.action==='seller_profile') result=await sellerProfile(db,body,actor,bearer?await hash(bearer):null,hash);
       else if(body.action==='public_name') result=await publicName(db,body,actor);
       else if(body.action==='ranking') result=await ranking(db,body,actor);
+      else if(body.action==='points_wallet'&&body.operation==='rewards') result=await rewards(db,body,actor,pointsCashEnabled);
       else if(body.action==='points_wallet') result=await pointsWallet(db,body,actor,pointsCashEnabled);
       else if(body.action==='points_cash') {
         if(!actor)fail('Inicia sesión para consultar tus cobros por puntos.',401);

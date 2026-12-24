@@ -66,7 +66,7 @@ test('Mi perfil → Avisos is opt-in and lazy, supports test, editing, history, 
   await alerts.locator('[value=empty]').uncheck();
   await save.click();await pilot.waitFor();
   assert.equal(await p.evaluate(()=>window.prompts),1);
-  assert.equal(settings.topics.length,10);
+  assert.equal(settings.topics.length,11);assert.ok(settings.topics.includes('points'));
   assert.equal(settings.topics.includes('empty'),false);assert.equal(settings.quiet,true);
   await pilot.click();await alerts.getByText(/Prueba enviada/).waitFor();
   assert.equal(calls.filter(op=>op==='test').length,1);

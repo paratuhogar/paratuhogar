@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2026-12-23-factura1';
+const PTH_CACHE_VERSION = 'pth-public-static-2026-12-23-puntos2';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -8,26 +8,26 @@ const PTH_ORDER_SHELL_URL = '/offline-order.html';
 const PTH_APP_SHELL_URL = '/index.html';
 // This is the checked-in public template: no rendered customer/API data.
 const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
-  '/js/storefront-support.min.js?v=20261222-academia5',
+  '/js/storefront-support.min.js?v=20261223-puntos2',
   '/css/home-fonts.css?v=20261128-fast3',
   '/js/vendor/supabase-2.57.4.js',
   '/js/checkout-form-shared.js?v=20261220-venta2',
   '/js/offline-checkout-copy.js?v=20261112-medium1',
-  '/js/storefront.min.js?v=20261223-factura1',
+  '/js/storefront.min.js?v=20261223-puntos2',
   '/js/storefront-extras.min.js?v=20261221-pie1',
-  '/js/pending-checkout-storefront.js?v=20261223-factura1',
+  '/js/pending-checkout-storefront.js?v=20261223-puntos2',
   '/js/pwa.js?v=20261128-fast3',
   '/css/tailwind.min.css?v=20261128-fast3',
   '/css/storefront-support.css?v=20261128-perf2', '/css/shop-flow.css?v=20261221-pie1',
-  '/js/internal-assets.js?v=20261223-factura1',
+  '/js/internal-assets.js?v=20261223-puntos2',
   '/log.jpeg', '/icons/product-placeholder.svg'];
 // Public templates, local SDK and display code only. No private responses.
 const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, '/js/quick-catalogue.min.js?v=20261220-venta3', PTH_SHELL_URL, PTH_OFFLINE_URL, PTH_ORDER_SHELL_URL,
   '/css/work-support.css?v=20261222-academia4',
-  '/js/storefront-tools.min.js?v=20261223-resultados1',
+  '/js/storefront-tools.min.js?v=20261223-puntos2',
   '/icons/brand-whatsapp.svg', '/icons/brand-facebook.svg',
   '/js/gestor-ranking.js?v=20261222-academia4',
-  '/js/points-wallet.js?v=20261128-fast3',
+  '/js/points-wallet.js?v=20261223-puntos2',
   '/js/points-cash.js?v=20261128-fast3',
   '/js/personal-qr.js?v=20261128-fast3',
   '/css/points-wallet.css?v=20261122-workui1',
@@ -47,10 +47,12 @@ const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, '/js/quick-catalogue.min.js?v=202
   '/js/image-variants.js?v=20261219-caja1',
   '/js/product-images.js?v=20261219-caja1'];
 const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
-  '/js/gestor-panel.js?v=20261223-resultados1',
-  '/js/gestor-results.js?v=20261223-resultados1',
-  '/css/gestor-results.css?v=20261223-resultados1',
-  '/js/gestor-order.js?v=20261222-academia4',
+  '/js/rewards.js?v=20261223-puntos2',
+  '/css/rewards.css?v=20261223-puntos2',
+  '/js/gestor-panel.js?v=20261223-puntos2',
+  '/js/gestor-results.js?v=20261223-puntos2',
+  '/css/gestor-results.css?v=20261223-puntos2',
+  '/js/gestor-order.js?v=20261223-puntos2',
   '/js/seller-tools.js?v=20261222-academia4',
   '/js/order-prefactura.js?v=20261223-factura1',
   '/js/vendor/minisearch-7.2.0.min.js',
@@ -87,14 +89,14 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/vendor/qrcode-generator-2.0.4.js',
   '/js/subgestor-review.js?v=20261103-numbering1',
   '/css/subgestor-review.css?v=20261103-numbering1',
-  '/js/pending-checkout-storefront.js?v=20261223-factura1',
+  '/js/pending-checkout-storefront.js?v=20261223-puntos2',
   PTH_SHELL_URL,
   PTH_OFFLINE_URL,
   '/js/secure-data.js?v=20261218-venta1',
-  '/js/storefront.min.js?v=20261223-factura1',
+  '/js/storefront.min.js?v=20261223-puntos2',
   '/css/low-connectivity.css?v=20261003-pending2',
   '/js/storefront-extras.min.js?v=20261221-pie1',
-  '/js/internal-assets.js?v=20261223-factura1',
+  '/js/internal-assets.js?v=20261223-puntos2',
   '/js/feedback-announcement.js?v=20261001-1',
   '/css/feedback-announcement.css?v=20261001-1',
   '/css/work-navigation.css?v=20261220-panel1',
@@ -116,6 +118,7 @@ importScripts('/js/admin-push-worker.js?v=20261002-reminders1');
 // Only topic names and an opaque batch ID are sent to the device. Do not
 // display untrusted copy, identifiers, links, prices or customer information.
 const sellerSales = {
+  points:['Mis puntos','Hay novedades en tus puntos y recompensas. Abre Mis puntos para consultarlas.'],
   referral:['Pedidos','Recibiste un pedido por tu enlace. Revisa los detalles en Mis pedidos.'],
   available:['Comisiones','Tienes una comisión disponible para cobrar. Revisa tu saldo.'],
   paid:['Comisiones','Se registró un pago de comisiones. Consulta el movimiento en tu cuenta.'],

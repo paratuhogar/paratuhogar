@@ -4,14 +4,14 @@ import {adminPushRegistration} from './admin-push-registration.mjs?v=20261006-re
 const url='https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/seller-push';
 const groups=[
  ['Ventas y cobros',[
-  ['referral','Pedidos por mi enlace',true],['delivered','Pedidos entregados',true],
+  ['points','Puntos, metas y premios',true],['referral','Pedidos por mi enlace',true],['delivered','Pedidos entregados',true],
   ['commission','Nuevas comisiones',true],['available','Comisiones por cobrar',true],['paid','Pagos de comisiones',true]]],
  ['Catálogo y oportunidades',[
   ['interest','Vuelven equipos con clientes interesados',true],['new','Equipos nuevos',true],
   ['back','Equipos reactivados',true],['empty','Equipos agotados',true],
   ['drop','Bajadas de precio',true],['raise','Aumentos de comisión',true]]]
 ];
-const messages={referral:'Pedido por tu enlace',delivered:'Pedido entregado',commission:'Comisión generada',available:'Comisión por cobrar',paid:'Comisión pagada',
+const messages={points:'Novedades en Mis puntos',referral:'Pedido por tu enlace',delivered:'Pedido entregado',commission:'Comisión generada',available:'Comisión por cobrar',paid:'Comisión pagada',
  interest:'Volvió un equipo con interesados',new:'Nuevo en el catálogo',back:'De nuevo disponible',empty:'Se agotó',drop:'Bajó de precio',raise:'Subió tu comisión'};
 function bounded(task,ms=14000){
  let timer;
@@ -126,11 +126,12 @@ export async function mount(host,owner,current,notice){
     time.textContent=new Date(batch.created_at).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     label.append(time,messages[kind]+(item?' · '+item.nombre:count>1?' ('+count+')':''));
     const button=document.createElement('button');button.type='button';
-    button.textContent=product?(kind==='interest'?'Ver interesados':'Ver equipo'):sales?'Ver pedidos':'Ver saldo';
+    button.textContent=kind==='points'?'Mis puntos':product?(kind==='interest'?'Ver interesados':'Ver equipo'):sales?'Ver pedidos':'Ver saldo';
     if(product&&!item){button.textContent='Catálogo'}
     button.onclick=()=>{
      if(!authorized())return;
      panel.close();
+     if(kind==='points'){window.PTHPointsWallet?.open();return;}
      if(product){
       window.showSection('catalogo');
       if(item&&kind==='interest'&&window.PTHFollowups)window.PTHFollowups.forProduct(item.nombre);

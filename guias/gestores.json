@@ -3,10 +3,10 @@
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
   "updatedAt": "2026-12-23",
-  "revision": "2026-12-23.6",
-  "bytes": 68057,
-  "sha256": "ef4ead92b9d2b4a47680e3858284d51ceda91fde200a6e3493ba6c46e0b57f2f",
-  "lessonsSha256": "c2c3dbd08ae8edfe54e084a5fc26bab1987a05fe9be49ab9c9942b380a4c95d2",
+  "revision": "2026-12-23.8",
+  "bytes": 72044,
+  "sha256": "fb03473281a4ee5183bebe52b95b64b3e140413bcea831be4739cd7275912b78",
+  "lessonsSha256": "b11eaff86bf5fb60dd8cbf71ed97ec84035943cf594a65fcbb66af5250ec77b1",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
     "inicio": {
@@ -315,6 +315,48 @@
       "bytes": 46524,
       "hash": "df95d44e6c4fb7ca"
     },
+    "actividad": {
+      "steps": [
+        {
+          "caption": "Busca Más en tu panel",
+          "rect": [
+            257,
+            260,
+            115,
+            43
+          ]
+        },
+        {
+          "caption": "Abre Mis puntos",
+          "rect": [
+            12,
+            324,
+            144,
+            46
+          ]
+        },
+        {
+          "caption": "Consulta tus reclamaciones",
+          "rect": [
+            199,
+            596,
+            166,
+            42
+          ]
+        },
+        {
+          "caption": "Explica la diferencia con la referencia",
+          "rect": [
+            42,
+            568,
+            306,
+            21
+          ]
+        }
+      ],
+      "bytes": 71713,
+      "hash": "9ef8d0141d72349b"
+    },
     "puntos": {
       "steps": [
         {
@@ -336,17 +378,35 @@
           ]
         },
         {
-          "caption": "Consulta las reglas y tus movimientos",
+          "caption": "Comprueba qué ventas suman",
           "rect": [
-            25,
-            488,
-            340,
-            44
+            42,
+            546,
+            306,
+            21
+          ]
+        },
+        {
+          "caption": "Compara los premios disponibles",
+          "rect": [
+            139,
+            178,
+            112,
+            42
+          ]
+        },
+        {
+          "caption": "Elige una meta sin gastar puntos",
+          "rect": [
+            42,
+            523,
+            98,
+            42
           ]
         }
       ],
-      "bytes": 71762,
-      "hash": "695937356ce98717"
+      "bytes": 99444,
+      "hash": "7c3f32e43f741802"
     },
     "equipo": {
       "steps": [
@@ -792,7 +852,7 @@
   },
   "changes": {
     "inicio": {
-      "signature": "a6f9a54f4116a254",
+      "signature": "483a6ddae18fc593",
       "date": "2026-12-23"
     },
     "tienda": {
@@ -820,8 +880,8 @@
       "date": "2026-12-22"
     },
     "studio": {
-      "signature": "8adee342096848a7",
-      "date": "2026-12-22"
+      "signature": "da45f0825b3c31a7",
+      "date": "2026-12-23"
     },
     "cotizar": {
       "signature": "a0ad22cbcc869289",
@@ -860,7 +920,7 @@
       "date": "2026-12-22"
     },
     "resultados": {
-      "signature": "cd2e69e1bbca8357",
+      "signature": "15de68350b553003",
       "date": "2026-12-23"
     },
     "ranking": {
@@ -868,12 +928,16 @@
       "date": "2026-12-23"
     },
     "puntos": {
-      "signature": "2fb97342170e53dc",
-      "date": "2026-12-22"
+      "signature": "924384ed6398eccf",
+      "date": "2026-12-23"
+    },
+    "actividad": {
+      "signature": "2241111414769d63",
+      "date": "2026-12-23"
     },
     "equipo": {
-      "signature": "48be7d8b53ab924f",
-      "date": "2026-12-22"
+      "signature": "d2547b2132be7653",
+      "date": "2026-12-23"
     },
     "conexion": {
       "signature": "69ae2c71370ea052",

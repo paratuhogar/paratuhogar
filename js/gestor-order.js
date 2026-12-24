@@ -127,6 +127,27 @@
     };
     const glyph = name => icon(paths[name]);
     const sorts = {defecto:'Relevancia', comision_desc:'Mayor ganancia', precio_asc:'Menor precio', nuevo:'Nuevos y reactivados'};
+    const pointSorts = {pts_more:'Más puntos',pts_special:'Puntos especiales',pts_price:'Más puntos por dólar',pts_goal:'Alcanza mi meta con una unidad'};
+    function rewardOptions() {
+        const select = byId('sort-selector'), data = root.PTHRewards?.badge;
+        if (!select) return;
+        for (const [id,name] of Object.entries(pointSorts)) {
+            const option = select.querySelector('[value="'+id+'"]');
+            if (data?.cfg.enabled && (id !== 'pts_goal' || data.goal > data.available)) {
+                sorts[id] = name;
+                if (!option) select.add(new Option(name,id));
+            } else {
+                delete sorts[id];
+                option?.remove();
+            }
+        }
+        grid?.querySelectorAll('.rw-unit').forEach(node => {
+            const p = controls.get(node.closest('[data-equipment]').dataset.equipment);
+            node.textContent = root.PTHRewards?.label(p) || '';
+        });
+    }
+    root.addEventListener('pth:reward-data',rewardOptions);
+    rewardOptions();
     const smallScreen = root.matchMedia('(max-width:767px)');
     const section = byId('sec-catalogo');
     let delivery, detail, sheet, nav, searchHome, searchPlaceholder, shortcuts, more, draft, mobile = false;
@@ -135,6 +156,7 @@
         : cat.slice(0,1) + cat.slice(1).toLowerCase().replace(/\bb2b\b/g,'B2B');
 
     function collection(list, sort) {
+        if (sort?.startsWith('pts_') && root.PTHRewards) list = root.PTHRewards.sorted(list,sort);
         if (view === 'favorites') return list.filter(p => favorites.has(key(p)));
         if (view !== 'recent') return list;
         const rank = new Map(recent.map((id,i) => [id,i]));
@@ -200,7 +222,7 @@
         if (offset < 0) root.scrollBy({top:offset,behavior:'instant'});
     }
     function preview() {
-        const count = collection(getFilteredCatalogProducts(draft)).length;
+        const count = collection(getFilteredCatalogProducts(draft),draft.sort).length;
         byId('qo-apply').textContent = 'Ver ' + equipment(count);
     }
     function showSheet(title, body, footer = '') {
@@ -805,7 +827,8 @@
             if(!badge)return;
             badge.setAttribute('aria-label',privateGain?'Mostrar ganancia':'Ocultar ganancia');
             const amount=privateGain?'•••':offlineStorefront.usingCopy()?'Al conectar':'$'+(Number(product.comision)||0).toFixed(2);
-            badge.innerHTML=glyph('lock')+'Tu ganancia <b>'+amount+'</b>'+glyph(privateGain?'hide':'eye');
+            const points=privateGain?'':root.PTHRewards?.label(product);
+            badge.innerHTML=glyph('lock')+'Tu ganancia <b>'+amount+(points?' · '+html(points):'')+'</b>'+glyph(privateGain?'hide':'eye');
         }
         function refresh(){
             if(!active())return;
@@ -961,6 +984,7 @@
                 <p class="qo-category">${html(p.categoria)}</p>
                 <div class="qo-price">${html(price).replace(/ USD$/, ' <small>USD</small>')}</div>
                 <p class="qo-gain">${icon('M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3')}Tu ganancia <b>${gain}</b></p>
+                <span class="rw-unit">${html(root.PTHRewards?.label(p)||'')}</span>
             </div>
             <div class="qo-meta"><span>${icon('M3 5l9-3 9 3v6q-1 7-9 11-8-4-9-11zM8 11l3 3 5-6')}${html(warranty)}</span>
                 ${pickup || unavailable ? '<span>'+(pickup?'Solo recogida en almacén':'No disponible')+'</span>':''}</div>

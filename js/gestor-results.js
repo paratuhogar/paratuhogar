@@ -183,10 +183,36 @@
     const currentFee = p => p.available ? `Comisión actual de ${priceText(p)} por unidad` : stockText(p);
     const catalogButton = p => `<button type="button" class="gr-go" data-view="${report.list.indexOf(p)}">Ver ficha <span aria-hidden="true">↗</span></button>`;
     const fromTeam = item => !!String(item.row.subgestor_nombre || '').trim() || !!item.row.subgestor_id;
-    let context, index, report, state, viewOrders;
+    let context, index, report, state, viewOrders, rewardData;
+    function pointsInfo(own) {
+        if (!rewardData?.orders) return '';
+        const earned = {own:0,team:0,pending:0,creative:0,visits:0,challenge:0,other:0};
+        const values = new Map();
+        for (const {row} of report.orders) {
+            const record = rewardData.orders[row.id];
+            if (!record || record.state === 'cancelled' || own && record.team) continue;
+            if (record.state !== 'earned') { earned.pending += record.points; continue; }
+            earned[record.team?'team':'own'] += record.points;
+            for (const [name,n] of record.lines || []) values.set(nameKey(name),(values.get(nameKey(name))||0)+n);
+        }
+        for (const [day,source,amount] of rewardData.other || []) {
+            if (report.days && (dayOf(day)<report.start || dayOf(day)>report.today)) continue;
+            earned[({conversion:'creative',creative:'creative',visits:'visits',challenge:'challenge'})[source] || 'other'] += amount;
+        }
+        for (const p of report.list) p.now.points = values.get(p.key)||0;
+        const badge = window.PTHRewards?.badge, missing = (badge?.goal||0)-(badge?.available||0);
+        const picks = report.list.filter(p=>p.available && p.now.delivered>p.now.lost && window.PTHRewards.value(p.entry)>0)
+            .sort((a,b)=>b.now.points-a.now.points || b.now.delivered-a.now.delivered);
+        const pick = picks[0], per = pick && window.PTHRewards.value(pick.entry);
+        const goal = missing>0 && pick ? `<p>Faltan ${missing} pts para tu meta. Con ${units(Math.ceil(missing/per))} de ${html(pick.name)} a ${per} pts por unidad podrías alcanzarla si se validan. ${catalogButton(pick)}</p>` : '';
+        return `<section id="gr-points" class="gr-card"><h3>Puntos del período</h3><div class="rw-grid">
+            ${info('Ventas propias',earned.own)}${own||context.child?'':info('Equipo',earned.team)}${info('Por validar',earned.pending)}
+            ${info('Contenido y ventas',earned.creative)}${info('Visitas',earned.visits)}${info('Retos',earned.challenge)}${info('Otros',earned.other)}
+            </div><p>Ventas por fecha de pedido. Bonos por fecha de movimiento. Consulta el saldo disponible en Mis puntos.</p>${goal}</section>`;
+    }
     const defaults = () => ({days:30, mine:false, sort:'delivered', filter:'', available:false, page:0, orderPage:0, metric:'value', focus:null});
     function clear() {
-        context = index = report = viewOrders = null;
+        context = index = report = viewOrders = rewardData = null;
         state = defaults();
         root.replaceChildren();
     }
@@ -248,7 +274,7 @@
                 b.now.units-a.now.units || b.now.commission-a.now.commission || a.name.localeCompare(b.name,'es'));
         const max = rows[0]?.now[sort];
         get('count').textContent = rows.length === 1 ? '1 producto' : rows.length+' productos';
-        get('sort').innerHTML = group('sort',sort,[['delivered','Entregas'],['orders','Pedidos'],['commission','Comisión']]);
+        get('sort').innerHTML = group('sort',sort,[['delivered','Entregas'],['orders','Pedidos'],['commission','Comisión'],...(rewardData?.orders?[['points','Puntos']]:[])]);
         get('rows').innerHTML = rows.slice(page*pageSize,(page+1)*pageSize).map((p,i) => {
             const {now,prev,mixed} = p;
             const fee = now.delivered === mixed ? '—' : money(now.commission)+(mixed ? '*' : '');
@@ -257,8 +283,8 @@
             const lost = now.lost ? ` · <b class="gr-warn">${now.lost} ${now.lost===1?'baja':'bajas'}</b>` : '';
             return `<div class="gr-product">
                 <div class="gr-model"><small>${String(page*pageSize+i+1).padStart(2,'0')}</small>
-                    <div><h4>${html(p.name)}</h4><span class="${p.available?'gr-good':'gr-warn'}">${stockText(p)}</span>${p.available?(p.entry.precio > 0?' · '+money(cents(p.entry.precio)):'')+'<br>'+currentFee(p):''}</div></div>
-                <div class="gr-meter"><div><strong>${amount}</strong> ${{orders:amount===1?'pedido':'pedidos',delivered:amount===1?'entrega':'entregas',commission:'comisión'}[sort]}</div>
+                    <div><h4>${html(p.name)}</h4><span class="${p.available?'gr-good':'gr-warn'}">${stockText(p)}</span>${p.available?(p.entry.precio > 0?' · '+money(cents(p.entry.precio)):'')+'<br>'+currentFee(p)+(window.PTHRewards?.label(p.entry)?' · '+html(window.PTHRewards.label(p.entry)):''):''}</div></div>
+                <div class="gr-meter"><div><strong>${amount}</strong> ${{orders:amount===1?'pedido':'pedidos',delivered:amount===1?'entrega':'entregas',commission:'comisión',points:'pts'}[sort]}</div>
                     <div class="gr-rail"><i style="width:${size}%"></i></div>
                     ${days?`<span>${deliveries(prev.delivered)} antes</span>`:''}</div>
                 <div class="gr-data"><strong>Entregados · ${now.delivered} de ${now.orders}</strong>
@@ -380,7 +406,7 @@
         const selector = team ? `<div id="gr-team" class="gr-line"><div class="gr-group" role="group" aria-label="Ventas incluidas">
             ${group('scope',own?'own':'all',[['all','Con mi equipo'],['own','Solo mis ventas']])}</div>
             <p>${own?'Sin pedidos de subgestores.':'La comisión incluye la parte de tus subgestores.'}</p></div>` : '';
-        root.innerHTML = heading()+selector+highlight()+products()+summary()+'<details class="gr-card" id="gr-orders"></details>';
+        root.innerHTML = heading()+selector+highlight()+products()+pointsInfo(own)+summary()+'<details class="gr-card" id="gr-orders"></details>';
         get('orders').open = !!expanded;
         get('method').open = !!method;
         productTable();
@@ -395,6 +421,11 @@
         }
         context = data;
         refresh();
+        if (window.PTHRewards) window.PTHRewards.results().then(result => {
+            if (context !== data || !result.orders || rewardData === result) return;
+            rewardData = result;
+            refresh();
+        }).catch(()=>{ /* Orders and commissions remain usable offline. */ });
     }
 
     root.addEventListener('input', event => {

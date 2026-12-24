@@ -23,8 +23,9 @@
   sellerPhotos:[['style','css/photoswipe-5.4.4.css','pth-seller-zoom-css'],['script','js/vendor/photoswipe-5.4.4.min.js','pth-seller-zoom-js']],
   sellerComparison:[['script','js/vendor/html-to-image-1.11.13.js','pth-compare-image-js'],['script','js/studio-jobs.js?v=20261221-ventas1','pth-studio-jobs-js']],
   workStyles:[['style','css/work-support.css?v=20261222-academia4','pth-work-support-css']],
-  storefrontTools:[['script','js/storefront-tools.min.js?v=20261223-resultados1','pth-storefront-tools-js',30000]],
-  privateWidgets:[['script','js/points-cash.js?v=20261128-fast3','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261128-fast3','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261128-fast3','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261222-academia4','pth-ranking-js',30000]],
+  storefrontTools:[['script','js/storefront-tools.min.js?v=20261223-puntos2','pth-storefront-tools-js',30000]],
+  rewards:[['style','css/rewards.css?v=20261223-puntos2','pth-rewards-css'],['script','js/rewards.js?v=20261223-puntos2','pth-rewards-js']],
+  privateWidgets:[['script','js/points-cash.js?v=20261128-fast3','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261223-puntos2','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261128-fast3','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261222-academia4','pth-ranking-js',30000]],
   pointsStyles:[['style','css/points-wallet.css?v=20261122-workui1','pth-points-wallet-css'],['style','css/points-cash.css?v=20261122-cash1','pth-points-cash-css']],
   personalQRStyles:[['style','css/personal-qr.css?v=20261122-couponsqr1','pth-personal-qr-css']],
   adminActivation:[['style','css/admin-activation.css?v=20261215-activate1','pth-activation-css'],['script','js/admin-activation.js?v=20261215-activate1','pth-activation-js']],
@@ -36,7 +37,7 @@
   framing:[['style','css/studio-frame.css?v=20261221-foto1','pth-frame-css'],['script','js/studio-frame.js?v=20261221-foto1','pth-frame-js']],
   story:[['style','css/quick-story.css?v=20261221-boton1','pth-offer-css'],['script','js/studio-designs.js?v=20261219-marca1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261221-ventas1','pth-studio-jobs-js'],['script','js/studio-art.js?v=20261221-foto1','pth-art-js'],['script','js/quick-story.js?v=20261221-boton1','pth-quick-story-js']],
   studio:[['style','css/content-studio.css?v=20261221-boton1','pth-content-studio-css'],['script','js/studio-designs.js?v=20261219-marca1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261221-ventas1','pth-studio-jobs-js'],['script','js/studio-collection.js?v=20261219-texto1','pth-studio-collection-js'],['script','js/content-studio.js?v=20261221-boton1','pth-content-studio-js']],
-  results:[['style','css/gestor-results.css?v=20261223-resultados1','pth-results-css'],['script','js/gestor-results.js?v=20261223-resultados1','pth-results-js']],
+  results:[['style','css/gestor-results.css?v=20261223-puntos2','pth-results-css'],['script','js/gestor-results.js?v=20261223-puntos2','pth-results-js']],
   charts:[['script','https://cdn.jsdelivr.net/npm/chart.js','pth-chart-js']],
   xlsx:[['script','https://cdn.sheetjs.com/xlsx-0.19.3/package/dist/xlsx.full.min.js','pth-xlsx-js']],
   zip:[['script','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','pth-jszip-js']],
@@ -81,8 +82,8 @@
   if(name==='privateWidgets'){
    const owner=session(),failures=[];
    // Cash precedes its wallet view; QR/ranking remain independent on a bad link.
-   await Promise.all([[resources[0],resources[1]],[resources[2]],[resources[3]]].map(async chain=>{
-    for(const item of chain){if(!same(owner))return;try{await resource(item);}catch(error){failures.push(error);return;}}
+   await Promise.all([[...definitions.rewards,resources[0],resources[1]],[resources[2]],[resources[3]]].map(async chain=>{
+    for(const item of chain){if(!same(owner))return;try{await resource(item);}catch(error){failures.push(error);if(!definitions.rewards.includes(item))return;}}
    }));
    if(same(owner)&&root.currentUserData?.id===owner.id)void root.PTHRanking?.load();
    if(failures.length&&same(owner))throw failures[0];

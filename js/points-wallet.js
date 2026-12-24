@@ -79,6 +79,7 @@
   function erase(clearCash = false) {
     generation++;
     opening = null; styleNotice?.remove(); styleNotice = null;
+    root.PTHRewards?.reset();
     detachCash(); if (clearCash) root.PTHPointsCash?.clear();
     badgeState = {balance:null,earned:null,checkedAt:null,loading:false,revision:0};
     paintBadge(null);
@@ -90,6 +91,10 @@
     const next = profile(), key = ownerKey(next);
     if (key !== identity) { erase(!!identity); identity = key; }
     currentProfile = next;
+    void root.PTHRewards?.sync(next && !isAdmin(next) ? key : '');
+    if (next && !isAdmin(next) && /^#premiar=[a-z0-9]{7}$/.test(root.location.hash) && !opening && !dialog?.open && root.PTHRewards) {
+      root.setTimeout(() => { if (!dialog?.open && ownerKey(profile()) === key) open(false); }, 0);
+    }
     mountEntry('pth-points-open', 'Mis puntos', doc.getElementById('btn-dash-resumen')?.parentElement, !!next, () => open(false));
     mountEntry('pth-points-admin-open', 'Puntos de gestores', doc.getElementById('admin-master-nav'), isAdmin(next), () => open(true));
     prepareEntries();
@@ -130,9 +135,9 @@
   function rememberOwnSummary(data) {
     if (root.navigator.onLine === false || data.beneficiary?.id !== currentProfile?.id || ownerKey(profile()) !== identity) return 0;
     if (!Number.isSafeInteger(data.balance) || data.balance < 0) return 0;
-    const available = data.cash && Number.isSafeInteger(data.cash.available) && data.cash.available >= 0 ? data.cash.available : data.balance;
+    const available = data.cash && Number.isSafeInteger(data.cash.available) && data.cash.available >= 0 ? data.cash.available : root.PTHRewards?.badge?.available ?? data.balance;
     const gain = badgeState.earned === null ? 0 : Math.max(0, data.balance - badgeState.earned);
-    badgeState.earned = data.balance; badgeState.balance = available; badgeState.cash = !!data.cash; badgeState.checkedAt = elapsed();
+    badgeState.earned = data.balance; badgeState.balance = available; badgeState.cash = !!data.cash || !!root.PTHRewards?.badge; badgeState.checkedAt = elapsed();
     paintBadge(available, gain);
     return gain;
   }
@@ -140,6 +145,10 @@
     const entry = doc.getElementById('pth-points-open');
     if (!stylesReady || !identity || !entry?.getClientRects().length || doc.hidden || dialog?.open || root.navigator.onLine === false || badgeState.loading) return;
     if (!force && badgeState.checkedAt !== null && elapsed() - badgeState.checkedAt < badgeAge) return;
+    if (root.PTHRewards?.badge && !isAdmin(currentProfile)) {
+      await root.PTHRewards.sync(identity);
+      return;
+    }
     const state = badgeState, revision = ++state.revision;
     state.loading = true; paintBadge(null);
     try {
@@ -234,18 +243,22 @@
     if (admin) renderAdmin();
     else {
       const host = element('section'), cashHost = element('section'); content.append(host, cashHost);
-      let cashView = null;
+      let cashView = null, rewards;
       const view = summaryView(host, undefined, false, data => {
         if (!data) return;
         if (data.cash && root.PTHPointsCash && !cashView) {
-          cashView = root.PTHPointsCash.mount({container:cashHost,admin:false,profile:currentProfile,request:body => request(body,true),onChanged:() => view.refresh()});
+          cashView = root.PTHPointsCash.mount({container:cashHost,admin:false,profile:currentProfile,request:body => request(body,true),onChanged:async () => {await view.refresh();await rewards?.refresh();}});
           if (cashView) cashViews.push(cashView);
         } else if (!data.cash && cashView) {cashView.destroy();cashView = null;}
       });
+      if (root.PTHRewards && !isAdmin(p)) {
+        const center = element('section'); content.prepend(center);
+        rewards = root.PTHRewards.mount(center,{history:host,cash:cashHost,request,onChange:async () => {await view.refresh();await cashView?.refresh();}});
+      }
       const refresh = button('Actualizar puntos', async () => {
         if (refresh.disabled) return;
         refresh.disabled = true;
-        try {await view.refresh();await cashView?.refresh();}
+        try {await view.refresh();await cashView?.refresh();await rewards?.refresh();}
         finally {if (refresh.isConnected) refresh.disabled = false;}
       }, 'pth-points-refresh');
       content.prepend(refresh);
@@ -328,13 +341,13 @@
           const balance = element('strong', 'pth-points-balance', number(data.balance)); balance.id = 'pth-points-balance';
           earned.append(balance, element('span', 'pth-points-muted', 'Saldo del historial'));
           if (administrative) totals.append(earned);
-          for (const [value, label, style] of [[data.pending, 'Pendientes de validar', 'pending'], [data.reversed, 'Revertidos', 'reversed']]) {
+          for (const [value, label, style] of [[data.pending, root.PTHRewards ? 'Pendientes propios' : 'Pendientes de validar', 'pending'], [data.reversed, 'Revertidos', 'reversed']]) {
             const metric = element('div', 'pth-points-metric pth-points-' + style);
             metric.append(element('strong', '', number(value)), element('span', '', label)); totals.append(metric);
           }
           host.append(totals);
           const explainer = element('p', 'pth-points-explainer', data.enabled
-            ? 'Las ventas realizadas por clientes desde tu enlace suman puntos al estar entregadas y conciliadas. Los pedidos que introduces manualmente no suman. Los puntos anteriores se conservan; los pendientes todavía no forman parte del saldo.'
+            ? root.PTHRewards ? 'Revisa las reglas vigentes en Resumen. El historial conserva las condiciones originales de cada pedido.' : 'Las ventas realizadas por clientes desde tu enlace suman puntos al estar entregadas y conciliadas. Los pedidos que introduces manualmente no suman. Los puntos anteriores se conservan; los pendientes todavía no forman parte del saldo.'
             : 'El programa no está activo para ventas nuevas. Los movimientos y obligaciones anteriores se conservan.');
           if (!administrative && data.enabled) {
             const help = element('details','pth-points-earning-help'); help.append(element('summary','','Cómo sumar puntos'),explainer); host.append(help);
@@ -361,7 +374,7 @@
   function renderMovement(list, item, beneficiary, administrative, refresh) {
     const row = element('li', 'pth-points-movement');
     const meta = element('div', 'pth-points-movement-meta');
-    const labels = { manual_credit: 'Reconocimiento', manual_grant: 'Reconocimiento', manual: 'Reconocimiento', sale: 'Venta validada', earned: 'Venta validada', sale_credit: 'Venta validada', reversal: 'Reverso', sale_restore: 'Puntos restaurados', restored: 'Puntos restaurados', restoration: 'Puntos restaurados' };
+    const labels = { team:'Venta de equipo',creative:'Contenido aprobado',challenge:'Reto',visits:'Visitas válidas',conversion:'Venta por contenido',manual_credit: 'Reconocimiento', manual_grant: 'Reconocimiento', manual: 'Reconocimiento', sale: 'Venta validada', earned: 'Venta validada', sale_credit: 'Venta validada', reversal: 'Reverso', sale_restore: 'Puntos restaurados', restored: 'Puntos restaurados', restoration: 'Puntos restaurados' };
     meta.append(element('h4', '', labels[item.kind] || (item.points < 0 ? 'Reverso' : 'Puntos ganados')));
     const time = element('time', 'pth-points-muted', date(item.createdAt)); time.dateTime = item.createdAt; meta.append(time);
     if (item.orderReference) meta.append(element('span', 'pth-points-reference', item.orderReference));
@@ -479,6 +492,14 @@
       tab.setAttribute('aria-pressed', String(!nav.children.length)); nav.append(tab);
     }
     for (const [label, render] of tabs) addTab(label,render);
+    if (root.PTHRewards) addTab('Recompensas', () => {
+      const center = element('section'); workspace.append(center);
+      root.PTHRewards.mount(center, {admin:true,request,openAccount:account=>{
+        nav.querySelector('button').click();
+        const detail=workspace.querySelector('.pth-points-account-detail');
+        if (detail) accountDetail(detail,account);
+      }});
+    });
     if (root.PTHPointsCash) request({operation:'summary',offset:0}).then(data => {
       if (data.cash && nav.isConnected) addTab('Solicitudes de cobro',() => {
         const view = root.PTHPointsCash.mount({container:workspace,admin:true,profile:currentProfile,request:body => request(body,true),onChanged:() =>
@@ -582,6 +603,12 @@
     },'Ver más ventas');
   }
   root.PTHPointsWallet = { open: () => open(false), openAdmin: () => open(true) };
+  root.addEventListener('pth:reward-data', () => {
+    const data = root.PTHRewards?.badge;
+    if (!identity || !data || isAdmin(currentProfile) || !Number.isSafeInteger(data.available)) return;
+    badgeState.balance = data.available; badgeState.cash = true; badgeState.checkedAt = elapsed();
+    paintBadge(data.available);
+  });
   root.addEventListener('pth:session-changed', sync);
   root.addEventListener('storage', event => { if (!event.key || ['pth_session','pth_secure_token','pth_secure_token_expires_at'].includes(event.key)) sync(); });
   root.addEventListener('offline', connection); root.addEventListener('online', connection);

@@ -30,7 +30,7 @@ const {tab,captureRect}=require('../scripts/academy-videos.cjs');
     const panel=page.locator('#academy-reports');
     await panel.locator('input').setInputFiles({name:'avance.json',mimeType:'application/json',buffer:bytes});
     await panel.locator('summary').waitFor();
-    assert.match(await panel.locator('summary').innerText(),/0 de 23/);
+    assert.match(await panel.locator('summary').innerText(),/0 de 24/);
     await panel.locator('summary').click();
     if(output)await page.screenshot({path:output+'/Administracion.png'});
     await page.evaluate(()=>window.dispatchEvent(new Event('pth:session-changed')));

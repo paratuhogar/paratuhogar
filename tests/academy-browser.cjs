@@ -80,7 +80,7 @@ const out=process.env.PTH_ACADEMY_SHOTS;
     await snap('Asistente');
     await click('[data-action=home]');
     await click('[data-filter="Vídeos"]');
-    assert.equal(await inside('[data-video]').count(),25);assert.equal(videos.length,0);
+    assert.equal(await inside('[data-video]').count(),26);assert.equal(videos.length,0);
     await click('[data-video="pedido"]');
     await inside('video').waitFor({state:'attached'});
     await inside('video').evaluate(v=>new Promise((resolve,reject)=>{

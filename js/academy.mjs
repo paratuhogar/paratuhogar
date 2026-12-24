@@ -1,6 +1,6 @@
-import {preview,tourNavigation} from './academy-tours.mjs?v=20261223-resultados1';
-import {answer,clipNames,videoIds,showVideo,reportFile} from './academy-tools.mjs?v=20261223-factura1';
-import {pathway,recommend,passMark,examQuestions,grade,solutions} from './academy-learning.mjs?v=20261223-factura1';
+import {preview,tourNavigation} from './academy-tours.mjs?v=20261223-puntos2';
+import {answer,clipNames,videoIds,showVideo,reportFile} from './academy-tools.mjs?v=20261223-puntos2';
+import {pathway,recommend,passMark,examQuestions,grade,solutions} from './academy-learning.mjs?v=20261223-puntos2';
 let groups,lessons;
 
 const icons={
@@ -143,7 +143,7 @@ export async function open({id,current,trigger,focus,scope,contextStep}){
      return /^[a-f0-9]{64}$/.test(info.lessonsSha256)?{version:info.lessonsSha256.slice(0,16),clips:info.clips}:null;
     })).catch(()=>null),ready
   ]);
-  const version=release?.version||'20261223-factura1';
+  const version=release?.version||'20261223-puntos2';
   const clips=release?.clips||{};
   const videoList=g=>videoIds(clips,g.id);
   const recent=g=>{

@@ -7,7 +7,7 @@ const pages={
  pedido:Array(5).fill('catalogo'),historial:Array(4).fill('pedidos'),servicios:['catalogo'],
  garantia:['catalogo','pedidos','pedidos','pedidos'],comisiones:['','comisiones','comisiones','comisiones'],
  precios:['precios','precios','precios','catalogo'],ranking:['resumen','resumen','resumen','rendimiento'],resultados:Array(5).fill('rendimiento'),
- puntos:['mas','mas'],equipo:['mas','mas'],conexion:['catalogo','mas','conexion','conexion'],ayuda:['mas','mas']
+ puntos:['mas','mas'],actividad:['mas','mas'],equipo:['mas','mas'],conexion:['catalogo','mas','conexion','conexion'],ayuda:['mas','mas']
 };
 const targets={
  inicio:['#tab-cat','#gestor-balance','#qo-more, #tab-dash','#dp-academy'],
@@ -32,7 +32,7 @@ const sections={
  entrega:'Calcular mensajería',comparar:'Comparar equipos',studio:'Magic Studio',cotizar:'Cotizar y compartir',
  difusion:'Más • Difusión',seguimiento:'Mis oportunidades',pedido:'Ver pedido',historial:'Pedidos • Opciones',
  servicios:'Servicios',garantia:'Pedidos entregados',comisiones:'Mis comisiones',precios:'Precios',ranking:'Inicio • Clasificación',resultados:'Mi dashboard • Resultados',
- puntos:'Mis puntos',equipo:'Subgestores',conexion:'Conexión y ahorro de datos',ayuda:'Problemas y mejoras'
+ puntos:'Mis puntos',actividad:'Actividad de puntos',equipo:'Subgestores',conexion:'Conexión y ahorro de datos',ayuda:'Problemas y mejoras'
 };
 // Synthetic examples for controls that require prior input, another role or a separate page.
 const examples={
@@ -52,7 +52,8 @@ const examples={
  precios:[,,['Tipo de precio','Precio flexible','Ganancia estimada'],['Equipo de ejemplo','Precio al público','Ver información completa']],
  resultados:[['Resultados','30 días','Fecha de creación en Cuba'],['Ventilador de mesa','3 entregas · 4 unidades','Antes hubo 2 entregas'],['Solo disponibles','Entregados · 3 de 4','1 pedido activo'],['Comisión actual · $5 por unidad','Acumulada · $10*','Una entrega mixta va al total'],['Balance del período','Activos · 1','Pedidos del período']],
  ranking:[,['Últimos 30 días','Tu puesto','Próxima meta'],['Ranking','Cómo cuenta cada entrega','Estado · Entregado']],
- puntos:[,,['Mis puntos','Movimientos','Disponibles · Reservados']],
+ actividad:[,,['Simular puntos','Por enlace · 3 pts','Pedido manual · 0 pts'],['Actividad','Por validar','Buscar referencia'],['Reclamaciones','Referencia del pedido','En revisión']],
+ puntos:[,,['Contenido','En revisión','Visitas válidas · 160 de 200'],['Premios','Elegir meta','8 de 12 puntos'],['Mis canjes','Reservado','Historial de movimientos']],
  equipo:[,,['Gestionar equipo','Enlace de registro','Invitar'],['Pedidos de subgestores','Solicitudes pendientes','Revisar la comisión']],
  conexion:[,,['Copia de este dispositivo','Última actualización','Actualizar copia'],['Conexión recuperada','Envíos pendientes','Comprobar estado']],
  ayuda:[,,['Antes de adjuntar','Ocultar datos privados','Describir el problema']]

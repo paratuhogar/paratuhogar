@@ -7,7 +7,7 @@ function guide(id,group,icon,title,keywords,steps,quiz,requires=''){
   lessons.push({id,group:groups[group],icon,title,keywords,steps,quiz,requires});
 }
 guide('inicio',0,'compass','Conoce tu espacio de venta','empezar ayuda bienvenida panel dashboard',[
- ['Catálogo','Empieza aquí para ver los equipos disponibles. En cada ficha tienes el precio, la garantía y tu ganancia.','#tab-cat'],
+ ['Catálogo','Empieza aquí para ver los equipos disponibles. Compara precio, ganancia y puntos. La estrella indica una regla especial. Revisa si necesitas vender por enlace.','#tab-cat'],
  ['Saldo','Comprueba tu saldo. Si vas a enseñar la pantalla al cliente, usa el ojo para ocultarlo y revisa qué información sigue visible.','#gestor-balance'],
  ['Más','Abre Más en el catálogo para consultar el Radar de riesgos. Para entrar en Mi dashboard, usa Más en el móvil o la barra de navegación en una pantalla grande.','#qo-more'],
  ['Academia Para Tu Hogar','En Más o en Inicio abre Academia. Empieza por Tu primera venta. En Para ti encontrarás tus repasos. Si ves un aviso con un botón Academia, úsalo para consultar el paso y volver a tu tarea. Aprueba el Examen final para descargar tu certificado.','#dp-academy']
@@ -52,7 +52,7 @@ guide('studio',2,'spark','Crea una tarjeta en Magic Studio','publicidad diseño 
  ['Magic Studio','Entra desde el catálogo. También puedes partir de un equipo con los tres puntos y Crear tarjeta en Magic Studio.','#btn-magic-studio'],
  ['Selecciona los equipos','Busca los productos, confirma su disponibilidad y revisa el orden de tu selección.'],
  ['Diseñar tarjeta','Elige la presentación, la foto y los colores. Si falla la sincronización, comprueba la conexión y vuelve a sincronizar antes de salir.'],
- ['Vista previa','Comprueba que se leen el modelo, el precio y el contacto. Descarga o comparte la pieza con el enlace de tu tienda.']
+ ['Vista previa','Comprueba que se leen el modelo, el precio y el contacto. Comparte con tu enlace. En estadísticas, usa Enviar a recompensas y pega el enlace de la publicación. Destacarla requiere tu permiso.']
 ],['¿Qué revisas antes de publicar?','Precio, disponibilidad y contacto','Solo el color del fondo','La tarjeta debe permitir reconocer el producto y contactar al gestor correcto.']);
 guide('cotizar',2,'file','Prepara una cotización','presupuesto colecciones carrito crear enlace selección cotizar compartir',[
  ['Mi tienda y ventas','En Inicio, abre Mi tienda y ventas. Entra en Cotizar y compartir.','#dp-store'],
@@ -112,7 +112,7 @@ guide('precios',4,'tag','Revisa precios y ganancias','margen ajustar precio flex
 guide('resultados',4,'tag','Decide qué vender con tus resultados','estadísticas qué vender productos comisión por unidad entregas ventas resultados disponibilidad pedidos activos',[
  ['Elige el período','En Mi dashboard abre Resultados. Elige 7, 30 o 90 días, o Todo. Se usa la fecha de creación en Cuba y el estado actual.','#gr-dates'],
  ['Qué vender','Compara las entregas con el período anterior y la comisión por unidad. Se sugieren productos disponibles con más entregas que bajas. Una entrega es poca evidencia.','#gr-pick .gr-label, #gr-pick h3'],
- ['Compara productos','Usa Solo mis ventas si tienes equipo. Ordena por Pedidos o Entregas, marca Solo disponibles y revisa cancelaciones y rechazos antes de abrir Ver ficha.','#gr-sort'],
+ ['Compara productos','Usa Solo mis ventas si tienes equipo. Ordena por Puntos para comparar los validados por producto. Revisa Entregas, bajas y Solo disponibles antes de abrir Ver ficha.','#gr-sort'],
  ['Revisa la comisión','Ordena por Comisión. Las entregas de varios productos suman solo al total. El asterisco indica una cifra parcial. Confirma la comisión actual en la ficha.','#gr-method summary'],
  ['Comprueba el balance','Los activos aún no son entregas. La recompra requiere dos compras entregadas con el mismo teléfono. Abre Pedidos del período para ver los detalles.','#gr-orders summary']
 ],['¿Qué conviene revisar antes de repetir una oferta?','Entregas, bajas, comisión y disponibilidad','Solo la cantidad de pedidos','Si un producto tiene diez pedidos y solo dos entregas, revisa los activos y las bajas antes de promocionarlo.']);
@@ -122,14 +122,23 @@ guide('ranking',4,'star','Entiende tu puesto en el ranking','clasificación meta
  ['Comprueba el período','Cuentan los pedidos creados en los últimos 30 días de calendario de Cuba, incluido hoy, cuyo estado actual es Entregado. El reconocimiento mensual se calcula aparte.'],
  ['Resultados','En Resultados elige 30 días y, si aparece, Solo mis ventas. El ranking cuenta entregas propias con vendedor identificado. Con mi equipo incluye también los pedidos de tus subgestores.','#btn-dash-rendimiento']
 ],['¿Cuenta un pedido creado hace 40 días y entregado hoy?','No, queda fuera del período','Sí, porque se entregó hoy','Se usa la fecha de creación y se comprueba que el estado actual sea Entregado.']);
-guide('puntos',4,'star','Consulta tus puntos','incentivos saldo puntos canje beneficios recompensa',[
- ['Más','Dentro de Mi dashboard abre Más.','#btn-dash-mas'],
- ['Mis puntos','Consulta el saldo y los movimientos. Distingue los puntos disponibles de los reservados.','#pth-points-open'],
- ['Revisa las opciones','Consulta los requisitos y las opciones de tu cuenta antes de solicitar un beneficio. Comprueba el historial si ya hiciste una solicitud.']
-],['¿Dónde compruebas el origen de tus puntos?','En los movimientos de Mis puntos','En la lista de precios','Los movimientos permiten revisar los cambios del saldo.'],'points');
+guide('puntos',4,'star','Gana puntos y elige tu premio','incentivos saldo puntos canje recompensas metas premios retos concursos visitas clics videos contenido cobros reservas',[
+ ['Mis puntos','En Mi dashboard abre Más. También puedes tocar la estrella junto al saldo. En Por validar revisa si falta entrega o conciliación.','#btn-dash-mas'],
+ ['Cómo sumar','Por tamaño ganas 1, 2 o 3 puntos por unidad, salvo regla especial. Usa tu enlace. Revisa si cuentan manuales o el doble para el principal.','#pth-points-open'],
+ ['Visitas y contenido','Si está activo, el bono llega cada 200 visitas válidas. En Contenido envía un enlace o idea y revisa su aprobación.'],
+ ['Metas y retos','Elige una meta en Premios. Revisa los productos sugeridos y la simulación del carrito. Reclama el reto hasta 30 días tras el cierre.'],
+ ['Canje trimestral','Consulta el calendario, las unidades y el presupuesto. Cobrar y canjear usan el mismo saldo. Cancela antes de que esté listo.']
+],['¿Qué reduce tu saldo disponible?','Reservar un premio','Elegir una meta','La reserva aparta puntos. Si la cancelas, se liberan. Una devolución puede revertir puntos y cancelar una reserva.'],'points');
+guide('actividad',4,'star','Revisa tus puntos y reclama faltantes','avisos notificaciones actividad reclamar puntos incidencia ranking insignias simulador premios historial filtros',[
+ ['Consulta tu avance','En Mi dashboard abre Más y Mis puntos. El ranking trimestral cuenta puntos ganados sin reversos. Cobrar o canjear conserva tu puesto.','#btn-dash-mas'],
+ ['Avisos e insignias','En Resumen revisa tus insignias y avisos. Para recibirlos en el teléfono activa Puntos, metas y premios en Mi perfil y Avisos.','#pth-points-open'],
+ ['Antes de vender','El carrito simula los puntos por cantidad. Si indica Por enlace, envía tu enlace al cliente. El pedido manual sumaría cero.'],
+ ['Actividad','Filtra movimientos, canjes, pedidos por validar o contenido. Busca la referencia y revisa las páginas. Los bonos por venta de contenido requieren revisión.'],
+ ['Reclamaciones','Elige el motivo y escribe la referencia y lo ocurrido sin datos del cliente. Revisa la respuesta allí o en Avisos.']
+],['¿Qué haces si faltan puntos?','Revisar Actividad y enviar la referencia','Registrar otra vez la venta','El equipo revisa el pedido original. La reclamación por sí sola no suma puntos.'],'points');
 guide('equipo',4,'team','Gestiona tus subgestores','invitar crear equipo red enlace registro subgestor',[
  ['Mi dashboard','Entra en Más desde el panel del gestor principal.','#btn-dash-mas'],
- ['Subgestores','Abre la herramienta de subgestores y revisa los miembros vinculados a tu cuenta.','#btn-open-subgestores'],
+ ['Subgestores','Abre la herramienta de subgestores y revisa los miembros vinculados. Si se activa el doble, una venta válida de 3 puntos aporta 6 al principal y el subgestor conserva 3.','#btn-open-subgestores'],
  ['Invitación','En Mostrar registro directo, copia el enlace de tu equipo. Envíalo solo a la persona que quieres incorporar y comprueba su alta.'],
  ['Revisión de pedidos','Revisa las solicitudes pendientes del equipo. Comprueba producto, datos, entrega y reparto de la comisión antes de aprobar.']
 ],['¿Qué enlace sirve para incorporar a alguien al equipo?','El de registro de subgestores','El de compra de un producto','Los enlaces de venta y los de registro tienen fines diferentes.'],'network');

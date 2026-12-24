@@ -305,6 +305,48 @@
     "bytes": 46524,
     "hash": "df95d44e6c4fb7ca"
   },
+  "actividad": {
+    "steps": [
+      {
+        "caption": "Busca Más en tu panel",
+        "rect": [
+          257,
+          260,
+          115,
+          43
+        ]
+      },
+      {
+        "caption": "Abre Mis puntos",
+        "rect": [
+          12,
+          324,
+          144,
+          46
+        ]
+      },
+      {
+        "caption": "Consulta tus reclamaciones",
+        "rect": [
+          199,
+          596,
+          166,
+          42
+        ]
+      },
+      {
+        "caption": "Explica la diferencia con la referencia",
+        "rect": [
+          42,
+          568,
+          306,
+          21
+        ]
+      }
+    ],
+    "bytes": 71713,
+    "hash": "9ef8d0141d72349b"
+  },
   "puntos": {
     "steps": [
       {
@@ -326,17 +368,35 @@
         ]
       },
       {
-        "caption": "Consulta las reglas y tus movimientos",
+        "caption": "Comprueba qué ventas suman",
         "rect": [
-          25,
-          488,
-          340,
-          44
+          42,
+          546,
+          306,
+          21
+        ]
+      },
+      {
+        "caption": "Compara los premios disponibles",
+        "rect": [
+          139,
+          178,
+          112,
+          42
+        ]
+      },
+      {
+        "caption": "Elige una meta sin gastar puntos",
+        "rect": [
+          42,
+          523,
+          98,
+          42
         ]
       }
     ],
-    "bytes": 71762,
-    "hash": "695937356ce98717"
+    "bytes": 99444,
+    "hash": "7c3f32e43f741802"
   },
   "equipo": {
     "steps": [

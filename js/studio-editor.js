@@ -236,6 +236,10 @@
      const row=node('article',''),pct=r.visits?Math.round(r.conversions*1000/r.visits)/10:0;
      row.append(node('strong',r.name||'Selección'),node('small',new Date(r.created_at).toLocaleDateString('es')+' · '+r.slug),
       node('div',r.visits+' visitas · '+r.orders+' pedidos · '+pct+'%'));
+     if(/^[a-z0-9]{7}$/.test(r.slug)){
+      const apply=node('a','Enviar a recompensas');apply.href='/#premiar='+r.slug;
+      apply.target='_blank';apply.rel='noopener';row.append(apply);
+     }
      result.append(row);
     }
    }catch{if(key===this.storage)result.textContent='No se pudieron consultar las estadísticas. Vuelve a intentarlo.';}

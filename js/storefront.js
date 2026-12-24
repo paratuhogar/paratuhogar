@@ -1664,6 +1664,26 @@ async function loadProducts() {
             revision ? revision.then(result => result && !result.error ? result : readRevision()) : readRevision()
         ]);
         window.activeSalesHierarchy = salesHierarchy;
+        if (!sessionGestor && salesHierarchy?.agent && !window.PTHSecureData.token()) {
+            const ref = window.PTHAffiliate?.checkoutReference?.();
+            const storageKey = 'pth:ref-visit:' + ref;
+            const active = () => { try { return Date.now() - Number(sessionStorage.getItem(storageKey)) < 1800000; } catch { return false; } };
+            if (ref && !active() && !navigator.webdriver) {
+                const visit = event => {
+                    if (!event.isTrusted || document.hidden || window.PTHSecureData.token()) return;
+                    window.removeEventListener('pointerdown',visit);
+                    window.removeEventListener('keydown',visit);
+                    if (active() || window.PTHAffiliate.checkoutReference() !== ref) return;
+                    try { sessionStorage.setItem(storageKey,Date.now()); } catch {}
+                    void fetch('https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/secure-data',{
+                        method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,
+                        body:JSON.stringify({action:'reward_visit',ref})
+                    }).catch(()=>{});
+                };
+                window.addEventListener('pointerdown',visit);
+                window.addEventListener('keydown',visit);
+            }
+        }
         if (!sessionGestor) registrarRastroIP(urlGestor ? salesHierarchy?.agent?.nombre || urlGestor : 'Directo');
 
         // =========================================================
@@ -2725,7 +2745,7 @@ function loadGestorOrder() {
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
     css.href = '/css/gestor-order.css?v=20261222-academia4';
-    script.src = '/js/gestor-order.js?v=20261222-academia4';
+    script.src = '/js/gestor-order.js?v=20261223-puntos2';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
@@ -3142,6 +3162,7 @@ function renderCart() {
     }).join('');
 
     container.innerHTML = htmlItems;
+    window.PTHRewards?.simulator(isGestor ? cart : []);
     window.PTHMiniPhotos?.watch(container);
     recalcularTotalFinal();
     // La recogida obligatoria se aplica al pedido completo.
@@ -9701,7 +9722,7 @@ async function openSellerAcademy(trigger,focus,contextStep) {
     if (!id || trigger.disabled) return;
     trigger.setAttribute('aria-busy','true');
     try {
-        const academy=await import('./academy.mjs?v=20261223-factura1');
+        const academy=await import('./academy.mjs?v=20261223-puntos2');
         if (sellerAcademyAccount()===id) await academy.open({id,trigger,current:sellerAcademyAccount,focus,contextStep});
     } catch {
         if (sellerAcademyAccount()===id) alert('No pudimos abrir la Academia. Comprueba tu conexión e inténtalo de nuevo.');
@@ -9710,7 +9731,7 @@ async function openSellerAcademy(trigger,focus,contextStep) {
 function loadShopFeature(name) {
     if (!shopFeatures.has(name)) shopFeatures.set(name,new Promise((resolve,reject)=>{
         const script = document.createElement('script');
-        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261223-resultados1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
+        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261223-puntos2':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
         script.onload = resolve;
         script.onerror = () => {shopFeatures.delete(name);script.remove();reject(Error('Feature unavailable'));};
         document.head.append(script);

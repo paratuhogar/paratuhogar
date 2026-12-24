@@ -24,7 +24,8 @@ const tasks={
  precios:[['#btn-dash-precios','Abre Precios'],['#dp-prices-filter input','Busca por modelo o categoría'],['#dp-prices-filter select','Filtra por tipo de precio']],
  resultados:[['#btn-dash-rendimiento','Entra en Resultados'],['#gr-dates [data-days="30"]','Elige los últimos 30 días'],['#gr-available','Deja solo los disponibles'],['#gr-sort [data-sort="commission"]','Ordena por comisión acumulada'],['#gr-rows .gr-product:first-child [data-view]','Revisa entregas y abre la ficha']],
  ranking:[['#btn-dash-resumen','Abre Inicio del panel'],['#gestor-ranking .ranking-rules summary','Consulta cómo cuenta cada entrega']],
- puntos:[['#btn-dash-mas','Entra en Más'],['#pth-points-open','Abre Mis puntos'],['.pth-points-earning-help summary','Consulta las reglas y tus movimientos']],
+ actividad:[['#btn-dash-mas','Busca Más en tu panel'],['#pth-points-open','Abre Mis puntos'],['.rw [data-rw=list][data-id=disputes]','Consulta tus reclamaciones'],['.rw-dispute summary','Explica la diferencia con la referencia']],
+ puntos:[['#btn-dash-mas','Entra en Más'],['#pth-points-open','Abre Mis puntos'],['#rw-rules summary','Comprueba qué ventas suman'],['.rw [data-tab=prizes]','Compara los premios disponibles'],['.rw [data-rw=goal]','Elige una meta sin gastar puntos']],
  equipo:[['#tour-recruitment-box details summary','Despliega el registro directo'],['button[onclick="copiarLinkRegistroDirecto()"]','Copia el enlace para tu subgestor']],
  conexion:[['#btn-dash-mas','Abre Más en el panel'],['#dp-connection','Entra en Conexión y ahorro de datos'],['#pth-offline-help summary','Consulta cómo trabajar sin conexión']],
  ayuda:[['#title','Resume el problema'],['#workflow','Explica qué pasó y cómo repetirlo'],['#screenshot','Adjunta solo capturas sin datos privados']],
@@ -73,6 +74,12 @@ async function tab(browser,f,key){
   if(file.endsWith('/sales-hub'))return route.fulfill({json:{data:{sets:[{id:'ejemplo',title:'Oferta de ventilador',kind:'quote',items:[{id:'pA',qty:1}]}],orders:[],requests:[],reviews:[],today:new Date().toISOString().slice(0,10),due:{}}}});
   if(req.method()==='POST'&&file.endsWith('/secure-data')){
    const body=req.postDataJSON();
+   if(body.action==='points_wallet'&&body.operation==='rewards'&&['puntos','actividad'].includes(key)){
+    const data={rows:[],cfg:{enabled:true,team:true,settlement:true,visit_bonus:1,creative_bonus:10,creative_cap:3},available:8,approved:1,
+     today:'2026-12-23',clicks:160,team:[],pending_orders:[],challenges:[],exchanges:[],creations:[],gallery:[],
+     prizes:[{id:'demo',name:'Ventilador de mesa',price:12,remaining:2,starts:'2026-12-01',ends:'2026-12-31'}]};
+    return route.fulfill({json:{data,error:null}});
+   }
    if(body.action==='points_wallet')return route.fulfill({json:{data:{balance:8,pending:2,reversed:0,enabled:true,movements:[]},error:null}});
    if(body.action==='ranking'){
     const self={id:f.actors.a.id,rank:1,participates:true,identityReliable:true,count:4,lifetimeCount:5,alias:'Demo',nextHigherCount:null};
@@ -120,7 +127,7 @@ async function tab(browser,f,key){
  await page.goto(external?'https://academia.invalid/'+(studio?'studio.html':'servicios.html#gestion'):f.origin+'/');
  if(client){await page.locator('.sf-card').first().waitFor();return page}
  await page.locator(external?(studio?'.pth-studio-product-choice':'#directory'):'.qo-card').first().waitFor();
- if(['cotizar','seguimiento','historial','garantia','precios','ranking','resultados','puntos','conexion'].includes(key)){
+ if(['cotizar','seguimiento','historial','garantia','precios','ranking','resultados','puntos','actividad','conexion'].includes(key)){
   await page.evaluate(()=>showSection('dashboard'));
   await page.waitForSelector('#dp-store');
   if(key==='resultados'){
@@ -212,7 +219,7 @@ async function record(page,id,steps,check){
  }
  const file=id+'.mp4';
  if(!check&&!process.env.PTH_FRAMES_ONLY){
-  execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','5','-f','image2pipe','-vcodec','png','-i','pipe:0','-an','-vf','scale=390:734:flags=lanczos','-c:v','libx264','-preset','slow','-crf','28','-g','12','-pix_fmt','yuv420p','-movflags','+faststart',path.join(work,file)],{input:Buffer.concat(all)});
+  execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','5','-f','image2pipe','-vcodec','png','-i','pipe:0','-an','-vf','scale=390:734:flags=lanczos','-c:v','libx264','-preset','slow','-crf',['puntos','actividad'].includes(id)?'31':'28','-g','12','-pix_fmt','yuv420p','-movflags','+faststart',path.join(work,file)],{input:Buffer.concat(all)});
  }
  return frames;
 }
