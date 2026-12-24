@@ -11,6 +11,18 @@
 body:not(.qo-mobile) #gestor-account:has(#rw-open:not([hidden])) #gestor-balance:not(.qo-private){margin-right:0}
 body:not(.qo-mobile) #rw-open{margin-right:auto}
 #rw-open[hidden],#gestor-account[hidden] #rw-open,#gestor-balance.qo-private~#rw-open{display:none!important}
+/* Staff have two extra actions in the sales header. Keep both balances together. */
+@media(min-width:1001px){
+ .pth-sales-header:has(#btn-sales-to-admin:not(.hidden)):has(#rw-open:not([hidden]))>div{max-width:1290px;gap:8px}
+ .pth-sales-header:has(#btn-sales-to-admin:not(.hidden)) #gestor-account:has(#rw-open:not([hidden])){gap:7px;padding-left:8px}
+ .pth-sales-header:has(#btn-sales-to-admin:not(.hidden)) #rw-open{padding-inline:8px}
+}
+@media(min-width:1001px) and (max-width:1279px){
+ .pth-sales-header:has(#btn-sales-to-admin:not(.hidden)):has(#rw-open:not([hidden])) #gestor-balance{
+  flex-direction:column;justify-content:center;gap:0;padding-inline:8px;line-height:1.25;font-size:11px
+ }
+ .pth-sales-header:has(#btn-sales-to-admin:not(.hidden)):has(#rw-open:not([hidden])) #gestor-balance .balance-icon{display:none}
+}
 .qo-card .rw-unit:not(:empty){margin-top:4px;padding:2px 6px;font-size:11px}
 .rw{font-size:14px;line-height:1.5;color:var(--pw-ink);overflow-wrap:anywhere}
 .rw nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--pw-line);padding-bottom:12px}

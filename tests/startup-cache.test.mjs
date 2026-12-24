@@ -30,12 +30,12 @@ test('cached root remains available offline; private routes get only offline fal
 test('service worker never intercepts protected API or POST responses',()=>{const f=fixture();for(const req of [{method:'POST',url:'https://paratuhogar.org/'},{method:'GET',url:'https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/secure-data'}])f.events.fetch({request:req,respondWith:()=>assert.fail('must not cache protected response')});});
 test('the public wallet display is available offline but its private operations are never cached',async()=>{
  const f=fixture();let install;f.events.install({waitUntil:p=>install=p});await install;
- for(const path of ['/js/points-wallet.js?v=20261224-inicio1','/css/points-wallet.css?v=20261122-workui1'])assert.ok(f.entries.has(path),'public wallet display in the shell');
+ for(const path of ['/js/points-wallet.js?v=20261224-cabecera1','/css/points-wallet.css?v=20261122-workui1'])assert.ok(f.entries.has(path),'public wallet display in the shell');
  f.events.fetch({request:{method:'POST',url:'https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/secure-data',body:JSON.stringify({action:'points_wallet',operation:'summary'})},respondWith:()=>assert.fail('private wallet must bypass cache')});
 });
 test('catalogue upgrade installs the new reader and removes only previous static caches',async()=>{
  const f=fixture();let p;f.events.install({waitUntil:value=>p=value});await p;
- assert.deepEqual(f.opened,['pth-public-static-2026-12-24-inicio1']);
+ assert.deepEqual(f.opened,['pth-public-static-2026-12-24-cabecera1']);
  assert.ok(f.entries.has('/css/storefront-support.css?v=20261128-perf2'));
  assert.ok(f.entries.has('/js/gestor-ranking.js?v=20261222-academia4'));
  assert.ok(f.entries.has('/js/offline-catalog.js?v=20261002-lowdata2'));

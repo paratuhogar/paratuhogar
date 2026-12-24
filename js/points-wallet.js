@@ -75,6 +75,9 @@
   }
   const ownerKey = p => p ? JSON.stringify([p.id, p.token, p.rol, p.parent_id || null]) : '';
   const isAdmin = p => !!p && !p.parent_id && adminRoles.has(String(p.rol || '').toLowerCase());
+  const salesAccount = doc.getElementById('gestor-account');
+  const staffSales = () => isAdmin(currentProfile) && salesAccount && !salesAccount.hidden &&
+    !root.isAdmin && root.currentUserData?.id === currentProfile.id;
   function detachCash() { for (const view of cashViews.splice(0)) view?.destroy(); }
   function erase(clearCash = false) {
     generation++;
@@ -124,13 +127,14 @@
     }
   }
   function paintBadge(balance, gain = 0) {
+    if (isAdmin(currentProfile)) root.PTHRewards?.showBalance?.(staffSales() ? balance : null);
     const badge = doc.getElementById('pth-points-badge'), entry = doc.getElementById('pth-points-open');
     if (!badge || !entry) return;
     const note = doc.getElementById('dp-points-note'), unit = doc.getElementById('dp-points-unit');
     const hidden = doc.getElementById('gestor-balance')?.classList.contains('qo-private');
     if (hidden) {
       badge.textContent = '•••';
-      if (note) note.textContent = 'Ver premios y actividad';
+      if (note) note.textContent = isAdmin(currentProfile) ? 'Ver historial de puntos' : 'Ver premios y actividad';
       if (unit) unit.textContent = '';
       entry.title = 'Abrir Mis puntos';
       entry.setAttribute('aria-label', 'Mis puntos, saldo oculto');
@@ -139,7 +143,7 @@
     if (note && unit) {
       const goal = root.PTHRewards?.badge?.goal;
       const missing = Number.isSafeInteger(goal) && goal > 0 && balance !== null ? goal - balance : null;
-      note.textContent = missing === null ? 'Ver premios y actividad' : missing <= 0 ? 'Meta alcanzada · Ver premios' :
+      note.textContent = isAdmin(currentProfile) ? 'Ver historial de puntos' : missing === null ? 'Ver premios y actividad' : missing <= 0 ? 'Meta alcanzada · Ver premios' :
         missing === 1 ? 'Te falta 1 punto para tu meta' : 'Te faltan ' + number(missing) + ' puntos para tu meta';
       unit.textContent = balance === null ? '' : balance === 1 ? 'pt' : 'pts';
       entry.setAttribute('aria-describedby', note.id);
@@ -161,7 +165,8 @@
   }
   async function refreshBadge(force = false) {
     const entry = doc.getElementById('pth-points-open');
-    if (!stylesReady || !identity || !entry?.getClientRects().length || doc.hidden || dialog?.open || root.navigator.onLine === false || badgeState.loading) return;
+    if (!identity || doc.hidden || dialog?.open || root.navigator.onLine === false || badgeState.loading) return;
+    if (!staffSales() && (!stylesReady || !entry?.getClientRects().length)) return;
     if (!force && badgeState.checkedAt !== null && elapsed() - badgeState.checkedAt < badgeAge) return;
     if (root.PTHRewards?.badge && !isAdmin(currentProfile)) {
       await root.PTHRewards.sync(identity);
@@ -623,6 +628,11 @@
   function refreshEntry() { paintBadge(root.navigator.onLine === false ? null : badgeState.balance); }
   const balanceButton = doc.getElementById('gestor-balance');
   if (balanceButton) new MutationObserver(refreshEntry).observe(balanceButton, {attributes:true, attributeFilter:['class']});
+  if (salesAccount) new MutationObserver(() => {
+    if (!isAdmin(currentProfile)) return;
+    refreshEntry();
+    if (staffSales()) void refreshBadge();
+  }).observe(salesAccount, {attributes:true, attributeFilter:['hidden']});
   root.PTHPointsWallet = { open: () => open(false), openAdmin: () => open(true), refreshEntry };
   root.addEventListener('pth:reward-data', () => {
     const data = root.PTHRewards?.badge;

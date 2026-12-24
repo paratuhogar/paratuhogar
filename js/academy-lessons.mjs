@@ -123,10 +123,10 @@ guide('ranking',4,'star','Entiende tu puesto en el ranking','clasificación meta
  ['Resultados','En Resultados elige 30 días y, si aparece, Solo mis ventas. El ranking cuenta entregas propias con vendedor identificado. Con mi equipo incluye también los pedidos de tus subgestores.','#btn-dash-rendimiento']
 ],['¿Cuenta un pedido creado hace 40 días y entregado hoy?','No, queda fuera del período','Sí, porque se entregó hoy','Se usa la fecha de creación y se comprueba que el estado actual sea Entregado.']);
 guide('puntos',4,'star','Gana puntos y elige tu premio','incentivos saldo puntos canje recompensas metas premios retos concursos visitas clics videos contenido cobros reservas',[
- ['Mis puntos','En Mi dashboard abre Inicio. Toca la tarjeta dorada Mis puntos, encima de Atender hoy, o el botón Mis puntos junto a Saldo. Si elegiste un premio, la tarjeta indica cuánto te falta.','#btn-dash-resumen'],
- ['Cómo sumar','Abre Mis puntos. Ganas 1, 2 o 3 puntos por unidad según el tamaño, salvo regla especial. Revisa las reglas de ventas manuales y de equipo. En Por validar comprueba si falta la entrega o la conciliación.','#pth-points-open'],
+ ['Mis puntos','En Mi dashboard abre Inicio y toca Mis puntos encima de Atender hoy o junto a Saldo. Si eres administrador en la vista de gestor, ambos accesos abren tu historial personal.','#btn-dash-resumen'],
+ ['Cómo sumar','Ganas 1, 2 o 3 puntos por unidad según el tamaño, salvo regla especial. Revisa si cuentan las ventas manuales y de equipo. En Por validar comprueba la entrega y la conciliación.','#pth-points-open'],
  ['Visitas y contenido','Si está activo, el bono llega cada 200 visitas válidas. En Contenido envía un enlace o idea y revisa su aprobación.'],
- ['Metas y retos','Elige una meta en Premios. Revisa los productos sugeridos y la simulación del carrito. Reclama el reto hasta 30 días tras el cierre.'],
+ ['Metas y retos','Elige tu meta en Premios. En Inicio verás cuánto te falta. Consulta las sugerencias y el simulador. Reclama el reto hasta 30 días tras el cierre.'],
  ['Canje trimestral','Consulta el calendario, las unidades y el presupuesto. Cobrar y canjear usan el mismo saldo. Cancela antes de que esté listo.']
 ],['¿Qué reduce tu saldo disponible?','Reservar un premio','Elegir una meta','La reserva aparta puntos. Si la cancelas, se liberan. Una devolución puede revertir puntos y cancelar una reserva.'],'points');
 guide('actividad',4,'star','Revisa tus puntos y reclama faltantes','avisos notificaciones actividad reclamar puntos incidencia ranking insignias simulador premios historial filtros',[

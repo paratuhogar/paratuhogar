@@ -25,7 +25,7 @@ async function scenario(role, check) {
     for (const order of fixture.f.rows.pedidos) order.producto = 'Equipo de prueba';
     fixture.f.rows.pedidos.push(...orders);
     let sequence = 0;
-    const state = {reserved:['reservado'], calls:0, current:actor, addCommission(amount) {
+    const state = {reserved:['reservado'], calls:0, personalReads:0, current:actor, addCommission(amount) {
         fixture.f.rows.pedidos.push({...orders[0],id:'new-'+(++sequence),comision_total:amount,comision_subgestor:amount/5});
     }};
     const browser = await (process.env.PTH_WEBKIT ? webkit : chromium).launch({
@@ -46,6 +46,11 @@ async function scenario(role, check) {
             }
             if (url.pathname === '/functions/v1/secure-data') {
                 const body = req.postDataJSON();
+                if(role==='staff' && body.action==='points_wallet' && body.operation==='summary') {
+                    assert.equal(body.beneficiaryId,undefined);
+                    state.personalReads++;
+                    return route.fulfill({json:{data:{enabled:true,beneficiary:state.current,balance:7,cash:{available:0},pending:0,reversed:0,movements:[]},error:null}});
+                }
                 if (body.action === 'rpc' && ['mis_solicitudes_cobro','mis_pedidos_solicitudes_cobro'].includes(body.name)) {
                     assert.equal(body.params.p_gestor_id, state.current.id);
                     state.calls++;
@@ -94,7 +99,7 @@ async function scenario(role, check) {
 }
 
 async function checkWidths(page,role) {
-    for (const width of [320, 375, 390, 650, 651, 768, 1000, 1001, 1024, 1199, 1200, 1280, 1306, 1440]) {
+    for (const width of [320, 375, 390, 650, 651, 768, 1000, 1001, 1024, 1199, 1200, 1280, 1306, 1327, 1440]) {
         await page.setViewportSize({width,height:844});
         await page.waitForFunction(()=>!window.PTHGestorOrder?.ready || document.body.classList.contains('qo-mobile') === (innerWidth<768 && document.getElementById('tab-cat').getAttribute('aria-pressed')==='true'));
         const rects = await page.locator('#store-header button, #gestor-display-name, #search-bar').evaluateAll(nodes=>nodes.filter(n=>n.offsetWidth).map(n=>{
@@ -103,6 +108,10 @@ async function checkWidths(page,role) {
         }));
         for(const rect of rects) assert.ok(rect.left>=0 && rect.right<=width+0.5, width+' '+JSON.stringify(rect));
         const button=rects.find(r=>r.id==='gestor-balance'), name=rects.find(r=>r.id==='gestor-display-name') || rects.find(r=>r.id==='gestor-profile-open' && width<768);
+        if(role==='staff'){
+            const points=rects.find(r=>r.id==='rw-open');
+            assert.ok(points&&button.right<=points.left&&points.right<=name.left&&Math.abs(points.top-button.top)<=2, 'staff points next to Saldo at '+width);
+        }
         assert.ok(button.right<name.left && button.top<=name.top && button.bottom>=name.bottom);
         assert.ok(button.bottom-button.top>=44);
         if (width > 1000) {
@@ -174,13 +183,28 @@ test('child sees only their assigned amount',()=>scenario('subgestor',async(page
     assert.doesNotMatch(await page.locator('#list-gestor-precios').innerText(),/Comisión base/);
 }));
 
-test('extra staff controls fit and the private balance disappears in admin mode',()=>scenario('staff',async(page,balance)=>{
+test('extra staff controls fit and the private balance disappears in admin mode',()=>scenario('staff',async(page,balance,state)=>{
+    const points=page.locator('#gestor-account #rw-open');
+    await points.filter({hasText:'0 pts'}).waitFor({state:'visible'});
     await checkWidths(page,'staff');
+    await page.setViewportSize({width:1327,height:844});
+    await page.locator('#tab-dash').click();
+    await page.locator('#gestor-home > #pth-points-open').waitFor({state:'visible'});
+    assert.equal(await page.locator('#pth-points-badge').textContent(),'0');
+    assert.equal(state.personalReads,1,'reuse the personal summary on the dashboard');
+    if(process.env.PTH_BALANCE_SHOTS)await page.screenshot({path:path.join(process.env.PTH_BALANCE_SHOTS,'staff-dashboard.png')});
+    await points.click();
+    await page.locator('#pth-points-dialog[data-view=own] #pth-points-balance').waitFor();
+    await page.keyboard.press('Escape');
     assert.ok(await page.locator('#btn-master-vault').isVisible());
     assert.equal(await page.locator('#btn-radar-secret, #btn-war-room').count(),0);
     await page.locator('#btn-sales-to-admin').click();
     await page.waitForFunction(()=>window.isAdmin);
     assert.equal(await balance.isVisible(),false);
+    assert.equal(await points.isVisible(),false);
+    await page.locator('#btn-admin-to-sales').click();
+    await points.filter({hasText:'0 pts'}).waitFor({state:'visible'});
+    assert.equal(await points.count(),1);
     assert.equal(await page.locator('#btn-radar-secret, #btn-war-room').count(),0);
 }));
 

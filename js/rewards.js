@@ -32,24 +32,32 @@
   });
   cache.set(id,{promise,at:Date.now()});return promise;
  }
- function paint(){
-  if(!header||!badge)return;
-  header.querySelector('strong').textContent='★ '+pts(badge.available);header.classList.toggle('rw-new',badge.unread>0);
-  header.title='Mis puntos disponibles · '+pts(badge.available)+(badge.unread===1?' · 1 aviso sin leer':badge.unread?' · '+badge.unread+' avisos sin leer':'');
-  header.setAttribute('aria-label',header.title);
-  header.hidden=false;
-  changed();
- }
- async function sync(key){
-  if(session!==key){reset();session=key;}
+ // The personal wallet can also supply this button without opening a seller rewards session.
+ function showBalance(available,unread=0){
   const balance=byId('gestor-balance');
-  if(!key||!balance||root.navigator.onLine===false)return;
+  if(!balance||!Number.isSafeInteger(available)||root.navigator.onLine===false){
+   if(header)header.hidden=true;
+   return;
+  }
   if(!header){
    header=doc.createElement('button');header.type='button';header.id='rw-open';header.hidden=true;
    header.setAttribute('aria-haspopup','dialog');
    header.innerHTML='<span>Mis puntos</span><strong></strong>';
    header.onclick=()=>root.PTHPointsWallet.open();balance.after(header);
   }
+  header.querySelector('strong').textContent='★ '+pts(available);header.classList.toggle('rw-new',unread>0);
+  header.title='Mis puntos disponibles · '+pts(available)+(unread===1?' · 1 aviso sin leer':unread?' · '+unread+' avisos sin leer':'');
+  header.setAttribute('aria-label',header.title);
+  header.hidden=false;
+ }
+ function paint(){
+  if(!badge)return;
+  showBalance(badge.available,badge.unread);
+  changed();
+ }
+ async function sync(key){
+  if(session!==key){reset();session=key;}
+  if(!key||!byId('gestor-balance')||root.navigator.onLine===false)return;
   try{
    const stamp=version,result=await read('badge');
    if(stamp!==version||session!==key||root.navigator.onLine===false||!result.cfg||!Number.isSafeInteger(result.available)||result===badge)return;
@@ -432,7 +440,7 @@
   return {refresh:()=>refresh()};
  }
  root.addEventListener('pth:reward-data',()=>simulator(typeof cart==='undefined'?[]:cart));
- root.PTHRewards={simulator,mount,reset,sync,value,label,sorted,results:()=>read('results'),get badge(){return badge;}};
+ root.PTHRewards={simulator,mount,reset,sync,showBalance,value,label,sorted,results:()=>read('results'),get badge(){return badge;}};
  root.addEventListener('offline',()=>{cache.clear();badge=null;if(header)header.hidden=true;changed();});
  root.addEventListener('focus',()=>{if(session&&!doc.hidden&&!byId('pth-points-dialog')?.open)void sync(session);});
  root.addEventListener('online',()=>{if(session)void sync(session);});
