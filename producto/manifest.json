@@ -411,7 +411,7 @@
     "categoria": "TRANSPORTE ",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/bicimoto-topmaq-evolution-2026/",
-    "updated_at": "2026-11-10T14:26:04.451936+00:00"
+    "updated_at": "2026-12-25T16:53:00.397572+00:00"
   },
   {
     "id": "a45013d2-7a92-4388-857e-17f79de69059",
@@ -904,9 +904,9 @@
     "slug": "cocina-infrarroja-2100w-challenger",
     "nombre": "Cocina infrarroja 2100W Challenger",
     "categoria": "COCINA",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/cocina-infrarroja-2100w-challenger/",
-    "updated_at": "2026-12-04T20:49:08.83281+00:00"
+    "updated_at": "2026-12-25T17:09:16.568892+00:00"
   },
   {
     "id": "da485d5b-cb4c-4217-99c6-d1d8ace59cf6",
@@ -2443,9 +2443,9 @@
     "slug": "lavadora-semiautomatica-startronic-de-9-kg-str-lvs9",
     "nombre": "Lavadora semiautomática Startronic de 9 kg - STR-LVS9",
     "categoria": "LAVADORAS",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/lavadora-semiautomatica-startronic-de-9-kg-str-lvs9/",
-    "updated_at": "2026-12-23T23:08:49.569755+00:00"
+    "updated_at": "2026-12-25T17:23:56.500216+00:00"
   },
   {
     "id": "9c04551b-ce5b-43db-82cd-590a5a4441bb",
@@ -3197,11 +3197,11 @@
   {
     "id": "5632bbf4-1d54-45fe-9133-0ead1975e7f7",
     "slug": "nevera-exhibidora-11-5-pies-milexus",
-    "nombre": "NEVERA EXHIBIDORA  11.5 pies MILEXUS",
+    "nombre": "NEVERA EXHIBIDORA  11 pies MILEXUS",
     "categoria": "MUNDO FRIO",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-exhibidora-11-5-pies-milexus/",
-    "updated_at": "2026-11-16T15:55:08.011172+00:00"
+    "updated_at": "2026-12-25T20:39:18.734503+00:00"
   },
   {
     "id": "fca90c66-2e13-45a5-9ab3-8fe9a392a775",
