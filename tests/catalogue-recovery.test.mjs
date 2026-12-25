@@ -52,6 +52,8 @@ function fixture(){
  context.window=context;
  vm.runInNewContext(fs.readFileSync(new URL('../js/secure-data.js',import.meta.url),'utf8'),context);
  context.supabaseClient=context.supabase.createClient();
+ const reader=fs.readFileSync(new URL('../js/catalogue-start.js',import.meta.url),'utf8');
+ vm.runInNewContext(reader.slice(reader.indexOf('function initialCatalogueColumns('),reader.indexOf('(function(root)')),context);
  vm.runInNewContext(code,context);
  return{context,nodes,requests,storage,node,profile,duplicateSelf:v=>{duplicateSelf=v;},mixedHierarchy:v=>{mixedHierarchy=v;},load:()=>context.loadProducts(),get productReads(){return productReads;},failParent:v=>{failParent=v;},failProducts:v=>{failProducts=v;},failPrices:v=>{failPrices=v;},networkFailure:v=>{networkFailure=v;}};
 }

@@ -1620,12 +1620,6 @@ async function displaySavedStorefront(error) {
     return true;
 }
 
-// Both sales and public browsing use the same fields. The signed gateway
-// scopes prices and commissions, and details load their own rich HTML.
-function initialCatalogueColumns() {
-    return 'id,nombre,precio,comision,thumbnail,image1,image2,image3,categoria,mensajeria,disponible,garantia,pagos,vistas,created_at,updated_at,proveedor,precio_flexible,cup_extra,tamaño_envio,ficha_pdf,ficha_pdf_nombre,ficha_pdf_idioma,inventario_actualizado_en,slug,seo_title,seo_description';
-}
-
 async function loadProducts() {
     const urlParams = new URLSearchParams(window.location.search);
     const slug = urlParams.get('s');
@@ -1659,7 +1653,7 @@ async function loadProducts() {
         const readRevision = () => supabaseClient.from('control_sistema')
             .select('valor').eq('clave','ultimo_cambio_productos').maybeSingle();
         const revision = window.PTHInitialRevision?.();
-        const [salesHierarchy, {data:ctrlData}] = await Promise.all([
+        const [salesHierarchy, {data:ctrlData, publicRows}] = await Promise.all([
             resolveSalesHierarchy(activeGestor, true),
             revision ? revision.then(result => result && !result.error ? result : readRevision()) : readRevision()
         ]);
@@ -1735,14 +1729,12 @@ async function loadProducts() {
         // Personalized prices and assigned shares can change independently of inventory.
         const necesitaDescargar = window.PTHSalesStart?.hasItems() || Boolean(window.currentUserData?.parent_id) || !catalogoCacheado || hayNuevaVersion || cacheExpirada;
 
-        // Only start reads after the seller hierarchy is resolved. Wait for
-        // BOTH before publishing any rows, even if the product cache is warm.
+        // Only a direct anonymous visit can reuse the read tied to this revision.
+        // Seller reads still wait for the hierarchy and both pricing checks.
+        const earlyRows = anonymousCatalogueSource && !activeGestor && publicRows;
         const gestorConsultar = salesHierarchy?.pricingOwnerName || activeGestor;
         const [catalogue, pricing] = await Promise.all([
-            necesitaDescargar ? supabaseClient.from('productos')
-                .select(initialCatalogueColumns())
-                .order('nombre', { ascending: true })
-                .forSession(catalogueRequestToken) : {data:cachedProducts},
+            necesitaDescargar ? earlyRows || readCatalogueRows(catalogueRequestToken) : {data:cachedProducts},
             activeGestor ? supabaseClient.from('precios_personalizados')
                 .select('producto_id, nuevo_precio, comision_subgestor, visible_subgestor')
                 .eq('gestor', gestorConsultar)

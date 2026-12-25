@@ -112,3 +112,24 @@ test('mobile delivery strip and secondary photo share one download, with the cat
     assert.equal(fixture.requests.filter(r => r.action === 'insert' || r.operation === 'insert').length, 0);
   }, {holdApp: true});
 });
+
+test('services keeps its original photo but loads it only near the end of the catalogue', async () => {
+  await scenario(390, async ({page, fixture}) => {
+    const products = fixture.f.rows.productos;
+    for (let i=0; i<30; i++) products.push({...products[0],id:'test-'+i,nombre:'Equipo prueba '+i});
+    const requests = [];
+    page.on('request', req => {
+      if (new URL(req.url()).pathname === '/assets/services/home.webp') requests.push(req);
+    });
+    await page.goto(fixture.origin);
+    await page.locator('.sf-card').first().waitFor();
+    const photo = page.locator('#sf-services img');
+    assert.ok((await photo.boundingBox()).y > 1600);
+    assert.equal(await photo.getAttribute('src'), null);
+    assert.equal(requests.length, 0);
+    await page.locator('#sf-search').fill('Equipo prueba 29');
+    await page.waitForFunction(()=>document.querySelector('#sf-services img').naturalWidth > 0);
+    await photo.scrollIntoViewIfNeeded();
+    assert.equal(requests.length, 1);
+  });
+});

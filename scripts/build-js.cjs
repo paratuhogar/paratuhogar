@@ -1,5 +1,5 @@
 // Preserve globals, named functions, CSS hooks and public entrypoints.
-// Only local variables of the storefront and the small helpers are shortened.
+// Keep property names and the public API intact.
 const fs = require('node:fs');
 const path = require('node:path');
 const { minify } = require('terser');
@@ -20,7 +20,12 @@ const deferredTools = [
 ];
 // These renderers share the module that first loads the admin orders.
 // Keep filter and page changes synchronous once the panel has loaded.
-const adminRenderers = ['renderAdminLogistica', 'populateLogisticaFilters', 'updateAdminStats'];
+const adminRenderers = [
+  'renderAdminLogistica', 'populateLogisticaFilters', 'updateAdminStats',
+  'renderAdminMensajerosEquipo', 'renderAdminCortes', 'renderAdminInventario',
+  'populateInventarioProveedorFilter', 'renderAdminReports', 'renderAdminCategorias',
+  'calculateProductSales', 'renderProductSalesTable'
+];
 async function splitStorefront(source) {
   const { ast } = await minify(source, { ...options, format: { ast: true, code: false } });
   const names = [...deferredTools, ...adminRenderers];
@@ -139,8 +144,12 @@ async function build(check = false) {
       source = fs.readFileSync(path.join(root,'js/catalog-stock-dates.js'),'utf8') + ';\n' + split.core + ';\n' + fs.readFileSync(path.join(root,'js/shop-flow.js'),'utf8');
       emit('storefront-tools', (await minify(split.tools, options)).code + '\n', check);
     }
-    const settings = entry === 'storefront'
-      ? {...options, mangle: { keep_fnames: true, keep_classnames: true }}
+    const settings = entry === 'storefront' || entry === 'storefront-extras'
+      ? {
+          ...options,
+          compress: { defaults: false, booleans: true, join_vars: true },
+          mangle: { keep_fnames: true, keep_classnames: true }
+        }
       : options;
     const output = (await minify(source, settings)).code + '\n';
     emit(entry, output, check);

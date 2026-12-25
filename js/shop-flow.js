@@ -422,8 +422,27 @@
       const link=document.createElement('a');
       link.id='sf-services';
       link.href=service.href;
-      link.innerHTML='<img loading="lazy" decoding="async" src="assets/services/home.webp" alt=""><span>Sistemas solares<br>Refrigeración y clima</span><strong>Solicitar servicios '+icon('forward')+'</strong>';
+      link.innerHTML='<img loading="lazy" decoding="async" alt=""><span>Sistemas solares<br>Refrigeración y clima</span><strong>Solicitar servicios '+icon('forward')+'</strong>';
       grid.after(link);
+      // Native lazy loading can start before the product grid has its final height.
+      const loadPhoto=()=>{link.querySelector('img').src='assets/services/home.webp';};
+      if('IntersectionObserver' in window){
+        const observer=new IntersectionObserver(entries=>{
+          if(!entries.some(entry=>entry.isIntersecting))return;
+          observer.disconnect();
+          loadPhoto();
+        },{rootMargin:'750px 0px'});
+        if(window.PTHStoreReady)observer.observe(link);
+        else {
+          // The loading placeholder may briefly put the footer inside the margin.
+          const ready=new MutationObserver(()=>{
+            if(!window.PTHStoreReady)return;
+            ready.disconnect();
+            observer.observe(link);
+          });
+          ready.observe(grid,{childList:true});
+        }
+      }else loadPhoto();
       for(const item of [link,service,byId('pth-store-footer')])item?.addEventListener('click',updateServiceLinks);
     }
     sort.parentElement.before(Object.assign(document.createElement('span'),{id:'sf-count'}));

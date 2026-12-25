@@ -365,7 +365,9 @@ html.dark #sf-options-dialog .sf-duo button[data-index]{background:var(--sale-gr
  #sf-cart,#sf-advisor{border-radius:20px 20px 0 0}
 }
 @media(min-width:960px) and (min-height:885px){
- .sf-customer #sf-promo:not([hidden]){display:flex!important;flex-direction:column;justify-content:center;margin:9px auto;width:min(1180px,96%);text-align:left;border-radius:20px;min-height:140px;padding:16px 32px;background:linear-gradient(90deg,#fff2cf 52%,#fff2cf00 68%),url('/assets/home-hero-720.webp') right 20% / 48% auto no-repeat}
+ .sf-customer #sf-promo:not([hidden]){display:flex!important;flex-direction:column;justify-content:center;margin:9px auto;width:min(1180px,96%);text-align:left;border-radius:20px;min-height:140px;padding:16px 32px;background:linear-gradient(90deg,#fff2cf 52%,#fff2cf00 68%),url('/assets/home-hero-720.webp') right 20% / 48% auto no-repeat;
+  /* Reuse the cover already requested by the responsive picture. */
+  background-image:linear-gradient(90deg,#fff2cf 52%,#fff2cf00 68%),image-set(url('/assets/home-hero-720.avif') type('image/avif'),url('/assets/home-hero-720.webp') type('image/webp'))}
  #sf-promo b{font-size:30px;letter-spacing:-.04em}
  #sf-promo small{color:#825011;font-weight:800;text-transform:uppercase;letter-spacing:.12em}
  #sf-promo span{border-radius:10px;color:var(--blue);background:white;font-weight:750;padding:8px 12px;font-size:14px;margin-top:7px}

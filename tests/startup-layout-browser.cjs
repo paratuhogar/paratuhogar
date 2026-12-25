@@ -149,3 +149,32 @@ test('customer header reserves its final height even on a delayed storefront dow
   }finally{resume();}
  });
 });
+
+test('cold direct visit overlaps one anonymous catalogue read with core and reuses it',async()=>{
+ await scenario(async({page,context,fixture})=>{
+  let resume;
+  const paused=new Promise(resolve=>{resume=resolve;});
+  await context.route('**/js/storefront.min.js*',async route=>{await paused;await route.continue();});
+  const reads=[];
+  page.on('request',req=>{
+   if(req.url().endsWith('/functions/v1/secure-data')&&req.postDataJSON()?.table==='productos')reads.push(req);
+  });
+  try{
+   const [response]=await Promise.all([
+    page.waitForResponse(r=>reads.includes(r.request()),{timeout:5000}),
+    page.goto(fixture.origin,{waitUntil:'commit'})
+   ]);
+   assert.ok(response.ok());
+   assert.equal(reads[0].headers().authorization,undefined);
+   assert.equal(await page.locator('#productos-container article').count(),0);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('pth_catalogo_cache:public')),null);
+   resume();
+   await page.locator('.sf-card').first().waitFor();
+   assert.equal(reads.length,1);
+   assert.equal(await page.evaluate(()=>productosRaw.length),fixture.f.rows.productos.length);
+   await page.reload();
+   await page.locator('.sf-card').first().waitFor();
+   assert.equal(reads.length,1,'a valid cached catalogue avoids another full read');
+  }finally{resume();}
+ });
+});
