@@ -2661,7 +2661,7 @@
             <span class="text-[8px] font-black text-gray-400 uppercase ml-1">Hasta</span>
             <input type="date" id="f-agent-hasta" onchange="renderAgentTeamTable()" class="text-[10px] font-bold border-gray-200 rounded-lg p-1.5 focus:ring-0 dark:bg-gray-800 dark:border-gray-600 cursor-pointer">
         </div>
-        <button onclick="clearAgentDateFilters()" class="mt-4 p-1.5 bg-gray-200 hover:bg-gray-300 text-gray-600 rounded-lg transition-colors" title="Limpiar Fechas">
+        <button onclick="document.getElementById('f-agent-desde').value = ''; document.getElementById('f-agent-hasta').value = ''; renderAgentTeamTable()" class="mt-4 p-1.5 bg-gray-200 hover:bg-gray-300 text-gray-600 rounded-lg transition-colors" title="Limpiar Fechas">
             <span class="material-symbols-outlined text-[14px]">close</span>
         </button>
     </div>
