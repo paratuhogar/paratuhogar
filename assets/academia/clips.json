@@ -401,26 +401,35 @@
   "equipo": {
     "steps": [
       {
+        "caption": "Pulsa Invitar en Subgestores",
+        "rect": [
+          287,
+          82,
+          92,
+          44
+        ]
+      },
+      {
         "caption": "Despliega el registro directo",
         "rect": [
-          66,
-          361,
-          258,
-          14
+          30,
+          345,
+          330,
+          44
         ]
       },
       {
         "caption": "Copia el enlace para tu subgestor",
         "rect": [
-          271,
-          344,
-          53,
-          46
+          264,
+          345,
+          96,
+          44
         ]
       }
     ],
-    "bytes": 40425,
-    "hash": "01eb6787603ef6cc"
+    "bytes": 79503,
+    "hash": "f027808d5622d7bb"
   },
   "conexion": {
     "steps": [

@@ -26,7 +26,7 @@ const tasks={
  ranking:[['#btn-dash-resumen','Abre Inicio del panel'],['#gestor-ranking .ranking-rules summary','Consulta cómo cuenta cada entrega']],
  actividad:[['#btn-dash-resumen','Abre Inicio en Mi dashboard'],['#rw-open','Toca Mis puntos junto a Saldo'],['.rw [data-rw=list][data-id=disputes]','Consulta tus reclamaciones'],['.rw-dispute summary','Explica la diferencia con la referencia']],
  puntos:[['#btn-dash-resumen','Abre Inicio en Mi dashboard'],['#pth-points-open','Toca la tarjeta Mis puntos'],['#rw-rules summary','Comprueba qué ventas suman'],['.rw [data-tab=prizes]','Compara los premios disponibles'],['.rw [data-rw=goal]','Elige una meta sin gastar puntos']],
- equipo:[['#tour-recruitment-box details summary','Despliega el registro directo'],['button[onclick="copiarLinkRegistroDirecto()"]','Copia el enlace para tu subgestor']],
+ equipo:[['#invite','Pulsa Invitar en Subgestores'],['#tour-recruitment-box details summary','Despliega el registro directo'],['button[onclick="copiarLinkRegistroDirecto()"]','Copia el enlace para tu subgestor']],
  conexion:[['#btn-dash-mas','Abre Más en el panel'],['#dp-connection','Entra en Conexión y ahorro de datos'],['#pth-offline-help summary','Consulta cómo trabajar sin conexión']],
  ayuda:[['#title','Resume el problema'],['#workflow','Explica qué pasó y cómo repetirlo'],['#screenshot','Adjunta solo capturas sin datos privados']],
  buscar:[['.qo-tools','Abre Filtros'],['#qo-sheet [data-value=precio_asc]','Elige Menor precio'],['#qo-apply','Muestra los equipos ordenados']],
@@ -63,12 +63,7 @@ async function tab(browser,f,key){
   // Isolate the actual form markup. No feedback submissions or live invitation links.
   if(staticView&&file===staticView){
    let html=fs.readFileSync(file,'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
-   // Same local web fonts on macOS and Linux. The fixture blocks external font CDNs.
-   html=html.replace('</head>','<link rel="stylesheet" href="/css/home-fonts.css"></head>');
-   if(key==='equipo'){
-    const styles=execFileSync('node_modules/.bin/tailwindcss',['--content','subgestores.html','--minify'],{encoding:'utf8',stdio:['ignore','pipe','ignore']});
-    html=html.replace('</head>','<style>'+styles+' @font-face{font-family:MaterialIcons;src:url(/assets/fonts/store-icons.woff2)}.material-symbols-outlined{font-family:MaterialIcons;text-transform:none;font-feature-settings:"liga"}</style></head>');
-   }
+   if(key!=='equipo')html=html.replace('</head>','<link rel="stylesheet" href="/css/home-fonts.css"></head>');
    return route.fulfill({body:html,contentType:'text/html'});
   }
   if(file.endsWith('/sales-hub'))return route.fulfill({json:{data:{sets:[{id:'ejemplo',title:'Oferta de ventilador',kind:'quote',items:[{id:'pA',qty:1}]}],orders:[],requests:[],reviews:[],today:new Date().toISOString().slice(0,10),due:{}}}});
@@ -106,9 +101,17 @@ async function tab(browser,f,key){
   await page.evaluate(key=>{
    if(key==='equipo'){
     document.querySelector('#parent-dashboard-content').classList.remove('hidden');
-    document.querySelectorAll('.material-symbols-outlined').forEach(icon=>{
-     if(icon.textContent.trim()==='visibility')icon.textContent='◉';
-    });
+    document.querySelector('#loading').hidden=true;
+    document.querySelector('#help').disabled=false;
+    document.querySelector('#desk').hidden=true;
+    document.querySelector('#tour-recruitment-box').hidden=false;
+    document.querySelector('#invite').onclick=()=>{
+     document.querySelector('#tab-aprobaciones').setAttribute('aria-pressed','false');
+     document.querySelector('#invite').setAttribute('aria-pressed','true');
+    };
+    document.querySelectorAll('#sections strong').forEach(n=>n.textContent='0');
+    document.querySelector('#counter-nominas').textContent='$0.00';
+    document.querySelector('#message').value='Te invito a conocer mi equipo de Para Tu Hogar.\n\nhttps://ejemplo.invalid/equipo';
     document.querySelector('#label-parent-name').textContent='Gestor principal · Demo';
     document.querySelector('#input-invite-link').value='https://ejemplo.invalid/equipo';
     document.querySelector('#input-direct-invite-link').value='https://ejemplo.invalid/registro';
@@ -119,7 +122,7 @@ async function tab(browser,f,key){
   },key);
   await page.addStyleTag({content:'html{ text-rendering:geometricPrecision } input,select,textarea,button{ text-rendering:inherit }'});
   await page.evaluate(async key=>{
-   const faces=await document.fonts.load(key==='equipo'?'700 12px Rajdhani':'700 14px Manrope','Copiar');
+   const faces=await document.fonts.load('700 14px Manrope','Copiar');
    if(!faces.length)throw Error('Falta la tipografía local de '+key);
    await document.fonts.ready;
   },key);return page;

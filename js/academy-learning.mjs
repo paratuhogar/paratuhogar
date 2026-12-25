@@ -67,7 +67,7 @@ const problems=[
  ['puntos',2,'No veo el bono de mi publicación','En Contenido comprueba si está en revisión. Una aprobación puede darte 10 puntos si ese es el valor publicado. El bono por venta exige una compra referida verificada.'],
  ['puntos',4,'No puedo reservar mi premio','Revisa saldo disponible, fechas, existencias y canjes previos. Si ya reservaste o solicitaste un cobro, esos puntos quedan apartados.'],
  ['puntos',1,'Una venta todavía no suma puntos','Abre Mis puntos y revisa Por validar e Historial. Según la regla del pedido, puede faltar entrega o conciliación. Comprueba si cuenta una venta manual. Una devolución revierte los puntos.'],
- ['equipo',2,'Envié un enlace de compra para registrar un subgestor','Entra en Subgestores y busca Mostrar registro directo. Copia el enlace de registro de tu equipo y comprueba después la solicitud.'],
+ ['equipo',2,'Envié un enlace de compra para registrar un subgestor','En Subgestores, pulsa Invitar y abre Mostrar registro directo. Copia el enlace y revisa el alta en Solicitudes.'],
  ['resultados',3,'Las comisiones por producto no suman el total','Revisa los pedidos con varios productos. Sus unidades cuentan para cada equipo y la comisión completa se suma una vez al balance. El importe por unidad de la ficha se aplica a nuevas ventas.'],
  ['ranking',2,'Una entrega no aparece en el ranking','Revisa la fecha de creación y el estado actual. La clasificación cuenta pedidos creados dentro de los últimos 30 días que ya figuran como entregados.'],
  ['conexion',2,'No puedo consultar la tienda sin Internet','Con conexión, abre la sección de ahorro de datos en el dispositivo que vas a usar. Comprueba la cuenta y la fecha de la copia, y espera a que termine la actualización.'],

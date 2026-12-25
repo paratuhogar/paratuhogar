@@ -3,10 +3,10 @@
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
   "updatedAt": "2026-12-25",
-  "revision": "2026-12-25.2",
-  "bytes": 72342,
-  "sha256": "e54d5e58fd8df96a7dea26c2275e12925d9d809641102c8103ad3fa76866a9c6",
-  "lessonsSha256": "643fef6a991c1fd6c3d187f4edd34df00480867858f75ccab8b4f386ef01044e",
+  "revision": "2026-12-25.4",
+  "bytes": 72541,
+  "sha256": "3203d97f044b5cef827f7fd91eb563ba8f254c17989e58cd90d7dfd3290cb8ab",
+  "lessonsSha256": "007bdc501610d903b0f08dc0eaae14ec67a03c36d7c0596b63b9287f3f4e44ec",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
     "inicio": {
@@ -411,26 +411,35 @@
     "equipo": {
       "steps": [
         {
+          "caption": "Pulsa Invitar en Subgestores",
+          "rect": [
+            287,
+            82,
+            92,
+            44
+          ]
+        },
+        {
           "caption": "Despliega el registro directo",
           "rect": [
-            66,
-            361,
-            258,
-            14
+            30,
+            345,
+            330,
+            44
           ]
         },
         {
           "caption": "Copia el enlace para tu subgestor",
           "rect": [
-            271,
-            344,
-            53,
-            46
+            264,
+            345,
+            96,
+            44
           ]
         }
       ],
-      "bytes": 40425,
-      "hash": "01eb6787603ef6cc"
+      "bytes": 79503,
+      "hash": "f027808d5622d7bb"
     },
     "conexion": {
       "steps": [
@@ -936,8 +945,8 @@
       "date": "2026-12-24"
     },
     "equipo": {
-      "signature": "d2547b2132be7653",
-      "date": "2026-12-23"
+      "signature": "6f818e7576523e25",
+      "date": "2026-12-25"
     },
     "conexion": {
       "signature": "93768f874199426b",

@@ -136,11 +136,12 @@ guide('actividad',4,'star','Revisa tus puntos y reclama faltantes','avisos notif
  ['Actividad','Filtra movimientos, canjes, pedidos por validar o contenido. Busca la referencia y revisa las páginas. Los bonos por venta de contenido requieren revisión.'],
  ['Reclamaciones','Elige el motivo y escribe la referencia y lo ocurrido sin datos del cliente. Revisa la respuesta allí o en Avisos.']
 ],['¿Qué haces si faltan puntos?','Revisar Actividad y enviar la referencia','Registrar otra vez la venta','El equipo revisa el pedido original. La reclamación por sí sola no suma puntos.'],'points');
-guide('equipo',4,'team','Gestiona tus subgestores','invitar crear equipo red enlace registro subgestor',[
- ['Mi dashboard','Entra en Más desde el panel del gestor principal.','#btn-dash-mas'],
- ['Subgestores','Abre la herramienta de subgestores y revisa los miembros vinculados. Si se activa el doble, una venta válida de 3 puntos aporta 6 al principal y el subgestor conserva 3.','#btn-open-subgestores'],
- ['Invitación','En Mostrar registro directo, copia el enlace de tu equipo. Envíalo solo a la persona que quieres incorporar y comprueba su alta.'],
- ['Revisión de pedidos','Revisa las solicitudes pendientes del equipo. Comprueba producto, datos, entrega y reparto de la comisión antes de aprobar.']
+guide('equipo',4,'team','Gestiona tus subgestores','invitar crear equipo red enlace registro subgestor solicitudes aprobar nómina pago vale',[
+ ['Mi dashboard','Como gestor principal, abre Más. Si se activa el bono doble, una venta de 3 puntos suma 6 al principal y 3 al subgestor.','#btn-dash-mas'],
+ ['Subgestores','Entra en Subgestores. En Mi equipo consulta los pedidos de cada vendedor, escríbele o gestiona su acceso.','#btn-open-subgestores'],
+ ['Invitar','Comparte tu página o pulsa Mostrar registro directo y Copiar. En Solicitudes revisa el alta y toca Aprobar y saludar.'],
+ ['Por aprobar','Busca el pedido. Revisa entrega y reparto de comisión. Puedes editar los datos, aprobar o rechazar con un motivo.'],
+ ['Nómina por pagar','Elige «Por pagar». Transfiere la comisión al subgestor y luego pulsa Marcar como pagado. El botón solo registra el pago.']
 ],['¿Qué enlace sirve para incorporar a alguien al equipo?','El de registro de subgestores','El de compra de un producto','Los enlaces de venta y los de registro tienen fines diferentes.'],'network');
 guide('conexion',4,'wifi','Prepara la tienda sin conexión','modo ahorro de datos copia offline internet desconexión sincronizar',[
  ['Más','Entra con Internet y abre Más desde el catálogo o el panel.','#qo-more'],

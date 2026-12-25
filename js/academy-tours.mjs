@@ -54,7 +54,7 @@ const examples={
  ranking:[,['Últimos 30 días','Tu puesto','Próxima meta'],['Ranking','Cómo cuenta cada entrega','Estado · Entregado']],
  actividad:[,,['Simular puntos','Por enlace · 3 pts','Pedido manual · 0 pts'],['Actividad','Por validar','Buscar referencia'],['Reclamaciones','Referencia del pedido','En revisión']],
  puntos:[,,['Contenido','En revisión','Visitas válidas · 160 de 200'],['Premios','Elegir meta','8 de 12 puntos'],['Mis canjes','Reservado','Historial de movimientos']],
- equipo:[,,['Gestionar equipo','Enlace de registro','Invitar'],['Pedidos de subgestores','Solicitudes pendientes','Revisar la comisión']],
+ equipo:[,,['Invitar','Mostrar registro directo','Copiar'],['Por aprobar','Reparto de comisión','Aprobar pedido'],['Nómina por pagar','Por pagar','Marcar como pagado']],
  conexion:[,,['Copia de este dispositivo','Última actualización','Actualizar copia'],['Conexión recuperada','Envíos pendientes','Comprobar estado']],
  ayuda:[,,['Antes de adjuntar','Ocultar datos privados','Describir el problema']]
 };
