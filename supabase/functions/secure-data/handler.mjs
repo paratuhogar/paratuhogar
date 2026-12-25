@@ -384,6 +384,16 @@ export function createHandler({db,pushEnv={},pushPilot,checkoutSecret,ciRequired
       const actor=await resolveActor(db,bearer);
       let result;
       if(body.action==='session') {if(!actor) fail('Inicia sesión.',401);result={data:{profile:cleanProfile(actor),expiresAt:sessionExpiries.get(actor)},error:null};}
+      else if(body.action==='phone_model'){
+        if(!actor || actor.parent_id || String(actor.rol).toLowerCase()!=='gestor') fail('Solo para gestores.',403);
+        const model=typeof body.model==='string'?body.model.trim().replace(/\s+/g,' '):'';
+        if(!/^[\p{L}\d .()+_/-]{2,64}$/u.test(model) || !/\p{L}/u.test(model) || /\d{10}/.test(model)
+          || !['auto','manual'].includes(body.source)) fail('Revisa el modelo.',400);
+        const {error}=await db.from('gestor_phone_models').upsert(
+          {gestor_id:actor.id,model,source:body.source},{onConflict:'gestor_id,model',ignoreDuplicates:true});
+        if(error) fail('No se pudo guardar el modelo.',503);
+        result={data:true,error:null};
+      }
       else if(body.action==='logout') {if(bearer) await db.from('pth_secure_sessions').delete().eq('token_hash',await hash(bearer));result={data:null,error:null};}
       else if(body.action==='service_pilot'){
         const ip=request.headers.get('cf-connecting-ip')||request.headers.get('x-real-ip')||request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();

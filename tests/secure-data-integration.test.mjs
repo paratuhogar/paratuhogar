@@ -10,6 +10,7 @@ async function setup({maxPriceIds=Infinity,failPriceId=null}={}){
   gt(k,v){this.filters.push(r=>r[k]>v);return this;}
   in(k,vs){if(this.table==='precios_personalizados'&&(vs.length>maxPriceIds||vs.includes(failPriceId)))this.queryError={message:'Request URI too long',code:'414'};this.filters.push(r=>vs.includes(r[k]));return this;}
   order(){return this;}limit(){return this;}range(){return this;}
+  upsert(values){return this.insert(values);}
   insert(values){this.op='insert';this.values=Array.isArray(values)?values:[values];return this;}
   update(values){this.op='update';this.values=values;return this;}
   maybeSingle(){this.single=true;return this;}
@@ -72,4 +73,14 @@ for(const size of [0,100,101,1000,2000])test(`subgestor catalogue handles ${size
  const response=await request({action:'query',table:'productos',op:'select',limit:2000});
  assert.equal(response.status,200);assert.equal(response.data.length,size);
  response.data.forEach((p,i)=>{assert.equal(p.comision,i%2===0?5:0);assert.equal('costo_proveedor' in p,false);});
+});
+test('phone model belongs to the signed-in gestor only',async()=>{
+ const {request,rows}=await setup();
+ const body={action:'phone_model',model:'Redmi Note 12',source:'manual',gestor_id:'p'};
+ assert.equal((await request(body)).status,403);
+ Object.assign(rows.gestores[0],{parent_id:null,rol:'gestor'});
+ rows.gestor_phone_models=[];
+ assert.equal((await request({...body,model:'<script>'})).status,400);
+ assert.equal((await request(body)).status,200);
+ assert.deepEqual(rows.gestor_phone_models,[{gestor_id:'s',model:body.model,source:'manual'}]);
 });

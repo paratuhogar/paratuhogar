@@ -51,7 +51,7 @@
                 // reuses this gateway when the full SDK arrives.
                 for (const file of ['secure-data.js','sales-start.min.js']) {
                     const start = document.createElement('script');
-                    start.src = '/js/'+file+'?v='+(file==='secure-data.js'?'20261224-errores1':'20261220-venta3');
+                    start.src = '/js/'+file+'?v='+(file==='secure-data.js'?'20261225-modelo1':'20261220-venta3');
                     start.fetchPriority = 'high';
                     start.async = false;
                     document.head.append(start);
@@ -221,7 +221,7 @@
     <!-- 3. Dependencia pública esencial -->
     <!-- Supabase -->
     <script src="js/vendor/supabase-2.57.4.js" defer></script>
-    <script src="js/secure-data.js?v=20261224-errores1" defer></script>
+    <script src="js/secure-data.js?v=20261225-modelo1" defer></script>
     <template id="pth-photo-map"><script src="js/image-variants.js?v=20261219-caja1"></script></template>
     <script>
     (function () {
@@ -3310,7 +3310,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261225-arreglos1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261225-modelo1" defer></script>
 
 
 

@@ -9,7 +9,7 @@ function guide(id,group,icon,title,keywords,steps,quiz,requires=''){
 guide('inicio',0,'compass','Conoce tu espacio de venta','empezar ayuda bienvenida panel dashboard',[
  ['Catálogo','Empieza aquí para ver los equipos disponibles. Compara precio, ganancia y puntos. La estrella indica una regla especial. Revisa si necesitas vender por enlace.','#tab-cat'],
  ['Saldo y puntos','Saldo abre tus comisiones en USD. A su lado, Mis puntos muestra los puntos disponibles. En el catálogo móvil usa el ojo para ocultar ambos importes antes de mostrar la pantalla.','#gestor-balance'],
- ['Más','Abre Más en el catálogo para consultar el Radar de riesgos. Para entrar en Mi dashboard, usa Más en el móvil o la barra de navegación en una pantalla grande.','#qo-more'],
+ ['Más','Abre Más en el catálogo para consultar el Radar de riesgos. Entra en Mi dashboard desde Más o la barra superior. Si eres gestor, ParaTuHogar intenta guardar el modelo de tu móvil para mejorar la web. Si no lo detecta, escríbelo en Inicio o pulsa Ahora no para aplazarlo una semana.','#qo-more'],
  ['Academia Para Tu Hogar','En Más o en Inicio abre Academia. Empieza por Tu primera venta. En Para ti encontrarás tus repasos. Si ves un aviso con un botón Academia, úsalo para consultar el paso y volver a tu tarea. Aprueba el Examen final para descargar tu certificado.','#dp-academy']
 ],['¿Dónde puedes consultar el estado de tus pedidos?','En Mi dashboard','En Magic Studio','En el panel encontrarás Pedidos, Comisiones y Resultados.']);
 guide('tienda',0,'shop','Comparte tu tienda','mi tienda enlace corto link afiliado whatsapp perfil cliente',[

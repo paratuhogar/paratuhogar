@@ -22,7 +22,7 @@ test('normal public template and local SDK reopen without private response or pr
    assert.ok(support.includes(api),api+' remains bundled in the offline shell');
  assert.equal([...f.entries.keys()].some(u=>/img_productos|functions\/v1|feedback\.html|notifications\.html|servicios\.html|service-(?:ui|page|model)|pedidos|secure_sessions/.test(u)),false);
  assert.ok(f.entries.has('/offline-order.html'));
- assert.ok(f.entries.has('/js/secure-data.js?v=20261224-errores1'),'static gateway adapter only; API responses are never cached');
+ assert.ok(f.entries.has('/js/secure-data.js?v=20261225-modelo1'),'static gateway adapter only; API responses are never cached');
 });
 test('cached root remains available offline; private routes get only offline fallback',async()=>{const f=fixture();let p;f.events.install({waitUntil:x=>p=x});await p;f.offline();
  for(const [url,expected] of [['/','/index.html'],['/?ref=cuenta','/index.html'],['/index.html','/index.html'],['/producto/modelo/','/index.html'],['/offline-catalog.html','/offline-catalog.html'],['/offline-catalog.html?catalog_q=panel','/offline-catalog.html'],['/offline-order.html','/offline-order.html'],['/offline-order.html?x=1','/offline-order.html'],['/feedback.html','/offline.html'],['/notifications.html','/offline.html'],['/servicios.html','/offline.html'],['/catalog-maker.html','/offline.html']]){let response;f.events.fetch({request:{method:'GET',mode:'navigate',url:'https://paratuhogar.org'+url},respondWith:x=>response=x});assert.equal(await (await response).text(),fs.readFileSync(new URL(expected.slice(1),root),'utf8'));}
@@ -35,7 +35,7 @@ test('the public wallet display is available offline but its private operations 
 });
 test('catalogue upgrade installs the new reader and removes only previous static caches',async()=>{
  const f=fixture();let p;f.events.install({waitUntil:value=>p=value});await p;
- assert.deepEqual(f.opened,['pth-public-static-2026-12-25-arreglos1']);
+ assert.deepEqual(f.opened,['pth-public-static-2026-12-25-modelo1']);
  assert.ok(f.entries.has('/css/storefront-support.css?v=20261128-perf2'));
  assert.ok(f.entries.has('/js/gestor-ranking.js?v=20261222-academia4'));
  assert.ok(f.entries.has('/js/offline-catalog.js?v=20261002-lowdata2'));

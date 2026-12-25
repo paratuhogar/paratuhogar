@@ -79,10 +79,30 @@
  function clearCaches(){
   for(let i=storage.length-1;i>=0;i--){const name=storage.key(i);if(/^(pth_catalogo_|pth_catalog_data|pth_ultimo_cambio_productos|pth_studio_.*(?:catalog|product|cache|custom_prices)|pth_stats)/.test(name))storage.removeItem(name);}
  }
- function notifySession(reason){if(root.dispatchEvent&&root.Event){const event=new root.Event('pth:session-changed');event.reason=reason;root.dispatchEvent(event);}}
+ function notifySession(reason){phoneOwner=null;if(root.dispatchEvent&&root.Event){const event=new root.Event('pth:session-changed');event.reason=reason;root.dispatchEvent(event);}}
  function clearSession(reason='logout'){let previous;try{previous=JSON.parse(storage.getItem('pth_session')||'null');}catch(_){}let device;try{device=JSON.parse(storage.getItem(offlineContextKey)||'null');}catch(_){}const departingOwner=profile?.id||previous?.data?.id||device?.profile?.id||null;if(reason!=='expired'||!device||Date.now()>=device.expiresAt){markPrivatePurge(departingOwner,reason==='expired'||device?.profile?.id===departingOwner&&Date.now()<device.expiresAt);if(!messenger)storage.removeItem(offlineContextKey);}expiredCheckoutOwner=reason==='expired'?departingOwner:null;rememberExpiry(reason==='expired');root.navigator?.serviceWorker?.controller?.postMessage({type:'PTH_PUSH_LOGOUT'});storage.removeItem(tokenKey);storage.removeItem(expiryKey);if(expiryTimer!==null&&root.clearTimeout)root.clearTimeout(expiryTimer);expiryTimer=null;storage.removeItem(messenger?'pth_messenger_session':'pth_session');profile=null;verifiedToken=null;restoration=null;clearCaches();notifySession(reason);}
  const identity=data=>JSON.stringify([data?.id,data?.rol,data?.parent_id,data?.parent_nombre]);
- function saveSession(data){let previous=null;try{previous=JSON.parse(storage.getItem(messenger?'pth_messenger_session':'pth_session')||'null');}catch(_){}const sameToken=verifiedToken&&verifiedToken===(data.token||storage.getItem(tokenKey)),knownExpiry=sameToken?expiresAt():null;const local=offlineProfile();profile=data.profile;if(data.token)storage.setItem(tokenKey,data.token);verifiedToken=storage.getItem(tokenKey);if(!messenger&&local&&identity(local)!==identity(profile))storage.removeItem(offlineContextKey);const expiry=Date.parse(data.expiresAt);if(Number.isFinite(expiry))storage.setItem(expiryKey,String(Math.max(expiry,knownExpiry||0)));else storage.removeItem(expiryKey);armExpiry();storage.setItem(messenger?'pth_messenger_session':'pth_session',JSON.stringify(messenger?profile:{name:profile.nombre,isAdmin:!profile.parent_id&&['admin','administrador','superadmin','logistica'].includes(String(profile.rol).toLowerCase()),data:profile}));rememberExpiry(false);if(identity(previous?.data||previous)!==identity(profile)){clearCaches();notifySession();}}
+ let phoneOwner;
+ function checkPhone(){
+  const owner=profile?.id;
+  if(!owner || phoneOwner===owner || profile.parent_id || String(profile.rol).toLowerCase()!=='gestor'
+    || !/iPhone|Android.+Mobile|Windows Phone/i.test(root.navigator?.userAgent||''))return;
+  if(root.document?.readyState==='loading'){
+   root.document.addEventListener('DOMContentLoaded',checkPhone,{once:true});
+   return;
+  }
+  if(!root.document?.getElementById('gestor-home'))return;
+  phoneOwner=owner;
+  const current=()=>profile?.id===owner && phoneOwner===owner && verifiedToken===storage.getItem(tokenKey);
+  const key='pth-phone-v1:'+owner;
+  try{if(storage.getItem(key)==='saved'||Number(storage.getItem(key))>Date.now())return;}catch{}
+  import('./phone-model.mjs?v=1').then(({registerPhone})=>registerPhone(current,async(model,source)=>{
+    if(!current())return false;
+    const response=await send({action:'phone_model',model,source},verifiedToken);
+    return response?.data===true;
+  },value=>{try{storage.setItem(key,value);}catch{}})).catch(()=>{});
+ }
+ function saveSession(data){let previous=null;try{previous=JSON.parse(storage.getItem(messenger?'pth_messenger_session':'pth_session')||'null');}catch(_){}const sameToken=verifiedToken&&verifiedToken===(data.token||storage.getItem(tokenKey)),knownExpiry=sameToken?expiresAt():null;const local=offlineProfile();profile=data.profile;if(data.token)storage.setItem(tokenKey,data.token);verifiedToken=storage.getItem(tokenKey);if(!messenger&&local&&identity(local)!==identity(profile))storage.removeItem(offlineContextKey);const expiry=Date.parse(data.expiresAt);if(Number.isFinite(expiry))storage.setItem(expiryKey,String(Math.max(expiry,knownExpiry||0)));else storage.removeItem(expiryKey);armExpiry();storage.setItem(messenger?'pth_messenger_session':'pth_session',JSON.stringify(messenger?profile:{name:profile.nombre,isAdmin:!profile.parent_id&&['admin','administrador','superadmin','logistica'].includes(String(profile.rol).toLowerCase()),data:profile}));rememberExpiry(false);if(identity(previous?.data||previous)!==identity(profile)){clearCaches();notifySession();}checkPhone();}
  async function send(body,token=storage.getItem(tokenKey)){
   // Explicit read-only allowlist: never replay login, checkout submission,
   // RPCs, approvals, payments or generic writes after an uncertain outcome.
