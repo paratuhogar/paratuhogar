@@ -35,20 +35,23 @@
     // Select before dismissal: closing the latest must not reveal older notices.
     const visible=entries.slice(-1).filter(entry=>!entry.dismissed);
     if(!visible.length){panel?.remove();panel=null;return;}
-    if(!panel){const target=root.document.getElementById('sec-catalogo');if(!target)return;panel=root.document.createElement('aside');panel.id='pth-checkout-confirmations';panel.className='pth-connectivity-card';panel.style.margin='24px';panel.setAttribute('aria-label','Pedidos confirmados y envío por WhatsApp');target.before(panel);}
+    if(!panel){const target=root.document.getElementById('sec-catalogo');if(!target)return;panel=root.document.createElement('aside');panel.id='pth-checkout-confirmations';panel.className='pth-connectivity-card';panel.setAttribute('aria-label','Pedidos confirmados y envío por WhatsApp');target.before(panel);}
     panel.replaceChildren();
     for(const entry of visible){
       const section=root.document.createElement('section'),title=root.document.createElement('h3'),status=root.document.createElement('p'),button=root.document.createElement('button'),close=root.document.createElement('button');
-      title.textContent='Pedido recibido: '+entry.receipts.map(r=>'#'+r.reference).join(', ');
+      title.textContent='Pedido recibido';
+      const reference=root.document.createElement('span');
+      reference.textContent=entry.receipts.map(r=>'#'+r.reference).join(', ');
       const label=expressLabel(entry.receipts.find(expressLabel));
-      if(label)title.textContent+=' — '+label;
+      if(label)reference.textContent+=' — '+label;
+      title.append(reference);
       status.setAttribute('role','status');
-      button.type='button';button.className='pth-connectivity-action';
-      close.type='button';close.className='pth-connectivity-action';close.textContent='Cerrar';
+      button.type='button';button.className='pth-connectivity-action pth-receipt-send';
+      close.type='button';close.className='pth-connectivity-action pth-receipt-close';close.textContent='Cerrar';
       function update(){
         status.textContent=entry.loading?'Recuperando el vale confirmado…':
           entry.recoveryFailed?'No se pudo recuperar el vale. Reintenta con conexión o revísalo en Mi dashboard. No crees otro pedido.':
-          entry.recovered?'Vale listo. Pulsa Abrir WhatsApp y después Enviar.':'Pedido guardado. Si ya lo enviaste por WhatsApp, puedes cerrar este aviso.';
+          entry.recovered?'Vale listo. Pulsa Abrir WhatsApp y después Enviar.':'Si ya lo enviaste por WhatsApp, pulsa «Cerrar».';
         button.textContent=entry.loading?'Recuperando vale…':entry.recoveryFailed?'Reintentar recuperación':entry.recovered?'Abrir WhatsApp':'Enviar pedido por WhatsApp';
         button.disabled=Boolean(entry.loading);
         button.setAttribute('aria-busy',String(button.disabled));

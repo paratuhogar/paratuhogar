@@ -25,7 +25,10 @@ test('an explicit re-send can reopen a dismissed receipt without duplicating it'
 });
 // Catch disappearing confirmations, wrong receipt numbers and stale-account actions.
 function setup(data=new Map()){
- const nodes=new Map();class Node{constructor(tag){this.tagName=tag;this.children=[];this.hidden=false;this.style={};}append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}remove(){this.removed=true;}setAttribute(k,v){this[k]=v;}before(n){nodes.set(n.id,n);}querySelector(){return null;}}
+ const nodes=new Map();class Node{constructor(tag){this.tagName=tag;this.children=[];this.hidden=false;this.style={};}
+  set textContent(text){this.text=text;this.children=[];}
+  get textContent(){return (this.text||'')+this.children.map(n=>n.textContent).join('');}
+  append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}remove(){this.removed=true;}setAttribute(k,v){this[k]=v;}before(n){nodes.set(n.id,n);}querySelector(){return null;}}
  const catalog=new Node('section');nodes.set('sec-catalogo',catalog);const document={createElement:t=>new Node(t),getElementById:id=>nodes.get(id)||null};
  const storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
  let owner='a',token='session-a',opened=[];const events={};

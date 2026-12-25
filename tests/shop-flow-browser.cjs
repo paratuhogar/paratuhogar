@@ -104,6 +104,13 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
     await click('#btn-dash-resumen');await p.waitForSelector('#gestor-ranking');
     await click('#dp-return');await p.locator('.qo-card').first().waitFor();
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    if(width===390){
+     await p.evaluate(()=>{
+      lowConnectivity.saveDraft(newCartOwner,[{id:'pB',qty:1}]);
+      renderLowConnectivityPanel();
+     });
+     await p.locator('#pth-low-data-panel [data-draft-units]').waitFor();
+    }
     await p.evaluate(()=>addProductFromCard(productosRaw.find(p=>p.id==='pA').nombre));
    } else {
     await p.locator('.sf-card').first().waitFor();
@@ -273,6 +280,37 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
      assert.equal(fixture.f.rows.pedidos.at(-1).total,376);
      await p.waitForFunction(()=>cart.length===0);
      if(!seller)await checkPublic();
+     const receipt=p.locator('#pth-checkout-confirmations');
+     const actions=receipt.locator('button,a');
+     assert.deepEqual(await actions.allTextContents(),['Enviar pedido por WhatsApp','Compartir factura','Seguir pedido','Copiar enlace privado','Cerrar']);
+     assert.equal(await p.locator('#pth-low-data-panel [data-draft-units]').count(),0);
+     for(const size of [390,320,768]){
+      await p.setViewportSize({width:size,height:844});
+      await receipt.scrollIntoViewIfNeeded();
+      const bounds=await actions.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+      for(const [i,box] of bounds.entries()){
+       assert.ok(box.left>=0 && box.right<=size && box.height>=44);
+       for(const other of bounds.slice(i+1))assert.ok(box.right+8<=other.left || box.bottom+8<=other.top);
+      }
+      assert.equal(bounds[0].width,bounds[1].width);
+      if(out)await receipt.screenshot({path:path.join(out,'receipt-'+size+'-'+(seller?'seller':'visitor')+'.png')});
+     }
+     // On return only the order number and the two persistent actions survive.
+     const reference=await receipt.locator('h3 span').innerText();
+     await p.setViewportSize({width:390,height:844});
+     await p.reload({waitUntil:'domcontentloaded'});
+     await p.waitForFunction(()=>window.PTHShop?.ready);
+     if(seller)await click('#tab-cat');
+     await receipt.waitFor({state:'visible'});
+     assert.equal(await receipt.locator('h3 span').innerText(),reference);
+     assert.deepEqual(await actions.allTextContents(),['Enviar pedido por WhatsApp','Cerrar']);
+     const [send,close]=await actions.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+     assert.ok(send.width>=300 && send.width===close.width && send.left===close.left);
+     assert.ok(send.height>=44 && close.height>=44 && close.top>=send.bottom+8);
+     if(out)await receipt.screenshot({path:path.join(out,'receipt-restored-'+(seller?'seller':'visitor')+'.png')});
+     await receipt.getByRole('button',{name:'Cerrar',exact:true}).click();
+     assert.equal(await receipt.count(),0);
+     assert.equal(fixture.f.writes,before+1);
      assert.deepEqual(errors,[]);
    }
    await context.close();

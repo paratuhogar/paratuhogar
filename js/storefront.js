@@ -199,6 +199,8 @@ async function checkShortLinks() {
         }
         const ok = lowConnectivity.saveDraft(newCartOwner, cart);
         newCartRevision = lowConnectivity.readDraft(newCartOwner)?.intentId || null;
+        // The old recovery action no longer represents a separate saved cart.
+        if (ok) document.querySelector('#pth-low-data-panel [data-draft-units]')?.remove();
         const note = document.getElementById('pth-cart-draft-note');
         if (note) note.textContent = ok
             ? 'El carrito guarda solo productos y cantidades en este dispositivo. No es un pedido enviado.'
@@ -3361,7 +3363,7 @@ function getCheckoutFailureMessage(error) {
         if(/^pthn[12]\.\d{13}\.p\./.test(proof||'')){
             const section=document.querySelector('#pth-checkout-confirmations section');
             const collection=checkoutScope()==='visitor'&&window.PTHShop?.inSelection?.()?new URLSearchParams(location.search).get('seleccion'):null;
-            import('./order-tracking.mjs').then(m=>m.attachTracking(section,proof,collection)).catch(()=>{});
+            import('./order-tracking.mjs?v=20261225-recibo1').then(m=>m.attachTracking(section,proof,collection)).catch(()=>{});
         }
         await window.PTHPendingCheckoutUI?.confirmed(receipts);
         if(window.PTHPendingCheckoutUI?.active()&&!window.PTHPendingCheckoutUI.guard())document.getElementById('checkout-form').reset();
@@ -4031,7 +4033,7 @@ document.getElementById('checkout-form').onsubmit = async function(e, couponPrev
         const section=document.querySelector('#pth-checkout-confirmations section');
         if (section && protectionOrderIds.every(id=>section.querySelector('h3')?.textContent.includes('#'+id))) {
             const button=document.createElement('button');
-            button.type='button';button.className='pth-connectivity-action';
+            button.type='button';button.className='pth-connectivity-action pth-receipt-invoice';
             button.textContent='Compartir factura';
             button.onclick=()=>{
                 if(section.isConnected && inSubmissionScope()) generarComprobanteVenta(datosParaPDF,'compartir',button);

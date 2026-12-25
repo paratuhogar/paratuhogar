@@ -83,7 +83,8 @@ guide('historial',3,'file','Consulta y comparte una factura','historial pedido p
  ['Pedidos','En Mi dashboard abre Pedidos. Busca por número de pedido, cliente, teléfono o equipo. Revisa la fecha de Cuba y el estado.','#btn-dash-pedidos'],
  ['Opciones','Elige el pedido correcto y abre Opciones. Si está pendiente y aparece Corregir, revisa los datos antes de guardar un cambio.','.dp-order [data-order-action=options]'],
  ['Descargar PDF','Descarga la factura o elige Compartir PDF. Comprueba el destinatario, los productos, el total y el contacto del comercial.','.dp-order [data-order-action=download]'],
- ['Reenviar por WhatsApp','Si solo faltó enviar el mensaje, usa la opción de reenvío del mismo pedido. No vuelvas a registrarlo.']
+ ['Reenviar por WhatsApp','En «Pedido recibido», pulsa «Enviar pedido por WhatsApp» solo si faltó el mensaje. Si ya cerraste el aviso, reenvíalo desde Pedidos. No vuelvas a registrar el pedido.'],
+ ['Compartir y seguir','En el aviso, usa «Compartir factura» para enviar el PDF. Si aparece «Seguir pedido», guarda el enlace antes de pulsar «Cerrar». Quien lo tenga podrá ver el estado durante 60 días.']
 ],['¿Una factura demuestra que se pagó?','No, resume el pedido','Sí, acredita el pago','La factura detalla el pedido y sus condiciones. Por sí sola no acredita el pago.']);
 guide('servicios',3,'tools','Solicita un servicio a domicilio','sistemas solares split refrigeración clima paneles comisión instalación mantenimiento',[
  ['Servicios','Desde el catálogo, entra en Servicios con tu cuenta. Si lo haces desde Inicio, busca Solicitar servicios.','#gestor-services-link'],

@@ -3,7 +3,8 @@ import {api} from './sales-api.mjs';
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 export async function attachTracking(section,proof,id){
  if(!section?.isConnected||section.querySelector('[data-track]'))return;
- const row=document.createElement('div');row.dataset.track='';section.append(row);
+ const row=document.createElement('div');row.dataset.track='';
+ section.insertBefore(row,section.querySelector('.pth-receipt-close'));
  const button=(label,on)=>{const b=document.createElement('button');b.type='button';b.className='pth-connectivity-action';b.textContent=label;b.onclick=on;return b};
  async function load(){
   row.textContent='Preparando tu enlace privado…';
@@ -18,8 +19,8 @@ export async function attachTracking(section,proof,id){
     try{await navigator.clipboard.writeText(a.href);copy.textContent='Enlace copiado'}catch{prompt('Copia el enlace privado',a.href)}
    });
    const info=document.createElement('small');
-   info.textContent='Guarda este enlace. Quien lo tenga podrá ver el estado durante 60 días.';
-   row.replaceChildren(a,copy,document.createElement('br'),info);
+   info.textContent='Quien tenga el enlace podrá ver el estado del pedido durante 60 días.';
+   row.replaceChildren(a,copy,info);
   }catch{row.replaceChildren(button('Reintentar enlace de seguimiento',load))}
  }
  await load();

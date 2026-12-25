@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'..');
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jx1sAAAAASUVORK5CYII=','base64');
 (async()=>{
  const {fixture}=await import('./fixtures/new-checkout.mjs');let f=await fixture();
- const trace=[];let origin,dropSubmitResponse=false,dropSubmitIntent=null;
+ const trace=[];let origin,dropSubmitResponse=false,dropSubmitAttempt=null;
  const products=Array.from({length:430},(_,i)=>({id:'public-'+i,nombre:'Equipo público '+i,precio:100+i,categoria:i%2?'COCINA':'HOGAR',disponible:'SI',garantia:'1 año',thumbnail:'sample.jpg'}));
  const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,origin);trace.push({path:url.pathname,method:req.method});
@@ -16,15 +16,17 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    if(b.action==='announcement')result={data:{acknowledged:true},error:null};
    else if(req.headers['x-public-fixture']==='yes')result={data:products,error:null};
    else result=await f.request(b,req.headers.authorization?.replace(/^Bearer /,'')||null);
-   if(b.action==='checkout'&&b.operation==='submit'&&dropSubmitResponse){if(dropSubmitIntent===null)dropSubmitIntent=b.intentId;if(b.intentId===dropSubmitIntent){res.destroy();return;}}
+   // A lost submission now triggers an immediate receipt check for the same attempt.
+   if(b.action==='checkout'&&dropSubmitResponse){
+    if(b.operation==='submit'&&!dropSubmitAttempt)dropSubmitAttempt=b.attempt;
+    if(dropSubmitAttempt&&b.attempt===dropSubmitAttempt&&['submit','receipt'].includes(b.operation)){res.destroy();return;}
+   }
    const bytes=zlib.gzipSync(Buffer.from(JSON.stringify(result)));res.writeHead(200,{'Content-Type':'application/json','Content-Encoding':'gzip','Cache-Control':'no-store'});res.end(bytes);return;
   }
   if(/^\/img_productos\//.test(url.pathname)){res.writeHead(200,{'Content-Type':'image/png'});res.end(png);return;}
-  let rel=url.pathname==='/'?'index.html':url.pathname.slice(1);
-  if(rel==='js/storefront.min.js')rel='js/storefront.js';
+  const rel=url.pathname==='/'?'index.html':url.pathname.slice(1);
   if(!/^(?:[\w-]+\.html|service-worker\.js|manifest\.webmanifest|log\.jpeg|(?:js|css|icons)\/[\w.-]+\.(?:js|mjs|css|svg|png))$/.test(rel)||!fs.existsSync(path.join(root,rel))){res.writeHead(404);res.end();return;}
   let bytes=fs.readFileSync(path.join(root,rel));
-  if(rel==='index.html'&&!bytes.toString().includes('js/checkout-form-shared.js'))bytes=Buffer.from(bytes.toString().replace('<script src="js/storefront.min.js', '<script src="js/checkout-form-shared.js" defer></script><script src="js/offline-checkout-copy.js" defer></script><script src="js/storefront.min.js'));
   if(rel==='js/secure-data.js'||rel==='js/public-catalog-api.js')bytes=Buffer.from(bytes.toString().replace('https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/secure-data',origin+'/mock-secure-data'));
   const type=/\.html$/.test(rel)?'text/html; charset=utf-8':/\.(js|mjs)$/.test(rel)?'application/javascript':rel.endsWith('.css')?'text/css':rel.endsWith('.png')?'image/png':rel.endsWith('.svg')?'image/svg+xml':'image/jpeg';
   if(/html|javascript|css/.test(type)){bytes=zlib.gzipSync(bytes);res.setHeader('Content-Encoding','gzip');}
@@ -40,15 +42,16 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     await c.addInitScript(profile=>{if(window.top!==window||!/^http:\/\/(127\.0\.0\.1|localhost)/.test(location.href))return;if(!localStorage.getItem('fixture-initialized')){localStorage.setItem('fixture-initialized','true');sessionStorage.setItem('pth_intro_vista','true');localStorage.setItem('pth_last_seen_level','0');localStorage.setItem('info_precios_v1','true');localStorage.setItem('sl_tutorial_completed_v1','true');localStorage.setItem('pth_data_saving_v1','on');localStorage.setItem('pth_secure_token','a'.repeat(64));localStorage.setItem('pth_session',JSON.stringify({name:profile.nombre,isAdmin:false,data:profile}));}},f.rows.gestores[0]);
     return {c,errors};
   }
-  async function main(c,defaultDashboard=false){const p=await c.newPage();await p.goto(origin+'/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof productosRaw!=='undefined'&&productosRaw.length===2);await p.evaluate(dashboard=>{document.getElementById('feedback-announcement')?.remove();if(!dashboard)showSection('catalogo');window.checkoutAlerts=[];window.alert=message=>checkoutAlerts.push(message);window.confirm=()=>true;obtenerDuenoReal=async()=> 'Shared Seller';},defaultDashboard);if(defaultDashboard)await p.locator('#sec-dashboard').waitFor({state:'visible'});
+  async function main(c,defaultDashboard=false){const p=await c.newPage();await p.goto(origin+'/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof productosRaw!=='undefined'&&productosRaw.length===2);await p.evaluate(dashboard=>{document.getElementById('feedback-announcement')?.remove();showSection(dashboard?'dashboard':'catalogo');window.checkoutAlerts=[];window.alert=message=>checkoutAlerts.push(message);window.confirm=()=>true;obtenerDuenoReal=async()=> 'Shared Seller';},defaultDashboard);if(defaultDashboard)await p.locator('#sec-dashboard').waitFor({state:'visible'});
     // Losing connectivity before startup preparation finishes intentionally
     // cannot queue; these scenarios require a genuinely persisted local copy.
+    await p.evaluate(()=>PTHPendingCheckoutUI.catalogReady());
     await p.waitForFunction(()=>Boolean(PTHSecureData.offlineProfile()&&window.PTHOfflineCheckoutCopy));
     assert.ok(await p.evaluate(async()=>PTHOfflineCheckoutCopy.create(indexedDB).read('actor-a',{profile:PTHSecureData.offlineProfile()})),'copy is actually persisted before simulated outage');
     return p;}
   async function list(p,account='actor-a'){return p.evaluate(async account=>PTHPendingCheckout.create(PTHPendingCheckout.indexedStore(indexedDB)).list(account),account);}
   async function waitForRows(p,predicate,label){const deadline=Date.now()+45000;while(Date.now()<deadline){const rows=await list(p);if(predicate(rows))return rows;await p.waitForTimeout(100);}throw Error(label+': '+JSON.stringify(await list(p)));}
-  async function fill(p,{product='Equipo A',name='Synthetic Customer',pickup=true}={}){await p.evaluate(({product,name,pickup})=>{addProductFromCard(product);toggleCartModal(true);document.getElementById('check-recogida').checked=pickup;toggleRecogidaEnAlmacen();if(!pickup){document.getElementById('check-municipio').value='Centro Habana';actualizarLocalidades();document.getElementById('check-localidad').value='Centro';document.getElementById('check-dir').value='Synthetic address';document.getElementById('check-houseNumber').value='123-A';}document.getElementById('check-nombre').value=name;document.getElementById('check-tel').value='synthetic-phone';document.getElementById('check-notas').value='<img src=x onerror=alert(1)> untreated customer text';recalcularTotalFinal();},{product,name,pickup});}
+  async function fill(p,{product='Equipo A',name='Synthetic Customer',pickup=true}={}){await p.evaluate(({product,name,pickup})=>{addProductFromCard(product);toggleCartModal(true);document.querySelector('#cart-modal[data-page="1"] #sf-full')?.click();document.getElementById('check-recogida').checked=pickup;toggleRecogidaEnAlmacen();if(!pickup){document.getElementById('check-municipio').value='Centro Habana';actualizarLocalidades();document.getElementById('check-localidad').value='Centro';document.getElementById('check-dir').value='Synthetic address';document.getElementById('check-houseNumber').value='123-A';}document.getElementById('check-nombre').value=name;document.getElementById('check-tel').value='50000001';document.getElementById('check-ci').value='00123456789';document.getElementById('check-notas').value='<img src=x onerror=alert(1)> untreated customer text';recalcularTotalFinal();},{product,name,pickup});}
   async function submitOffline(p){await p.locator('#final-submit-btn').click();try{await p.waitForFunction(()=>document.getElementById('cart-modal').classList.contains('hidden'));}catch(error){console.error(await p.evaluate(()=>({message:document.getElementById('pth-pending-message').textContent,form:PTHCheckoutForm.readForm(document),valid:document.getElementById('checkout-form').checkValidity(),cart,handler:document.getElementById('checkout-form').onsubmit.toString().slice(0,300)})));throw error;}}
 
   if (!process.env.PTH_SESSION_STARTUP_ONLY) {
@@ -62,20 +65,22 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     await fill(p,{product:'Equipo B',name:'Next customer'});assert.equal(await p.evaluate(()=>cart.length),1);assert.equal(await p.locator('#cart-count').innerText(),'1');
     await p.evaluate(()=>toggleCartModal(false));
     await p.reload();await p.waitForFunction(()=>PTHSecureData.accountId()==='actor-a');await p.evaluate(()=>PTHCheckoutConfirmation.restore());
-    const send=p.locator('#pth-checkout-confirmations').getByRole('button');await send.click();await p.waitForFunction(()=>document.getElementById('pth-checkout-confirmations').textContent.includes('Vale listo'));
+    const send=p.locator('#pth-checkout-confirmations').getByRole('button',{name:'Enviar pedido por WhatsApp',exact:true});await send.click();await p.waitForFunction(()=>document.getElementById('pth-checkout-confirmations').textContent.includes('Vale listo'));
     assert.equal(f.writes,1);assert.deepEqual(errors,[]);await c.close();
   }
   // Another device can submit while a local pending order waits. On recovery,
   // the queue must stop for explicit review rather than create a second sale.
   {
     f=await fixture();const {c,errors}=await context(),p=await main(c);
-    await p.waitForFunction(()=>document.getElementById('pth-device-readiness-summary')?.textContent.includes('Datos guardados'));
+    await p.waitForFunction(()=>/^(Datos guardados|Listo para trabajar sin conexión)/.test(document.getElementById('pth-device-readiness-summary')?.textContent));
     await c.setOffline(true);await fill(p,{name:'Same customer'});
     await p.evaluate(()=>{document.getElementById('check-tel').value='51112233';document.getElementById('check-ci').value='90010112345';});await submitOffline(p);
     const body={...f.body,intentId:'d'.repeat(64),table:'pedidos',delivery:{pickup:true,municipio:'Almacén',localidad:'Centro de Entrega'},inputs:[{...f.body.inputs[0],cliente:'Same customer',telefono:'+5351112233',ci:'90010112345',municipio:'Almacén',direccion:'Recogida presencial en almacén',orden_dia:'A-REMOTE'}]};
     const quote=await f.request({...body,operation:'quote'});assert.equal(quote.error,null);assert.equal((await f.request({...body,operation:'submit',attempt:quote.data.attempt,quote:quote.data.quote})).data.complete,true);
     await c.setOffline(false);await p.evaluate(()=>PTHPendingCheckoutUI.tick());const rows=await waitForRows(p,r=>r[0]?.state==='blocked','duplicate waits for review');assert.equal(rows[0].code,'POSSIBLE_DUPLICATE');assert.equal(f.writes,1);
-    assert.match(await p.locator('#pth-pending-order-panel').innerText(),/A-REMOTE/);
+    await p.locator('#pth-pending-order-panel summary').click();
+    const remoteNumber=f.rows.pedidos.at(-1).orden_dia;
+    assert.ok(remoteNumber && (await p.locator('#pth-pending-order-panel').innerText()).includes(remoteNumber));
     await p.locator('#pth-pending-order-panel').getByRole('button',{name:'Revisar pendiente'}).click();await p.locator('#final-submit-btn').click();
     await waitForRows(p,r=>r[0]?.state==='confirmed','explicit distinct purchase');assert.equal(f.writes,2);assert.deepEqual(errors,[]);await c.close();
   }
@@ -87,6 +92,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     await fill(p,{name:'First Synthetic'});await submitOffline(p);
     await fill(p,{product:'Equipo B',name:'Second Synthetic'});await submitOffline(p);
     let rows=await list(p);assert.equal(rows.length,2);assert.notEqual(rows[0].intentId,rows[1].intentId);assert.equal(f.writes,0);assert.equal(await p.evaluate(()=>cart.length),0);
+    await p.locator('#pth-pending-order-panel summary').click();
     assert.match(await p.locator('#pth-pending-order-panel').innerText(),/Pedidos guardados en este teléfono/);assert.match(await p.locator('#pth-pending-order-panel').innerText(),/todavía sin confirmar en la web/);assert.equal(await p.locator('#pth-pending-order-panel img').count(),0);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await fill(p,{product:'Equipo B',name:'Live Unrelated Customer'});
     await p.evaluate(()=>{cart[0].qty=3;renderCart();document.getElementById('check-dir').value='Untouched local address';document.getElementById('check-vuelto').value='50';toggleCartModal(false);});
@@ -104,6 +110,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     await fill(p,{name:'Pickup Synthetic'});await submitOffline(p);f.rows.tarifas_mensajeria[0].precio_pequeno=10;
     await c.setOffline(false);await p.evaluate(()=>PTHPendingCheckoutUI.tick());let rows=await waitForRows(p,r=>r.some(x=>x.state==='blocked')&&r.some(x=>x.state==='confirmed'),'changed shipping blocks one row');assert.equal(f.writes,1);
     const blocked=rows.find(r=>r.state==='blocked');assert.equal(blocked.estimate.shipping,6);assert.equal(blocked.reviewEstimate.shipping,10);assert.equal(blocked.outcome,null);
+    await p.locator('#pth-pending-order-panel summary').click();
     await p.locator('[data-pending-id="'+blocked.id+'"]').getByRole('button',{name:'Revisar pendiente'}).click();assert.equal(await p.locator('#resumen-envio').innerText(),'$10');assert.equal(f.writes,1);
     await p.locator('#final-submit-btn').click();await waitForRows(p,r=>r.every(x=>x.state==='confirmed'),'explicit revised shipping');assert.equal(f.writes,2);assert.equal(f.rows.pedidos.find(r=>r.cliente==='Delivery Synthetic').costo_mensajeria,10);assert.deepEqual(errors,[]);await c.close();
   }

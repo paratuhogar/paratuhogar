@@ -505,6 +505,70 @@ html.dark #sf-options-dialog .sf-duo button[data-index]{background:var(--sale-gr
   .pth-copyright{justify-content:center;flex-direction:column-reverse;gap:4px}
 }
 
+/* The invoice and private tracking controls arrive independently. */
+#pth-checkout-confirmations{
+  width:calc(100% - 24px);max-width:500px;margin:16px auto;padding:clamp(16px,4vw,24px) clamp(16px,4vw,24px) 10px;
+  background:var(--panel,#fff);border:1px solid var(--sale-edge);border-radius:20px;box-shadow:var(--sale-shadow);
+  color:var(--secondary,#475f7c);font:500 14px/1.5 Manrope,system-ui,sans-serif;overflow-wrap:anywhere
+}
+#pth-checkout-confirmations section{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#pth-checkout-confirmations h3{
+  position:relative;margin:0;padding-left:60px;min-height:48px;color:var(--sale-ink);
+  font-size:21px;line-height:1.25;font-weight:800;letter-spacing:-.025em
+}
+#pth-checkout-confirmations h3 span{display:block;margin-top:3px;color:var(--sale-link);font-size:15px;letter-spacing:.02em}
+#pth-checkout-confirmations h3::before,#pth-checkout-confirmations h3::after{content:"";position:absolute}
+#pth-checkout-confirmations h3::before{inset:0 auto auto 0;width:48px;height:48px;background:var(--forest,#dcf8eb);border-radius:50%}
+#pth-checkout-confirmations h3::after{
+  top:14px;left:14px;width:20px;height:12px;transform:rotate(-45deg);
+  border:solid var(--positive,#007953);border-width:0 0 3px 3px
+}
+#pth-checkout-confirmations p{margin:2px 0 5px;color:var(--secondary,#475f7c)}
+#pth-checkout-confirmations .pth-connectivity-action{
+  width:100%;margin:0;gap:8px;padding:10px;min-height:46px;line-height:1.35;
+  background:var(--panel,#fff);color:var(--sale-link);border:1px solid var(--sale-edge);border-radius:12px
+}
+#pth-checkout-confirmations .pth-receipt-send{
+  min-height:50px;color:white;background:var(--sale-green);border-color:transparent;font-size:15px
+}
+#pth-checkout-confirmations .pth-receipt-invoice{background:var(--sale-tint);border-color:transparent}
+#pth-checkout-confirmations .pth-receipt-send[aria-busy=false]::before,
+#pth-checkout-confirmations .pth-receipt-invoice:not([aria-busy=true])::before,
+#pth-checkout-confirmations small::before{
+  content:"";display:block;flex:none;width:20px;height:20px;background:currentColor;
+  -webkit-mask:var(--receipt-icon) center/contain no-repeat;mask:var(--receipt-icon) center/contain no-repeat
+}
+#pth-checkout-confirmations .pth-receipt-send{
+  --receipt-icon:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='none' stroke='black' stroke-width='1.9' d='M3.7 17a9.6 9.6 0 1 1 3.5 3.4L2.4 22z'/%3E%3Cpath d='M8.3 6.8q.9-.3 1.2.5l1 2.3q.2.5-.3 1l-.7.8a8 8 0 0 0 3.7 3.2l1-1.2q.3-.5.9-.3l2.2 1.1q.6.3.3 1.3c-.3 1.2-1.7 2.1-3.3 1.7-3.9-1-7.6-4.8-7.6-7.7q0-1.9 1.6-2.7'/%3E%3C/svg%3E")
+}
+#pth-checkout-confirmations .pth-receipt-invoice{
+  --receipt-icon:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM13 2v7h7M8 13h8m-8 4h5'/%3E%3C/svg%3E")
+}
+#pth-checkout-confirmations [data-track]{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:6px;padding-top:16px;
+  border-top:1px solid var(--sale-edge);font-size:13px;color:var(--secondary,#475f7c)
+}
+#pth-checkout-confirmations [data-track] .pth-connectivity-action{font-size:13px;padding-inline:6px}
+#pth-checkout-confirmations small{
+  grid-column:1/-1;display:flex;gap:8px;font-size:13px;line-height:1.45;
+  --receipt-icon:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='4' y='10' width='16' height='12' rx='2'/%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3m-5 4v4'/%3E%3C/svg%3E")
+}
+#pth-checkout-confirmations small::before{width:16px;height:16px;margin-top:2px}
+@media(min-width:370px){
+  #pth-checkout-confirmations [data-track]:has(a){grid-template-columns:4fr 5fr}
+}
+#pth-checkout-confirmations .pth-receipt-close{background:transparent;border-color:transparent;color:var(--sale-link)}
+#pth-checkout-confirmations .pth-connectivity-action:disabled{opacity:.65;cursor:default}
+#pth-checkout-confirmations .pth-connectivity-action:focus-visible{outline:3px solid var(--sale-link);outline-offset:2px}
+@media(hover:hover){
+  #pth-checkout-confirmations .pth-connectivity-action:hover:not(:disabled){border-color:currentColor}
+  #pth-checkout-confirmations .pth-receipt-send:hover:not(:disabled){background:#006144}
+}
+html.dark #pth-checkout-confirmations section>button.pth-receipt-send{background:#08744f!important;color:#fff!important}
+html.dark #pth-checkout-confirmations section>button.pth-receipt-invoice{background:var(--select)!important;color:var(--primary)!important}
+html.dark #pth-checkout-confirmations [data-track] button:first-of-type{background:var(--raised)!important;color:var(--primary)!important}
+html.dark #pth-checkout-confirmations section>button.pth-receipt-close{border-color:transparent!important;color:var(--link)!important}
+
 /* Keep the current action legible while the server responds. */
 #final-submit-btn[aria-busy=true],#sf-footer #final-submit-btn[aria-busy=true],
 #pth-checkout-confirmations button[aria-busy=true],#pth-queue-order[aria-busy=true]{
