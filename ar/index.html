@@ -1,0 +1,39 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Prueba privada · ParaTuHogar</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#eef4f6;color:#102e49;font:16px system-ui}main{margin:6vh auto;padding:24px;max-width:500px}b{font-size:23px;letter-spacing:-1px}span{color:#006b61}small{display:block;color:#007464;font-weight:700;letter-spacing:2px;margin:40px 0 8px}h1{font-size:30px;margin:6px 0 12px}p{color:#4d6478;line-height:1.5}a{display:block;color:inherit;text-decoration:none;font-weight:650;padding:12px 0}section a{border:1px solid #ccdce3;background:white;border-radius:16px;font-size:19px;padding:22px;margin:15px 0}a span{display:block;font-size:14px;margin-top:10px}a:hover{border-color:teal}
+</style><main><b>para<span>tuhogar</span></b><small>PRUEBA PRIVADA · AR</small><h1>Ver en mi casa</h1><p id="msg" role="status">Comprobando tu sesión…</p>
+<section hidden><a href="?equipo=disa">Nevera DISA · 3,5 pies³<span>Abrir la tapa y retirar la cesta →</span></a><a href="?equipo=samsung">Lavadora Samsung · 9 kg<span>Probar el lavado y el centrifugado →</span></a><p>Medidas orientativas. Para usar la cámara, abre el enlace en Chrome para Android.</p></section>
+<a id="login" hidden href="/" target="_blank" rel="noopener">Entrar en ParaTuHogar ↗</a><a href="">Volver a comprobar</a><a href="/">← Tienda</a></main>
+<script>
+const current=()=>localStorage.getItem('pth_secure_token')
+const token=current(),msg=document.querySelector('#msg')
+function signin(){
+ msg.textContent='Inicia sesión como administrador en la tienda. Después vuelve a esta pestaña.'
+ document.querySelector('#login').hidden=false
+}
+async function start(){
+ if(!token)return signin()
+ const res=await fetch('https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/ar-admin',{method:'POST',headers:{Authorization:'Bearer '+token,apikey:'sb_publishable_DAuFcu0JjUo15yLDAev3MQ_9x5GIVXt'},cache:'no-store',redirect:'error'})
+ if(res.status===401)return signin()
+ if(res.status===403){msg.textContent='Esta cuenta no tiene permisos de administrador.';return}
+ if(!res.ok)throw Error()
+ const name=new URLSearchParams(location.search).get('equipo')
+ if(!['samsung','disa'].includes(name)){
+ msg.textContent='Elige el equipo que quieres probar.'
+ document.querySelector('section').hidden=false
+ return
+ }
+ msg.textContent='Preparando el modelo 3D…'
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(await res.text()),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])
+ const data=new Uint8Array(await (await fetch(name+'.bin')).arrayBuffer())
+ const zipped=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
+ const {html,js}=await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+ if(token!==current())return location.reload()
+ document.open();document.write(html);document.close()
+ const module=document.createElement('script');module.type='module';module.textContent=js;document.body.append(module)
+}
+start().catch(()=>{msg.textContent='No se pudo cargar la prueba. Comprueba la conexión y vuelve a intentarlo.'}).finally(()=>{
+ window.addEventListener('storage',()=>{if(current()!==token)location.reload()})
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+})
+</script></html>
