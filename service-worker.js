@@ -18,7 +18,7 @@ const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
   '/js/pending-checkout-storefront.js?v=20261225-modelo1',
   '/js/pwa.js?v=20261128-fast3',
   '/css/tailwind.min.css?v=20261128-fast3',
-  '/css/storefront-support.css?v=20261128-perf2', '/css/shop-flow.css?v=20261221-pie1',
+  '/css/storefront-support.css?v=20261128-perf2', '/css/shop-flow.css?v=20261225-cart1',
   '/js/internal-assets.js?v=20261224-cabecera1',
   '/log.jpeg', '/icons/product-placeholder.svg'];
 // Public templates, local SDK and display code only. No private responses.

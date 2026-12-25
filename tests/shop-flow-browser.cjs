@@ -180,6 +180,22 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
    await p.locator('#sf-next').waitFor();
    if(!seller)assert.match(await p.innerText('#sf-delivery-status'),/6 USD/);
    await shot('data');
+   const summary=await p.locator('#sf-edit').evaluate(el=>{
+    const photo=el.firstElementChild;
+    const preview=document.createElement('button');
+    preview.className='pth-photo-button';
+    preview.innerHTML='<img alt="" style="width:100%;height:100%;object-fit:contain">';
+    const title=el.querySelector('b');
+    const original=title.textContent;
+    title.textContent='Cable solar adaptador de 1 m MC4 a XT60i';
+    photo.replaceWith(preview);
+    const sizes=[preview.offsetWidth,preview.offsetHeight,title.parentElement.offsetWidth];
+    preview.replaceWith(photo);
+    title.textContent=original;
+    return sizes;
+   });
+   assert.deepEqual(summary.slice(0,2),[44,50]);
+   assert.ok(summary[2]>=120,JSON.stringify(summary));
    if(seller){
      await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{readText:async()=>'[8:06, 19/12/26] Remitente: Hola, soy Alicia García\nCI: 00123456789\nTel: +53 5000 0001 o 5000 0002\nAvenida 41 #124 entre 20 y 22\nReparto: Miramar, Playa'}}));
      await click('[onclick="magicPaste()"]');
