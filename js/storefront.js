@@ -3264,6 +3264,7 @@ function getCheckoutFailureMessage(error) {
         case 'SELLER_NOT_FOUND':
             return 'No encontramos la cuenta de atención de este enlace. Pide al contacto que te lo envió un enlace actualizado. Tus datos siguen en esta pantalla.';
         case 'SESSION_INVALID':
+        case 'SESSION_EXPIRED':
         case 'SESSION_CHANGED':
             return 'Tu sesión venció o cambió. Vuelve a iniciar sesión antes de confirmar el pedido. Tus datos siguen en esta pantalla.';
         case 'ORDER_OUTCOME_UNKNOWN':
@@ -3472,7 +3473,11 @@ document.getElementById('checkout-form').onsubmit = async function(e, couponPrev
 
         assertSubmissionScope();
 
-        if (dbError || !Array.isArray(dbProducts)) throw Object.assign(new Error('Inventory unavailable'),{code:'NETWORK_ERROR'});
+        if (dbError || !Array.isArray(dbProducts)) {
+            const knownCodes = ['NETWORK_ERROR', 'REQUEST_TIMEOUT', 'SERVICE_UNAVAILABLE', 'SESSION_UNAVAILABLE', 'SESSION_INVALID', 'SESSION_CHANGED', 'SESSION_EXPIRED'];
+            const code = knownCodes.includes(dbError?.code) ? dbError.code : 'INVALID_RESPONSE';
+            throw Object.assign(new Error('Inventory unavailable'), {code, inventoryRead: true});
+        }
         verifiedCheckoutProducts = dbProducts;
         if (dbProducts) {
             const noDisponibles = [];
@@ -4065,7 +4070,9 @@ document.getElementById('checkout-form').onsubmit = async function(e, couponPrev
         const ref = inSubmissionScope() && window.PTHSecureData.reportCheckoutError?.(checkoutError,checkoutFinished ? 'Comprobante' : checkoutStage);
         const failureText = getCheckoutFailureMessage(checkoutError) + (ref ? ' Referencia del error #' + ref : '');
         if (String(checkoutError.code||'').startsWith('COUPON_')) window.PTHCoupons?.failure(checkoutError);
-        window.PTHPendingCheckoutUI?.failure(checkoutError,failureText);
+        // Keep temporary stock read failures queued without changing retries for order writes.
+        const retryStock = checkoutError.inventoryRead && ['REQUEST_TIMEOUT', 'SESSION_UNAVAILABLE', 'INVALID_RESPONSE'].includes(checkoutError.code);
+        window.PTHPendingCheckoutUI?.failure(retryStock ? {code:'SERVICE_UNAVAILABLE'} : checkoutError, failureText);
         if (!inSubmissionScope()) return;
         if (checkoutFinished) {
             notifyNewCheckout('El servidor confirmó el pedido. No necesitas enviarlo otra vez. No se pudo completar el comprobante o la comunicación; revisa el pedido en tu panel.');
@@ -10008,7 +10015,13 @@ async function checkGamificationStatus() {
 
     // Un subgestor conserva su progreso por sus propias ventas, aunque el
     // pedido financiero pertenezca a su gestor principal.
-    const hierarchy = await resolveSalesHierarchy(gestor);
+    let hierarchy;
+    try {
+        hierarchy = await resolveSalesHierarchy(gestor);
+    } catch (error) {
+        console.warn('No se pudo actualizar el nivel.', error.code);
+        return;
+    }
     let levelQuery = supabaseClient
         .from('pedidos')
         .select('id', { count: 'exact' })

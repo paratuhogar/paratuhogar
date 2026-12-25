@@ -77,7 +77,7 @@ guide('pedido',3,'cart','Crea tu primer pedido','comprar carrito venta enviar pe
  ['Ver pedido','Aparece al añadir un equipo. Comprueba el artículo y usa los botones de suma y resta para ajustar la cantidad.','#qo-summary [data-review]'],
  ['Datos','Con permiso del cliente, comprueba su nombre, teléfono de 8 a 15 dígitos y carnet de 11 dígitos. Corrige el campo señalado.'],
  ['Entrega','Elige domicilio o almacén. Para la entrega, revisa municipio, localidad, dirección y costo. Escribe el número de vivienda o S/N si no tiene.'],
- ['Revisar pedido','Revisa los datos y la entrega. Lee el total al cliente. Solo después de su confirmación, envía una vez y espera el comprobante. Si se corta la conexión, comprueba el estado antes de reintentar.']
+ ['Revisar pedido','Revisa los datos y la entrega. Lee el total al cliente. Solo después de su confirmación, envía una vez y espera el comprobante. Si la sesión venció, vuelve a entrar con la misma cuenta. Si se corta la conexión, comprueba el estado antes de reintentar.']
 ],['Se perdió la conexión después de enviar. ¿Qué haces primero?','Compruebo si el pedido quedó registrado','Creo de inmediato otro pedido','Revisa Pedidos y los avisos de envío pendiente para evitar duplicados.']);
 guide('historial',3,'file','Consulta y comparte una factura','historial pedido pendiente corregir opciones comprobante pdf reenviar whatsapp',[
  ['Pedidos','En Mi dashboard abre Pedidos. Busca por número de pedido, cliente, teléfono o equipo. Revisa la fecha de Cuba y el estado.','#btn-dash-pedidos'],

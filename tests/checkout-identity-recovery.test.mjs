@@ -12,7 +12,7 @@ const messageCode=between('function getCheckoutFailureMessage(error)', '    // 5
 const checkoutCode=between('    const checkoutStorage = (() => {','    // 6. FUNCIONES AUXILIARES');
 const account=(id,parent_id=null)=>({id,nombre:'Shared Display Name',parent_id,estado:'activo'});
 
-function fixture({profiles=[account('a'),account('b')],self=null,failure=null}={}){
+function fixture({profiles=[account('a'),account('b')],self=null,failure=null,stockFailure=null}={}){
  const alerts=[],requests=[],values=new Map(),nodes=new Map();let orderAttempts=0;
  const storage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)};
  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',checked:false,disabled:false,innerText:'Confirmar Pedido'});return nodes.get(id);};
@@ -25,6 +25,7 @@ function fixture({profiles=[account('a'),account('b')],self=null,failure=null}={
   insert(){orderAttempts++;throw Error('No order writes are allowed in this fixture');}
   then(resolve,reject){return Promise.resolve().then(()=>{
    requests.push({table:this.table,filters:this.filters,single:this.single});
+   if(this.table==='productos' && stockFailure)return{data:null,error:stockFailure};
    if(this.table==='productos')return{data:[{id:'product',disponible:'SI'}],error:null};
    if(this.table==='blacklist')return{data:[],error:null};
    assert.equal(this.table,'gestores');
@@ -48,6 +49,33 @@ function fixture({profiles=[account('a'),account('b')],self=null,failure=null}={
  context.window=context;vm.createContext(context);vm.runInContext(hierarchyCode+messageCode+checkoutCode,context);
  return{context,node,values,alerts,requests,get orderAttempts(){return orderAttempts;},submit:()=>node('checkout-form').onsubmit({preventDefault(){}})};
 }
+
+for(const self of [account('principal'),account('child','principal')]){
+ for(const code of ['SESSION_INVALID','SESSION_EXPIRED','SESSION_CHANGED','SESSION_UNAVAILABLE','REQUEST_TIMEOUT','SERVICE_UNAVAILABLE','NETWORK_ERROR','INVALID_RESPONSE','UNKNOWN']){
+  test(`stock check preserves ${code} for ${self.id} and stops before submission`,async()=>{
+   const f=fixture({self,stockFailure:{code,message:'synthetic internal detail'}});
+   const reports=[];
+   f.context.PTHSecureData.reportCheckoutError=(error,stage)=>{reports.push([stage,error.code]);};
+   await f.submit();
+   assert.deepEqual(reports,[['Preparación del pedido',code==='UNKNOWN'?'INVALID_RESPONSE':code]]);
+   if(['SESSION_INVALID','SESSION_CHANGED','SESSION_EXPIRED'].includes(code))assert.match(f.alerts[0],/Vuelve a iniciar sesión/);
+   assert.doesNotMatch(f.alerts[0],/internal detail/);
+   assert.deepEqual(f.requests.map(r=>r.table),['productos']);
+   assert.equal(f.orderAttempts,0);
+   assert.equal(f.context.cart.length,1);
+   assert.equal(f.node('final-submit-btn').disabled,false);
+  });
+ }
+}
+
+test('stock timeout remains retryable for pending orders',async()=>{
+ const f=fixture({self:account('principal'),stockFailure:{code:'REQUEST_TIMEOUT'}});
+ let pendingCode;
+ f.context.PTHPendingCheckoutUI={active:()=>true,shouldIntercept:()=>false,outcome:()=>null,message:()=>true,guard:()=>false,failure:error=>{pendingCode=error.code;}};
+ await f.submit();
+ assert.equal(pendingCode,'SERVICE_UNAVAILABLE');
+ assert.equal(f.orderAttempts,0);
+});
 
 test('ambiguous public seller is explained before insert and preserves form, cart, submit token and usable button',async()=>{
  const f=fixture();await f.submit();assert.match(f.alerts[0],/cuenta de atención/);assert.doesNotMatch(f.alerts[0],/Private database detail|gestor|subgestor/);
