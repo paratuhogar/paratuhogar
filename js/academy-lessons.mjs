@@ -48,11 +48,11 @@ guide('comparar',1,'compare','Compara dos productos','comparar enviar garantía 
  ['Comparar y enviar','Abre la comparación. Revisa los modelos, la garantía, el precio y la entrega para la misma zona.'],
  ['Compartir','Con la zona y las tarifas confirmadas, pulsa Preparar para WhatsApp. Revisa la vista previa y elige cómo compartirla.']
 ],['¿Qué hace que los totales sean comparables?','Usar la misma zona de entrega','Elegir repartos distintos','El reparto puede cambiar el costo de mensajería.']);
-guide('studio',2,'spark','Crea una tarjeta en Magic Studio','publicidad diseño foto publicación historias estado tarjeta estilo marca',[
+guide('studio',2,'spark','Crea una tarjeta en Magic Studio','publicidad diseño foto publicación historias estado tarjeta estilo marca ParaTuHogar QR fondos firma',[
  ['Magic Studio','Entra desde el catálogo. También puedes partir de un equipo con los tres puntos y Crear tarjeta en Magic Studio.','#btn-magic-studio'],
  ['Selecciona los equipos','Busca los productos, confirma su disponibilidad y revisa el orden de tu selección.'],
- ['Diseñar tarjeta','Elige la presentación, la foto y los colores. Si falla la sincronización, comprueba la conexión y vuelve a sincronizar antes de salir.'],
- ['Vista previa','Comprueba que se leen el modelo, el precio y el contacto. Comparte con tu enlace. En estadísticas, usa Enviar a recompensas y pega el enlace de la publicación. Destacarla requiere tu permiso.']
+ ['Diseñar tarjeta','En diseños clásicos, activa Quitar fondo en fotos compatibles con encuadre automático. En ParaTuHogar elige fondo, firma, QR y enlace.'],
+ ['Vista previa','Si el recorte oculta detalles, elige Foto completa. Prepara la tarjeta y revisa el QR, el precio y el contacto. En estadísticas, usa Enviar a recompensas y pega el enlace de la publicación. Destacarla requiere tu permiso.']
 ],['¿Qué revisas antes de publicar?','Precio, disponibilidad y contacto','Solo el color del fondo','La tarjeta debe permitir reconocer el producto y contactar al gestor correcto.']);
 guide('cotizar',2,'file','Prepara una cotización','presupuesto colecciones carrito crear enlace selección cotizar compartir',[
  ['Mi tienda y ventas','En Inicio, abre Mi tienda y ventas. Entra en Cotizar y compartir.','#dp-store'],

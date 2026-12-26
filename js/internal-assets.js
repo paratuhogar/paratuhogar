@@ -35,7 +35,7 @@
   offers:[['script','js/offer-settings.js?v=20261219-texto1','pth-offers-js']],
   offerQR:[['script','js/vendor/qrcode-generator-2.0.4.js?v=20261219-studio1','pth-offer-qr-js']],
   framing:[['style','css/studio-frame.css?v=20261221-foto1','pth-frame-css'],['script','js/studio-frame.js?v=20261221-foto1','pth-frame-js']],
-  story:[['style','css/quick-story.css?v=20261221-boton1','pth-offer-css'],['script','js/studio-designs.js?v=20261219-marca1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261221-ventas1','pth-studio-jobs-js'],['script','js/studio-art.js?v=20261221-foto1','pth-art-js'],['script','js/quick-story.js?v=20261221-boton1','pth-quick-story-js']],
+  story:[['style','css/quick-story.css?v=20261221-boton1','pth-offer-css'],['script','js/studio-designs.js?v=20261219-marca1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261221-ventas1','pth-studio-jobs-js'],['script','js/studio-paratuhogar.js?v=pth1','pth-official-js'],['script','js/studio-art.js?v=pth1','pth-art-js'],['script','js/quick-story.js?v=20261221-boton1','pth-quick-story-js']],
   studio:[['style','css/content-studio.css?v=20261221-boton1','pth-content-studio-css'],['script','js/studio-designs.js?v=20261219-marca1','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261221-ventas1','pth-studio-jobs-js'],['script','js/studio-collection.js?v=20261219-texto1','pth-studio-collection-js'],['script','js/content-studio.js?v=20261221-boton1','pth-content-studio-js']],
   results:[['style','css/gestor-results.css?v=20261223-puntos2','pth-results-css'],['script','js/gestor-results.js?v=20261223-puntos2','pth-results-js']],
   charts:[['script','https://cdn.jsdelivr.net/npm/chart.js','pth-chart-js']],
@@ -76,8 +76,8 @@
     hint.onerror=()=>hint.remove();document.head.append(hint);
    }
    await Promise.all([resource(resources[0]),load('offers'),load('framing'),(async()=>{for(const item of resources.slice(1,3))await resource(item)})()]);
-   await resource(resources[3]);
-   return resource(resources[4]);
+   for(const item of resources.slice(3,-1))await resource(item);
+   return resource(resources.at(-1));
   }
   if(name==='privateWidgets'){
    const owner=session(),failures=[];

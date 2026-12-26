@@ -2,11 +2,11 @@
   "published": true,
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
-  "updatedAt": "2026-12-25",
-  "revision": "2026-12-25.5",
-  "bytes": 72825,
-  "sha256": "7fb80200ece4988f7dfc38d8d40964b44a5c3537b591d885616e7b2ecc823644",
-  "lessonsSha256": "6a5669a00135323dfbbe1b09b244938b26fd3d6f17187b19ce24a3e3ca310d75",
+  "updatedAt": "2026-12-26",
+  "revision": "2026-12-26.2",
+  "bytes": 72857,
+  "sha256": "fd38a7e3da8b8537dea14fc80970153e658f97381569a51332bdabc022b14258",
+  "lessonsSha256": "0c49f28099122d860d506577c6b8c9039cd65684b10d52f9c3eea553ac1f870e",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
     "inicio": {
@@ -807,8 +807,8 @@
           ]
         }
       ],
-      "bytes": 72032,
-      "hash": "3f878dee76309bf3"
+      "bytes": 61529,
+      "hash": "e8eef7eae99efff7"
     },
     "servicios": {
       "steps": [
@@ -889,8 +889,8 @@
       "date": "2026-12-22"
     },
     "studio": {
-      "signature": "da45f0825b3c31a7",
-      "date": "2026-12-23"
+      "signature": "12b7637f12b422f0",
+      "date": "2026-12-26"
     },
     "cotizar": {
       "signature": "8a4589b0f5bdd632",

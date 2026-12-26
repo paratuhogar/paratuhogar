@@ -1,7 +1,7 @@
 const origins = new Set(['https://paratuhogar.org','https://www.paratuhogar.org','https://paratuhogar.github.io']);
 const variant = /^(essential|premium|technical|editorial)\.(portrait|story|square)$/;
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
-const bools = new Set(['png','folders','affiliate','qr','badges','showPrice','showWarranty','showDelivery','showPhone']);
+const bools = new Set(['cutout','fullPhoto','png','folders','affiliate','qr','badges','showPrice','showWarranty','showDelivery','showPhone']);
 const ranges = {photoSize:[60,100],title:[28,85],price:[40,129],phone:[18,40],action:[21,48]};
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const text = (v,max) => typeof v === 'string' && v.length <= max;
@@ -10,6 +10,7 @@ const ceiling = 3 * 1024 * 1024;
 function style(value, partial=false) {
  if (!object(value) || (!partial && (!object(value.offsets) || !Object.hasOwn(value,'banner') || !Object.hasOwn(value,'photoSize')))) return false;
  return Object.entries(value).every(([k,v])=>{
+  if (k==='room') return Number.isInteger(v)&&v>=0&&v<=9;
   if (bools.has(k)) return typeof v === 'boolean';
   if (Object.hasOwn(ranges,k)) return Number.isFinite(v) && v >= ranges[k][0] && v <= ranges[k][1];
   if (['store','cta'].includes(k)) return text(v,84);
@@ -45,6 +46,7 @@ export function validLibrary(items) {
  return Object.entries(items).every(([key,v])=>{
   if (key==='preset:story'||key==='preset:card') return preset(key,v);
   if (key==='favorite') return object(v) && Object.keys(v).every(k=>['key','brand','style'].includes(k)) && text(v.key,32) && variant.test(v.key) && style(v.brand,true) && (v.style===undefined||style(v.style));
+  if (key.startsWith('base:')) return variant.test(key.slice(5)) && style(v) && !('room' in v);
   if (key.startsWith('v:')) return variant.test(key.slice(2)) && style(v);
   if (key.startsWith('t:')) return uuid.test(key.slice(2)) && object(v) && Object.keys(v).length===4 &&
     text(v.name,80) && !!v.name.trim() && text(v.key,32) && variant.test(v.key) && style(v.style) && Number.isSafeInteger(v.at);

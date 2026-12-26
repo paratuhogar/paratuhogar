@@ -4,6 +4,7 @@
  const D=root.PTHStudioDesigns,J=root.PTHStudioJobs,A=root.PTHStudioArt;
  const node=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
  const copy=value=>JSON.parse(JSON.stringify(value));
+ const customized=s=>Number.isInteger(s.room);
  const fields=['store','cta','font','banner','paper','category','png','folders','affiliate','qr','badges'];
  const ranges={photoSize:['Tamaño del producto',60,100],title:['Título',28,85],price:['Precio',40,129],phone:['Teléfono',18,40],action:['Llamada a la acción',21,48]};
  const parts={qr:'Código QR',category:'Categoría o número',photo:'Fotografía',title:'Título',price:'Precio',cta:'Firma y contacto',badge:'Etiqueta',conditions:'Condiciones',facts:'Características'};
@@ -47,6 +48,7 @@
    this.bind();
    $('.pth-studio-actions').insertAdjacentHTML('afterbegin','<nav class="ms-jump" aria-label="Ir a una sección">'+button('design','Diseño')+button('choose','Productos')+button('preview','Vista previa')+'</nav>');
    this.workspace=new root.PTHStudioWorkspace(this);
+   root.PTHGallery?.mount(this);
    $('.ms-looks h3').insertAdjacentHTML('afterend',button('mobileFrame','Encuadrar'));
    this.ms('frame').onclick=this.ms('mobileFrame').onclick=()=>{
     const product=app.selectedProducts().find(p=>J.id(p)===this.current);
@@ -87,7 +89,7 @@
    this.$('[data-contact]').textContent=this.app.profile.telefono?'WhatsApp verificado · '+this.app.profile.telefono:'Tu perfil no tiene un teléfono de contacto.';
   }
   expire() {
-   root.PTHStudioFrame.close(this.app);this.library?.close();this.preferences=null;this.workspace.expire();
+   root.PTHStudioFrame.close(this.app);this.app.host.querySelector('.ms-library-dialog')?.close();this.library?.close();this.preferences=null;this.workspace.expire();
    this.storage=null;this.data={variants:{},brand:{},templates:[],photos:{},history:[]};
    this.app.host.querySelector('.pth-studio-layout').hidden=true;
    this.ms('metrics').replaceChildren();this.previous=this.applied=this.drag=null;this.style=this.get();this.sync();
@@ -104,6 +106,16 @@
    if(n===2)this.updateParts();
   }
   sync(){
+   for(const label of this.app.host.querySelectorAll('.ms-cutout')){
+    label.hidden=customized(this.style);
+    label.firstChild.checked=!!this.style.cutout;
+   }
+   for(const b of this.app.host.querySelectorAll('.ms-classic'))b.hidden=!customized(this.style);
+   for(const b of this.app.host.querySelectorAll('.ms-official-button')){
+    const selected=Number.isInteger(this.style.room);
+    b.setAttribute('aria-pressed',String(selected));
+    b.textContent=selected?'ParaTuHogar · '+root.PTHOfficial.rooms[this.style.room]:'ParaTuHogar';
+   }
    for(const input of this.app.host.querySelectorAll('[data-edit],[data-option]')){
     const key=input.dataset.edit||input.dataset.option;
     if(input.type==='checkbox')input.checked=!!this.style[key];else input.value=this.style[key];
@@ -118,7 +130,14 @@
    }));
    for(const k of ['templates','use','delete','duplicate','update'])this.ms(k).disabled=!this.data.templates.length;
   }
+  rememberClassic(){
+   const key=this.key(),old=this.data.variants[key];
+   if(customized(this.style)&&old&&!customized(old)){
+    this.data.classics??={};this.data.classics[key]=copy(old);
+   }
+  }
   save(sync=true){
+   this.rememberClassic();
    this.data.variants[this.key()]=copy(this.style);
    this.original=false;this.persist();if(sync)this.sync();
    this.app.changed();this.app.preview();
@@ -283,7 +302,10 @@
     const input=event.target;
     if(input===this.theme||input===this.format){
      if(this.library)this.library.touched=true;
-     this.original=false;this.previous=null;this.style=this.get();this.sync();
+     const current=this.style;
+     this.original=false;this.previous=null;this.style=this.get();
+     if(input===this.format&&customized(current)){this.style={...current,offsets:{}};this.rememberClassic();this.data.variants[this.key()]=copy(this.style);this.persist();}
+     this.sync();
     }else if(input.dataset.option){
      this.snapshot();this.style[input.dataset.option]=input.checked;this.data.variants[this.key()]=copy(this.style);this.original=false;this.persist();
     }

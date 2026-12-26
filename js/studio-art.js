@@ -44,10 +44,10 @@ function largePhoto(ctx,img,frame,x,y,w,h,radius){
  const dx=x+(w-dw)/2,dy=y+(h-dh)/2;
  const safeRadius=3.4*Math.min(dx-x,dy-y);
  const corners=[radius].flat().map(r=>Math.min(safeRadius,r));
- box(ctx,x,y,w,h,corners,Frame.analyze(img).paper||'#ffffff');
+ if(!frame.img||frame.img===img)box(ctx,x,y,w,h,corners,Frame.analyze(img).paper||'#ffffff');
  // Round only the background. A product near the edge always stays complete.
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- ctx.drawImage(img,frame.x,frame.y,frame.w,frame.h,dx,dy,dw,dh);
+ ctx.drawImage(frame.img||img,frame.x,frame.y,frame.w,frame.h,dx,dy,dw,dh);
 }
 function centered(ctx,value,x,y,size,width,ink,weight=800){
  const v=clean(value);if(!v)return;
@@ -129,7 +129,7 @@ function layer(ctx,id,x,y,w,h,draw) {
  ctx.canvas.regions.push({...bounds,dx,dy});
  ctx.save();ctx.translate(dx,dy);draw();ctx.restore();
 }
-function card(ctx,products,imgs,logo,o) {
+function card(ctx,products,imgs,logo,o,cuts) {
  const {style:s,theme:key,publication:pub}=o, t=themes[key],p=products[0], H=ctx.canvas.height;
  const tall=H===1920, square=H===1080, multi=products.length>1;
  const editorial=key==='editorial', tech=key==='technical', dark=key==='premium';
@@ -186,7 +186,7 @@ function card(ctx,products,imgs,logo,o) {
    layer(ctx,'item'+i,x,y,ww,h,()=>{
     const details=conditions(item,o), moneyLine=o.showPrice && !(o.mode==='bundle'&&o.promoPrice);
     const height=h-61-(moneyLine?39:0)-(details.length?29:0);
-    largePhoto(ctx,imgs[i],Frame.resolve(imgs[i],item.id,o.frames),x,y,ww,height,radius);
+    largePhoto(ctx,imgs[i],cuts?.[i]||Frame.resolve(imgs[i],item.id,o.frames),x,y,ww,height,radius);
     centered(ctx,item.nombre,x,y+height+24,29,ww,ink);
     if(moneyLine)centered(ctx,money(item.precio)+' USD',x,y+height+62,35,ww,category);
     if(details.length)centered(ctx,details.join(' · '),x,y+h-19,21,ww,ink,600);
@@ -196,7 +196,7 @@ function card(ctx,products,imgs,logo,o) {
  }
  const details=conditions(p,o).filter(d=>!stamps.includes('Envío gratis')||d!==clean(p.mensajeria));
  const features=facts(p).filter(r=>r[0]!=='Garantía').slice(0,tech?4:2);
- const shape=Frame.resolve(imgs[0],p.id,o.frames);
+ const shape=cuts?.[0]||Frame.resolve(imgs[0],p.id,o.frames);
  const wide=square && (tech||editorial||shape.h>shape.w*1.4) && shape.w<=shape.h*1.15;
  const specs=tech && features.length;
  let titleSize=Math.min(s.title,wide?52:tall?78:square?48:59);
@@ -252,7 +252,15 @@ async function paint(canvas,products,o,signal) {
  if(signal?.aborted)throw new DOMException('Cancelado','AbortError');
  canvas.width=1080;canvas.height={story:1920,portrait:1350,square:1080}[o.format];
  const ctx=canvas.getContext('2d');
- card(ctx,products,imgs,mark,o);
+ if(Number.isInteger(o.style.room)){
+  const assets=await root.PTHOfficial.prepare(products,imgs,o);
+  if(signal?.aborted)throw new DOMException('Cancelado','AbortError');
+  root.PTHOfficial.draw(ctx,products,o,mark,assets,{layer,drawQR,signature});
+  return;
+ }
+ const cuts=o.style.cutout?await Promise.all(imgs.map((img,i)=>root.PTHOfficial.subject(img,products[i],o))):null;
+ if(signal?.aborted)throw new DOMException('Cancelado','AbortError');
+ card(ctx,products,imgs,mark,o,cuts);
  shopHeader(ctx,official,o);
 }
 // A new short code per publication also serves as its analytics identifier.
@@ -286,7 +294,7 @@ for(const method of ['single','composition']) {
 function defaults(theme,format,brand) {
   const t=D.themes[theme];
   return {store:'',cta:'Pídelo por WhatsApp',banner:t.accent,paper:t.paper,category:t.ink,font:'manrope',
-   png:false,folders:true,affiliate:true,qr:false,badges:true,photoSize:100,title:format==='story'?70:format==='square'?48:57,
+   cutout:false,png:false,folders:true,affiliate:true,qr:false,badges:true,photoSize:100,title:format==='story'?70:format==='square'?48:57,
    price:100,phone:format==='story'?40:29,action:37,showPrice:true,showWarranty:true,showDelivery:true,showPhone:true,...brand,offsets:{}};
  }
 root.PTHStudioArt={publish,photos,position,defaults,source,load,preparePhoto};

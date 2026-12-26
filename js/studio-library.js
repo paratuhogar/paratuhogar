@@ -10,6 +10,7 @@
   const items={};
   for(const [format,preset] of Object.entries(data.presets||{}))items['preset:'+format]=preset;
   if(data.favorite)items.favorite={key:data.favorite,brand:data.brand,style:data.savedStyle};
+  for(const [key,style] of Object.entries(data.classics||{}))items['base:'+key]=style;
   for(const [key,style] of Object.entries(data.variants))items['v:'+key]=style;
   data.templates.forEach((t,i)=>{
    t.id ||= uid(); t.at ||= Date.now()-i;
@@ -24,6 +25,7 @@
   for(const [k,v] of Object.entries(items)){
    const id=k.slice(2);
    if(k.startsWith('preset:'))data.presets[k.slice(7)]=v;
+   if(k.startsWith('base:'))(data.classics??={})[k.slice(5)]=v;
    if(k.startsWith('v:'))data.variants[id]=v;
    if(k.startsWith('t:'))data.templates.push({...v,id});
    if(k.startsWith('h:'))data.history.push({...v,id,link:'https://paratuhogar.org/?s='+id});

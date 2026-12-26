@@ -1,0 +1,21 @@
+#studio-app .ms-collection-bar{display:flex;gap:6px;grid-column:1/-1;margin:6px 0 12px;flex-wrap:wrap}
+#studio-app .ms-collection-bar button{flex:auto;font-size:13px;padding:9px 6px;min-height:42px;border-radius:12px;background:#e7efff;color:#173c7b;font-weight:750}
+#studio-app .ms-library-dialog{box-sizing:border-box;width:min(1000px,96vw);max-width:96vw;height:90dvh;max-height:94dvh;padding:0 clamp(12px,3vw,30px) 24px;border:0;border-radius:22px;color:#152b48;background:#f5f7fb;overscroll-behavior:contain;overflow:auto}
+.ms-library-dialog::backdrop{background:#061932aa}
+#studio-app .ms-library-dialog header{position:sticky;top:0;z-index:2;background:#f5f7fb;display:flex;justify-content:space-between;align-items:center;padding:16px 0;font-size:22px}
+#studio-app .ms-library-dialog :is(select,button){padding:10px;border-radius:12px;border:1px solid #c9d6e6;background:white;color:#152b48;min-height:44px}
+#studio-app .ms-library-dialog p{font-size:14px;margin:10px 0;color:#455b77}
+#studio-app .ms-poster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,45%),1fr));gap:clamp(8px,2vw,18px);margin-top:12px}
+#studio-app .ms-poster-grid button{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;min-width:0;padding:7px 7px 12px;white-space:normal}
+#studio-app .ms-poster-grid button:is(:hover,[aria-pressed=true],:focus-visible){outline:3px solid #3667c1;outline-offset:1px}
+#studio-app .ms-poster-grid canvas{width:100%;height:auto;border-radius:7px;background:#e4ebf5;margin-bottom:4px}
+#studio-app .ms-poster-grid small{font-size:12px;color:#455b77}
+#studio-app .ms-collection-bar .ms-official-button{background:linear-gradient(120deg,#072668,#075ac8);color:white;border:1px solid #155fbe}
+#studio-app .ms-collection-bar .ms-official-button[aria-pressed=true]{box-shadow:inset 0 -4px #38e0fb}
+#studio-app .ms-library-dialog .ms-official-options:not([hidden]){display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;margin:8px 0 16px}
+#studio-app .ms-library-dialog .ms-official-options label{display:flex;align-items:center;gap:7px;margin:0;width:auto;min-height:42px;color:#163868;font-size:14px;cursor:pointer}
+#studio-app .ms-library-dialog .ms-official-options label:first-child{display:grid;flex:auto;max-width:100%}
+#studio-app .ms-library-dialog .ms-official-options input:not([type=checkbox]){width:100%;padding:10px;border:1px solid #b0c3dc;border-radius:8px;background:white;color:#193459}
+#studio-app .ms-library-dialog .ms-official-options input[type=checkbox]{width:19px;height:19px;min-height:19px;accent-color:#0953b7}
+#studio-app .ms-cutout:not([hidden]){display:flex;align-items:center;gap:6px;font-size:13px;min-height:42px;cursor:pointer}
+#studio-app .ms-cutout input{width:18px;height:18px;margin:0}
