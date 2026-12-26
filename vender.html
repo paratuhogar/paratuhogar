@@ -13,10 +13,10 @@
   <meta property="og:image" content="https://paratuhogar.org/assets/social/comerciales-v1.jpg">
   <link rel="icon" href="assets/icon-logo-96.webp">
   <link rel="stylesheet" href="css/home-fonts.css">
-  <link rel="stylesheet" href="css/vender.css?v=1">
+  <link rel="stylesheet" href="css/vender.css?v=2">
   <script defer src="js/gestor-invitation.js?v=venta1"></script>
   <script defer src="js/secure-data.js?v=20261226-team"></script>
-  <script defer src="js/team-landing.js?v=venta1"></script>
+  <script defer src="js/team-landing.js?v=venta2"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -24,10 +24,12 @@
   <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
   <symbol id="chat" viewBox="0 0 24 24"><path d="M4 17A10 10 0 1 1 8 21l-6 1Z"/><path d="M8 8q1 6 8 8l1-2-3-1-1 1-3-3 1-1-1-3Z"/></symbol>
   <symbol id="shop" viewBox="0 0 24 24"><path d="M4 12v9h16v-9M1 9l3-6h16l3 6a3 3 0 0 1-7 0 4 4 0 0 1-8 0 3 3 0 0 1-7 0ZM9 21v-6h6v6"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="currentColor" d="M10 8v8l6-4z"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M10 3q0 9 9 10-9 1-9 10-1-9-9-10 8-1 9-10M19 1v6m-3-3h6"/></symbol>
 </svg>
 <header><div class="wrap bar">
   <a class="brand" href="index.html"><img src="assets/icon-logo-96.webp" width="38" height="38" alt="">paratuhogar</a>
-  <nav aria-label="Secciones"><a href="#pasos">Cómo funciona</a><a href="#productos">Productos</a><a href="#comision">Comisiones</a><a href="#dudas">Preguntas</a></nav>
+  <nav aria-label="Secciones"><a href="#productos">Productos</a><a href="#studio">Magic Studio</a><a href="#comision">Comisiones</a><a href="#pasos">Primera venta</a><a href="#dudas">Preguntas</a></nav>
   <a class="join register-link" href="#acceso">Quiero vender <svg><use href="#arrow"/></svg></a>
 </div></header>
 <main>
@@ -35,9 +37,9 @@
     <div class="wrap lead">
       <div class="copy">
         <p class="host" role="status"><svg><use href="#shop"/></svg><span id="host">Para Tu Hogar · Equipo de ventas</span></p>
-        <h1>Tu propia tienda<br><em>en tu móvil.<svg viewBox="0 0 360 22" preserveAspectRatio="none" aria-hidden="true"><path d="M4 18Q175-3 354 10Q185 5 4 18" /></svg></em></h1>
-        <p class="intro">Comparte productos por WhatsApp y gana una comisión por cada venta entregada. Empieza sin comprar inventario.</p>
-        <div class="actions"><a href="#acceso" class="button register-link">Solicitar acceso gratis <svg><use href="#arrow"/></svg></a><a id="contact" aria-hidden="true" rel="noreferrer" target="_blank"><svg><use href="#chat"/></svg>Hablar por WhatsApp</a></div>
+        <h1>Vende desde<br><em>tu WhatsApp.<svg viewBox="0 0 360 22" preserveAspectRatio="none" aria-hidden="true"><path d="M4 18Q175-3 354 10Q185 5 4 18" /></svg></em></h1>
+        <p class="intro">Crea tu tienda gratis, comparte ofertas con tus contactos y gana una comisión por cada venta entregada.</p>
+        <div class="actions"><a href="#acceso" class="button register-link">Quiero empezar gratis <svg><use href="#arrow"/></svg></a><a id="contact" aria-hidden="true" rel="noreferrer" target="_blank"><svg><use href="#chat"/></svg>Hablar por WhatsApp</a></div>
         <p id="notice" role="status" hidden></p>
       </div>
       <div class="stage" aria-label="Ejemplo de una tienda y una conversación de venta">
@@ -52,60 +54,173 @@
             <div class="screen">
               <div class="speaker"></div>
               <div class="identity"><svg><use href="#shop"/></svg><b id="trial-person">Mi tienda</b></div>
-              <img src="assets/lavadora-demo.svg" alt="" fetchpriority="high" width="180" height="180">
-              <div class="product">Lavadora automática</div>
-              <div class="fake"><svg><use href="#chat"/></svg> Consultar por WhatsApp</div>
+              <img src="img_productos/optimized/b969c6dae65f9ea2-360.webp" alt="" fetchpriority="high" width="180" height="180">
+              <div class="product">Cafetera eléctrica</div>
+              <small id="phone-price">Para Tu Hogar</small><div class="fake"><svg><use href="#chat"/></svg> Consultar por WhatsApp</div>
             </div>
           </div>
-          <div class="bubble" aria-hidden="true">¿Tienes esta lavadora?<small>10:24</small></div>
+          <div class="bubble" aria-hidden="true"><span id="question">¿Tienes la cafetera?</span><small>10:24</small></div>
           <div class="ticket" aria-hidden="true"><span><svg><use href="#check"/></svg></span><div>Pedido entregado<small>Comisión generada</small></div></div>
         </div>
         <button type="button" id="customize" aria-haspopup="dialog">Probar con mi nombre <svg><use href="#arrow"/></svg></button>
       </div>
     </div>
   </section>
-  <section id="pasos" class="wrap block">
-    <p class="kicker">De la invitación a tu primera venta</p><h2>Así funciona</h2>
-    <ol>
-      <li><h3>Activa tu cuenta</h3><p>Solicita acceso gratis. Cuando el comercial que te invitó apruebe tu solicitud, podrás entrar con tu teléfono y contraseña.</p></li>
-      <li><h3>Comparte tu catálogo</h3><p>Elige un producto, confirma su disponibilidad y comparte tu enlace. Ayuda a tu cliente a elegir y registra el pedido.</p></li>
-      <li><h3>Cobra por cada entrega</h3><p>Tu comercial revisa tus pedidos y te paga la comisión acordada por cada venta entregada. Conserva el recibo.</p></li>
-    </ol>
+
+  <div class="benefits wrap"><span><svg><use href="#check"/></svg>Registro gratis</span><span><svg><use href="#check"/></svg>Sin comprar inventario</span><span><svg><use href="#check"/></svg>Desde el móvil</span><span><svg><use href="#check"/></svg>A tu ritmo</span></div>
+  <section id="productos" class="block wrap">
+    <p class="kicker">Tu escaparate</p>
+    <div class="row"><h2>¿Qué venderías primero?</h2><a class="link" href="index.html">Explorar catálogo completo <svg><use href="#arrow"/></svg></a></div>
+    <p>Elige un producto y mira cómo quedaría en un estado de WhatsApp con el nombre de tu tienda.</p>
+    <div class="catalog" role="region" aria-label="Productos de ejemplo" tabindex="0">
+      <article data-tag="Un café en casa" data-question="¿Tienes la cafetera?" style="--tint:#ffead4">
+        <a href="producto/cafetera-electrica-eko/">
+          <div class="photo"><img src="img_productos/optimized/b969c6dae65f9ea2-360.webp" width="240" height="180" loading="lazy" alt=""><svg><use href="#arrow"/></svg></div>
+          <h3>Cafetera eléctrica</h3><div class="spec"><span>EKO</span><b>Ver ficha</b></div>
+        </a>
+        <button type="button"><svg><use href="#spark"/></svg> Probar anuncio</button>
+      </article>
+      <article data-contrast="1.24" data-tag="Sobre dos ruedas" data-question="¿Me enseñas la bicicleta?" style="--tint:#d4f5e1">
+        <a href="producto/bicicleta-de-montana-x-eko/">
+          <div class="photo"><img src="img_productos/optimized/7361befb22448894-360.webp" width="240" height="180" loading="lazy" alt=""><svg><use href="#arrow"/></svg></div>
+          <h3>Bicicleta de montaña</h3><div class="spec"><span>X EKO</span><b>Ver ficha</b></div>
+        </a>
+        <button type="button"><svg><use href="#spark"/></svg> Probar anuncio</button>
+      </article>
+      <article data-tag="Cine en casa" data-question="¿Tienes ese proyector?" style="--tint:#e2e5ff">
+        <a href="producto/proyector-multimedia-full-hd-steren-pro-380/">
+          <div class="photo"><img src="img_productos/optimized/2d44a9a58c30d7a7-360.webp" width="240" height="180" loading="lazy" alt=""><svg><use href="#arrow"/></svg></div>
+          <h3>Proyector Full HD</h3><div class="spec"><span>Steren PRO-380</span><b>Ver ficha</b></div>
+        </a>
+        <button type="button"><svg><use href="#spark"/></svg> Probar anuncio</button>
+      </article>
+      <article data-tag="Cocina a tu gusto" data-question="¿De cuántos litros es?" style="--tint:#ffe1da">
+        <a href="producto/freidora-de-aire-4-2l-sankey/">
+          <div class="photo"><img src="img_productos/optimized/afb96c3218ab9353-360.webp" width="240" height="180" loading="lazy" alt=""><svg><use href="#arrow"/></svg></div>
+          <h3>Freidora de aire</h3><div class="spec"><span>Sankey · 4,2 L</span><b>Ver ficha</b></div>
+        </a>
+        <button type="button"><svg><use href="#spark"/></svg> Probar anuncio</button>
+      </article>
+      <article data-tag="Una brisa donde quieras" data-question="¿Es recargable?" style="--tint:#d9f1ff">
+        <a href="producto/ventilador-recargable-16-eko/">
+          <div class="photo"><img src="img_productos/optimized/e2afb1792e5daec8-360.webp" width="240" height="180" loading="lazy" alt=""><svg><use href="#arrow"/></svg></div>
+          <h3>Ventilador recargable</h3><div class="spec"><span>EKO · 16 pulgadas</span><b>Ver ficha</b></div>
+        </a>
+        <button type="button"><svg><use href="#spark"/></svg> Probar anuncio</button>
+      </article>
+      <article data-tag="Más fresco en casa" data-question="¿Tienes este split?" style="--tint:#f2e5ff">
+        <a href="producto/split-1t-milexus/">
+          <div class="photo"><img src="img_productos/optimized/ecd216642f4520c3-360.webp" width="240" height="180" loading="lazy" alt=""><svg><use href="#arrow"/></svg></div>
+          <h3>Aire acondicionado</h3><div class="spec"><span>Milexus · 1 tonelada</span><b>Ver ficha</b></div>
+        </a>
+        <button type="button"><svg><use href="#spark"/></svg> Probar anuncio</button>
+      </article>
+
+    </div>
+    <div class="row controls"><small>Precios de referencia en USD. Confirma existencias, precio y entrega antes de ofrecer un producto.</small>
+      <div class="slide"><button aria-label="Producto anterior" id="prev"><svg><use href="#arrow"/></svg></button><button aria-label="Producto siguiente" id="next"><svg><use href="#arrow"/></svg></button></div>
+    </div>
   </section>
-  <section class="light" id="productos"><div class="wrap block">
-    <div class="row"><h2>¿Qué puedes vender?</h2><a class="link" href="index.html">Explorar catálogo completo <svg><use href="#arrow"/></svg></a></div>
-    <div class="catalog">
-      <a href="producto/refrigerador-12-2-pies-chiq/"><img src="img_productos/Refrigerador12.2piesCHIQ.jpg" loading="lazy" width="180" height="180" alt=""><span>Refrigerador CHiQ de 12.2 pies</span><svg><use href="#arrow"/></svg></a>
-      <a href="producto/lavadora-automatica-9kg-lg/"><img src="/img_productos/optimized/dac00d7e47b82f33-360.webp" loading="lazy" width="180" height="180" alt=""><span>Lavadora automática LG de 9 kg</span><svg><use href="#arrow"/></svg></a>
-      <a href="producto/estacion-de-energia-1kw-must/"><img src="img_productos/EstaciondeenergiaMUST1kwcon1280Wh.jpg" loading="lazy" width="180" height="180" alt=""><span>Estación de energía MUST de 1 kW</span><svg><use href="#arrow"/></svg></a>
-      <a href="producto/smart-tv-60-sankey/"><img src="img_productos/SmartTV60SANKEY.jpg" loading="lazy" width="180" height="180" alt=""><span>Smart TV Sankey de 60 pulgadas</span><svg><use href="#arrow"/></svg></a>
-      <a href="producto/cocina-infrarroja-1200w-challenger/"><img src="img_productos/Cocinainfrarroja1200W1QChallenger.jpg" loading="lazy" width="180" height="180" alt=""><span>Cocina infrarroja Challenger de 1200 W</span><svg><use href="#arrow"/></svg></a>
-      <a href="producto/arrocera-decakila-1-8-litros-con-vaporera/"><img src="img_productos/Arrocera1.8LconVaporeraDecakila.jpg" loading="lazy" width="180" height="180" alt=""><span>Arrocera Decakila de 1.8 litros con vaporera</span><svg><use href="#arrow"/></svg></a>
+  <section id="studio" class="night">
+    <div class="wrap block split">
+      <div>
+        <p class="kicker"><svg><use href="#spark"/></svg> Magic Studio · Demostración</p>
+        <h2 tabindex="-1">Tu primer anuncio, con tu firma.</h2>
+        <p>Prueba un diseño con tu nombre. En tu cuenta podrás combinar productos, añadir tu enlace y preparar imágenes para tus estados.</p>
+        <div class="fields">
+          <label>Nombre de la tienda<input id="brand-name" maxlength="32" autocomplete="off" placeholder="Ej. La tienda de Ana"></label>
+          <label>Producto<select id="featured"></select></label>
+        </div>
+        <fieldset><legend>Formato</legend><label><input type="radio" name="shape" value="story" checked>Estado</label><label><input type="radio" name="shape" value="square">Publicación</label></fieldset>
+        <button class="button" id="save" disabled>Descargar ejemplo <svg><use href="#arrow"/></svg></button>
+        <p class="fine" id="save-status" role="status">La imagen se crea en tu móvil. No se publica ni se guardan tus datos.</p>
+      </div>
+      <div class="artwork">
+        <canvas id="poster" width="720" height="1280" role="img" aria-label="Anuncio de ejemplo"></canvas>
+        <button id="style-change">Cambiar estilo ↻</button>
+      </div>
     </div>
-    <p>Estos son ejemplos. Comprueba el precio y las existencias antes de publicar una oferta.</p>
-  </div></section>
+  </section>
   <section id="comision" class="wrap block split">
-    <div><p class="kicker">Simulador</p><h2>Calcula tu comisión</h2>
-    <p>Pregunta a tu comercial cuánto recibirás por unidad y cuándo te pagará. Escribe esa cantidad y prueba con distintas entregas.</p>
-    <p>El resultado es una estimación. Las ventas canceladas o pendientes de entrega no generan comisión.</p></div>
-    <div class="calculator">
-      <label>Comisión por unidad (USD)<input id="unit" placeholder="Ej. 5,00" inputmode="decimal" maxlength="9" autocomplete="off"></label>
-      <label>Unidades entregadas<input id="units" type="number" inputmode="numeric" min="1" max="99" value="1"></label>
-      <div>Total estimado <output id="estimate" for="unit units" aria-live="polite">— USD</output></div>
+    <div>
+      <p class="kicker">Simulador de comisiones</p>
+      <h2>¿Cuánto podrías ganar?</h2>
+      <p>Prueba con cinco entregas semanales a 5 USD por unidad. Cambia las cantidades para explorar otros escenarios.</p>
+      <p>Es un ejemplo, sin garantía de ingresos. Tu comercial revisa tus pedidos y te paga la comisión acordada por cada venta entregada. Confirma el importe y la fecha de pago antes de ofrecer el producto.</p>
     </div>
+    <div class="calculator">
+      <div class="calc-row"><label for="unit">Comisión por unidad (USD)</label><input id="unit" inputmode="decimal" maxlength="9" value="5" autocomplete="off"></div>
+      <input id="rate-range" type="range" min="0" max="50" step="0.01" value="5" aria-label="Ajustar comisión por unidad en USD">
+      <div class="calc-row"><label for="units">Entregas por semana</label><input id="units" type="number" inputmode="numeric" min="1" max="99" value="5"></div>
+      <input id="count-range" type="range" min="1" max="99" value="5" aria-label="Ajustar entregas semanales">
+      <div class="calc-row"><span>En una semana</span><output id="estimate" for="unit units" aria-live="polite">25.00 USD</output></div>
+      <div class="calc-row four"><b>En 4 semanas</b><output id="month" for="unit units" aria-live="polite">100.00 USD</output></div>
+    </div>
+  </section>
+  <section class="light" id="pasos"><div class="wrap block split">
+    <div>
+      <p class="kicker">Una venta de ejemplo</p>
+      <h2>De «me interesa» a «entregado».</h2>
+      <p>Así podrías atender a alguien que responde a tu estado. Prueba cada paso para ver cómo avanza el pedido.</p>
+      <ol>
+        <li><button aria-pressed="true">Publicas tu oferta</button></li>
+        <li><button aria-pressed="false">Respondes al cliente</button></li>
+        <li><button aria-pressed="false">Registras el pedido</button></li>
+        <li><button aria-pressed="false">Confirmas la entrega</button></li>
+      </ol>
+    </div>
+    <div class="conversation">
+      <div class="chat-head"><svg><use href="#chat"/></svg><span id="chat-name">Mi tienda</span></div>
+      <div class="thread" aria-live="polite">
+        <p><img id="chat-img" width="80" height="68" alt=""><b id="chat-product"></b><span>¿Te interesa? Escríbeme para confirmar el precio y la entrega.</span><small>9:00 a. m. · Estado</small></p>
+        <p hidden><span id="reply"></span><small>10:15 a. m. · Cliente</small></p>
+        <p hidden>¡Hola! Te paso la ficha. ¿En qué reparto sería la entrega? Así puedo confirmar el total con mensajería.<small>10:20 a. m. · Tú</small></p>
+        <p hidden>Ya confirmé los datos contigo y registré tu pedido. Te aviso en cuanto esté aprobado.<small>10:35 a. m. · Tú</small></p>
+        <p hidden>Pedido entregado. Ya puedes consultar tu comisión y coordinar el cobro con tu comercial.<small>Tras la entrega · Panel de ventas</small></p>
+      </div>
+      <button id="advance" class="join">Ver la respuesta</button>
+    </div>
+  </div></section>
+  <section class="wrap block" id="academia">
+    <p class="kicker">Academia Para Tu Hogar</p>
+    <h2>Aprende mientras vendes</h2>
+    <p>Abre una guía para ver los pasos en una cuenta de ejemplo. Los vídeos solo se descargan cuando los eliges.</p>
+    <div class="lessons">
+      <button type="button" data-clip="tienda" aria-haspopup="dialog"><svg><use href="#play"/></svg><span><b>Tu tienda personal</b>Copia el enlace que identifica tus ventas.</span></button>
+      <button type="button" data-clip="oferta" aria-haspopup="dialog"><svg><use href="#play"/></svg><span><b>Catálogo y WhatsApp</b>Prepara una oferta y envíala a tus contactos.</span></button>
+      <button type="button" data-clip="studio" aria-haspopup="dialog"><svg><use href="#play"/></svg><span><b>Magic Studio</b>Diseña una tarjeta vertical para tu estado.</span></button>
+      <button type="button" data-clip="comparar" aria-haspopup="dialog"><svg><use href="#play"/></svg><span><b>Comparar equipos</b>Ayuda a elegir entre dos modelos.</span></button>
+      <button type="button" data-clip="cotizar" aria-haspopup="dialog"><svg><use href="#play"/></svg><span><b>Cotizaciones</b>Presenta un presupuesto con varios productos.</span></button>
+      <button type="button" data-clip="seguimiento" aria-haspopup="dialog"><svg><use href="#play"/></svg><span><b>Seguimiento</b>Recuerda cuándo retomar una conversación.</span></button>
+      <button type="button" data-clip="pedido" aria-haspopup="dialog"><svg><use href="#play"/></svg><span><b>Pedidos</b>Revisa cantidades antes de confirmar.</span></button>
+      <button type="button" data-clip="comisiones" aria-haspopup="dialog"><svg><use href="#play"/></svg><span><b>Saldo y ventas</b>Distingue lo cobrado de lo pendiente.</span></button>
+      <button type="button" data-clip="entrega" aria-haspopup="dialog"><svg><use href="#play"/></svg><span><b>Mensajería</b>Consulta la tarifa según la zona de entrega.</span></button>
+
+    </div>
+    <div class="numbers" hidden><div><b id="items"></b>productos disponibles</div><div><b id="categories"></b>categorías con existencias</div><div><b>9</b>guías para probar aquí</div></div>
   </section>
   <section id="stories" class="wrap" hidden><h2>Experiencias del equipo</h2><div class="reviews"></div></section>
+  <section id="mentor" class="wrap" hidden>
+    <div id="avatar" aria-hidden="true"></div><div><p class="kicker">Tu contacto comercial</p><h2 id="person"></h2>
+    <p>Pregunta qué producto te conviene ofrecer primero, cómo se coordina la entrega y cuándo cobrarás.</p></div>
+    <a class="join" id="ask" rel="noreferrer" target="_blank"><svg><use href="#chat"/></svg>Preguntar por WhatsApp</a>
+  </section>
   <section class="wrap block split" id="dudas">
     <h2>Preguntas frecuentes</h2>
     <div>
       <details><summary>¿Cuánto cuesta empezar?</summary>El registro es gratis. Puedes compartir el catálogo sin comprar productos por adelantado.</details>
+      <details><summary>¿Puedo vender sin local ni horario fijo?</summary>Sí. Elige cuándo compartir y atender a tus contactos. Confirma los horarios de entrega antes de comprometer una fecha.</details>
       <details><summary>¿Necesito experiencia?</summary>Puedes empezar con productos que ya conoces. Tendrás fichas, fotos y textos para compartir con tus contactos.</details>
       <details><summary>¿Qué hago si alguien quiere comprar?</summary>Confirma el modelo, el precio y los datos de entrega. Registra el pedido en tu cuenta para que tu comercial lo revise. Puedes consultar el estado en Pedidos.</details>
+      <details><summary>¿Quién entrega el producto?</summary>Registra la dirección y confirma el costo de mensajería. Tu comercial revisa el pedido y el equipo de reparto coordina la entrega con el cliente.</details>
+      <details><summary>¿Cómo ahorro datos móviles?</summary>En Más, abre Conexión y ahorro de datos para preparar el catálogo sin conexión. Al reconectar, confirma el precio y las existencias antes de cerrar la venta.</details>
+      <details><summary>¿Y si el producto falla?</summary>Consulta la garantía de cada modelo, guarda la factura y abre la solicitud de garantía desde el pedido. Tu comercial puede ayudarte con el seguimiento.</details>
+      <details><summary>¿Qué pasa si cancelan?</summary>Un pedido pendiente o cancelado no genera comisión. Comprueba su estado en tu panel antes de solicitar un pago.</details>
       <details><summary>¿Quién me paga y cuándo?</summary>El comercial que te invitó es responsable de pagarte. Antes de ofrecer cada producto, acuerda el importe, la fecha y el método de pago. Solo cuentan las ventas entregadas.</details>
       <details><summary>¿Qué pasa después de solicitar acceso?</summary>Tu comercial revisará la solicitud. Una vez aprobada, entra con tu teléfono y tu contraseña personal. No compartas tu contraseña.</details>
     </div>
   </section>
-  <section id="acceso"><div class="wrap row"><h2>¿Empezamos?</h2><a class="button register-link" href="#acceso">Solicitar acceso gratis <svg><use href="#arrow"/></svg></a></div></section>
+  <section id="acceso"><div class="wrap row"><div><h2>¿Listo para tu primera venta?</h2><p id="access-copy">Envía tu solicitud gratis. Cuando tu comercial la apruebe, podrás entrar con tu teléfono y contraseña y compartir tu tienda.</p></div><a class="button register-link" href="#acceso">Quiero mi tienda gratis <svg><use href="#arrow"/></svg></a></div></section>
 </main>
 <footer class="wrap">Para Tu Hogar · Equipo comercial</footer>
 <dialog aria-labelledby="preview-title">
@@ -116,6 +231,12 @@
     <label>Estilo<select id="trial-style"><option>Vitrina</option><option>Lista rápida</option><option>Destacado</option><option>Ofertas</option><option>Premium</option></select></label>
     <button class="button">Ver mi tienda de ejemplo</button>
   </form>
+</dialog>
+<dialog id="lesson" aria-labelledby="lesson-title">
+  <form method="dialog"><button aria-label="Cerrar guía">Cerrar ×</button></form>
+  <h2 id="lesson-title"></h2>
+  <video controls muted playsinline preload="none"></video>
+  <p id="instructions"></p>
 </dialog>
 </body>
 </html>

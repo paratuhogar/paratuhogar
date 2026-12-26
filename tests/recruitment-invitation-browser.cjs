@@ -46,7 +46,7 @@ async function scenario(t,{blockedStorage=false,profile={},queryFailure=false,se
    let rel=url.pathname==='/'?'index.html':decodeURIComponent(url.pathname.slice(1));
    if(rel.endsWith('/'))rel+='index.html';
    const file=path.resolve(root,rel);
-   if(file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.html')?'text/html':file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'application/octet-stream'});
+   if(file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.html')?'text/html':file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.mp4')?'video/mp4':file.endsWith('.webp')?'image/webp':file.endsWith('.json')?'application/json':'application/octet-stream'});
   }
   return route.fulfill({body:'',contentType:req.resourceType()==='stylesheet'?'text/css':'application/json'});
  });
@@ -170,7 +170,60 @@ test('legacy invitation, public copy, mobile layout and local shop preview',asyn
  assert.equal(await p.innerText('#estimate'),'7.00 USD');
  await p.fill('#units','-2');assert.equal(await p.innerText('#estimate'),'Revisa las cantidades');
  await p.locator('.register-link').first().click();
+ await p.waitForURL('**/index.html?registro=comercial**');
+ await p.locator('#reg-invitation').waitFor();
  await p.waitForFunction(()=>document.querySelector('#reg-invitation').textContent.includes('José Alfredo'));
  assert.doesNotMatch(await p.locator('#login-overlay').innerText(),/gestor/i);
  assert.deepEqual(s.errors,[]);
+});
+
+test('escaparate · anuncios, conversación y comisión sin registros ni pedidos reales',async t=>{
+ const {page:p,errors,inserts,f}=await scenario(t);
+ await p.waitForURL('**/vender.html?**');
+ await p.locator('.numbers').waitFor({timeout:7000});
+ const clips=[],writes=[];
+ p.on('request',r=>{
+  if(r.url().includes('/academia/'))clips.push(r.url());
+  if(r.method()==='POST'&&r.url().includes('/functions/')&&!['stories','image','visit'].includes(r.postDataJSON().op||r.postDataJSON().operation))writes.push(r.url());
+ });
+ assert.equal(await p.locator('.catalog article').count(),6);
+ assert.equal(await p.locator('#lesson video').getAttribute('src'),null);
+ await p.locator('.catalog button').first().click();
+ await p.fill('#brand-name','Tienda de Ana');
+ for(let i=0;i<6;i++){
+  await p.selectOption('#featured',String(i));
+  await p.waitForFunction(()=>!document.querySelector('#save').disabled);
+  assert.match(await p.getAttribute('#poster','aria-label'),/Tienda de Ana/);
+  assert.equal(await p.evaluate(()=>document.querySelector('#poster').height),1280);
+ }
+ await p.selectOption('#featured','1');
+ await p.locator('input[value=square]').check();
+ await p.waitForFunction(()=>document.querySelector('#poster').height===720&&!document.querySelector('#save').disabled);
+ const downloaded=p.waitForEvent('download');await p.click('#save');
+ const file=await downloaded;
+ assert.match(file.suggestedFilename(),/publicacion/);
+ assert.ok(fs.statSync(await file.path()).size>5000);
+ assert.equal(await p.innerText('#chat-name'),'Tienda de Ana');
+ for(let i=0;i<3;i++)await p.click('#advance');
+ assert.match(await p.innerText('.thread'),/Pedido entregado/);
+ await p.click('#advance');assert.equal(await p.locator('.thread p:visible').count(),1);
+ await p.fill('#unit','0,29');await p.fill('#units','3');
+ assert.equal(await p.innerText('#month'),'3.48 USD');
+ await p.fill('#rate-range','5');await p.fill('#count-range','20');
+ assert.equal(await p.innerText('#month'),'400.00 USD');
+ assert.equal(await p.locator('[data-clip]').count(),9);
+ assert.deepEqual(clips,[]);
+ await p.click('[data-clip=studio]');await p.waitForSelector('#lesson[open]');
+ assert.match(await p.getAttribute('#lesson video','src'),/studio\.mp4/);
+ await p.click('#lesson button');await p.waitForFunction(()=>!document.querySelector('#lesson video').hasAttribute('src'));
+ assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);assert.deepEqual(inserts,[]);assert.equal(f.writes,0);
+ if(process.env.LANDING_SHOTS){
+  for(const width of [390,1366]){
+   await p.setViewportSize({width,height:860});
+   for(const id of ['productos','studio','comision','pasos','academia']){
+    await p.locator('#'+id).evaluate(el=>el.scrollIntoView());
+    await p.screenshot({path:process.env.LANDING_SHOTS+'/'+id+'-'+width+'.png'});
+   }
+  }
+ }
 });

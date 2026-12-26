@@ -500,6 +500,22 @@ async function main() {
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${sitemapEntries.join('\n')}\n</urlset>\n`;
   await writeFile(join(ROOT, 'sitemap.xml'), sitemap, 'utf8');
 
+  // Reuse public prices from this run. No extra requests or seller-specific data.
+  const invitation = await readFile(join(ROOT, 'vender.html'), 'utf8').catch(error => {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  });
+  if (invitation) {
+    const featured = new Set([...invitation.matchAll(/href="producto\/([a-z0-9-]+)\/"/g)].map(m => m[1]));
+    const live = generated.filter(p => p.available && p.indexable);
+    const preview = {
+      count: live.length,
+      categories: new Set(live.map(p => String(p.product.categoria || '').trim()).filter(Boolean)).size,
+      prices: Object.fromEntries(live.filter(p => featured.has(p.slug))
+        .map(p => [p.slug, Number(p.product.precio ?? p.product.price)]))
+    };
+    await writeFile(join(OUTPUT_ROOT, 'vitrina.json'), JSON.stringify(preview) + '\n');
+  }
   const manifest = generated.map(page => ({
     id: page.product.id,
     slug: page.slug,

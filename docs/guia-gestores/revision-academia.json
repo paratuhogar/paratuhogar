@@ -43,7 +43,7 @@
   "css/subgestor-review.css": "32ce3bf0b7c53cf9f688442d5b1ac1af30af8df3851f9ae5c77a0040a4ca40fd",
   "css/subgestores.css": "dd3c02fa464187b4db188507d65f935191f85a4bcacf89242f8a17ea60fed66f",
   "css/tailwind-input.css": "cc1a7ad0d019ddb1d32d0ecb588ba0ac26ce41d8625dd6c366348b25f83a28ec",
-  "css/vender.css": "1fb7f193fe729532f577ecf984f721ab1089f3ac021f0178a33e768102ff0ebe",
+  "css/vender.css": "a9c7977775b4f3ffd435bb26363ba11501f664eb776fc1eb40471a2bfe4f2d60",
   "css/work-navigation.css": "2c0a864c7238757812f218c32f2a42db524b705b5280bc7c08ebf91b3f774a13",
   "css/work-welcome.css": "18fa3795027c92abdcfe3624e4821f5165a4a3adf06907941fedd9064980766d",
   "estadisticas.html": "fuera del panel de ventas",
@@ -169,7 +169,7 @@
   "js/studio-workspace.js": "60b2812879e01721b6c14b4bd2fa24da7c0926667fbec8cbe5392f746aa86195",
   "js/subgestor-review.js": "c99719dda34b6b8d5d4c8a2feb736fa7580e1db294ba9c2a83baa151658eaa61",
   "js/team-invite.js": "3ef2bf15eaa66c3b627723680befcee5e46c47703a856f31da81b1e55d11675b",
-  "js/team-landing.js": "413a1b62a9b5050c60b122baa9a8a4e3a0170554bf762fbf2192e51d794312f6",
+  "js/team-landing.js": "e9036cd3bcc132793857fb0d6da466af4e47af94addaf321ec0759064942682e",
   "js/team-panel.js": "13cc39a22b247c642c5a2036a8669994b2ad890f7bb8650869209784e4e3511d",
   "js/theme.js": "643a507e47f68c7599b0deda9ece05fd9228215e4b584d3255bd3f70bbba4e35",
   "js/work-welcome.js": "e014b245a7c46ee2b207c9a43111b8d92273ede1cc7bb86770e3b55f815a7bb8",
@@ -215,5 +215,5 @@
   "supabase/functions/secure-data/subgestor-review.mjs": "4394c8f74b0db361632bf6306384e2b6f27a20270e65a600e1d28933f5e3600b",
   "supabase/functions/secure-data/team.mjs": "1a1fa1d807ba815139c942d9f15944e340c5e1bbfe1b0e72196b2c033f0f5304",
   "system-events.js": "d39616d06c2a5555c8854f010d1a930c1de093583d89ff7cc7e1ccc6c737d21f",
-  "vender.html": "e2a19bc87bb8ebfd0912855ddd5c7264a81b0c7c7348a03f6d8f8916def6e40e"
+  "vender.html": "8126e72ca6f4099b2221e95c59de02cdcb582ec4905ae028ec3b3a32f78fd916"
 }

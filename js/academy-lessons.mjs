@@ -140,7 +140,7 @@ guide('actividad',4,'star','Revisa tus puntos y reclama faltantes','avisos notif
 guide('equipo',4,'team','Gestiona tus subgestores','invitar crear equipo red enlace registro subgestor solicitudes aprobar nómina pago vale',[
  ['Mi dashboard','Como principal entra en Más y abre Subgestores. Con bono doble, 3 puntos suman 6 al principal y 3 al subgestor.','#btn-dash-mas'],
  ['Subgestores','Abre Avisos o Resultados. Filtra por actividad y guarda notas. Recuperar acceso crea un enlace de 15 minutos.','#btn-open-subgestores'],
- ['Invitar','Comparte tu invitación por enlace o QR. La persona verá una tienda de ejemplo, el simulador y tu contacto. También puedes enviar el registro directo. En Solicitudes pulsa Aprobar y saludar o archiva con motivo.'],
+ ['Invitar','Comparte tu invitación por enlace o QR. La persona puede personalizar una tienda, descargar un anuncio de muestra, simular comisiones semanales y ver las guías antes de contactarte. También puedes enviar el registro directo. En Solicitudes pulsa Aprobar y saludar o archiva con motivo.'],
  ['Pedidos pendientes','Comprueba entrega y comisión. Edita, aprueba o rechaza con motivo.'],
  ['Nómina por pagar','Transfiere antes de pulsar Marcar como pagado o Liquidar pedidos. Confirma el total y consulta Recibos antes de reintentar.']
 ],['¿Qué enlace sirve para incorporar a alguien al equipo?','El de registro de subgestores','El de compra de un producto','Los enlaces de venta y los de registro tienen fines diferentes.'],'network');

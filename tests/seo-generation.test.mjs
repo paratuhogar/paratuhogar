@@ -141,3 +141,15 @@ test('navigation-only regeneration preserves commercial HTML, sitemap and public
   execFileSync(process.execPath,['scripts/generate-product-pages.mjs','--refresh-navigation'],{cwd:dir,env:{...process.env,SUPABASE_URL:'https://fixture.supabase.co'}});
   assert.equal(await readFile(file,'utf8'),updated,'refresh is idempotent when configuration is unchanged');
 });
+
+test('la vitrina solo publica precios de venta disponibles y totales del catálogo',async t=>{
+ const dir=await generate(t);
+ await writeFile(join(dir,'vender.html'),'<a href="producto/bateria-disponible/"></a><a href="producto/bateria-temporalmente-agotada/"></a>');
+ await writeFile(join(dir,'products.json'),JSON.stringify([...fixtures,{id:'6',nombre:'Cafetera',categoria:'COCINA',precio:20,comision:10,disponible:'SI'}]));
+ runGenerator(dir);
+ const read=async()=>JSON.parse(await readFile(join(dir,'producto/vitrina.json'),'utf8'));
+ assert.deepEqual(await read(),{count:2,categories:2,prices:{'bateria-disponible':200}});
+ await writeFile(join(dir,'products.json'),JSON.stringify([{...fixtures[0],precio:115,comision:8}]));
+ runGenerator(dir);
+ assert.deepEqual(await read(),{count:1,categories:1,prices:{'bateria-disponible':115}});
+});

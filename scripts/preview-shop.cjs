@@ -9,7 +9,7 @@ async function start(){
  const {summary}=await import('../tests/fixtures/ranking.mjs');
  const storage=new Map(),shortLinks=new Map();
  const roles=['gestor','admin'];
- const assets=new Set(['gestores.html','vender.html','assets/lavadora-demo.svg','img_productos/optimized/dac00d7e47b82f33-360.webp','studio.html','assets/fonts/Manrope.ttf','icons/icon-192.png','assets/icon-logo-96.webp','img_productos/Arrocera1LconVaporeraDecakila.jpg','img_productos/Arrocera1.8LconVaporeraDecakila.jpg',...products.map(p=>p.thumbnail.slice(1)),
+ const assets=new Set(['gestores.html','vender.html','studio.html','assets/fonts/Manrope.ttf','icons/icon-192.png','assets/icon-logo-96.webp','img_productos/Arrocera1LconVaporeraDecakila.jpg','img_productos/Arrocera1.8LconVaporeraDecakila.jpg',...products.map(p=>p.thumbnail.slice(1)),
  ...fs.readdirSync(path.resolve(__dirname,'../assets/fonts')).filter(n=>n.endsWith('.woff2')).map(n=>'assets/fonts/'+n)]);
  for(const [,file] of fs.readFileSync(path.resolve(__dirname,'../gestores.html'),'utf8').matchAll(/<img [^>]*src="(img_productos\/[\w.\-]+\.jpg)"/g))assets.add(file);
  let handler,login,fixture;
@@ -18,6 +18,13 @@ async function start(){
    if(req.headers.host!==new URL(origin).host){res.writeHead(403);res.end();return true}
    res.setHeader('Content-Security-Policy',"default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' data: blob:; form-action 'self'; frame-ancestors 'none';worker-src 'none'");
    if(url.pathname.startsWith('/__')||url.pathname==='/service-worker.js'){res.writeHead(404);res.end();return true}
+   if(url.pathname==='/producto/vitrina.json'||/^\/assets\/academia\/[a-z]+\.mp4$/.test(url.pathname)){
+    const local=path.join(__dirname,'..',url.pathname);
+    if(fs.existsSync(local)){
+     res.setHeader('content-type',url.pathname.endsWith('.json')?'application/json':'video/mp4');
+     res.end(fs.readFileSync(local));return true;
+    }
+   }
    if(/^\/img_productos\/optimized\/(?:mini\/[\da-f]+\.json|[\da-f]+-\d+\.(?:webp|avif))$/.test(url.pathname)){
     const pathLocal=path.join(__dirname,'..',url.pathname);
     if(fs.existsSync(pathLocal)){
