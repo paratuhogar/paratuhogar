@@ -1,5 +1,6 @@
 // Secondary catalogue enhancements. No supplier calls, prices or checkout writes.
 import {$,esc,api,css,valid} from './sales-api.mjs';
+let proposal,accepted;
 let owner,settings,visit,request,version=0,detailId,only=false,items,reviewList=[];
 const grid=$('#productos-container'),params=new URLSearchParams(location.search);
 const uuid=id=>PTHAffiliate.uuid(id)?id:null;
@@ -10,6 +11,7 @@ function track(event,p){
  api('event',{owner,event,product:p?String(p.id):undefined}).catch(()=>{});
 }
 export function reset(){
+ proposal=accepted=null;
  version++;detailId=owner=settings=request=items=null;only=false;reviewList=[];
  visit?.abort();visit=null;
  const recommended=$('#store-recommended');
@@ -18,6 +20,11 @@ export function reset(){
  delete document.body.dataset.shopTheme;document.body.style.removeProperty('--store-color');
 }
 export function inSelection(){return only&&!!items&&owner===current()}
+export function orderSelection(){
+ if(!owner||owner!==current())return null;
+ if(!proposal)return inSelection()?uuid(params.get('seleccion')):null;
+ return cart.some(row=>accepted?.has(row))?proposal.id:null;
+}
 export function arrange(list,filtered,sort){
  const el=$('#store-welcome');if(!el||owner!==current())return list;
  el.hidden=!el.childElementCount||(filtered&&!items);
@@ -61,7 +68,7 @@ export async function actions(event){
   const v=version;
   try{
    const m=await import('./shop-actions.mjs');
-   if(v===version&&customer()&&btn.isConnected)await m.action(btn,{owner,items,track,active:()=>v===version&&customer()&&owner===current()&&btn.isConnected});
+   if(v===version&&customer()&&btn.isConnected)await m.action(btn,{owner,items,proposal,accept:rows=>{accepted=new Set(rows)},track,active:()=>v===version&&customer()&&owner===current()&&btn.isConnected});
   }catch{alert('No pudimos abrir esta opción. Comprueba la conexión.')}
  }
 }
@@ -119,6 +126,7 @@ export async function start(){
   }).catch(()=>{});
   controls($('.sv-feed',area),reviewList);
   const s=data.set;
+  if(s?.kind==='quote')proposal={...s,id:set};
   if(s){items=new Map(s.items.map(t=>[t.id,t.qty]));only=true}
   bar.innerHTML=(intro?'<strong>'+esc(intro)+'</strong>':'')+
    (group?'<a target="_blank" rel="noopener noreferrer" href="'+esc(group)+'">Grupo de clientes ↗</a>':'')+

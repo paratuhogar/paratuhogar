@@ -80,3 +80,18 @@ dialog.sh[open]{display:flex;flex-direction:column}dialog.sh::backdrop{backgroun
 .sh .sh-brief .primary{display:block;width:100%;min-height:46px;margin:10px 0}
 .sh details progress{width:100%;accent-color:var(--mint)}
 @media(max-width:560px){.sh .sh-brief{padding:12px}.sh .sh-brief .sh-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sh .sh-brief strong{font-size:18px}}
+
+.sh.quote-review article{align-items:flex-start;justify-content:flex-start;padding:14px 0}
+.sh.quote-review article img{width:clamp(58px,19vw,92px);height:86px;object-fit:contain;background:white;border-radius:12px;flex:none}
+.sh.quote-review .tools select{flex:1 1 135px}
+.sh.quote-review article>div{flex:1 1 170px}
+.sh.quote-review article .tools{gap:6px;margin-bottom:0}
+.sh.quote-review article .tools>*{flex:none;text-align:center;min-width:22px}
+.sh.quote-review article .tools button{min-width:42px;padding:7px}
+.sh.quote-review article .tools button:last-child{margin-left:auto;color:var(--pink)}
+.sh.quote-review .tools button{min-height:42px;padding:8px 12px}
+.sh.quote-review .unavailable,.sh.quote-review footer p{color:var(--pink)}
+.sh.quote-review footer p:empty{display:none}
+.sh.quote-review footer strong{display:block;font-size:18px}
+.sh.quote-review footer button{width:100%;background:#096b56;margin-top:8px;min-height:46px}
+.sh.quote-review footer{padding-bottom:max(14px,env(safe-area-inset-bottom));max-height:44dvh;overflow:auto}

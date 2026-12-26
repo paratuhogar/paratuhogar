@@ -56,9 +56,9 @@ guide('studio',2,'spark','Crea una tarjeta en Magic Studio','publicidad diseño 
 ],['¿Qué revisas antes de publicar?','Precio, disponibilidad y contacto','Solo el color del fondo','La tarjeta debe permitir reconocer el producto y contactar al comercial correcto.']);
 guide('cotizar',2,'file','Prepara una cotización','presupuesto colecciones carrito crear enlace selección cotizar compartir',[
  ['Mi tienda y ventas','En Inicio, abre Mi tienda y ventas. Entra en Cotizar y compartir.','#dp-store'],
- ['Cotización','Elige Cotización para preparar un pedido o Colección para enseñar alternativas. Ponle un título reconocible.'],
- ['Selecciona equipos','Elige al menos un equipo o usa tu carrito. Separa los mayoristas del resto para cotizar. Revisa cantidades y mensajería.'],
- ['Crear enlace','Revisa el total y crea el enlace. Puedes copiarlo o enviarlo por WhatsApp. En Mis enlaces podrás volver a compartirlo.']
+ ['Cotización','El cliente puede ajustar cantidades, quitar equipos, restaurar la propuesta o seguir solo con los disponibles. Usa Colección para enseñar alternativas.'],
+ ['Selecciona equipos','Elige al menos un equipo o usa tu carrito. Separa los mayoristas del resto para cotizar. Revisa las cantidades. Marca Incluir la zona solo si puede verla quien reciba el enlace.'],
+ ['Crear enlace','Revisa el total y comparte por WhatsApp. En Mis enlaces, Duplicar prepara una copia editable. Revisa zona y precios antes de crear otro enlace.']
 ],['¿Crear el enlace confirma la compra?','Falta la confirmación del cliente','Sí, ya genera la entrega','La cotización sirve para que el cliente revise la propuesta y decida.']);
 guide('difusion',2,'send','Prepara material para difundir','crear mensaje respuesta flash pack fotos catálogo pdf campaña publicar',[
  ['Categorías','Elige la categoría que te interesa. Comprueba la selección antes de generar el material.','#qo-toolbar [data-categories]'],

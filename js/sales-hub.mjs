@@ -1,4 +1,5 @@
 import {$,esc,money,api,photo,panel,css,copy,whatsapp,shortStore,shortInvite,thumb,valid} from './sales-api.mjs';
+import {quoteEstimate} from './quote-estimate.mjs';
 import {offerMessages} from './sales-messages.mjs';
 const sellerTabs={store:'Mi tienda',reviews:'Testimonios',offers:'Cotizar y compartir',today:'Hoy',stats:'Resultados',invite:'Invitar'};
 const layouts={vitrina:'Vitrina',lista:'Lista rápida',destacado:'Destacado',ofertas:'Ofertas',premium:'Premium'};
@@ -18,10 +19,10 @@ function offersMarkup(all,draft,sets){
    '<form><div class="tools"><select aria-label="Tipo de enlace" name="type"><option value="quote">Cotización</option><option value="collection">Colección</option></select><input name="title" aria-label="Título" required maxlength="62" value="Mi selección"></div>'+
    '<div class="tools"><input name="term" type="search" placeholder="Buscar equipo" aria-label="Buscar equipo"><select aria-label="Filtrar categoría" name="cat">'+options({'':'Todas las categorías',...opts(categories)})+'</select></div>'+
    '<div class="tools">'+button('budget','Menos de $100')+button('picks','Recomendados')+(draft.length?button('cart','Usar mi carrito'):'')+button('clear','Limpiar')+'</div><div class="sh-pick"></div>'+
-   '<div class="delivery"><p>Mensajería estimada · Opcional</p><div class="tools"><select name="area" aria-label="Municipio"></select><select name="place" aria-label="Reparto"></select></div></div>'+
+   '<div class="delivery"><p>Mensajería estimada · Opcional</p><div class="tools"><select name="area" aria-label="Municipio"></select><select name="place" aria-label="Reparto"></select></div><label class="check"><input type="checkbox" name="includeZone"> Incluir la zona en el enlace. Quien lo tenga podrá verla.</label></div>'+
    '<p id="set-total"></p><small>Al crear una cotización tendrás un recordatorio para mañana en Mis oportunidades. Puedes cambiarlo o quitarlo en Recordar.</small><div class="tools"><button type="submit" class="primary">Crear enlace</button>'+button('studio','Diseñar en Magic Studio')+'</div></form>'+
    '<div id="set-link"></div>'+bold('Mis enlaces','Al retirar un enlace, la selección deja de estar disponible.')+
-   sets.map(s=>line(s.title,(s.kind==='quote'?'Cotización':'Colección')+' · '+s.items.length+' equipos','<div class="tools">'+button('share:'+s.id,'Compartir')+(s.kind==='quote'?button('remind:'+s.id,'Recordar'):'')+button('drop:'+s.id,'Retirar')+'</div>')).join('');
+   sets.map(s=>line(s.title,(s.kind==='quote'?'Cotización':'Colección')+' · '+s.items.length+' equipos','<div class="tools">'+button('share:'+s.id,'Compartir')+(s.kind==='quote'?button('duplicate:'+s.id,'Duplicar')+button('remind:'+s.id,'Recordar'):'')+button('drop:'+s.id,'Retirar')+'</div>')).join('');
 }
 function pickMarkup(p,count,quote,photo=thumb(p)){
     const id=esc(p.id);
@@ -229,7 +230,7 @@ export async function open(initial='store',orderId){
   body.innerHTML=offersMarkup(all,draft,me.sets);
   const f=$('form',body).elements,holder=$('.sh-pick',body);
   const lines=()=>[...chosen].map(([id,qty])=>({...product(id),qty}));
-  const estimate=()=>PTHCheckoutForm.estimate({lines:lines(),pickup:lines().some(PTHCheckoutForm.requiresPickup),municipio:f.area.value,localidad:f.place.value,tariffs:tarifasMensajeria});
+  const estimate=()=>quoteEstimate(lines(),{municipio:f.area.value,localidad:f.place.value},tarifasMensajeria);
   function total(){
    const q=f.type.value==='quote';
    const pickup=lines().some(PTHCheckoutForm.requiresPickup),free=chosen.size&&lines().every(PTHCheckoutForm.freeDelivery);
@@ -262,6 +263,12 @@ export async function open(initial='store',orderId){
     host.scrollIntoView({block:'nearest'});return;
    }
    if(!context()||!host.isConnected)return;
+   if(s.delivery_zone){
+    await rates;
+    if(!context()||!host.isConnected)return;
+    const rows=s.items.map(({id,qty})=>({...product(id),qty}));
+    shipping=quoteEstimate(rows,s.delivery_zone,tarifasMensajeria).shipping;
+   }
    const drafts=offerMessages(s,product,url,shipping);
    const formats={short:'Mensaje corto',detailed:'Mensaje detallado',link:'Solo enlace'};
    host.innerHTML=bold('Compartir por WhatsApp')+
@@ -299,7 +306,7 @@ export async function open(initial='store',orderId){
    f.area.onchange();f.place.onchange=total;
   }
   zones();
-  if(!Object.keys(tarifasMensajeria||{}).length)loadTarifasMensajeria().then(()=>{if(holder.isConnected)zones()}).catch(()=>{});
+  const rates=Object.keys(tarifasMensajeria||{}).length?Promise.resolve():loadTarifasMensajeria().then(()=>{if(holder.isConnected)zones()}).catch(()=>{});
   if(orderId){
    replay=me.sets.find(s=>s.kind==='quote'&&s.id===orderId);
    orderId=null;
@@ -312,14 +319,33 @@ export async function open(initial='store',orderId){
   use({pick:id=>{if(chosen.has(id))chosen.delete(id);else if(chosen.size<24)chosen.set(id,1);else throw Error('Elige hasta 24 equipos.');render()},
    cart:()=>populate(draft),picks:()=>populate(original.picks.map(product).filter(valid)),budget:()=>{f.title.value='Equipos por menos de $100';f.type.value='collection';populate(all.filter(p=>p.precio<100))},clear:()=>populate([]),
    studio:()=>{if(!chosen.size)throw Error('Selecciona al menos un equipo.');studio([...chosen.keys()])},
+   duplicate:async id=>{
+    const s=me.sets.find(x=>x.id===id&&x.kind==='quote');
+    if(!s||chosen.size&&!confirm('¿Reemplazar la selección en preparación?'))return;
+    await rates;
+    if(!context()||!holder.isConnected)return;
+    const rows=s.items.map(({id,qty})=>({...all.find(p=>String(p.id)===id),qty})).filter(valid);
+    if(!rows.length)throw Error('Ya no quedan equipos disponibles en esta propuesta.');
+    if(rows.length<s.items.length&&!confirm('Hay equipos agotados. ¿Duplicar solo los disponibles?'))return;
+    f.type.value='quote';f.title.value=s.title;
+    f.area.value=s.delivery_zone?.municipio||'';f.area.onchange();
+    f.place.value=s.delivery_zone?.localidad||'';f.includeZone.checked=!!f.place.value;
+    populate(rows);$('#set-link',body).replaceChildren();f.title.focus();
+    message('Copia editable. Revisa los precios y la zona antes de crear otro enlace.');
+   },
    remind:id=>reminder(id),
    share:id=>present(me.sets.find(s=>s.id===id)),
    drop:async id=>{if(confirm('¿Retirar este enlace?')){await send('drop',{id});await reload()}}});
   form(async()=>{
    if(!chosen.size)throw Error('Selecciona al menos un equipo.');
    if(f.type.value==='quote'&&new Set(lines().map(p=>PTHCheckoutForm.isWholesale(p))).size>1)throw Error('Separa los equipos mayoristas para esta cotización.');
+   if(f.includeZone.checked&&!$('.delivery',body).hidden&&(!f.area.value||!f.place.value)){
+    throw Error('Selecciona municipio y reparto o desmarca Incluir la zona.');
+   }
    const set={kind:f.type.value,title:f.title.value.trim(),items:[...chosen].map(([id,qty])=>({id,qty}))};
-   const shipping=set.kind==='quote'&&f.place.value?estimate().shipping:null;
+   const withZone=set.kind==='quote'&&!$('.delivery',body).hidden&&f.area.value&&f.place.value;
+   if(withZone&&f.includeZone.checked)set.delivery_zone={municipio:f.area.value,localidad:f.place.value};
+   const shipping=withZone?estimate().shipping:null;
    const {id}=await send('set',set);await reload('offers');await present({...set,id},shipping);
   });
  }

@@ -3,10 +3,10 @@
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
   "updatedAt": "2026-12-26",
-  "revision": "2026-12-26.8",
-  "bytes": 72976,
-  "sha256": "1cc7e4fda6f2138393b7465cd6769241250f0e230b0bb87f734d995a0d383f0c",
-  "lessonsSha256": "157bbf679240f2a155c60a489dbb0c648ff45bb754c646f08dacba3b4888c49f",
+  "revision": "2026-12-26.9",
+  "bytes": 73057,
+  "sha256": "4018ed4c574c8f00ca3cb26cb0d8722cc583bd1753c123df135d46e914c42785",
+  "lessonsSha256": "7710da81713230d75144622b85bc24ba56762fdf40a4cdbfd1ae9eda7308cb6c",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
     "inicio": {
@@ -114,8 +114,8 @@
           ]
         }
       ],
-      "bytes": 105511,
-      "hash": "c3e133907100f379"
+      "bytes": 106569,
+      "hash": "bed28ddb5fa83e7f"
     },
     "seguimiento": {
       "steps": [
@@ -131,9 +131,9 @@
         {
           "caption": "En Mis enlaces pulsa Recordar",
           "rect": [
-            118,
-            648,
-            86,
+            262,
+            592,
+            113,
             43
           ]
         },
@@ -147,8 +147,8 @@
           ]
         }
       ],
-      "bytes": 67364,
-      "hash": "81778349898333de"
+      "bytes": 67089,
+      "hash": "4a2ae1b538b5e8ef"
     },
     "historial": {
       "steps": [
@@ -893,16 +893,16 @@
       "date": "2026-12-26"
     },
     "cotizar": {
-      "signature": "8a4589b0f5bdd632",
-      "date": "2026-12-24"
+      "signature": "db919993e4ddf5e6",
+      "date": "2026-12-26"
     },
     "difusion": {
       "signature": "7866bb5e1bdba9eb",
       "date": "2026-12-22"
     },
     "seguimiento": {
-      "signature": "5dc96e3e4c2ce4ce",
-      "date": "2026-12-22"
+      "signature": "994bd1a42ca830b9",
+      "date": "2026-12-26"
     },
     "pedido": {
       "signature": "4092f93355893490",

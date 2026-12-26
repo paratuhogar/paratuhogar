@@ -19,6 +19,8 @@ async function shopDb(){
  create table public.productos(id text primary key,nombre text,disponible text);
  create table public.pedidos(id text primary key,estado text,fecha timestamptz,gestor text,subgestor_nombre text,origen text,producto text);`);
  await db.exec(fs.readFileSync(path.join(__dirname,'../../supabase/migrations/20261220121623_commercial_store.sql'),'utf8'));
+ await db.exec("create table public.tarifas_mensajeria(municipio text,localidad text); insert into public.tarifas_mensajeria values ('Centro Habana','Centro')");
+ await db.exec(fs.readFileSync(path.join(__dirname,'../../supabase/migrations/20261226154502_quote_zone.sql'),'utf8'));
  for(const p of people)await db.query('insert into gestores(id,nombre,rol) values ($1,$2,$3)',[p.id,p.nombre,p.rol]);
  for(const p of products)await db.query('insert into productos values ($1,$2,$3)',[p.id,p.nombre,p.disponible]);
  for(const o of orders)await db.query('insert into pedidos values ($1,$2,$3,$4,null,$5,$6)',[o.id,o.estado,o.fecha,o.gestor,o.origen,o.producto]);

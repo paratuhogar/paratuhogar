@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2026-12-26-tg1';
+const PTH_CACHE_VERSION = 'pth-public-static-2026-12-26-cotizar1';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -13,7 +13,7 @@ const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
   '/js/vendor/supabase-2.57.4.js',
   '/js/checkout-form-shared.js?v=20261220-venta2',
   '/js/offline-checkout-copy.js?v=20261112-medium1',
-  '/js/storefront.min.js?v=20261226-tg1',
+  '/js/storefront.min.js?v=20261226-cotizar1',
   '/js/storefront-extras.min.js?v=20261225-perf5',
   '/js/pending-checkout-storefront.js?v=20261226-tg1',
   '/js/pwa.js?v=20261128-fast3',
@@ -93,7 +93,7 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   PTH_SHELL_URL,
   PTH_OFFLINE_URL,
   '/js/secure-data.js?v=20261226-team',
-  '/js/storefront.min.js?v=20261226-tg1',
+  '/js/storefront.min.js?v=20261226-cotizar1',
   '/css/low-connectivity.css?v=20261003-pending2',
   '/js/storefront-extras.min.js?v=20261225-perf5',
   '/js/internal-assets.js?v=20261225-perf2-pth2',

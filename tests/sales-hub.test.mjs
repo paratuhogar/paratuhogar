@@ -188,3 +188,18 @@ test('daily goals and reminders are private, delivery counts need a real matchin
   assert.deepEqual(await status(),{});
  }finally{await close()}
 });
+
+test('optional delivery area belongs to a quote and cannot introduce fees or private fields',async t=>{
+ const {call,db,close}=await shopDb();t.after(close);
+ const zone={municipio:'Centro Habana',localidad:'Centro'};
+ const payload={op:'set',title:'Cocina',kind:'quote',items:[{id:'pA',qty:1}],delivery_zone:{...zone,phone:'5350000000',shipping:999}};
+ assert.throws(()=>normalize({...payload,kind:'collection'}));
+ const input=normalize(payload);
+ assert.deepEqual(input.delivery_zone,zone);
+ await assert.rejects(call(a,{...input,delivery_zone:{...zone,localidad:'X'}}),/invalid_zone/);
+ await db.query("update gestores set rol='subgestor',parent_id=$1 where id=$2",[a,b]);
+ const {id}=await call(b,input);
+ assert.equal((await call(null,{op:'shop',owner:a,id})).set,null);
+ assert.deepEqual((await call(null,{op:'shop',owner:b,id})).set.delivery_zone,zone);
+ assert.deepEqual((await call(b,{op:'mine'})).sets[0].delivery_zone,zone);
+});

@@ -937,7 +937,7 @@
     if (!isGestorCatalogMode() && productosRaw.length) applySort();
     else bar();
   }
-  window.PTHShop={start,prepare,reset,card,ask,checkout,practice:{checkoutIntro,deliveryChoices,identityFields,reviewLines,quantity},chosen,decorateCategories,tariffsChanged:updateRates,inSelection:()=>community?.inSelection?.()};
+  window.PTHShop={start,prepare,reset,card,ask,setZone,checkout,practice:{checkoutIntro,deliveryChoices,identityFields,reviewLines,quantity},chosen,decorateCategories,tariffsChanged:updateRates,inSelection:()=>community?.inSelection?.(),orderSelection:()=>community?.orderSelection?.()};
   const style=byId('shop-style');
   if(style?.sheet) start();
   else style?.addEventListener('load',start,{once:true});

@@ -56,6 +56,7 @@ export function offerMessages(set,product,url,shipping=null){
    if(quote&&priced&&!unavailable)delivery+='\n*Total estimado: '+money(active.reduce((n,r)=>n+r.price*r.qty,0))+'*';
   }
  }
+ if(quote&&set.delivery_zone)delivery+='\nZona: '+clean(set.delivery_zone.localidad)+', '+clean(set.delivery_zone.municipio);
  const terms=totals+delivery+'\n💵 *Paga al recibir tu equipo.*';
  const footer=(quote?'👇 *Revisa tu cotización*':'👇 *Ver selección*')+'\n'+url;
  return {

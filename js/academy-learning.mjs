@@ -59,7 +59,7 @@ const problems=[
  ['comisiones',1,'Mi comisión aparece en Potencial','Comprueba el estado de la entrega y revisa En proceso. Solo el importe disponible se puede solicitar. Si ya pediste el cobro, revisa los movimientos antes de repetirlo.'],
  ['precios',2,'No puedo cambiar el precio','Revisa si está marcado como fijo o asignado. Si es flexible, respeta el rango y confirma el precio del catálogo antes de compartirlo.'],
  ['garantia',2,'No aparece Reportar garantía','Localiza el pedido entregado y entra en Opciones. Si el estado aún no refleja la entrega, conserva los comprobantes y consulta con Administración.'],
- ['cotizar',3,'El cliente abrió mi cotización y no veo un pedido','La cotización es una propuesta. Pide al cliente que compruebe si confirmó la solicitud y revisa Pedidos antes de crear otra.'],
+ ['cotizar',3,'El cliente abrió mi cotización y no veo un pedido','El cliente puede ajustar la propuesta o consultarte por WhatsApp sin comprar. Añadir y revisar pedido conserva su carrito. Comprueba si confirmó y revisa Pedidos antes de crear otro.'],
  ['servicios',2,'No encuentro la comisión de un servicio','Entra desde tu cuenta, elige el trabajo y revisa el estimado. La comisión depende de la actividad. Comprueba si estás en Simulación y si la solicitud se hizo desde tu sesión.'],
  ['actividad',4,'Me faltan puntos de un pedido','Revisa los movimientos y los pendientes. En Reclamaciones indica la referencia del pedido y explica la diferencia sin datos personales.'],
  ['actividad',1,'Quiero recibir avisos de puntos','En Mi perfil abre Avisos. Selecciona Puntos, metas y premios y guarda tus preferencias. También puedes leerlos dentro de Mis puntos.'],

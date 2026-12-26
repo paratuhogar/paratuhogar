@@ -67,6 +67,11 @@ export function normalize(input){
   case 'event':a.event=option(input.event,['visit','view','ask','cart','recommend']);if(input.product)a.product=id(input.product);break;
   case 'set':
    a.kind=option(input.kind,['collection','quote']);a.title=publicText(input.title,62);
+   if(input.delivery_zone!==undefined){
+    assert(a.kind==='quote'&&input.delivery_zone);
+    const {municipio,localidad}=input.delivery_zone;
+    a.delivery_zone={municipio:word(municipio,100),localidad:word(localidad,150)};
+   }
    assert(Array.isArray(input.items)&&input.items.length>0&&input.items.length<=24);
    a.items=input.items.map(v=>{assert(Number.isInteger(v.qty)&&v.qty>=1&&v.qty<=20);return {id:id(v.id),qty:a.kind==='quote'?v.qty:1}});
    assert(new Set(a.items.map(v=>v.id)).size===a.items.length);break;

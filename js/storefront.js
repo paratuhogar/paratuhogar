@@ -3052,29 +3052,16 @@ function consultSelectedProduct() {
     }
     // ====================================
 
-    const existing = cart.find(item => item.nombre === selectedProduct.nombre);
-
-    let defaultShipping = 0;
-    if(selectedProduct.mensajeria && !isNaN(parseFloat(selectedProduct.mensajeria))) {
-        defaultShipping = parseFloat(selectedProduct.mensajeria);
-    }
-
+    const existing = cart.find(item => item.id!=null && selectedProduct.id!=null
+        ? String(item.id)===String(selectedProduct.id) : item.nombre===selectedProduct.nombre);
+    const line = newCartLine(selectedProduct,quantity);
     if(existing) {
         if (!fromProductLink) {
             existing.qty+=quantity;
-            existing.shipping_linea += defaultShipping*quantity;
+            existing.shipping_linea += line.shipping_linea;
         }
     } else {
-        cart.push({
-            ...selectedProduct,
-            qty: quantity,
-            precio_venta: Number(selectedProduct.precio),
-            comision_actual: Number(selectedProduct.comision || 0),
-            comision_original_pool: Number(selectedProduct.comision_original_pool || selectedProduct.comision || 0),
-            comision_original_pool_base: Number(selectedProduct.comision_original_pool || selectedProduct.comision || 0),
-            shipping_linea: defaultShipping*quantity,
-            cup_extra: selectedProduct.cup_extra || 0
-        });
+        cart.push(line);
         if (!fromProductLink && typeof captureGhostLead === "function") {
             captureGhostLead();
         }
@@ -3093,6 +3080,20 @@ function consultSelectedProduct() {
         const crmSearch = document.getElementById('crm-search');
         if(crmSearch && !window.PTHShop?.ready) crmSearch.focus();
     }, 100);
+}
+
+function newCartLine(selectedProduct,quantity) {
+    const defaultShipping = parseFloat(selectedProduct.mensajeria) || 0;
+    return {
+            ...selectedProduct,
+            qty: quantity,
+            precio_venta: Number(selectedProduct.precio),
+            comision_actual: Number(selectedProduct.comision || 0),
+            comision_original_pool: Number(selectedProduct.comision_original_pool || selectedProduct.comision || 0),
+            comision_original_pool_base: Number(selectedProduct.comision_original_pool || selectedProduct.comision || 0),
+            shipping_linea: defaultShipping*quantity,
+            cup_extra: selectedProduct.cup_extra || 0
+        };
 }
 
 // --- AÑADE ESTA FUNCIÓN NUEVA DEBAJO DE addItemToCart ---
@@ -3371,7 +3372,7 @@ function getCheckoutFailureMessage(error) {
         const proof=options.proof||readNewCheckoutOutcome()?.attempt;
         if(/^pthn[12]\.\d{13}\.p\./.test(proof||'')){
             const section=document.querySelector('#pth-checkout-confirmations section');
-            const collection=checkoutScope()==='visitor'&&window.PTHShop?.inSelection?.()?new URLSearchParams(location.search).get('seleccion'):null;
+            const collection=checkoutScope()==='visitor'?window.PTHShop?.orderSelection?.():null;
             import('./order-tracking.mjs?v=20261225-recibo1').then(m=>m.attachTracking(section,proof,collection)).catch(()=>{});
         }
         await window.PTHPendingCheckoutUI?.confirmed(receipts);
@@ -7425,7 +7426,7 @@ async function updatePedidoStatus(id, nuevoEstado) {
 }
 
 function openSalesHub(page,order){
-    import('./sales-hub.mjs?v=20261222-academia4').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
+    import('./sales-hub.mjs?v=20261226-cotizar1').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
 }
 
 // PEGA ESTA FUNCIÓN CORREGIDA

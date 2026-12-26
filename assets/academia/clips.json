@@ -104,8 +104,8 @@
         ]
       }
     ],
-    "bytes": 105511,
-    "hash": "c3e133907100f379"
+    "bytes": 106569,
+    "hash": "bed28ddb5fa83e7f"
   },
   "seguimiento": {
     "steps": [
@@ -121,9 +121,9 @@
       {
         "caption": "En Mis enlaces pulsa Recordar",
         "rect": [
-          118,
-          648,
-          86,
+          262,
+          592,
+          113,
           43
         ]
       },
@@ -137,8 +137,8 @@
         ]
       }
     ],
-    "bytes": 67364,
-    "hash": "81778349898333de"
+    "bytes": 67089,
+    "hash": "4a2ae1b538b5e8ef"
   },
   "historial": {
     "steps": [

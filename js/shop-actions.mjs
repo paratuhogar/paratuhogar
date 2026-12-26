@@ -1,5 +1,5 @@
 import {$,api,esc,valid,money,panel,copy,whatsapp,photo,shortStore} from './sales-api.mjs';
-export async function action(btn,{owner,items,track,active}){
+export async function action(btn,{owner,items,proposal,accept,track,active}){
  const mode=btn.dataset.intent;
  if(mode==='reviews'){$('#store-voices')?.scrollIntoView({block:'center'});return}
  const box=panel('Para Tu Hogar');box.id='store-dialog';
@@ -65,28 +65,12 @@ export async function action(btn,{owner,items,track,active}){
   }
   await prepare();
  }else if(mode==='quote'){
-  const rows=[...items].map(([id,qty])=>({p:productosRaw.find(x=>String(x.id)===id),qty}));
-  const ok=rows.every(({p})=>valid(p)&&Number.isFinite(Number(p.precio)));
-  const existing=cart.length;
-  show('Revisar cotización',rows.map(({p,qty})=>'<p>'+qty+' × '+esc(p?.nombre||'Equipo retirado')+' · '+(valid(p)?money(qty*p.precio):'Agotado')+'</p>').join('')+
-   (ok?'<b>Equipos · '+money(rows.reduce((n,r)=>n+r.p.precio*r.qty,0))+'</b>':'<p>Consulta a tu comercial antes de continuar. Algún equipo ya no está disponible.</p>')+
-   '<p>Mensajería según la zona. Comprueba el total antes de confirmar. Pago al recibir.</p>'+
-   (existing?'<p>Ya tienes equipos en el carrito. Se conservarán las cantidades que sean mayores.</p>':'')+
-   '<button class="primary" '+(ok?'':'disabled')+'>Añadir y revisar pedido</button>');
-  $('.primary',box).onclick=()=>{
-   const err=t=>$('[role=status]',box).textContent=t;
-   if(!ok||isGestorCatalogMode()||window.PTHPendingCheckoutUI?.cartLocked()||!document.body.classList.contains('sf-customer'))return err('Comprueba el estado del pedido.');
-   if(rows.some(({p})=>!productosRaw.includes(p)||!valid(p)))return err('El catálogo cambió. Reabre la cotización.');
-   if(new Set([...cart,...rows.map(r=>r.p)].map(p=>PTHCheckoutForm.isWholesale(p))).size>1)return err('Separa los pedidos mayoristas y minoristas.');
-   const old=selectedProduct;
-   try{
-    for(const {p,qty} of rows){
-     selectedProduct=p;
-     const existing=cart.find(x=>x.nombre===p.nombre)?.qty||0;
-     if(existing<qty)addItemToCart(false,true,qty-existing);
-    }
-   }finally{selectedProduct=old}
-   box.close();toggleCartModal(true);
-  };
+  show('Revisar cotización','<p>Preparando tu propuesta…</p>');
+  try{
+   const {review}=await import('./quote-review.mjs');
+   if(active()&&box.open)review(box,proposal,active,accept);
+  }catch{
+   if(box.open)show('Revisar cotización','<p>No pudimos abrir la propuesta. Comprueba tu conexión y vuelve a intentarlo.</p>');
+  }
  }
 }
