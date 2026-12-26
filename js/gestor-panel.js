@@ -122,9 +122,9 @@
     .dp #commission-center-role-note{margin-top:5px}
     .dp #sub-dash-comisiones article>span,.dp #sub-dash-rendimiento article>span{font-size:12px;letter-spacing:0}
     #dp-more{display:grid;gap:12px}
-    #dp-more .dp-group summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:16px 17px;list-style:none;min-height:60px}
-    #dp-more summary::after{content:'+';color:#18529d;font-size:21px}
-    #dp-more details[open] summary::after{content:'−'}
+    #dp-more .dp-group>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:16px 17px;list-style:none;min-height:60px}
+    #dp-more .dp-group>summary::after{content:'+';color:#18529d;font-size:21px}
+    #dp-more .dp-group[open]>summary::after{content:'−'}
     #dp-more summary strong{font-weight:800;font-size:16px}
     #dp-more summary small{color:#4d6380;font-size:13px;display:block}
     .dp-group>section{display:block;background:white;border-radius:0;box-shadow:none}
@@ -152,7 +152,36 @@
       #pth-points-open .dp-coin{width:34px;height:34px}
       #pth-points-open #pth-points-badge{font-size:22px}
     }
-    .dp-access{display:flex;gap:9px;flex-wrap:wrap}
+    .dp-access{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    #dp-more>*{min-width:0}
+    #dp-extras>button{min-width:0;white-space:normal;line-height:1.35;padding:10px}
+    #dp-more .dp-group[open]>summary{background:#eff6ff;border-bottom:1px solid #d8e2f0}
+    #dp-more .dp-group>summary:focus-visible{outline:3px solid #18529d;outline-offset:-4px}
+    #dp-sales>div:first-child{border:0;padding:16px}
+    #dp-sales>div:first-child>.mb-5,#gestor-sales-pulse h2,#gestor-sales-pulse .material-symbols-outlined.bg-indigo-50{display:none}
+    #dp-sales button[onclick^="openGestorTool"]{min-height:68px;padding:10px;display:flex;align-items:center;gap:10px}
+    #dp-sales button[onclick^="openGestorTool"] span:last-child{margin:0;font-size:13px}
+    #gestor-daily-opportunity button{min-height:44px}
+    #sec-dashboard.dp[data-panel=mas]:not(.pth-offline-settings-only) #pth-offline-work{max-width:none;margin-inline:0;border-top:1px solid #d8e2f0}
+    #sec-dashboard.dp[data-panel=mas]:not(.pth-offline-settings-only) .pth-offline-back{display:none}
+    .dp #pth-offline-work-title{font-size:20px}
+    .dp #pth-device-readiness{border-left:4px solid #18529d}
+    .dp #pth-device-readiness-summary{font-weight:600}
+    .dp #pth-offline-help-content{max-width:76ch}
+    @media(min-width:680px){
+      .dp-access,#gestor-daily-opportunity>.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+      #dp-sales>div:first-child>.grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .dp #pth-device-readiness{display:grid;grid-template-columns:1fr auto;align-items:center}
+      .dp #pth-device-readiness[hidden]{display:none}
+      .dp #pth-device-retry{grid-column:2;grid-row:1}
+      .dp #pth-device-copy-result{grid-column:1/-1}
+      .dp #pth-data-saving-toggle{align-self:flex-start;width:auto}
+    }
+    @media(max-width:679px){
+      #dp-extras :is(#dp-connection,#dp-feedback){grid-column:1/-1}
+      #dp-sales button[onclick^="openGestorTool"]{flex-direction:column;justify-content:center;text-align:center;gap:5px}
+      #gestor-daily-opportunity>.grid>button:last-child:nth-child(odd){grid-column:1/-1}
+    }
     .dp-access .dp-action,#dp-more #btn-open-subgestores{font-size:13px;background:white;color:#174c95;min-height:46px;border-radius:12px;text-transform:none;letter-spacing:0;border:1px solid #c9daef;flex-grow:1}
     .dp #dp-order-list{padding:0;border:none;box-shadow:none;background:none}
     .dp #dp-order-list>p,.dp #dp-order-list>div:first-child{display:none}
@@ -235,9 +264,10 @@
     const service=openAction('Servicios',()=>byId('gestor-services-link').click());
     const network=byId('btn-open-subgestores');
     extras.append(network);
+    tools.id='dp-sales';
     const disclosures=[
-        ['Herramientas de venta','Mensajes, historias, PDF y oferta recomendada',tools],
-        ['Novedades del catálogo','Altas, reposiciones y cambios recientes',byId('gestor-sales-pulse')],
+        ['Herramientas de venta','Buscar productos, crear contenido y compartir ofertas',tools],
+        ['Novedades del catálogo','Productos nuevos, reposiciones y cambios de precio',byId('gestor-sales-pulse')],
         ['Clientes protegidos','Seguimiento y oportunidades de contacto',byId('gestor-customer-protection')]
     ];
     recent.id='dp-recent';

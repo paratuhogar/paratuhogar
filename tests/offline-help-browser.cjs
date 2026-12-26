@@ -29,6 +29,8 @@ async function open(t,width=390,dark=false){
  await page.goto(fixture.origin+'/',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.getElementById('pth-device-readiness-summary')?.textContent.startsWith('Listo')&&!document.getElementById('pth-device-retry')?.disabled,{},{timeout:50000});
  await page.evaluate(()=>showSection('dashboard'));
+ await page.locator('#btn-dash-mas').click();
+ await page.locator('#dp-connection').click();
  return {page,context,fixture};
 }
 
@@ -60,8 +62,9 @@ for(const width of [390,1280])for(const dark of [false,true])test(`offline expla
  assert.ok((await summary.boundingBox()).height>=44,'touch target remains usable');
  if(process.env.PTH_OFFLINE_HELP_EVIDENCE){fs.mkdirSync(process.env.PTH_OFFLINE_HELP_EVIDENCE,{recursive:true});await page.screenshot({path:path.join(process.env.PTH_OFFLINE_HELP_EVIDENCE,`closed-${width}-${dark?'dark':'light'}.png`),fullPage:true});}
  await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});
- await page.waitForFunction(()=>window.PTHOfflineStorefront?.usingCopy());
- await page.evaluate(()=>showSection('dashboard'));
+ await page.waitForFunction(()=>window.PTHOfflineStorefront?.usingCopy() && window.PTHShop?.ready);
+ await page.getByRole('button',{name:'Trabajo sin conexión y ahorro de datos',exact:true}).click();
+ await page.locator('#pth-device-retry').waitFor({state:'visible'});
  assert.equal(await page.locator('#pth-offline-help').evaluate(e=>e.open),false);
  assert.equal(await page.locator('#pth-device-retry').isVisible(),true);
  await page.locator('#pth-offline-help summary').click();

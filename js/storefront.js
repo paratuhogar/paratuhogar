@@ -310,7 +310,7 @@ async function checkShortLinks() {
         savingCard.append(heading, toggle);
         const savedCard = document.createElement('section'); savedCard.className = 'pth-connectivity-card';
         savedCard.setAttribute('aria-labelledby', 'pth-saved-catalog-heading');
-        const savedTitle = document.createElement('h3'); savedTitle.id = 'pth-saved-catalog-heading'; savedTitle.textContent = 'Tu web sin conexión';
+        const savedTitle = document.createElement('h3'); savedTitle.id = 'pth-saved-catalog-heading'; savedTitle.textContent = 'Catálogo guardado';
         const localCopy = window.PTHOfflineStorefront?.current();
         const copy = localCopy || lowConnectivity.readPublic(), copyDate = document.createElement('p');
         copyDate.id = 'pth-saved-catalog-date'; copyDate.className = 'pth-saved-catalog-date';
@@ -321,7 +321,7 @@ async function checkShortLinks() {
         } else copyDate.textContent = 'Conéctate una vez para preparar este teléfono.';
         const copyHelp = document.createElement('p'); copyHelp.id = 'pth-saved-catalog-description';
         copyHelp.textContent = currentNewCartOwner()
-            ? 'Este teléfono prepara automáticamente tus productos, clientes propios y entregas después de entrar con conexión. Comprueba el aviso de preparación antes de salir sin señal.'
+            ? 'Antes de salir sin señal, comprueba que el aviso indique que puedes trabajar sin conexión.'
             : 'Este catálogo se abre aquí con los productos previamente descargados. Para preparar pedidos sin conexión, entra primero en tu cuenta y guarda tus datos de trabajo.';
         const warning = document.createElement('p'); warning.id = 'pth-saved-catalog-warning'; warning.className = 'pth-saved-catalog-warning';
         warning.textContent = 'La tienda comprueba precios, disponibilidad y mensajería al recibir el pedido. Sin conexión se verán las fotos ya guardadas en este dispositivo.';
@@ -9815,7 +9815,7 @@ async function openSellerAcademy(trigger,focus,contextStep) {
 function loadShopFeature(name) {
     if (!shopFeatures.has(name)) shopFeatures.set(name,new Promise((resolve,reject)=>{
         const script = document.createElement('script');
-        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261226-tg1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
+        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261226-mas1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
         script.onload = resolve;
         script.onerror = () => {shopFeatures.delete(name);script.remove();reject(Error('Feature unavailable'));};
         document.head.append(script);

@@ -32,7 +32,7 @@
   let active = null, busy = false, panel = null, receiptsLink = null;
   let renderGeneration = 0, reviewing = null, preparing = false, saveIntent = null;
   let latestTariffs = [], copying = false, preparedToken = null;
-  const shellVersion = 'pth-public-static-2026-12-26-tg1';
+  const shellVersion = 'pth-public-static-2026-12-26-mas1';
   let readinessGeneration=0, copyGeneration=0, copyOutcome=null;
   function readiness(text) {
     const account=localAccount();
@@ -46,9 +46,9 @@
     }
     node.querySelector('#pth-device-readiness-summary').textContent=text;
     const result=document.getElementById('pth-device-copy-result');result.textContent=copyOutcome?.account===account?copyOutcome.text:'';result.hidden=!result.textContent;
-    // Successful technical detail is optional; failures always stay by Retry.
+    // Keep redundant copy details in Help. The readiness warning and save failures stay by Retry.
     const helpContent=document.getElementById('pth-offline-help-content');
-    const optional=copyOutcome?.account===account&&copyOutcome.dataSaved&&copyOutcome.ready&&helpContent;
+    const optional=copyOutcome?.account===account&&copyOutcome.dataSaved&&(copyOutcome.ready||!copyOutcome.copyNotice)&&helpContent;
     if(optional){if(result.parentElement!==helpContent)helpContent.append(result);}
     else if(result.parentElement!==node)node.insertBefore(result,node.querySelector('#pth-device-retry'));
     const retry=node.querySelector('#pth-device-retry');retry.disabled=Boolean(copying||preparing||active);retry.textContent=copying?'Preparando…':'Actualizar copia de trabajo';
@@ -125,7 +125,7 @@
       const complete=Boolean(copy&&shell.ready);
       if(!copy)preparedToken=null;
       if(copyOutcome?.account===account&&copyOutcome.dataSaved){copyOutcome.ready=complete;copyOutcome.text=(complete?'Copia guardada en este teléfono. Datos y archivos de la app comprobados para trabajar sin conexión.':'Copia de datos guardada en este teléfono. La preparación offline de la app aún está incompleta; revisa el aviso y reintenta con Internet.')+(copyOutcome.copyNotice||'');}
-      let notice=complete?'Listo para trabajar sin conexión.':copy?'Datos guardados. Faltan archivos de la app o aún no se pudieron comprobar; este teléfono no está listo para abrirla sin conexión.':shell.ready?'Archivos de la app disponibles. Falta guardar la copia de datos de tu cuenta.':'Este teléfono aún no está listo sin conexión. Falta completar los datos y los archivos de la app.';
+      let notice=complete?'Listo para trabajar sin conexión.':copy?'Datos guardados. Faltan archivos de la app o aún no se han verificado. Todavía no puedes abrirla sin conexión.':shell.ready?'Archivos de la app disponibles. Falta guardar la copia de datos de tu cuenta.':'Este teléfono aún no está listo sin conexión. Falta completar los datos y los archivos de la app.';
       if(!token())notice+=' Tu sesión necesita renovarse con conexión antes de enviar pedidos.';
       if(!shell.ready&&shell.reason==='update')notice+=shell.updatePending?' Hay una actualización de la app pendiente: pulsa Actualizar ahora en su aviso.':' Conéctate para completar la actualización de la app.';
       else if(!shell.ready)notice+=navigator.onLine===false?' Reintenta cuando tengas Internet.':' Mantén Internet y pulsa Actualizar copia de trabajo para reintentar.';
@@ -508,7 +508,7 @@
   const queueButton = document.createElement('button'); queueButton.type = 'button'; queueButton.id = 'pth-queue-order'; queueButton.className = 'pth-connectivity-action'; queueButton.textContent = 'Guardar como pendiente'; queueButton.hidden = true;
   const help = document.createElement('p'); help.className = 'pth-cart-draft-note'; help.textContent = 'Puedes guardar varios pedidos en este teléfono. Se envían con esta página abierta y tu misma cuenta al recuperar conexión. Al vencer la sesión se conservan para volver a entrar. Al cerrar sesión quedan aislados para esta cuenta. Los datos del cliente se borran al confirmar o cancelar. Si pasan 7 días, se borran al volver a abrir la cola.';
   const copyButton = document.createElement('button'); copyButton.type = 'button'; copyButton.id = 'pth-save-offline-copy'; copyButton.className = 'pth-connectivity-action'; copyButton.textContent = 'Actualizar copia de trabajo'; copyButton.hidden = true;
-  const copyHelp = document.createElement('p'); copyHelp.className = 'pth-cart-draft-note'; copyHelp.textContent = 'Guarda tus clientes recientes, los productos y las tarifas para completar este mismo formulario sin conexión. Usa un teléfono personal. La copia se prepara automáticamente al entrar con Internet, dura hasta 7 días y se borra al cerrar sesión; los pedidos quedan aislados para tu cuenta.';
+  const copyHelp = document.createElement('p'); copyHelp.className = 'pth-cart-draft-note'; copyHelp.textContent = 'Usa un teléfono personal. Al entrar con Internet se guardan tus clientes recientes, productos y tarifas. La copia dura hasta 7 días y se borra al cerrar sesión. Los pedidos quedan reservados para tu cuenta.';
   const exitReview = document.createElement('button'); exitReview.type = 'button'; exitReview.id = 'pth-leave-pending-review'; exitReview.className = 'pth-connectivity-action'; exitReview.textContent = 'Volver a mi carrito'; exitReview.hidden = true; exitReview.onclick = leaveReview;
   const status = document.createElement('p'); status.id = 'pth-pending-message'; status.setAttribute('role', 'status');
   document.getElementById('final-submit-btn').before(queueButton, help, exitReview, status);

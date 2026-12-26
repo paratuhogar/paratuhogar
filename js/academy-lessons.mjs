@@ -147,7 +147,7 @@ guide('equipo',4,'team','Gestiona tus subgestores','invitar crear equipo red enl
 guide('conexion',4,'wifi','Prepara la tienda sin conexión','modo ahorro de datos copia offline internet desconexión sincronizar',[
  ['Más','Entra con Internet y abre Más desde el catálogo o el panel.','#qo-more'],
  ['Conexión y ahorro de datos','Abre la sección, revisa la copia del catálogo en este dispositivo y actualízala si hace falta.'],
- ['Comprueba la fecha','Antes de trabajar sin conexión, verifica que la copia corresponde a tu cuenta y que terminó de prepararse.'],
+ ['Comprueba la fecha','Revisa la fecha en Catálogo guardado. Antes de salir sin señal, comprueba que tu cuenta esté activa y el aviso diga «Listo para trabajar sin conexión». Si faltan archivos, pulsa Actualizar copia de trabajo con Internet.'],
  ['Al reconectar','Revisa las solicitudes pendientes y vuelve a comprobar disponibilidad y precios antes de comprometer la entrega.']
 ],['¿Qué haces antes de salir de una zona con cobertura?','Compruebo mi copia en este dispositivo','Confío en una copia de otro teléfono','La copia local pertenece al dispositivo y la cuenta que la prepararon.']);
 guide('ayuda',4,'help','Reporta fallos y revisa la lista negra','soporte incidencia error sugerencia ayuda problemas y mejoras radar de riesgos bloqueo teléfono reportar número contactos vcf',[
