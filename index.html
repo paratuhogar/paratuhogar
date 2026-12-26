@@ -132,6 +132,9 @@
     </script>
     <script>/* theme:start */(function(){"use strict";const t="pth-theme",e=document.documentElement;const n=window.matchMedia("(prefers-color-scheme: dark)");let c,o;try{c=localStorage.getItem(t)}catch(t){}function a(){const t=document.getElementById("pth-theme");if(!t)return;t.title=e.classList.contains("dark")?"Activar modo claro":"Activar modo nocturno";t.setAttribute("aria-label",t.title)}function s(){const t=c==="dark"||c!=="light"&&n.matches;if(t&&!o&&!document.getElementById("pth-product-theme")){o=document.createElement("link");o.rel="stylesheet";o.href="/css/night.css?v=20261219-ficha1";o.onerror=()=>{o.remove();o=null;c="light";s()};document.head.append(o)}e.classList.toggle("dark",t);e.classList.toggle("light",!t);a()}s();n.addEventListener?.("change",s);window.addEventListener("storage",e=>{if(e.key===t||e.key===null){c=e.newValue;s()}});document.addEventListener("DOMContentLoaded",()=>{a();document.getElementById("pth-theme")?.addEventListener("click",()=>{c=e.classList.contains("dark")?"light":"dark";try{localStorage.setItem(t,c)}catch(t){}s()})})})();/* theme:end */</script>
     <style>
+        /* Mantener la elección pendiente hasta que se cierre el formulario de acceso. */
+        body:has(#login-overlay:not(.hidden)) #pth-analytics-banner,
+        body:has(#login-overlay:not(.hidden)) #pth-analytics-settings {display:none}
         html.dark {color-scheme:dark;background:#0c1524}
         html.dark body {background:#0c1524;color:#edf4ff}
         #pth-theme {display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:12px;color:white}
@@ -271,7 +274,7 @@
         })(document.documentElement);
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261225-recibo1" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261226-mas1" defer></script>
+    <script src="js/storefront.min.js?v=20261226-solicitudes1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -3313,7 +3316,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261226-mas1" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261226-solicitudes1" defer></script>
 
 
 

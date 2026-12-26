@@ -127,6 +127,9 @@ button,.btn{overflow-wrap:normal}
 .empty h3{font-size:22px;margin:10px auto 8px}
 .empty p{font-size:15px;max-width:365px;margin:auto}
 .empty button{margin-top:22px}
+.empty p+p{margin-top:12px;color:var(--ink)}
+.empty .actions{justify-content:center}
+.empty .actions button{margin-top:0;flex-basis:100%}
 .hint{padding:14px 16px;background:var(--pale);border-radius:12px;margin-top:18px;color:#2d4a6c}
 .member .avatar{width:56px;height:56px;font-size:19px}
 .member .badge{margin-left:auto}
@@ -224,6 +227,7 @@ dialog .actions{justify-content:flex-end}
  .empty-desk #detail{padding-top:2px}
  .empty{margin:0 auto 10px}
  .empty svg{width:128px;height:auto}
+ .empty.applications svg{display:none}
  .empty h3{font-size:19px}
  .empty p{font-size:14px}
  .mobile-back{display:flex!important;margin-bottom:9px;padding-left:0}
@@ -369,7 +373,7 @@ input[type=checkbox]{width:21px;min-height:21px;vertical-align:middle;accent-col
 @media screen and (max-width:760px){
  body{padding-bottom:calc(61px + env(safe-area-inset-bottom));scroll-padding-bottom:80px}
  html:has(#dock:not([hidden])){scroll-padding-bottom:80px}
- #dock{position:fixed;bottom:0;inset-inline:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;border-top:1px solid var(--line);z-index:10;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px #103b770b}
+ #dock{position:fixed;bottom:0;inset-inline:0;display:grid;grid-template-columns:1fr 1.4fr 1fr 1fr 1fr;background:#fff;border-top:1px solid var(--line);z-index:10;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px #103b770b}
  #dock button{min-width:0;padding:3px;border-color:transparent;font-size:clamp(12px,3.2vw,14px)}
  #dock [aria-pressed=true]{background:var(--pale);color:var(--navy)}
  #dock [data-tab=invitar]{background:var(--gold);color:var(--ink)}

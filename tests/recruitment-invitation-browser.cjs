@@ -13,7 +13,7 @@ before(async()=>{
  browser=await chromium.launch({headless:true,...(process.platform==='darwin'?{executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}:{})});
 });
 after(async()=>{await browser?.close();});
-async function scenario(t,{blockedStorage=false,profile={},queryFailure=false,search='?s=invite01',prior=null}={}){
+async function scenario(t,{blockedStorage=false,profile={},queryFailure=false,search='?s=invite01',prior=null,direct=false}={}){
  const f=await fixture(),inserts=[],errors=[];
  f.rows.gestores=[{id:parent,nombre:'José Alfredo Prueba',telefono:'5350000001',estado:'activo',activo:true,rol:'gestor',parent_id:null,...profile}];
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
@@ -27,7 +27,7 @@ async function scenario(t,{blockedStorage=false,profile={},queryFailure=false,se
  },{blockedStorage,prior});
  await context.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());
-  if(url.pathname==='/rest/v1/short_links')return route.fulfill({json:[{slug:'invite01',original_url:'https://paratuhogar.org/gestores.html?invitado_por='+parent,gestor:'José Alfredo Prueba'}]});
+  if(url.pathname==='/rest/v1/short_links')return route.fulfill({json:[{slug:direct?'direct1':'invite01',original_url:direct?'https://paratuhogar.org/index.html?invitado_por='+parent+'&registro=comercial':'https://paratuhogar.org/gestores.html?invitado_por='+parent,gestor:'José Alfredo Prueba'}]});
   if(url.pathname==='/functions/v1/secure-data'){
    const body=req.postDataJSON();
    if(body.action==='announcement')return route.fulfill({json:{data:{acknowledged:true},error:null}});
@@ -75,8 +75,47 @@ test('browsing the catalog keeps the invitation and submits only to the principa
  assert.equal(s.inserts[0][0].estado,'pendiente_subgestor');
  assert.equal(s.inserts[0][0].questionnaire,undefined);
  assert.match(await s.page.locator('#form-register').innerText(),/Solicitud Enviada/i);
+ assert.equal(await s.page.locator('#reg-team-name').innerText(),'José Alfredo Prueba');
  assert.equal(s.f.writes,0,'no database writes, even to the shared checkout fixture');
  assert.equal(await s.page.evaluate(()=>PTHAffiliate.checkoutReference()),null,'recruitment is not a sales link');
+ assert.deepEqual(s.errors,[]);
+});
+for(const width of [320,390])test('direct registration via short link completes with the verified team at '+width+'px',async t=>{
+ const s=await scenario(t,{search:'?s=direct1',direct:true});
+ const p=s.page;
+ p.setDefaultTimeout(5000);
+ await p.setViewportSize({width,height:650});
+ await p.locator('#reg-name').fill('Persona de prueba');
+ await p.locator('#reg-tel').fill('50000831');
+ await p.locator('#reg-pass').fill('synthetic-only');
+ await p.getByRole('button',{name:'Enviar solicitud al equipo'}).click();
+ await p.locator('#reg-team-name').waitFor();
+ assert.equal(await p.locator('#reg-team-name').innerText(),'José Alfredo Prueba');
+ assert.equal(s.inserts.length,1);
+ assert.equal(s.inserts[0][0].parent_id,parent);
+ assert.equal(s.inserts[0][0].estado,'pendiente_subgestor');
+ assert.deepEqual(s.errors,[]);
+});
+test('direct invitation rejects a short password and an existing phone without confirming a new request',async t=>{
+ const s=await scenario(t,{search:'?invitado_por='+parent+'&registro=comercial'});
+ const p=s.page;
+ p.setDefaultTimeout(4500);
+ await p.locator('#reg-name').fill('Persona de prueba');
+ await p.locator('#reg-tel').fill('5350000001');
+ await p.locator('#reg-pass').fill('123');
+ await p.locator('#reg-submit').click();
+ await p.getByText(/al menos 6 caracteres/).first().waitFor({timeout:3000});
+ await p.locator('#reg-pass').fill('synthetic-only');
+ await p.locator('#reg-submit').click();
+ await p.waitForFunction(()=>document.querySelector('#reg-status').textContent.includes('ya está registrado'),null,{timeout:3000});
+ assert.equal(s.inserts.length,0);
+ assert.equal(await p.locator('#reg-team-name').count(),0);
+ assert.equal(await p.locator('#reg-submit').isEnabled(),true);
+ assert.equal(await p.locator('#pth-analytics-banner').isVisible(),false);
+ await p.evaluate(()=>closeLogin());
+ await p.locator('#pth-analytics-banner').waitFor({state:'visible'});
+ await p.getByRole('button',{name:'Rechazar',exact:true}).click();
+ assert.equal(await p.locator('#pth-analytics-banner').isVisible(),false);
  assert.deepEqual(s.errors,[]);
 });
 test('reloading preserves invitation even when writing invitation storage is blocked',async t=>{

@@ -595,11 +595,12 @@ async function showRegistrationInvitation(){
     const note=document.getElementById('reg-invitation');
     if(!note)return;
     note.hidden=!window.PTHGestorInvitation?.current();
+    if(!note.hidden)document.getElementById('reg-submit').textContent='Enviar solicitud al equipo';
     if(note.hidden)return;
     note.textContent='Comprobando tu invitación…';
     try{
         const parent=await window.PTHGestorInvitation.verify(supabaseClient);
-        note.textContent=`Te invita ${parent.nombre_publico||parent.nombre}. Tu comercial revisará tu solicitud antes de activar la cuenta.`;
+        note.textContent=`Te invita ${parent.nombre_publico||parent.nombre}. Comprueba el nombre antes de enviar tu solicitud. Tu comercial revisará tu ingreso.`;
     }catch(error){note.textContent=error.message;}
 }
 let registrationBusy=false;
@@ -618,6 +619,11 @@ async function processRegister() {
 
     if(!nombre || !pass || !tel) return alert("Nombre, Teléfono y Contraseña son obligatorios.");
 
+    if(window.PTHGestorInvitation?.current() && pass.length<6){
+        if(status)status.textContent='Usa una contraseña de al menos 6 caracteres. Tu solicitud aún no se ha enviado.';
+        document.getElementById('reg-pass').focus();
+        return;
+    }
     btn.disabled = true;
     const originalText = btn.innerText;
     btn.innerText = "PROCESANDO REGISTRO...";
@@ -633,9 +639,7 @@ async function processRegister() {
         const { data: existe, error: lookupError } = await supabaseClient.from('gestores').select('id, estado').eq('telefono', tel).limit(1).maybeSingle();
         if(lookupError)throw lookupError;
         if (existe && !questionnaire) {
-            alert("⚠️ Este número ya está registrado. Ve a la pestaña de ENTRAR.");
-            btn.disabled = false;
-            btn.innerText = originalText;
+            if(status)status.textContent='Este teléfono ya está registrado. No se envió una nueva solicitud. Usa Entrar o consulta con administración para revisar tu cuenta.';
             return;
         }
 
@@ -669,7 +673,7 @@ async function processRegister() {
                             <span class="material-symbols-outlined text-3xl animate-pulse">hourglass_empty</span>
                         </div>
                         <h3 class="text-lg font-black text-slate-800 dark:text-white uppercase leading-tight">¡Solicitud Enviada!</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Tu comercial revisará tu solicitud para unirte al equipo.</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Tu solicitud llegó al equipo de <strong id="reg-team-name"></strong>. Tu comercial revisará tu ingreso.</p>
                         <p class="text-[11px] text-slate-600 dark:text-gray-400 font-medium leading-relaxed">Te avisará por WhatsApp cuando puedas entrar. Usa tu teléfono y la contraseña que acabas de crear.</p>
 
                         <button onclick="location.reload()" class="w-full bg-slate-900 hover:bg-black text-white py-3.5 rounded-xl font-black uppercase text-xs">
@@ -677,6 +681,10 @@ async function processRegister() {
                         </button>
                     </div>
                 `;
+                document.getElementById('reg-team-name').textContent=parent.nombre_publico||parent.nombre||'tu comercial';
+                const heading=formContainer.querySelector('h3');
+                heading.tabIndex=-1;
+                heading.focus();
             }
         } else {
             const message = `Hola, soy ${nombre}. Quiero vender con Para Tu Hogar. Mi teléfono es ${tel}. Mi solicitud ya quedó registrada en la web y está pendiente de revisión.`;

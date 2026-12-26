@@ -11,6 +11,7 @@ test('equipo comercial móvil · QR, informes, seguimiento y recibos',async t=>{
  const page=await browser.newPage({viewport:{width:320,height:740}});
  page.setDefaultTimeout(4500);
  const errors=[],calls=[],receipts=[],notes=[];
+ let empty=true;
  const rows=Array.from({length:16},(_,i)=>({id:id(i+10),member_id:child.id,subgestor_nombre:'Leo',estado:'Entregado',orden_dia:'A'+i,fecha:'2026-12-21',comision_subgestor:4,comision_total:8,total:50,cliente:'Cliente',producto:'Cocina',matches:16}));
  page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',d=>d.accept());
@@ -29,7 +30,8 @@ test('equipo comercial móvil · QR, informes, seguimiento y recibos',async t=>{
   if(b.action==='subgestor_review')return reply({rows:[]});
   if(b.action==='query'){assert.equal(b.table,'gestores');assert.doesNotMatch(b.columns,/password|\*/);return reply([child,applicant]);}
   switch(b.operation){
-   case 'summary':return reply({members:b.roster?[child,applicant]:null,notes,due:receipts.length?0:64,totals:[{member_id:child.id,orders:16,delivered:16,pending:0,due:receipts.length?0:64}]});
+   case 'summary':if(empty)return reply({members:[],visits:{pagina:5,estado:2},notes:[],totals:[],due:0});
+    return reply({members:b.roster?[child,applicant]:null,notes,due:receipts.length?0:64,totals:[{member_id:child.id,orders:16,delivered:16,pending:0,due:receipts.length?0:64}]});
    case 'report':return reply({rows:[{recent:true,orders:16,delivered:16,volume:800,subgestor_nombre:'Leo'}]});
    case 'history':return reply(rows.slice(b.offset,b.offset+10));
    case 'notes':notes.push({...b,member_id:b.member});return reply(true);
@@ -51,6 +53,20 @@ test('equipo comercial móvil · QR, informes, seguimiento y recibos',async t=>{
  await page.goto('https://team.invalid/subgestores.html');
  await page.waitForSelector('#desk[aria-busy=false]');
  assert.deepEqual([...calls].sort(),['list','session','summary']);
+ await click('#detail button:has-text("Revisar solicitudes")');
+ assert.equal(await page.innerText('#dock [data-tab=solicitudes]'),'Solicitudes');
+ assert.match(await page.innerText('#detail'),/7 visitas registradas · 0 registros/);
+ assert.match(await page.innerText('#detail'),/Tú apruebas/);
+ await shot('sin-solicitudes');
+ await click('[data-action=direct]');
+ await page.waitForSelector('#direct-registration[open] input');
+ assert.ok(await page.inputValue('#input-direct-invite-link'));
+ await click('#close-invite');
+ empty=false;
+ const previous=calls.length;
+ await click('[data-action=refresh-team]');
+ await page.waitForFunction(()=>document.getElementById('counter-solicitudes').textContent==='1');
+ assert.deepEqual(calls.slice(previous),['summary']);
  await click('#overview');await page.getByText('$800',{exact:false}).first().waitFor();await shot('resultados');
  await click('#invite');await page.waitForFunction(()=>document.querySelector('#message').value.includes('s=abc1234'));
  await click('[data-share=qr]');await page.waitForSelector('#poster');await shot('codigo');
@@ -61,6 +77,8 @@ test('equipo comercial móvil · QR, informes, seguimiento y recibos',async t=>{
  await click('#tab-solicitudes');await click('.entry');await click('[data-action=decline]');
  await page.fill('#note','Revisar después');await click('#follow button');
  await page.waitForFunction(()=>document.querySelector('#counter-solicitudes').textContent==='0');
+ await click('[data-action=archived]');await page.waitForSelector('.entry');
+ assert.equal(await page.inputValue('#filter'),'Archivada');
  await page.selectOption('#filter','Archivada');await page.waitForSelector('.entry');
  await click('#tab-equipo');await click('.entry');await click('[data-action=history]');await page.waitForSelector('.sale');await shot('perfil');
  await click('#tab-nominas');await page.waitForSelector('.entry');await click('#next');await page.waitForFunction(()=>document.querySelector('#page').textContent==='2 de 2');

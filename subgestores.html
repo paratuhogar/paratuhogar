@@ -8,7 +8,7 @@
 <title>Subgestores · Para Tu Hogar</title>
 <link rel="icon" href="assets/icon-logo-96.webp">
 <link rel="stylesheet" href="css/home-fonts.css">
-<link rel="stylesheet" href="css/subgestores.css?v=2612">
+<link rel="stylesheet" href="css/subgestores.css?v=2612-solicitudes">
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -90,12 +90,12 @@
    <div class="recruit">
     <section class="sheet">
      <h3><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> Tu página de invitación</h3>
-     <p>Comparte cómo se trabaja en Para Tu Hogar. Quien se registre con tu enlace aparecerá en <b>Solicitudes</b> para que revises su ingreso.</p>
+     <p>Quien complete el registro con tu enlace aparecerá en <b>Solicitudes</b>. Tú decides a quién aceptar. Una visita a la página no crea una solicitud.</p>
      <input type="text" id="input-invite-link" readonly aria-label="Página de invitación">
      <div class="actions"><button class="green" data-share="wa">WhatsApp</button><button class="primary" onclick="copiarLinkInvitacion()"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Copiar enlace</button><button onclick="abrirPaginaCaptacion()">Ver mi página</button><button data-share="native">Compartir</button><button data-share="qr">Código QR</button><button data-share="art">Crear imagen</button><button id="video">Tarjetas y video</button></div>
-     <details>
+     <details id="direct-registration">
       <summary>Mostrar registro directo</summary>
-      <p>Para quien ya conoce el programa y quiere registrarse en tu equipo.</p>
+      <p>Pídele que compruebe tu nombre antes de enviar el formulario y que espere a ver «Solicitud enviada». Si su teléfono ya está registrado, debe usar Entrar o consultar con administración.</p>
       <div class="field"><input type="text" id="input-direct-invite-link" readonly aria-label="Enlace de registro directo"><button onclick="copiarLinkRegistroDirecto()"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Copiar</button></div>
       <div class="actions" data-direct><button class="green" data-share="wa">WhatsApp</button><button data-share="native">Compartir</button><button data-share="qr">Código QR</button><button data-share="open">Ver registro</button></div>
      </details><div id="funnel"></div>
@@ -121,7 +121,7 @@
   </section>
  </div>
  <nav id="dock" aria-label="Accesos rápidos" hidden>
-  <button data-tab="aprobaciones">Pedidos</button><button data-tab="solicitudes">Altas</button>
+  <button data-tab="aprobaciones">Pedidos</button><button data-tab="solicitudes">Solicitudes</button>
   <button data-tab="invitar">Invitar</button><button data-tab="equipo">Equipo</button><button data-tab="nominas">Pagos</button>
  </nav>
  <footer><a href="feedback.html">Reportar un problema o proponer una mejora</a></footer>
@@ -238,7 +238,7 @@ window.addEventListener('pageshow', event=>{ if (event.persisted && currentParen
 
 const views = {
     aprobaciones: {title:'Pedidos por aprobar', placeholder:'Pedido, cliente o subgestor', options:[['','Orden original'],['old','Más antiguos'],['today','Hoy'],['week','Últimos 7 días'],['seller','Subgestor'],['zone','Municipio'],['repeat','Posibles duplicados']], empty:'No hay pedidos por aprobar', help:'Cuando alguien de tu equipo envíe un pedido, podrás revisar los datos y la comisión aquí.'},
-    solicitudes: {title:'Solicitudes de ingreso',options:[['','Pendientes'],['Nueva','Nuevas'],['Contactado','Contactadas'],['Pospuesta','Pospuestas'],['Archivada','Archivadas']], placeholder:'Nombre o teléfono', empty:'Sin solicitudes pendientes', help:'Comparte tu invitación para que los nuevos vendedores soliciten unirse a tu equipo.'},
+    solicitudes: {title:'Solicitudes de ingreso',options:[['','Pendientes'],['Nueva','Nuevas'],['Contactado','Contactadas'],['Pospuesta','Pospuestas'],['Archivada','Archivadas']], placeholder:'Nombre o teléfono', empty:'Sin solicitudes pendientes', help:'Tú apruebas el ingreso aquí, sin esperar a administración. Abrir tu enlace no basta. La persona debe enviar el formulario y ver «Solicitud enviada» con tu nombre.'},
     equipo: {title:'Mi equipo', placeholder:'Nombre o teléfono', empty:'Aún no tienes subgestores', help:'Invita a tus primeros vendedores. Revisa sus solicitudes antes de activar las cuentas.', options:[['','Todos'],['activo','Activos'],['bloqueado','Suspendidos'],['new','Nuevos (7 días)'],['none','Sin entregas'],['7','Sin pedidos en 7 días'],['30','Sin pedidos en 30 días'],['due','Con saldo'],['best','Más entregas']]},
     nominas: {title:'Nómina', placeholder:'Subgestor, cliente o pedido', empty:'Sin entregas del equipo', help:'Aquí aparecerán las comisiones de los pedidos entregados y podrás registrar los pagos.', options:[['','Todos'],['pendiente','Por pagar'],['pagado','Pagados']]}
 };
@@ -437,11 +437,24 @@ function emptyView(filtered) {
     const title = error?'Datos no disponibles':filtered?'Sin coincidencias':view.empty;
     const text = error?'Comprueba tu conexión y pulsa Reintentar.':filtered?'Prueba con otro nombre o elimina los filtros.':view.help;
     let next = '';
-    if (filtered) next = '<button onclick="switchTab(tab)">Quitar filtros</button>';
-    else if (!error && tab==='aprobaciones' && lists.solicitudes.length) next = '<button class="primary" onclick="switchTab(\'solicitudes\')">Revisar solicitudes</button>';
-    else if (!error && (tab==='solicitudes' || !lists.equipo.length && !failed.has('equipo'))) next = '<button class="primary" data-action="invite">Invitar subgestor</button>';
-    else if (!error && tab==='aprobaciones' && (snapshot.due>0||lists.nominas.some(r=>r.pago_subgestor!=='Pagado'))) next = '<button onclick="switchTab(\'nominas\')">Revisar pagos</button>';
-    return `<div class="empty">
+    const archivedOnly = tab==='solicitudes' && filtered && !$('filter').value && !$('query').value.trim()
+        && lists.solicitudes.every(g=>stage(g)==='Archivada');
+    if (error) next = '<button onclick="loadData()">Reintentar</button>';
+    else if (archivedOnly) return '<div class="empty"><h3>Sin solicitudes pendientes</h3><p>Todas las solicitudes están archivadas.</p><button data-action="archived">Ver archivadas</button></div>';
+    else if (filtered) next = '<button onclick="switchTab(tab)">Quitar filtros</button>';
+    else if (tab==='solicitudes') {
+        const visits = Object.values(snapshot.visits || {}).reduce((sum,n)=>sum+Number(n),0);
+        const activity = visits && !miembros.length ? '<p><b>'+visits+(visits===1?' visita registrada':' visitas registradas')+' · 0 registros</b></p>' : '';
+        next = activity + `<div class="actions">
+            <button class="primary" data-action="refresh-team">Actualizar solicitudes</button>
+            <button data-action="direct">Ver registro directo</button>
+            <button data-action="invite">Invitar subgestor</button>
+        </div>`;
+    }
+    else if (tab==='aprobaciones' && !failed.has('solicitudes') && (lists.solicitudes.length || !lists.equipo.length)) next = '<button class="primary" onclick="switchTab(\'solicitudes\')">Revisar solicitudes</button>';
+    if (!error && !filtered && tab!=='solicitudes' && !lists.equipo.length && !failed.has('equipo')) next += ' <button class="primary" data-action="invite">Invitar subgestor</button>';
+    else if (!error && !next && tab==='aprobaciones' && (snapshot.due>0||lists.nominas.some(r=>r.pago_subgestor!=='Pagado'))) next = '<button onclick="switchTab(\'nominas\')">Revisar pagos</button>';
+    return `<div class="empty${tab==='solicitudes'?' applications':''}">
         <svg viewBox="0 0 190 132" width="174" aria-hidden="true">
          <ellipse cx="94" cy="114" rx="82" ry="9" fill="#e5edfa"/>
          <g stroke="#285993" stroke-width="2.5" stroke-linejoin="round">
@@ -715,6 +728,21 @@ $('detail').onclick = async event=>{
     const cmd = button.dataset.action;
     if (cmd==='back') return backToList();
     if (cmd==='invite') return switchTab('invitar');
+    if (cmd==='refresh-team') return loadData('team');
+    if (cmd==='archived') {
+        $('filter').value='Archivada';
+        return render();
+    }
+    if (cmd==='direct') {
+        switchTab('invitar');
+        try { await inviteEditor; } catch { return; }
+        if(tab!=='invitar' || !sameSession() || !invitations)return;
+        const direct=$('direct-registration');
+        direct.open=true;
+        direct.querySelector('summary').focus({preventScroll:true});
+        direct.scrollIntoView({block:'center'});
+        return;
+    }
     const row = lists[tab].find(r=>r.id===chosen);
     if (!row) return;
     writing = true;
