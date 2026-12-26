@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  <url><loc>https://paratuhogar.org/</loc><lastmod>2026-12-25</lastmod></url>
-  <url><loc>https://paratuhogar.org/gestores.html</loc><lastmod>2026-12-25</lastmod></url>
+  <url><loc>https://paratuhogar.org/</loc><lastmod>2026-12-26</lastmod></url>
+  <url><loc>https://paratuhogar.org/gestores.html</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://paratuhogar.org/categoria/cocina/</loc><lastmod>2026-12-25</lastmod></url>
   <url><loc>https://paratuhogar.org/categoria/energia/</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://paratuhogar.org/categoria/lavadoras/</loc><lastmod>2026-12-25</lastmod></url>
@@ -201,6 +201,8 @@
   <url><loc>https://paratuhogar.org/producto/nevera-8-8-pies-sanmax/</loc><lastmod>2026-09-06</lastmod><image:image><image:loc>https://raw.githubusercontent.com/paratuhogar/paratuhogar-fotos/main/img_productos/Neverasanmax8.8.jpeg</image:loc><image:title>Nevera 8.8 pies SANMAX</image:title></image:image></url>
   <url><loc>https://paratuhogar.org/producto/nevera-exhibidora-11-5-pies-milexus/</loc><lastmod>2026-12-25</lastmod><image:image><image:loc>https://raw.githubusercontent.com/paratuhogar/paratuhogar-fotos/main/img_productos/NeveraExhibidoraMilexusHorinzontal.png</image:loc><image:title>NEVERA EXHIBIDORA  11 pies MILEXUS</image:title></image:image></url>
   <url><loc>https://paratuhogar.org/producto/nevera-exhibidora-11-pies-royal/</loc><lastmod>2026-11-19</lastmod><image:image><image:loc>https://raw.githubusercontent.com/paratuhogar/paratuhogar-fotos/main/img_productos/heladera11.png</image:loc><image:title>Nevera Exhibidora 11 pies ROYAL</image:title></image:image></url>
+  <url><loc>https://paratuhogar.org/producto/nevera-exhibidora-7pies-milexus/</loc><lastmod>2026-12-25</lastmod><image:image><image:loc>https://raw.githubusercontent.com/paratuhogar/paratuhogar-fotos/main/img_productos/NeveraExhibidoraMilexusHorinzontal.png</image:loc><image:title>Nevera exhibidora 7pies  Milexus</image:title></image:image></url>
+  <url><loc>https://paratuhogar.org/producto/nevera-exhibidora-9pies-milexus/</loc><lastmod>2026-12-25</lastmod><image:image><image:loc>https://raw.githubusercontent.com/paratuhogar/paratuhogar-fotos/main/img_productos/NeveraExhibidoraMilexusHorinzontal.png</image:loc><image:title>Nevera exhibidora 9pies Milexus</image:title></image:image></url>
   <url><loc>https://paratuhogar.org/producto/nevera-exhibidora-de-congelacion-31-5-pies-iceshare/</loc><lastmod>2026-12-04</lastmod><image:image><image:loc>https://raw.githubusercontent.com/paratuhogar/paratuhogar-fotos/main/img_productos/NeveraExhibidora31.5.png</image:loc><image:title>Nevera exhibidora de congelación 31.5 pies ICESHARE</image:title></image:image></url>
   <url><loc>https://paratuhogar.org/producto/nevera-exhibidora-doble-20-pies-milexus/</loc><lastmod>2026-11-27</lastmod><image:image><image:loc>https://raw.githubusercontent.com/paratuhogar/paratuhogar-fotos/main/img_productos/NeveraMilexus20piesblanca.png</image:loc><image:title>Nevera Exhibidora doble 20 pies Milexus</image:title></image:image></url>
   <url><loc>https://paratuhogar.org/producto/exhibidora-vertical-godline-13-5-pies/</loc><lastmod>2026-12-02</lastmod><image:image><image:loc>https://raw.githubusercontent.com/paratuhogar/paratuhogar-fotos/main/img_productos/Exhibidoravertical13.5godline.png</image:loc><image:title>NEVERA EXHIBIDORA VERTICAL  13.5 PIES GODLINE</image:title></image:image></url>
