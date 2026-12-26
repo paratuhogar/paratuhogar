@@ -20,6 +20,17 @@ test('storefront resolves a child short link without substituting parent label, 
  assert.equal(new URL(f.replaced[0]).searchParams.get('ref'),child);assert.equal(f.appended.length,0);
  assert.equal(f.memory.get('pth_redirecting'),'true');
 });
+test('only invitations preserve valid channels and commercial links retain the child UUID',async()=>{
+ for(const [invitation,channel,expected] of [[true,'grupo3-2-1','grupo3-2-1'],[true,'bad%2Fpath',null],[false,'qr',null]]) {
+  const f=fixture('?s=child01&canal='+channel);
+  if(invitation)f.root.PTHShortLinks.resolve=async()=>({url:'https://paratuhogar.org/gestores.html?invitado_por='+parent,row:{}});
+  assert.equal(await f.ctx.checkShortLinks(),true);
+  const result=new URL(f.replaced[0]);
+  assert.equal(result.searchParams.get('canal'),expected);
+  assert.equal(result.searchParams.get('ref'),invitation?null:child);
+  assert.equal(result.searchParams.get('invitado_por'),invitation?parent:null);
+ }
+});
 test('failed or missing short link blocks anonymous fallthrough and offers retry without rewriting URL',async()=>{
  const f=fixture();f.root.PTHShortLinks.resolve=async()=>{throw Error('offline');};
  assert.equal(await f.ctx.checkShortLinks(),true);assert.equal(f.replaced.length,0);assert.equal(f.memory.size,0);

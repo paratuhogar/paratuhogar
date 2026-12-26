@@ -79,14 +79,15 @@
     });
 
 async function checkShortLinks() {
-    const slug = new URLSearchParams(window.location.search).get('s');
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get('s');
     if (!slug) { sessionStorage.removeItem('pth_redirecting'); return false; }
     try {
         sessionStorage.setItem('pth_redirecting', 'true');
         if (!window.PTHShortLinks) throw Error('Enlaces no disponibles.');
         const resolved = await window.PTHShortLinks.resolve(slug);
         const target = new URL(resolved.url);
-        const channel=new URLSearchParams(location.search).get('canal');
+        const channel = params.get('canal');
         if(target.searchParams.has('invitado_por')&&channel&&/^[a-z0-9-]{1,24}$/.test(channel))target.searchParams.set('canal',channel);
         // Original UUID wins over labels and remembered parent/customer ownership.
         if (!target.searchParams.has('invitado_por') && !window.PTHAffiliate.incoming(target.search) && resolved.row.gestor && target.origin === 'https://paratuhogar.org') {
