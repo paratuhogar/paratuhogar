@@ -404,7 +404,7 @@
         "caption": "Pulsa Invitar en Subgestores",
         "rect": [
           287,
-          82,
+          74,
           92,
           44
         ]
@@ -428,8 +428,8 @@
         ]
       }
     ],
-    "bytes": 79503,
-    "hash": "f027808d5622d7bb"
+    "bytes": 72949,
+    "hash": "ed34a757cad1b328"
   },
   "conexion": {
     "steps": [

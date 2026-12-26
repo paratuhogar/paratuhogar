@@ -15,6 +15,14 @@ async function run(){
   // The demo uses sessionStorage for accounts. Only the daily selection spans tabs.
   await ctx.addInitScript(()=>{
    if(!location.href.startsWith('http://127.0.0.1:'))return;
+   // The mobile file batch is only built on devices supporting Web Share.
+   // Simulate that capability in headless Chromium without sending anything.
+   if(location.pathname==='/studio.html'&&!navigator.share){
+    Object.defineProperties(navigator,{
+     canShare:{value:({files})=>files?.length>0&&files.every(f=>f instanceof File&&f.size>0)},
+     share:{value:async()=>{throw Error('Unexpected external share');}}
+    });
+   }
    const shared=window.localStorage;
    for(const method of ['getItem','setItem','removeItem']){
     const op=Storage.prototype[method];
@@ -197,7 +205,7 @@ async function run(){
   const [dailyPage]=await Promise.all([ctx.waitForEvent('page',{timeout:8000}),act(seller,'prepare')]);
   await dailyPage.waitForURL('**/studio.html?**');
   try {
-   await dailyPage.waitForFunction(()=>window.PTHStudioPage?.batch?.ready,null,{timeout:15000});
+   await dailyPage.waitForFunction(()=>window.PTHStudioPage?.batch?.ready&&!window.PTHStudioPage.batch.busy,null,{timeout:15000});
    const selection=new URL(dailyPage.url()).searchParams.getAll('equipo');
    assert.ok(selection.length>0);
    assert.equal(await dailyPage.evaluate(()=>window.PTHStudioPage.selected.size),selection.length);

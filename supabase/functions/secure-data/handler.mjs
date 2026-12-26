@@ -1,3 +1,4 @@
+import {team,validChannel} from './team.mjs';
 import {rewards,rewardVisit} from './rewards.mjs';
 import {saveSellerPrice} from './seller-price.mjs';
 import './questionnaire-validation.js';
@@ -52,11 +53,11 @@ export function validateQuery(body,actor) {
     if(filter.method==='or'&&actorKind(actor)!=='admin') fail('Los filtros compuestos requieren un administrador.');
     const text=filter.method==='or'?String(filter.value):String(filter.column);
     if(table==='inventario_eventos'&&actorKind(actor)!=='admin'&&(filter.method==='or'||text==='datos_producto')) fail('No puedes filtrar instantáneas privadas de inventario.');
-    if(/password|token|credential/i.test(text)||(restricted&&financial.test(text))||(table==='gestores'&&actorKind(actor)!=='admin'&&/email|rol|activo|comision|jefe_id|fecha_rescate|acceso_vip|questionnaire|application_token/i.test(text))) fail('No tienes permiso para filtrar datos privados.');
+    if(/password|token|credential/i.test(text)||(restricted&&financial.test(text))||(table==='gestores'&&actorKind(actor)!=='admin'&&/team_source|email|rol|activo|comision|jefe_id|fecha_rescate|acceso_vip|questionnaire|application_token/i.test(text))) fail('No tienes permiso para filtrar datos privados.');
     if(filter.method!=='or'&&!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(filter.column)) fail('Campo de filtro no válido.');
     if(filter.method==='not'&&!['eq','neq','is','in','like','ilike'].includes(filter.operator)) fail('Operador no permitido.');
   }
-  for(const order of orders) if(!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(order.column)||/password|token/i.test(order.column)||(restricted&&financial.test(order.column))||(table==='inventario_eventos'&&actorKind(actor)!=='admin'&&order.column==='datos_producto')||(table==='gestores'&&actorKind(actor)!=='admin'&&/email|rol|activo|comision|jefe_id|fecha_rescate|acceso_vip|questionnaire|application_token/i.test(order.column))) fail('No tienes permiso para ordenar datos privados.');
+  for(const order of orders) if(!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(order.column)||/password|token/i.test(order.column)||(restricted&&financial.test(order.column))||(table==='inventario_eventos'&&actorKind(actor)!=='admin'&&order.column==='datos_producto')||(table==='gestores'&&actorKind(actor)!=='admin'&&/team_source|email|rol|activo|comision|jefe_id|fecha_rescate|acceso_vip|questionnaire|application_token/i.test(order.column))) fail('No tienes permiso para ordenar datos privados.');
   return body;
 }
 function applyQuery(query,body,scope=[]) {
@@ -260,7 +261,7 @@ async function prepareWrite(db,body,actor) {
         if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.application_token||''))fail('Clave de solicitud no válida.',400);
         row.application_token=input.application_token;
       }
-      if(row.parent_id) await parentFor(db,{parent_id:row.parent_id});
+      if(row.parent_id) {await parentFor(db,{parent_id:row.parent_id});if(validChannel(input.team_source))row.team_source=input.team_source;}
     }
     if(body.table==='precios_personalizados'&&kind==='gestor') {
       row.gestor=actor.nombre;
@@ -305,7 +306,9 @@ async function dataQuery(db,body,actor,houseNumberRequiredFrom) {
   const scope=scopeFor(table,actor,op,Array.isArray(values)?values[0]:values);
   if(table==='inventario_eventos'&&actorKind(actor)==='subgestor')scope.push(['in','tipo',['nuevo','reposicion','agotado','precio']]);
   let query=db.from(table);
-  if(op==='select') query=query.select('*',{count:body.count==='exact'?'exact':undefined,head:body.head===true});
+  const panelFields='id,nombre,telefono,estado,parent_id,created_at,team_source';
+  const limited=table==='gestores'&&body.columns===panelFields&&body.filters?.some(f=>f.method==='eq'&&f.column==='parent_id'&&actor?.id&&f.value===actor.id);
+  if(op==='select') query=query.select(limited?panelFields:'*',{count:body.count==='exact'?'exact':undefined,head:body.head===true});
   else {
     query=op==='delete'?query.delete():query[op](values,op==='upsert'?{onConflict:body.onConflict||undefined}:undefined);
     if(body.returning) query=query.select('*');
@@ -383,7 +386,8 @@ export function createHandler({db,pushEnv={},pushPilot,checkoutSecret,ciRequired
       const bearer=request.headers.get('Authorization')?.replace(/^Bearer\s+/i,'')||'';
       const actor=await resolveActor(db,bearer);
       let result;
-      if(body.action==='session') {if(!actor) fail('Inicia sesión.',401);result={data:{profile:cleanProfile(actor),expiresAt:sessionExpiries.get(actor)},error:null};}
+      if(body.action==='session') {if(!actor) fail('Inicia sesión.',401);result={data:{profile:{...cleanProfile(actor),teamVersion:2},expiresAt:sessionExpiries.get(actor)},error:null};}
+      else if(body.action==='team') result=await team(db,body,actor,hash,request);
       else if(body.action==='phone_model'){
         if(!actor || actor.parent_id || String(actor.rol).toLowerCase()!=='gestor') fail('Solo para gestores.',403);
         const model=typeof body.model==='string'?body.model.trim().replace(/\s+/g,' '):'';

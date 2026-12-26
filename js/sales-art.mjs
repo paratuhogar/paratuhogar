@@ -49,7 +49,7 @@ function stamp(g,url){
  g.fillStyle='white';g.fillRect(480,1024,208,208);g.fillStyle='#132541';
  for(let i=0;i<count;i++)for(let j=0;j<count;j++)if(code.isDark(i,j))g.fillRect(584-size/2+j*u,1128-size/2+i*u,u,u);
 }
-export async function gallery({kind,review,account,products,context,mark}){
+export async function gallery({kind,review,account,products,context,mark,inviteURL}){
  if(!context())return;
  const model=review&&products.find(p=>String(p.id)===review.product);
  const invite=kind==='invite';
@@ -81,7 +81,7 @@ export async function gallery({kind,review,account,products,context,mark}){
   g.fillStyle='#f4f8ff';g.beginPath();g.roundRect(32,185,656,795,32);g.fill();
   g.fillStyle='#153968';
   const selected=p||(review&&model&&valid(model)?model:null);
-  const target=await (invite?shortInvite(account):shortStore(account,{search:selected?.nombre}));
+  const target=await (invite?inviteURL||shortInvite(account):shortStore(account,{search:selected?.nombre}));
   if(!active())return;
   if(p){
    g.font='800 44px Manrope,sans-serif';wrap(g,p.nombre,65,260,590,52,3);
@@ -105,7 +105,7 @@ export async function gallery({kind,review,account,products,context,mark}){
    g.font='800 65px Manrope,sans-serif';wrap(g,title,67,372,590,81,3);
    g.font='600 39px Manrope,sans-serif';wrap(g,text,67,653,590,55,5);
   }
-  g.fillStyle='white';g.font='700 34px Manrope,sans-serif';g.fillText(PTHAffiliate.publicName(account),50,1099,402);
+  g.fillStyle='white';g.font='700 34px Manrope,sans-serif';g.fillText(inviteURL?(account.nombre_publico||account.nombre):PTHAffiliate.publicName(account),50,1099,402);
   g.font='600 26px Manrope,sans-serif';g.fillText(invite?'Crea tu tienda gratis':'Pregúntame por WhatsApp',50,1152,400);
   g.fillText(invite?'Escanea mi invitación →':'Pago al recibir',50,1199,402);
   stamp(g,target);

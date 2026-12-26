@@ -3,10 +3,10 @@
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
   "updatedAt": "2026-12-26",
-  "revision": "2026-12-26.2",
-  "bytes": 72857,
-  "sha256": "fd38a7e3da8b8537dea14fc80970153e658f97381569a51332bdabc022b14258",
-  "lessonsSha256": "0c49f28099122d860d506577c6b8c9039cd65684b10d52f9c3eea553ac1f870e",
+  "revision": "2026-12-26.4",
+  "bytes": 72817,
+  "sha256": "7e5ce704933a84dc0fd664846fcef0aaed883193cf8559c282aac96138b31d8c",
+  "lessonsSha256": "0b12eb7a78c540dd80f34d915526dbc97617e8f8310a3a2882714d397b418352",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
     "inicio": {
@@ -414,7 +414,7 @@
           "caption": "Pulsa Invitar en Subgestores",
           "rect": [
             287,
-            82,
+            74,
             92,
             44
           ]
@@ -438,8 +438,8 @@
           ]
         }
       ],
-      "bytes": 79503,
-      "hash": "f027808d5622d7bb"
+      "bytes": 72949,
+      "hash": "ed34a757cad1b328"
     },
     "conexion": {
       "steps": [
@@ -945,8 +945,8 @@
       "date": "2026-12-24"
     },
     "equipo": {
-      "signature": "6f818e7576523e25",
-      "date": "2026-12-25"
+      "signature": "c6f8cc2f315774cc",
+      "date": "2026-12-26"
     },
     "conexion": {
       "signature": "93768f874199426b",

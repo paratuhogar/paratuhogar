@@ -38,7 +38,7 @@ export function scopeFor(table,actor,operation,payload={}) {
     }
     if(table==='pedidos'&&operation==='update') {
       const allowed=new Set(['cliente','telefono','ci','direccion','municipio','estado']);
-      if(kind==='gestor') allowed.add('pago_subgestor');
+      if(kind==='gestor'&&Object.hasOwn(payload,'pago_subgestor'))throw Error('Actualiza Subgestores para registrar la liquidación con recibo.');
       if(Object.keys(payload).some(key=>!allowed.has(key))) throw Error('No tienes permiso para modificar importes o comisiones.');
       if(payload.estado&&payload.estado!=='Cancelado') throw Error('No tienes permiso para cambiar el estado logístico.');
       return [['eq',kind==='subgestor'?'subgestor_nombre':'gestor',actor.nombre]];
@@ -46,7 +46,7 @@ export function scopeFor(table,actor,operation,payload={}) {
   }
   if(table==='precios_personalizados'&&kind==='gestor') return [['eq','gestor',actor.nombre]];
   if(table==='gestores'&&kind==='gestor') {
-    const allowed=new Set(['estado','password','nombre','email','telefono','comision_sub_pct']);
+    const allowed=new Set(['estado','nombre','email','telefono','comision_sub_pct']);
     if(Object.keys(payload).some(key=>!allowed.has(key))) throw Error('No tienes permiso para cambiar roles o jerarquías.');
     return [['eq','parent_id',actor.id]];
   }
@@ -68,6 +68,7 @@ export function projectRow(table,source,actor,assigned=new Map()) {
     if(kind==='admin') {if(row.id===actor.id)row.password='__session__';return row;}
     const isOwn=actor?.id===row.id;
     const isChild=kind==='gestor'&&row.parent_id===actor.id;
+    if(isChild)delete row.password;
     if(isOwn) row.password='__session__';
     else if(!isChild) {
       for(const key of Object.keys(row)) if(!['id','nombre','nombre_publico','telefono','estado','parent_id','created_at'].includes(key)) delete row[key];

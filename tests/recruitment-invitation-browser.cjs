@@ -129,3 +129,14 @@ test('opening a catalog detail preserves invitation in its history URL, not in s
  assert.equal(new URL(s.page.url()).searchParams.get('invitado_por'),parent);
  assert.equal(await s.page.evaluate(()=>new URL(getPermanentProductUrl(productosRaw[0]),location.origin).searchParams.has('invitado_por')),false,'sharing is not recruiting');
 });
+test('recruitment channel survives short link and sends the verified parent with the application',async t=>{
+ const s=await scenario(t,{search:'?s=invite01&canal=facebook'});
+ await s.page.waitForURL('**/gestores.html?**');
+ await s.page.waitForFunction(()=>document.querySelector('.hero h1').textContent.includes('José Alfredo'),null,{timeout:3500});
+ assert.ok(!await s.page.isVisible('#principal-estimate'));
+ await s.page.fill('#unit','3.50');await s.page.fill('#units','2');
+ assert.equal(await s.page.innerText('#estimate'),'7.00 USD');
+ await catalog(s);await register(s);
+ assert.equal(s.inserts[0][0].team_source,'facebook');
+ assert.equal(s.inserts[0][0].parent_id,parent);
+});

@@ -138,11 +138,11 @@ guide('actividad',4,'star','Revisa tus puntos y reclama faltantes','avisos notif
  ['Reclamaciones','Elige el motivo y escribe la referencia y lo ocurrido sin datos del cliente. Revisa la respuesta allí o en Avisos.']
 ],['¿Qué haces si faltan puntos?','Revisar Actividad y enviar la referencia','Registrar otra vez la venta','El equipo revisa el pedido original. La reclamación por sí sola no suma puntos.'],'points');
 guide('equipo',4,'team','Gestiona tus subgestores','invitar crear equipo red enlace registro subgestor solicitudes aprobar nómina pago vale',[
- ['Mi dashboard','Como gestor principal, abre Más. Si se activa el bono doble, una venta de 3 puntos suma 6 al principal y 3 al subgestor.','#btn-dash-mas'],
- ['Subgestores','Entra en Subgestores. En Mi equipo consulta los pedidos de cada vendedor, escríbele o gestiona su acceso.','#btn-open-subgestores'],
- ['Invitar','Comparte tu página o pulsa Mostrar registro directo y Copiar. En Solicitudes revisa el alta y toca Aprobar y saludar.'],
- ['Por aprobar','Busca el pedido. Revisa entrega y reparto de comisión. Puedes editar los datos, aprobar o rechazar con un motivo.'],
- ['Nómina por pagar','Elige «Por pagar». Transfiere la comisión al subgestor y luego pulsa Marcar como pagado. El botón solo registra el pago.']
+ ['Mi dashboard','Como principal entra en Más y abre Subgestores. Con bono doble, 3 puntos suman 6 al principal y 3 al subgestor.','#btn-dash-mas'],
+ ['Subgestores','Abre Avisos o Resultados. Filtra por actividad y guarda notas. Recuperar acceso crea un enlace de 15 minutos.','#btn-open-subgestores'],
+ ['Invitar','Comparte tu página, QR o registro directo. En Solicitudes pulsa Aprobar y saludar o archiva con motivo.'],
+ ['Pedidos pendientes','Comprueba entrega y comisión. Edita, aprueba o rechaza con motivo.'],
+ ['Nómina por pagar','Transfiere antes de pulsar Marcar como pagado o Liquidar pedidos. Confirma el total y consulta Recibos antes de reintentar.']
 ],['¿Qué enlace sirve para incorporar a alguien al equipo?','El de registro de subgestores','El de compra de un producto','Los enlaces de venta y los de registro tienen fines diferentes.'],'network');
 guide('conexion',4,'wifi','Prepara la tienda sin conexión','modo ahorro de datos copia offline internet desconexión sincronizar',[
  ['Más','Entra con Internet y abre Más desde el catálogo o el panel.','#qo-more'],

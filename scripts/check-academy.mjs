@@ -110,7 +110,7 @@ const rules = [
   [/service-|servicios/, 'servicios'],
   [/studio|quick-story/, 'studio oferta'],
   [/checkout|order-|seguimiento|seller-price|commission-|coupons?|points-|customer-bindings/, 'pedido entrega historial garantia precios comisiones puntos'],
-  [/subgestor|gestor-invitation|gestor-registration|sistema-escuadron/, 'equipo'],
+  [/subgestor|team-|team\.mjs|recuperar-equipo|gestor-invitation|gestor-registration|sistema-escuadron/, 'equipo'],
   [/feedback|seller-idea/, 'ayuda'],
   [/followup/, 'seguimiento'],
   [/shop-flow|seller-tools|sales-tools/, 'pedido comparar entrega difusion'],

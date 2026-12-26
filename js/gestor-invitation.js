@@ -30,5 +30,7 @@
   if(!data||data.id!==id||data.estado!=='activo'||data.parent_id)throw Error('La invitación no tiene un gestor principal activo. Pídele que revise su enlace antes de registrarte.');
   return data;
  }
- root.PTHGestorInvitation={current,carry,verify};
+ root.PTHGestorInvitation={current,carry,verify,source(owner){
+  try {return sessionStorage.getItem('pth-channel:'+owner);}catch{return null;}
+ }};
 })(globalThis);

@@ -8,7 +8,7 @@
 <title>Subgestores · Para Tu Hogar</title>
 <link rel="icon" href="assets/icon-logo-96.webp">
 <link rel="stylesheet" href="css/home-fonts.css">
-<link rel="stylesheet" href="css/subgestores.css?v=1">
+<link rel="stylesheet" href="css/subgestores.css?v=2612">
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -49,7 +49,7 @@
  </section>
  <div id="parent-dashboard-content" class="hidden">
   <div class="titlebar">
-   <div><h1>Subgestores</h1><p id="label-parent-name"></p></div>
+   <div><h1>Mi equipo comercial</h1><p id="label-parent-name"></p></div>
    <div class="tools">
     <span id="stamp"></span>
     <button id="refresh" aria-label="Actualizar datos" title="Actualizar datos" onclick="loadData()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></button>
@@ -57,11 +57,18 @@
    </div>
   </div>
   <nav aria-label="Panel de subgestores" id="sections">
-   <button id="tab-aprobaciones" aria-pressed="true" onclick="switchTab('aprobaciones')"><svg class="ico" aria-hidden="true"><use href="#i-order"/></svg> <span>Por aprobar<strong id="counter-pedidos">—</strong></span></button>
+   <button id="tab-aprobaciones" aria-pressed="true" onclick="switchTab('aprobaciones')"><svg class="ico" aria-hidden="true"><use href="#i-order"/></svg> <span>Pedidos pendientes<strong id="counter-pedidos">—</strong></span></button>
    <button id="tab-solicitudes" aria-pressed="false" onclick="switchTab('solicitudes')"><svg class="ico" aria-hidden="true"><use href="#i-requests"/></svg> <span>Solicitudes<strong id="counter-solicitudes">—</strong></span></button>
    <button id="tab-equipo" aria-pressed="false" onclick="switchTab('equipo')"><svg class="ico" aria-hidden="true"><use href="#i-team"/></svg> <span>Mi equipo<strong id="counter-equipo">—</strong></span></button>
    <button id="tab-nominas" aria-pressed="false" onclick="switchTab('nominas')"><svg class="ico" aria-hidden="true"><use href="#i-pay"/></svg> <span>Nómina por pagar<strong id="counter-nominas">—</strong></span></button>
   </nav>
+  <div class="actions" id="shortcuts">
+   <button id="alerts">Avisos</button>
+   <button id="overview" aria-expanded="false">Resultados</button>
+   <button id="suggest" hidden>Ver pendientes</button><button hidden id="batch">Liquidar pedidos</button><button hidden id="receipts">Recibos</button>
+   <span id="attention" role="status"></span>
+  </div>
+  <section id="report" class="sheet" hidden></section>
   <div id="errors" role="alert"></div>
   <section id="desk" aria-labelledby="panel-title">
    <div id="inbox">
@@ -79,36 +86,47 @@
   </section>
   <section id="tour-recruitment-box" aria-labelledby="invite-title" hidden>
    <div class="topline"><h2 id="invite-title" tabindex="-1">Invitar a mi equipo</h2><button class="plain" id="close-invite"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg> Volver</button></div>
+   <div class="quick-invite"><button onclick="$('channel').focus()">Crear anuncio</button><button onclick="if($('container-grupos-web').hidden)$('btn-toggle-grupos-web').click();$('group-search').focus()">Buscar grupos</button></div>
    <div class="recruit">
     <section class="sheet">
      <h3><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> Tu página de invitación</h3>
      <p>Comparte cómo se trabaja en Para Tu Hogar. Quien se registre con tu enlace aparecerá en <b>Solicitudes</b> para que revises su ingreso.</p>
      <input type="text" id="input-invite-link" readonly aria-label="Página de invitación">
-     <div class="actions"><button class="primary" onclick="copiarLinkInvitacion()"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Copiar página</button><button onclick="abrirPaginaCaptacion()">Ver mi página</button></div>
+     <div class="actions"><button class="green" data-share="wa">WhatsApp</button><button class="primary" onclick="copiarLinkInvitacion()"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Copiar enlace</button><button onclick="abrirPaginaCaptacion()">Ver mi página</button><button data-share="native">Compartir</button><button data-share="qr">Código QR</button><button data-share="art">Crear imagen</button><button id="video">Tarjetas y video</button></div>
      <details>
       <summary>Mostrar registro directo</summary>
       <p>Para quien ya conoce el programa y quiere registrarse en tu equipo.</p>
       <div class="field"><input type="text" id="input-direct-invite-link" readonly aria-label="Enlace de registro directo"><button onclick="copiarLinkRegistroDirecto()"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Copiar</button></div>
-     </details>
+      <div class="actions" data-direct><button class="green" data-share="wa">WhatsApp</button><button data-share="native">Compartir</button><button data-share="qr">Código QR</button><button data-share="open">Ver registro</button></div>
+     </details><div id="funnel"></div>
     </section>
     <section class="sheet">
      <h3><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg> Anuncios para compartir</h3>
      <p>Elige dónde vas a publicar. El texto ya incluye tu enlace de invitación.</p>
-     <select id="channel" aria-label="Formato del anuncio"><option value="estado">Estados e historias</option><option value="facebook">Facebook y clasificados</option><option value="directo">Mensaje personal</option></select>
-     <textarea id="message" readonly aria-label="Vista previa del anuncio" rows="5"></textarea>
+     <select id="channel" aria-label="Formato del anuncio"><option value="estado">Estados e historias</option><option value="facebook">Facebook y clasificados</option><option value="directo">Mensaje personal</option><option value="grupo">Grupos de WhatsApp</option><option value="telegram">Telegram</option><option value="clasificados">Clasificados</option><option value="seguimiento">Seguimiento</option><option value="reactivar">Reactivación</option></select>
+     <div class="field"><select id="tone" aria-label="Estilo"><option>Cercano</option><option>Profesional</option><option>Breve</option><option>Entusiasta</option></select><button id="variant">Otra versión</button></div>
+     <label><input type="checkbox" id="emoji"> Incluir emojis</label>
+     <textarea id="message" maxlength="1800" aria-label="Vista previa del anuncio" rows="7"></textarea>
+     <small id="length"></small><div class="actions">
      <button onclick="copyField('message','Anuncio copiado')"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Copiar anuncio</button>
+     <button class="green" data-share="ad">WhatsApp</button><button id="favorite">Guardar favorito</button><button id="saved">Mis textos</button><button id="resetAd">Restaurar</button></div>
     </section>
    </div>
    <section class="sheet groups">
     <h3><svg class="ico" aria-hidden="true"><use href="#i-team"/></svg> Grupos de WhatsApp</h3>
-    <p>Revisa las reglas de cada grupo antes de compartir tu anuncio.</p>
+    <p>Elige los grupos que quieras enviarte. Si no marcas ninguno, recibirás la lista completa. Revisa las reglas antes de publicar.</p>
     <div class="actions"><button id="btn-toggle-grupos-web" aria-expanded="false" aria-controls="container-grupos-web">Ver grupos</button><button onclick="enviarGruposMiWhatsApp()"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg> Enviar a mi WhatsApp</button></div>
-    <div id="container-grupos-web" hidden><label class="search"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="group-search" aria-label="Buscar grupo o municipio" placeholder="Buscar grupo o municipio"></label><div id="grid-grupos-whatsapp"></div></div>
+    <div id="container-grupos-web" hidden><select id="group-mode" aria-label="Filtrar grupos"><option value="">Todos los grupos</option><option value="star">Favoritos</option><option value="seen">Visitados</option><option value="posted">Publicados</option><option value="bad">Por revisar</option></select><label class="search"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="group-search" aria-label="Buscar grupo o municipio" placeholder="Buscar grupo o municipio"></label><div id="grid-grupos-whatsapp"></div></div>
    </section>
   </section>
  </div>
+ <nav id="dock" aria-label="Accesos rápidos" hidden>
+  <button data-tab="aprobaciones">Pedidos</button><button data-tab="solicitudes">Altas</button>
+  <button data-tab="invitar">Invitar</button><button data-tab="equipo">Equipo</button><button data-tab="nominas">Pagos</button>
+ </nav>
  <footer><a href="feedback.html">Reportar un problema o proponer una mejora</a></footer>
 </main>
+<dialog id="tool" aria-labelledby="tool-heading"><div class="topline"><h2 id="tool-heading"></h2><button onclick="this.closest('dialog').close()" aria-label="Cerrar">×</button></div><div id="tool-content"></div><p id="tool-alert" role="alert"></p></dialog>
 <dialog id="modal-edit-order" aria-labelledby="edit-title">
  <form id="editor">
   <div class="topline"><h2 id="edit-title">Editar entrega</h2><button class="plain" type="button" aria-label="Cerrar" onclick="this.closest('dialog').close()"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
@@ -140,7 +158,7 @@
  <div class="topline"><span id="step"></span><button class="primary" id="advance"></button></div>
 </aside>
 <script src="js/vendor/supabase-2.57.4.js"></script>
-<script src="js/secure-data.js?v=20261225-sub1"></script>
+<script src="js/secure-data.js?v=20261226-team"></script>
 <script src="js/subgestor-review.js?v=20261027-subreview1"></script>
 <script>
 'use strict';
@@ -158,7 +176,7 @@ const clean = str => String(str ?? '').normalize('NFD').replace(/[\u0300-\u036f]
 const money = new Intl.NumberFormat('es-CU',{maximumFractionDigits:2,minimumFractionDigits:2});
 const usd = amount => '$' + money.format(Number(amount) || 0);
 const dateFormat = new Intl.DateTimeFormat('es-CU',{day:'numeric',month:'short',year:'numeric',timeZone:'America/Havana'});
-const date = value => value && Number.isFinite(Date.parse(value)) ? dateFormat.format(new Date(value)) : 'Sin fecha';
+const date = value => value && Number.isFinite(Date.parse(value)) ? dateFormat.format(new Date(/^\d{4}-\d{2}-\d{2}$/.test(value)?value+'T12:00:00Z':value)) : 'Sin fecha';
 function phone(value) {
     const digits = String(value || '').replace(/\D/g,'');
     return digits.length === 8 ? '53' + digits : digits;
@@ -188,10 +206,12 @@ window.addEventListener('load', async () => {
 });
 
 function mostrarBloqueo() {
+    clearTeam();
     currentParent = null;
     ownerToken = null;
     miembros = []; historial = []; pedidosPendientes = []; nominasList = [];
     $('parent-dashboard-content').classList.add('hidden');
+    $('dock').hidden=true;
     $('parent-dashboard-content').replaceChildren();
     $('loading').hidden = true;
     $('alert-access-denied').classList.remove('hidden');
@@ -217,9 +237,9 @@ window.addEventListener('pth:session-changed', ()=>{ if (currentParent) sameSess
 window.addEventListener('pageshow', event=>{ if (event.persisted && currentParent) sameSession(); });
 
 const views = {
-    aprobaciones: {title:'Pedidos por aprobar', placeholder:'Pedido, cliente o subgestor', empty:'No hay pedidos por aprobar', help:'Cuando alguien de tu equipo envíe un pedido, podrás revisar los datos y la comisión aquí.'},
-    solicitudes: {title:'Solicitudes de ingreso', placeholder:'Nombre o teléfono', empty:'Sin solicitudes pendientes', help:'Comparte tu invitación para que los nuevos vendedores soliciten unirse a tu equipo.'},
-    equipo: {title:'Mi equipo', placeholder:'Nombre o teléfono', empty:'Aún no tienes subgestores', help:'Invita a tus primeros vendedores. Revisa sus solicitudes antes de activar las cuentas.', options:[['','Todos'],['activo','Activos'],['bloqueado','Suspendidos']]},
+    aprobaciones: {title:'Pedidos por aprobar', placeholder:'Pedido, cliente o subgestor', options:[['','Orden original'],['old','Más antiguos'],['today','Hoy'],['week','Últimos 7 días'],['seller','Subgestor'],['zone','Municipio'],['repeat','Posibles duplicados']], empty:'No hay pedidos por aprobar', help:'Cuando alguien de tu equipo envíe un pedido, podrás revisar los datos y la comisión aquí.'},
+    solicitudes: {title:'Solicitudes de ingreso',options:[['','Pendientes'],['Nueva','Nuevas'],['Contactado','Contactadas'],['Pospuesta','Pospuestas'],['Archivada','Archivadas']], placeholder:'Nombre o teléfono', empty:'Sin solicitudes pendientes', help:'Comparte tu invitación para que los nuevos vendedores soliciten unirse a tu equipo.'},
+    equipo: {title:'Mi equipo', placeholder:'Nombre o teléfono', empty:'Aún no tienes subgestores', help:'Invita a tus primeros vendedores. Revisa sus solicitudes antes de activar las cuentas.', options:[['','Todos'],['activo','Activos'],['bloqueado','Suspendidos'],['new','Nuevos (7 días)'],['none','Sin entregas'],['7','Sin pedidos en 7 días'],['30','Sin pedidos en 30 días'],['due','Con saldo'],['best','Más entregas']]},
     nominas: {title:'Nómina', placeholder:'Subgestor, cliente o pedido', empty:'Sin entregas del equipo', help:'Aquí aparecerán las comisiones de los pedidos entregados y podrás registrar los pagos.', options:[['','Todos'],['pendiente','Por pagar'],['pagado','Pagados']]}
 };
 const mobile = window.matchMedia('(max-width: 760px)');
@@ -231,6 +251,13 @@ const lists = {aprobaciones:[], solicitudes:[], equipo:[], nominas:[]};
 const sales = new Map();
 function rebuild() {
     lists.aprobaciones = pedidosPendientes;
+    const duplicates=new Map();
+    for(const r of pedidosPendientes){
+        const key=r.telefono&&r.producto?String(r.telefono).replace(/\D/g,'')+'|'+clean(r.producto):null;
+        r.duplicate=false;
+        if(key&&duplicates.has(key)) r.duplicate=duplicates.get(key).duplicate=true;
+        if(key) duplicates.set(key,r);
+    }
     lists.solicitudes = miembros.filter(g=>g.estado === 'pendiente_subgestor');
     lists.equipo = miembros.filter(g=>['activo','bloqueado'].includes(g.estado));
     nominasList = historial.filter(p=>p.estado === 'Entregado');
@@ -253,13 +280,15 @@ function rebuild() {
         if (p.estado === 'Entregado') record.delivered++;
         else if (p.estado !== 'Cancelado') record.pending++;
     }
+    mergeTotals();
     const counts = {
-        aprobaciones:pedidosPendientes.length, solicitudes:lists.solicitudes.length, equipo:lists.equipo.length,
-        nominas:usd(nominasList.reduce((sum,p)=>sum+(p.pago_subgestor === 'Pagado'?0:Math.round(Number(p.comision_subgestor || 0)*100)),0)/100)
+        aprobaciones:pedidosPendientes.length, solicitudes:lists.solicitudes.filter(g=>stage(g)!=="Archivada").length, equipo:lists.equipo.length,
+        nominas:modern()?usd(snapshot.due):usd(nominasList.reduce((sum,p)=>sum+(p.pago_subgestor === 'Pagado'?0:Math.round(Number(p.comision_subgestor || 0)*100)),0)/100)
     };
     for (const key in views) {
         $(key==='aprobaciones'?'counter-pedidos':'counter-'+key).textContent = failed.has(key) ? '—' : counts[key];
     }
+    updateTools();
 }
 
 // The same scoped history supplies both the team and payroll. Fetch each page once.
@@ -286,21 +315,24 @@ async function loadData(only) {
     ownerToken ??= window.PTHSecureData.token();
     if (!sameSession()) return;
     loading = true;
+    invalidatePages();
     $('loading').hidden = true;
     $('help').disabled = false;
     $('refresh').disabled = true;
     if (!only) $('stamp').textContent = 'Actualizando…';
     $('errors').textContent = '';
     $('desk').setAttribute('aria-busy','true');
-    $('desk').inert = true;
+    $('desk').inert = !chosen;
     if (!chosen) $('items').textContent = 'Cargando…';
     const owner = currentParent;
     // After a confirmed change, refresh only the affected records. Retry incomplete loads in full.
     if (failed.size) only = null;
+    const roster=modern()&&only!=='orders'&&only!=='queue';
+    const summary=modern()?(only==='queue'?Promise.resolve(snapshot):teamCall('summary',{roster})):null;
     const [queue,team,orders] = await Promise.allSettled([
         only && only!=='queue' ? pedidosPendientes : loadPedidosPendientes(),
-        only && only!=='team' ? miembros : allRows(()=>supabaseClient.from('gestores').forSession(ownerToken).select('*').eq('parent_id',owner.id).order('nombre')),
-        only && only!=='orders' ? historial : allRows(()=>supabaseClient.from('pedidos').forSession(ownerToken).select('*').eq('gestor',owner.nombre)
+        roster?summary.then(s=>{if(!Array.isArray(s.members))throw Error();return s.members;}):only && only!=='team' ? miembros : allRows(()=>supabaseClient.from('gestores').forSession(ownerToken).select('id,nombre,telefono,estado,parent_id,created_at,team_source').eq('parent_id',owner.id).order('nombre')),
+        modern()?summary:only && only!=='orders' ? historial : allRows(()=>supabaseClient.from('pedidos').forSession(ownerToken).select('id,gestor,fecha,estado,pago_subgestor,subgestor_nombre,orden_dia,cliente,producto,municipio,telefono,ci,direccion,total,costo_mensajeria,comision_subgestor,comision_total,comision_parent').eq('gestor',owner.nombre)
             .not('subgestor_nombre','is',null).order('fecha',{ascending:false}))
     ]);
     if (!sameSession()) return;
@@ -310,7 +342,8 @@ async function loadData(only) {
     if (orders.status==='rejected') failed.add('nominas');
     pedidosPendientes = queue.value || [];
     miembros = (team.value || []).filter(g=>g.parent_id === owner.id);
-    historial = (orders.value || []).filter(p=>p.gestor === owner.nombre && p.subgestor_nombre);
+    if(modern()){snapshot=orders.value||{};delete snapshot.members;reportCache.clear();}
+    historial = modern()?[]:(orders.value || []).filter(p=>p.gestor === owner.nombre && p.subgestor_nombre);
     loading = false;
     $('refresh').disabled = false;
     $('desk').inert = false;
@@ -325,17 +358,21 @@ function switchTab(next) {
     $('notice').textContent = '';
     if (!currentParent || writing || parentReviewBusy) return;
     if (!$('tour').hidden) finishTour();
+    invalidatePages();
+    $('report').hidden=true;
+    $('overview').setAttribute('aria-expanded','false');
     if (tab !== 'invitar') previousTab = tab;
     tab = next;
+    updateTools();
     const invite = tab === 'invitar';
     $('invite').setAttribute('aria-pressed', invite);
     $('tour-recruitment-box').hidden = !invite;
     $('desk').hidden = invite;
     for (const key in views) $('tab-'+key).setAttribute('aria-pressed',key === tab);
     if (invite) {
-        prepareInvites();
+        loadInviteEditor();
         $('invite-title').focus({preventScroll:true});
-        if (mobile.matches) $('invite-title').scrollIntoView({block:'nearest'});
+        if (mobile.matches) $('invite-title').scrollIntoView({block:'start'});
         return;
     }
     $('desk').classList.remove('reading');
@@ -350,11 +387,22 @@ $('close-invite').onclick = ()=>switchTab(previousTab);
 function selectedRows() {
     const search = clean($('query').value).replace(/^#/,'');
     const filter = $('filter').value;
-    return lists[tab].filter(r=>{
-        if (filter && tab==='equipo' && r.estado!==filter) return false;
+    const matches=lists[tab].filter(r=>{
+        if(tab==='equipo'&&!teamMatch(r,filter))return false;
+        if(tab==='solicitudes'&&(filter?stage(r)!==filter:stage(r)==='Archivada'))return false;
+        if(tab==='aprobaciones'&&filter==='repeat'&&!r.duplicate)return false;
+        if(tab==='aprobaciones'&&filter==='today'&&date(r.created_at)!==date(new Date().toISOString()))return false;
+        if(tab==='aprobaciones'&&filter==='week'&&!(age(r.created_at)<=7))return false;
         if (filter && tab==='nominas' && (r.pago_subgestor==='Pagado'?'pagado':'pendiente')!==filter) return false;
         return !search || clean([r.nombre,r.telefono,r.orden_dia,r.cliente,r.subgestor_nombre,r.producto,r.municipio].join(' ')).includes(search);
     });
+    if(filter==='best')matches.sort((a,b)=>sales.get(b.id).delivered-sales.get(a.id).delivered);
+    if(filter==='old')matches.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
+    if(filter==='seller'||filter==='zone'){
+        const field=filter==='seller'?'subgestor_nombre':'municipio';
+        matches.sort((a,b)=>clean(a[field]).localeCompare(clean(b[field]),'es'));
+    }
+    return matches;
 }
 function goPage(target) {
     page = target; chosen = null;
@@ -377,7 +425,7 @@ function listItem(r) {
     const meta = person ? r.telefono : [r.orden_dia && '#'+r.orden_dia, tab==='nominas'?r.cliente:r.subgestor_nombre].filter(Boolean).join(' · ');
     const extra = tab==='equipo'? badge(r.estado==='activo'?'Activo':'Suspendido',r.estado==='activo'?'ok':'warn')
         : tab==='nominas'?badge(paid?'Pagado':'Por pagar',paid?'ok':'warn')
-        : tab==='solicitudes'?date(r.created_at):date(r.created_at).replace(/ de \d{4}$| \d{4}$/,'');
+        : tab==='solicitudes'?badge(stage(r),age(r.created_at)>1?'warn':''):date(r.created_at).replace(/ de \d{4}$| \d{4}$/,'');
     return `<button class="entry" data-key="${escapeText(r.id)}" aria-current="${r.id===chosen}">
         ${avatar(title)}<span class="entry-text"><strong>${escapeText(title || 'Sin nombre')}</strong>
         <small>${escapeText(meta || 'Sin teléfono')}</small>${!person?`<small>${escapeText(r.producto)}</small>`:''}</span>
@@ -392,7 +440,7 @@ function emptyView(filtered) {
     if (filtered) next = '<button onclick="switchTab(tab)">Quitar filtros</button>';
     else if (!error && tab==='aprobaciones' && lists.solicitudes.length) next = '<button class="primary" onclick="switchTab(\'solicitudes\')">Revisar solicitudes</button>';
     else if (!error && (tab==='solicitudes' || !lists.equipo.length && !failed.has('equipo'))) next = '<button class="primary" data-action="invite">Invitar subgestor</button>';
-    else if (!error && tab==='aprobaciones' && lists.nominas.some(r=>r.pago_subgestor!=='Pagado')) next = '<button onclick="switchTab(\'nominas\')">Revisar pagos</button>';
+    else if (!error && tab==='aprobaciones' && (snapshot.due>0||lists.nominas.some(r=>r.pago_subgestor!=='Pagado'))) next = '<button onclick="switchTab(\'nominas\')">Revisar pagos</button>';
     return `<div class="empty">
         <svg viewBox="0 0 190 132" width="174" aria-hidden="true">
          <ellipse cx="94" cy="114" rx="82" ry="9" fill="#e5edfa"/>
@@ -412,9 +460,11 @@ function emptyView(filtered) {
 }
 function render() {
     if (tab==='invitar' || !currentParent) return;
-    const rows = selectedRows(), count = rows.length, pages = Math.ceil(count/pageSize);
+    if(tab==='nominas'&&modern()&&!failed.has(tab)&&!pageReady())return;
+    const remote=tab==='nominas'&&modern();
+    const rows = remote?lists.nominas:selectedRows(), count = remote?Number(rows[0]?.matches||0):rows.length, pages = Math.ceil(count/pageSize);
     page = Math.max(0,Math.min(page,pages-1));
-    const slice = rows.slice(page*pageSize,(page+1)*pageSize);
+    const slice = remote?rows:rows.slice(page*pageSize,(page+1)*pageSize);
     if (!slice.some(r=>r.id===chosen)) {
         $('desk').classList.remove('reading');
         chosen = slice[0]?.id ?? null;
@@ -459,10 +509,12 @@ function detail(r) {
     const payroll = tab==='nominas', paid = r.pago_subgestor==='Pagado';
     const total = Number(r.comision_total)||0, cut = Number(r.comision_subgestor)||0;
     const ratio = total>0 ? Math.max(0,Math.min(100,100*cut/total)) : 0;
+    const unresolved=payroll&&modern()&&!paid&&!sales.has(r.member_id);
     const state = payroll ? paid ? badge('Pagado','ok') : badge('Por pagar','warn') : badge('Por aprobar','warn');
     return back + `<div class="topline">
         <h2>Pedido ${r.orden_dia ? '#'+escapeText(r.orden_dia) : ''}</h2>${state}</div>
         <p class="byline">${date(r.created_at || r.fecha)} · Subgestor <strong>${escapeText(r.subgestor_nombre)}</strong></p>
+        ${payroll?'':reviewHints(r)}
         <div class="product">${icon('order')}<span>${escapeText(r.producto || 'Producto sin especificar')}</span><b>${usd(r.total)} <small>USD</small></b></div>
         <div class="customer">
          <div><small>Cliente</small><strong>${escapeText(r.cliente)}</strong>
@@ -474,12 +526,12 @@ function detail(r) {
          <div class="meter" ${total<=0?'hidden':''} aria-hidden="true"><span style="width:${ratio}%"></span></div>
          <div class="parts">
           <div>Subgestor <b>${usd(cut)}</b></div>
-          <div>Tu parte <b>${usd(total-cut)}</b></div>
+          <div>Tu parte <b>${usd(r.comision_parent??(total-cut))}</b></div>
          </div>
         </section>
         ${payroll?`<p class="hint">${paid?'Esta comisión ya figura como pagada.':'Transfiere la comisión al subgestor antes de marcarla como pagada. El registro solo actualiza tu control de pagos.'}</p>`:''}
         <div class="actions order-actions">${payroll
-            ? action('voucher','ENVIAR VALE','chat') + (paid?'':action('pay','Marcar como pagado','check','primary'))
+            ? action('voucher','ENVIAR VALE','chat') + (unresolved?'<p>Sin vendedor único. Consulta a administración antes de pagar.</p>':paid?'':action('pay','Marcar como pagado','check','primary'))
             : action('edit','Editar','edit') + action('reject','Rechazar',null,'danger') + action('approve','Aprobar pedido','check','primary')}</div>`;
 }
 function memberDetail(g) {
@@ -488,22 +540,24 @@ function memberDetail(g) {
     const state = applicant ? badge('Solicitud','warn') : active ? badge('Activo','ok') : badge('Suspendido','warn');
     const person = `<div class="member">${avatar(g.nombre)}<div><h2>${escapeText(g.nombre)}</h2>
         <p>${escapeText(g.telefono)} · Registro del ${date(g.created_at)}</p></div>${state}</div>`;
-    if (applicant) return person+`<p class="hint">Al aprobar la solicitud se activará la cuenta. Podrás revisar el mensaje de bienvenida en WhatsApp antes de enviarlo.</p>
-        <div class="actions">${action('decline','Rechazar',null,'danger')}${action('accept','Aprobar y saludar','check','primary')}</div>`;
+    if (applicant) return person+memberExtras(g,true)+`<p class="hint">Al aprobar la solicitud se activará la cuenta. Podrás revisar el mensaje de bienvenida en WhatsApp antes de enviarlo.</p>
+        <div class="actions">${action('decline',modern()?'Archivar':'Rechazar',null,'danger')}${action('accept','Aprobar y saludar','check','primary')}</div>`;
     return person+`<div class="actions">
         ${action('chat','WhatsApp','chat','green')}${action('access','Reenviar acceso')}
         ${action('status',active?'Suspender':'Activar',null,active?'danger':'')}
         </div>
+        ${memberExtras(g,false)}
         <div class="history"><h3>Pedidos del subgestor</h3>
         ${failed.has('nominas')||failed.has('aprobaciones')?'<p>Faltan pedidos por cargar. Pulsa Reintentar para consultar el historial completo.</p>':`
-         <p>${record.delivered} entregados · ${record.pending} pendientes · ${record.orders.length} en total</p>
+         <p>${record.delivered} entregados · ${record.pending} pendientes · ${orderCount(record)} en total</p>
          <div id="history"></div>
-         ${record.orders.length?action('history','Ver pedidos ('+record.orders.length+')','order'):'<p>Aún no hay pedidos de este subgestor.</p>'}`}</div>`;
+         ${orderCount(record)?action('history','Ver pedidos ('+orderCount(record)+')','order'):'<p>Aún no hay pedidos de este subgestor.</p>'}`}</div>`;
 }
-function showHistory(g,button) {
+async function showHistory(g,button) {
     const box = $('history'), orders = sales.get(g.id).orders;
     const offset = box.childElementCount;
-    for (const row of orders.slice(offset,offset+10)) {
+    const remoteRows=modern()&&offset>=orders.length?await teamCall('history',{member:g.id,offset:offset-orders.length}):null;
+    for (const row of remoteRows||orders.slice(offset,offset+10)) {
         const cut = Number(row.comision_subgestor)||0;
         const gain = row.comision_parent ?? ((Number(row.comision_total)||0)-cut);
         const state = row.review_version ? 'Por aprobar' : row.estado;
@@ -512,7 +566,7 @@ function showHistory(g,button) {
           <p>${date(row.fecha||row.created_at)} · ${escapeText(row.producto)}</p>
           <small>Subgestor ${usd(cut)} · Tu parte ${usd(gain)}</small></div>`);
     }
-    button.hidden = box.childElementCount>=orders.length;
+    button.hidden = box.childElementCount>=orderCount(sales.get(g.id))||remoteRows?.length===0;
     button.textContent = 'Ver más pedidos';
 }
 
@@ -622,10 +676,10 @@ function sendAccess(g,welcome=false) {
     const base = new URL('index.html',location.href);
     const number = phone(g.telefono);
     const store = new URL(base);
-    store.searchParams.set('ref',g.nombre);
+    store.searchParams.set('ref',g.id);
     store.searchParams.set('contact',number);
     const intro = welcome ? `Soy ${currentParent.nombre}. Ya activé tu cuenta de subgestor en Para Tu Hogar. ¡Bienvenido al equipo!` : 'Estos son tus datos para entrar en Para Tu Hogar.';
-    const password = g.password && g.password!=='__session__' ? 'Contraseña · '+g.password : 'Usa tu contraseña personal.';
+    const password = 'Usa tu contraseña personal. No la compartas.';
     openWhatsApp(number,`Hola, ${g.nombre}. ${intro}\n\nUsuario · ${g.nombre}\n${password}\nEntrar · ${base}${welcome?'\n\nTu enlace de ventas · '+store:''}`);
 }
 async function updateAccount(g,command) {
@@ -671,14 +725,16 @@ $('detail').onclick = async event=>{
             case 'edit': editarPedido(row); break;
             case 'reject': rechazarPedido(row); break;
             case 'approve': await aprobarPedido(row.id); break;
-            case 'history': showHistory(row,button); break;
-            case 'accept': case 'decline': case 'status': await updateAccount(row,cmd); break;
+            case 'history': await showHistory(row,button); break;
+            case 'decline': if(modern()){editMember(row,true);break;} await updateAccount(row,cmd);break;
+            case 'accept': case 'status': await updateAccount(row,cmd); break;
             case 'chat': openWhatsApp(phone(row.telefono),'Hola, '+row.nombre+'. ¿Cómo van las ventas?'); break;
             case 'access':
                 if (confirm('¿Abrir los datos de acceso de '+row.nombre+' en WhatsApp para el número '+row.telefono+'?')) sendAccess(row);
                 break;
             case 'voucher': sendSubgestorVoucher(row.id); break;
-            case 'pay': await pay(row); break;
+            case 'pay': if(modern())await batch(row);else await pay(row);break;
+            default: await memberAction(row,cmd);
         }
     } catch(error) { notify(error.message || 'No se pudo guardar. Actualiza los datos.'); }
     finally {
@@ -687,216 +743,6 @@ $('detail').onclick = async event=>{
         if (currentParent) $('refresh').disabled = false;
     }
 };
-
-async function getOrGenerateShortLink(gestor, longLink) {
-    const cacheKey = 'pth_subgestor_short_links_v1';
-    let cache = {};
-    try { cache = JSON.parse(localStorage.getItem(cacheKey) || '{}'); } catch (error) {}
-    const identity = `${gestor}|${longLink}`;
-    const base = new URL('index.html', longLink).href + '?s=';
-    if (typeof cache?.[identity] === 'string' && cache[identity].startsWith(base)) return cache[identity];
-
-    try {
-        const { data: existing, error: findError } = await supabaseClient
-            .from('short_links')
-            .select('slug')
-            .eq('gestor', gestor)
-            .eq('original_url', longLink)
-            .limit(1)
-            .maybeSingle();
-        if (findError) throw findError;
-
-        let slug = existing?.slug || '';
-        if (!slug) {
-            const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
-            for (let attempt = 0; attempt < 3 && !slug; attempt++) {
-                const values = new Uint32Array(7);
-                window.crypto.getRandomValues(values);
-                const candidate = Array.from(values, value => alphabet[value % alphabet.length]).join('');
-                const { error } = await supabaseClient.from('short_links').insert([{
-                    slug: candidate,
-                    original_url: longLink,
-                    gestor
-                }]);
-                if (!error) slug = candidate;
-                else if (error.code !== '23505') throw error;
-            }
-        }
-
-        if (!slug) throw new Error('No se pudo crear el enlace corto.');
-        const shortLink = `${window.location.origin}${window.location.pathname.replace('subgestores.html', 'index.html')}?s=${slug}`;
-        cache = JSON.parse(localStorage.getItem(cacheKey) || '{}') || {};
-        cache[identity] = shortLink;
-        const entries = Object.entries(cache).slice(-100);
-        localStorage.setItem(cacheKey, JSON.stringify(Object.fromEntries(entries)));
-        return shortLink;
-    } catch (error) {
-        console.error('No se pudo acortar el enlace del subgestor:', error);
-        return longLink;
-    }
-}
-const whatsappGroupsData = {
-    "Paquete #1 - Compra y Ventas Generales": [
-        { num: 3, name: "Timbirichi | Compra - Venta", url: "https://chat.whatsapp.com/J9EvvpDePPeBmSESGx9k9W" },
-        { num: 4, name: "La Chopi | Compra - Venta", url: "https://chat.whatsapp.com/H59N9VstsBh5GXNrHWADQf" },
-        { num: 5, name: "Anuncios-cu-com | Publicidad", url: "https://chat.whatsapp.com/ChPrAPlQm1NFCg5ulAfBHx" },
-        { num: 6, name: "Anuncios-cu | Compra - Venta", url: "https://chat.whatsapp.com/KxEtac4JvoN9Q32lZJC6c1" },
-        { num: 7, name: "Merolico | Compra - Venta", url: "https://chat.whatsapp.com/JkV21VGOaZx9kCyhwrCLnw" },
-        { num: 8, name: "Ofertas-cu | Compra-Venta", url: "https://chat.whatsapp.com/LjQoRD4sYjM8v2pIDud9DS" },
-        { num: 9, name: "Mercado Libre | Ventas", url: "https://chat.whatsapp.com/CvqfQta1Bu70lGftisOfs9" },
-        { num: 10, name: "Ultra Ventas | CUBA", url: "https://chat.whatsapp.com/Gl7dDGG7FL3LClPmAKcaXo" },
-        { num: 12, name: "MEGA VENTAS | CUBA", url: "https://chat.whatsapp.com/I2zWpb1sSFvJKmoc2Id7o5" },
-        { num: 13, name: "Mercado Habana", url: "https://chat.whatsapp.com/GY9FgJzRIz49z1Dv2tYl06" },
-        { num: 14, name: "Ventas Online", url: "https://chat.whatsapp.com/LodoBAAEzjT8DRzUH1fOYl" },
-        { num: 16, name: "Shopping Habana", url: "https://chat.whatsapp.com/FKCxEfeT9vcJzlF8b5udwn" },
-        { num: 17, name: "Timbirichi", url: "https://chat.whatsapp.com/CbCozNDSCR4Lqvoxc2CFQB" },
-        { num: 18, name: "Cuba Gangas", url: "https://chat.whatsapp.com/E25YftNdwZpCeDa2kU30Gq" },
-        { num: 19, name: "Compra - Venta | Habana", url: "https://chat.whatsapp.com/HtG31mIsEjyG7sSAQsU7b3" },
-        { num: 20, name: "Revolico Cuba", url: "https://chat.whatsapp.com/EZevKiJpX2iCmi0m3vBwxy" }
-    ],
-    "Paquete #3 - Comercio Electrónico": [
-        { num: 41, name: "Ventas Online - Cuba", url: "https://chat.whatsapp.com/Gnb0DUSlNhOB9X55E8lwAv" },
-        { num: 42, name: "Ventas Habana", url: "https://chat.whatsapp.com/BG0glbBaKTxGfTi3yfqc7U" },
-        { num: 43, name: "Ganga Cuba | Ventas", url: "https://chat.whatsapp.com/JRg8keMyIeXGyzuqaaskRn" },
-        { num: 44, name: "Compra Venta | Cuba", url: "https://chat.whatsapp.com/IhmWpQ1geQYIKzm2V3id0f" },
-        { num: 46, name: "Vendedera de Todo | Cuba", url: "https://chat.whatsapp.com/J0WHLRSZfx0CKI7SLEqcRQ" },
-        { num: 47, name: "Habana Supermarket", url: "https://chat.whatsapp.com/E5Hna7kxpsUJmGSQw9TVPx" },
-        { num: 48, name: "Anuncios Habana", url: "https://chat.whatsapp.com/HLQJ30iSP8YLOj06XFcXHm" },
-        { num: 49, name: "Habana Shopping", url: "https://chat.whatsapp.com/IwccCnDU5lgLmumOosAmeE" },
-        { num: 50, name: "E-Commerce", url: "https://chat.whatsapp.com/EmWYtOBHo220weaTp1Whz8" },
-        { num: 51, name: "Supermarket", url: "https://chat.whatsapp.com/GPTRJjhpAcxAVUDoWJjRL3" },
-        { num: 52, name: "Cuba Store", url: "https://chat.whatsapp.com/F6Yzoj9rkR2085DQYwz8VH" },
-        { num: 53, name: "Habana Store", url: "https://chat.whatsapp.com/GUzZQWWbvwKDaosDNnvpJ1" },
-        { num: 54, name: "Mercado Online", url: "https://chat.whatsapp.com/LC7ao2WZOuIIXAtHddUE6L" },
-        { num: 55, name: "Vende Vende", url: "https://chat.whatsapp.com/BLoyBHI19k01HfizeVJwOO" },
-        { num: 56, name: "Compritas", url: "https://chat.whatsapp.com/BUqdqBbb3HA0J9bE3VXtty" },
-        { num: 57, name: "Ventas en Cuba", url: "https://chat.whatsapp.com/GZbdLzk1ZvYCu2LLF1gV3s" },
-        { num: 58, name: "Compra y Venta Habana", url: "https://chat.whatsapp.com/EG9NCXzoP2U4RyeDWZoxKv" },
-        { num: 59, name: "Ventas Revolico Habana", url: "https://chat.whatsapp.com/GxTQd9wrympDyL8ELbY86z" },
-        { num: 60, name: "Ventas en WhatsApp", url: "https://chat.whatsapp.com/IAZCo4v93S7Jt8iQiqAL1p" }
-    ],
-    "Paquete #4 - Todo Habana": [
-        { num: 61, name: "Todo Barato | Cuba", url: "https://chat.whatsapp.com/LjyscGGkSM61vAkmu1zgi6" },
-        { num: 62, name: "Compra y Vende de To2", url: "https://chat.whatsapp.com/Ja5ow6slO4tItRVi8syMtk" },
-        { num: 63, name: "Compra y Venta en Cuba", url: "https://chat.whatsapp.com/HoVX5WF2ObQIwMXTVGZ3AF" },
-        { num: 64, name: "Aquí hay de todo Ventas", url: "https://chat.whatsapp.com/LakeEeUi8DFIVqyvEF718r" },
-        { num: 65, name: "Revolico en WhatsApp", url: "https://chat.whatsapp.com/DCt8waHZDT3CIFSThA8Vi8" },
-        { num: 66, name: "Ventas Libres Cuba", url: "https://chat.whatsapp.com/BPwtlAnQqEgHZDNbMkgkrx" },
-        { num: 67, name: "Revolico en Cuba", url: "https://chat.whatsapp.com/CzullqJ4P8r0YBPjcsqBTM" },
-        { num: 68, name: "Compra y Venta | La Habana", url: "https://chat.whatsapp.com/CYOKMtTau0w4HttSVX0moR" },
-        { num: 69, name: "Habana Ventas Online", url: "https://chat.whatsapp.com/El6nfY2wZYw3XT4BHAnnNS" },
-        { num: 70, name: "Todo en La Habana | Ventas", url: "https://chat.whatsapp.com/DsbKmCDvg4aAARcXRLRthi" },
-        { num: 72, name: "Timbirichi en WhatsApp", url: "https://chat.whatsapp.com/CF1xRqhNFMOC3hITSAdYZr" },
-        { num: 73, name: "Ventas Cuba | Compras", url: "https://chat.whatsapp.com/DiJo2Yj32ag6M9I1sPTbIA" },
-        { num: 74, name: "Baratico Habana | Ventas", url: "https://chat.whatsapp.com/Hcag1leLrbsDnVIS4VwyXx" },
-        { num: 75, name: "SHOPPING CUBA | VENTAS", url: "https://chat.whatsapp.com/KsXI2QDuiOA51HvxClupZi" },
-        { num: 76, name: "Centro Habana | Ventas", url: "https://chat.whatsapp.com/Bi6LuH7ACjM0hfjBwB8VXP" },
-        { num: 77, name: "Ventas de to2 | Cuba", url: "https://chat.whatsapp.com/DVVWmYfvg71JJmNMNLOzqF" },
-        { num: 78, name: "Revoliqueo Compra y Venta", url: "https://chat.whatsapp.com/GrpPUV6INguABQvQDyOUAg" },
-        { num: 79, name: "Vedado | Compra y Venta", url: "https://chat.whatsapp.com/BWDWuJpxdhJ7rBCaLIkmUj" },
-        { num: 80, name: "Revolico Online | Habana", url: "https://chat.whatsapp.com/GX8uVpzEx7N30hwSq4lh9u" }
-    ],
-    "Paquete #5 - Ventas por Municipios": [
-        { num: 82, name: "Se Vende en La Habana", url: "https://chat.whatsapp.com/Df5y9ZyryiU5DCdopSkOh2" },
-        { num: 83, name: "Ventas Online Habana", url: "https://chat.whatsapp.com/KntfmxnXVl9HiDXyUjY8wg" },
-        { num: 84, name: "D´Todo Ventas Cuba", url: "https://chat.whatsapp.com/HhigMzaxKPM4jhuEXobWdr" },
-        { num: 85, name: "La Vendedera | Cuba", url: "https://chat.whatsapp.com/IOjZog10AUI9p1jFFQvIZ2" },
-        { num: 87, name: "Ofertas en la Habana", url: "https://chat.whatsapp.com/G7gDNJklUrH6zSrXvLZ8WF" },
-        { num: 88, name: "Ventas Habana | Gangas", url: "https://chat.whatsapp.com/LGnS9imQkH4KCwsgKlvaCp" },
-        { num: 89, name: "CubaGangas | Ventas HOT", url: "https://chat.whatsapp.com/L5UXpwUR8ukLrd0yJXVqcF" },
-        { num: 90, name: "RevolicCuba", url: "https://chat.whatsapp.com/BuLArbmwJcDLFV2Ou670de" },
-        { num: 91, name: "Cerro | Compra y Venta", url: "https://chat.whatsapp.com/H57y7hiosrXJf27h6ygmTW" },
-        { num: 92, name: "10 de Octubre | Compra y Venta", url: "https://chat.whatsapp.com/KlN0Z5epvfY7rS7dwcxZa0" },
-        { num: 93, name: "Habana Vieja | Compra y Venta", url: "https://chat.whatsapp.com/D655ZUefkotJIUlnYZcbiM" },
-        { num: 94, name: "Regla | Compra y Venta", url: "https://chat.whatsapp.com/KYcz79rQYMXKN2wsAXjJ5T" },
-        { num: 95, name: "Playa | Compra y Venta", url: "https://chat.whatsapp.com/ITSLPovyWF71USJA6hLC0h" },
-        { num: 96, name: "Plaza | Compra y Venta", url: "https://chat.whatsapp.com/GOjRABPfjhgFKn1l8n6mnQ" },
-        { num: 97, name: "La Lisa | Compra y Venta", url: "https://chat.whatsapp.com/BqGZfWPVj0RBOpC6vRJU7z" },
-        { num: 98, name: "Marianao | Compra y Venta", url: "https://chat.whatsapp.com/CaOvGj8eUMDBmQWNPixzab" },
-        { num: 99, name: "Centro Habana | Compra y Venta", url: "https://chat.whatsapp.com/IL7WCIUWcgFKbjuk2TAH5n" },
-        { num: 100, name: "Habana del Este | Compra y Venta", url: "https://chat.whatsapp.com/Gj7sSsl53sFA2NaFZSahuo" }
-    ],
-    "Paquete #6 - Municipios de Periferia": [
-        { num: 103, name: "Cotorro | Compra y Venta", url: "https://chat.whatsapp.com/KpHGQG1g24uHBfEWd7AFec" },
-        { num: 104, name: "Arroyo Naranjo | Compra y Venta", url: "https://chat.whatsapp.com/C65VHYgrL96649u8fclgEF" },
-        { num: 105, name: "Boyeros | Compra y Venta", url: "https://chat.whatsapp.com/LwARS2fPMMgAZ6uitnTUhv" },
-        { num: 106, name: "Merolico", url: "https://chat.whatsapp.com/FhHyQOrMj99H9dU2XVWLal" },
-        { num: 107, name: "Porlalivre Ventas", url: "https://chat.whatsapp.com/DgCCO8MSgDV6IxN8HtzoaG" },
-        { num: 108, name: "Ventas Revolico", url: "https://chat.whatsapp.com/JRZmZSVcLo4DPujZKewFh6" },
-        { num: 109, name: "Timbirichi", url: "https://chat.whatsapp.com/IejxtW4c9EWJxkmLnHsitt" },
-        { num: 110, name: "Anuncios-cu Ventas", url: "https://chat.whatsapp.com/GPHh2IimHQrD98xQhVVSKL" },
-        { num: 112, name: "Bazar Habana", url: "https://chat.whatsapp.com/ID2PGX8STGHFvJ9S9zkdj2" },
-        { num: 113, name: "Ventas de to2 Habana", url: "https://chat.whatsapp.com/GiRkByonIbIIs90ROtFUc6" },
-        { num: 114, name: "Ventas al Toque", url: "https://chat.whatsapp.com/KbQ4iMKvwkv9naG0loL0EW" },
-        { num: 115, name: "Vende en Cuba", url: "https://chat.whatsapp.com/LKus5j4xkXiEChQufz1iVV" }
-    ]
-};
-
-function prepareInvites() {
-    if (invitations || !sameSession()) return;
-    invitations = true;
-    for (const [id,path] of [['input-invite-link','gestores.html'],['input-direct-invite-link','index.html']]) {
-        const link = new URL(path,location.href);
-        link.searchParams.set('invitado_por',currentParent.id);
-        const input = $(id);
-        input.value = link.href;
-        getOrGenerateShortLink(currentParent.nombre,link.href).then(short=>{
-            if (!sameSession()) return;
-            input.value = short;
-            if(id==='input-invite-link') previewAd();
-        });
-    }
-    previewAd();
-}
-async function copyField(id,message) {
-    if (!sameSession()) return;
-    const field = $(id);
-    if (!field.value) return;
-    try { await navigator.clipboard.writeText(field.value); }
-    catch {
-        field.focus(); field.select();
-        try { if (!document.execCommand('copy')) throw Error(); }
-        catch { notify('Selecciona el texto y usa Copiar en tu dispositivo.'); return; }
-    }
-    notify(message);
-}
-function copiarLinkInvitacion() { copyField('input-invite-link','Página de invitación copiada.'); }
-function copiarLinkRegistroDirecto() { copyField('input-direct-invite-link','Registro directo copiado.'); }
-function abrirPaginaCaptacion() {
-    if (sameSession()) window.open($('input-invite-link').value,'_blank','noopener');
-}
-function previewAd() {
-    const messages = {
-        estado:'¿Te gustaría vender electrodomésticos por internet? Únete a mi equipo de Para Tu Hogar. Tendrás tu propia tienda y ganarás comisiones por las ventas entregadas.',
-        facebook:'Busco vendedores para mi equipo de Para Tu Hogar en La Habana. Puedes compartir el catálogo de electrodomésticos desde tu móvil. Te ayudo a coordinar los pedidos y las entregas. Recibes una comisión por cada venta entregada. Conoce cómo funciona y solicita tu registro aquí.',
-        directo:`¡Hola! Soy ${currentParent.nombre}. Estoy ampliando mi equipo en Para Tu Hogar y pensé en ti. Si te interesa vender electrodomésticos y ganar comisiones, te dejo mi invitación. Escríbeme y te explico cómo empezar.`
-    };
-    $('message').value = messages[$('channel').value]+'\n\n'+$('input-invite-link').value+'\n\nCuando te registres, avísame para revisar tu solicitud.';
-}
-$('channel').onchange = previewAd;
-function renderGroups() {
-    const term = clean($('group-search').value);
-    const html = Object.entries(whatsappGroupsData).map(([key,list])=>{
-        const title = key.replace(/^Paquete #\d+ - /,'');
-        const rows = list.filter(g=>clean(title+' '+g.name).includes(term));
-        if (!rows.length) return '';
-        return `<section><h4>${escapeText(title)}</h4>${rows.map(g=>`<a href="${escapeText(g.url)}" target="_blank" rel="noopener noreferrer">${escapeText(g.name)}${icon('next')}</a>`).join('')}</section>`;
-    }).join('');
-    $('grid-grupos-whatsapp').innerHTML = html || '<p>No encontramos ese grupo. Prueba con otro nombre.</p>';
-}
-$('group-search').oninput = renderGroups;
-$('btn-toggle-grupos-web').onclick = event=>{
-    const box = $('container-grupos-web');
-    box.hidden = !box.hidden;
-    event.currentTarget.setAttribute('aria-expanded',!box.hidden);
-    event.currentTarget.textContent = box.hidden?'Ver grupos':'Ocultar grupos';
-    if (!box.hidden) renderGroups();
-};
-function enviarGruposMiWhatsApp() {
-    if (!sameSession()) return;
-    const groups = Object.entries(whatsappGroupsData).map(([title,rows])=>'*'+title+'*\n'+rows.map(g=>g.name+'\n'+g.url).join('\n')).join('\n\n');
-    openWhatsApp(phone(currentParent.telefono),'Mi invitación · '+$('input-invite-link').value+'\n\n'+groups);
-}
 
 const tourSteps = [
     {target:'#tab-aprobaciones',title:'Revisa cada pedido',text:'Busca por cliente, pedido o subgestor. Comprueba los importes guardados. Puedes corregir la entrega, aprobar el pedido o rechazarlo con un motivo.'},
@@ -945,5 +791,7 @@ document.addEventListener('keydown',event=>{
     else if ($('desk')?.classList.contains('reading')) backToList();
 });
 </script>
+<script src="js/team-panel.js?v=2612"></script>
+
 </body>
 </html>

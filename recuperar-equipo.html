@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<title>Recuperar acceso · Para Tu Hogar</title>
+<link rel="stylesheet" href="css/subgestores.css?v=2612">
+</head><body><main class="wrap" style="max-width:480px;margin:10vh auto">
+<form class="sheet"><h1>Recuperar acceso</h1><p>El enlace de tu gestor vence en 15 minutos y solo puede usarse una vez.</p>
+<label>Nueva contraseña<input type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+<label>Repetir contraseña<input type="password" required autocomplete="new-password"></label>
+<p>Usa al menos ocho caracteres.</p><button class="primary">Guardar contraseña</button></form>
+<p role="status"></p><a href="index.html">Volver a la tienda</a></main>
+<script src="js/secure-data.js?v=20261226-team"></script>
+<script>
+const code=location.hash.slice(1),form=document.forms[0],message=document.querySelector('[role=status]');
+history.replaceState(null,'',location.pathname);
+form.onsubmit=async e=>{
+ e.preventDefault();
+ const password=form.elements[0].value;
+ if(password!==form.elements[1].value){message.textContent='Las contraseñas no coinciden.';return;}
+ e.submitter.disabled=true;
+ try{
+  const {error}=await PTHSecureData.team({operation:'redeem',code,password});
+  if(error)throw Error(error.message);
+  form.reset();form.hidden=true;message.textContent='Contraseña guardada. Entra en la tienda con tu teléfono y tu nueva contraseña.';
+ }catch(error){message.textContent=error.message;}
+ finally{e.submitter.disabled=false;}
+};
+</script></body></html>

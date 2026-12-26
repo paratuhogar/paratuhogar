@@ -204,6 +204,19 @@
  };
  root.PTHSecureData.publicName=publicName;
  root.PTHSecureData.publicSeller=id=>send({action:'seller_profile',operation:'public',id},null);
+ root.PTHSecureData.publicInvitationClient={from(){
+  const query=new Query({action:'query',table:'gestores',op:'select'});
+  query.then=(ok,fail)=>send(query.body,null).then(ok,fail);
+  return query;
+ }};
+ root.PTHSecureData.team=async body=>{
+  if(['visit','redeem'].includes(body.operation))return send({...body,action:'team'},null);
+  const token=storage.getItem(tokenKey);
+  await restore();
+  const changed=()=>!token||token!==storage.getItem(tokenKey);
+  const result=!changed()&&await send({...body,action:'team'},token);
+  return changed()?{error:{message:'La sesión cambió.'}}:result;
+ };
  root.PTHSecureData.reviewSubgestor=async body=>{
   const token=storage.getItem(tokenKey);await restore();
   if(!token||token!==storage.getItem(tokenKey))return {data:null,error:{message:'La sesión cambió. Vuelve a abrir la lista.'}};

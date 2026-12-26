@@ -133,7 +133,7 @@
                     <div class="card sample"><div class="trial-brand"><img alt="" src="/assets/icon-logo-96.webp" width="42" height="42">Para Tu Hogar</div>
                         <h3 id="trial-person">Tu comercial</h3><div class="trial-items"></div>
                     </div>
-                    <div class="card">
+                    <div class="card" id="principal-estimate">
                         <h3>¿Cuánto podría ganar?</h3>
                         <label>Equipo de ejemplo<select id="trial-item"></select></label>
                         <label>Unidades entregadas<input type="number" min="1" max="99" value="3" id="trial-qty"></label>
@@ -147,7 +147,7 @@
         <section class="section" id="productos">
             <div class="wrap">
                 <div class="section-head"><span class="tag">Un catálogo amplio para necesidades reales</span><h2>Conoce algunos de los productos que puedes vender</h2><p>Desde equipos para el hogar hasta soluciones de energía y tecnología. Esta es una muestra del tipo de productos disponibles para recomendar a tus clientes.</p></div>
-<div class="section-head"><h3>Tres ejemplos con comisión del gestor</h3><p>Disponibles al verificar el catálogo de ParaTuHogar el 16 de octubre de 2026. Todos los importes están en USD. Comisión base del gestor principal estándar por venta entregada al precio indicado, sin ajustes personales; la comisión de un subgestor depende de su gestor principal.</p></div><div class="product-showcase"><a class="card" href="producto/arrocera-decakila-1-litros-con-vaporera/"><h3>Arrocera Decakila de 1 litro con vaporera</h3><p>Precio: <strong>28.00 USD</strong><br>Comisión del gestor: <strong>5.00 USD</strong></p></a><a class="card" href="producto/arrocera-decakila-1-8-litros-con-vaporera/"><h3>Arrocera Decakila de 1.8 litros con vaporera</h3><p>Precio: <strong>36.00 USD</strong><br>Comisión del gestor: <strong>5.00 USD</strong></p></a><a class="card" href="producto/backups-marsriva-1000va-600w/"><h3>Backups Marsriva 1000VA/600W</h3><p>Precio: <strong>130.00 USD</strong><br>Comisión del gestor: <strong>5.00 USD</strong></p></a></div><p style="text-align:center;color:#64748b;font-size:12px;margin:18px 0 42px">Los precios y la disponibilidad pueden cambiar. Consulta el catálogo antes de ofrecer un producto. Estos ejemplos no garantizan ingresos.</p>
+<div id="principal-examples"><div class="section-head"><h3>Tres ejemplos con comisión del gestor</h3><p>Disponibles al verificar el catálogo de ParaTuHogar el 16 de octubre de 2026. Todos los importes están en USD. Comisión base del gestor principal estándar por venta entregada al precio indicado, sin ajustes personales; la comisión de un subgestor depende de su gestor principal.</p></div><div class="product-showcase"><a class="card" href="producto/arrocera-decakila-1-litros-con-vaporera/"><h3>Arrocera Decakila de 1 litro con vaporera</h3><p>Precio: <strong>28.00 USD</strong><br>Comisión del gestor: <strong>5.00 USD</strong></p></a><a class="card" href="producto/arrocera-decakila-1-8-litros-con-vaporera/"><h3>Arrocera Decakila de 1.8 litros con vaporera</h3><p>Precio: <strong>36.00 USD</strong><br>Comisión del gestor: <strong>5.00 USD</strong></p></a><a class="card" href="producto/backups-marsriva-1000va-600w/"><h3>Backups Marsriva 1000VA/600W</h3><p>Precio: <strong>130.00 USD</strong><br>Comisión del gestor: <strong>5.00 USD</strong></p></a></div><p style="text-align:center;color:#64748b;font-size:12px;margin:18px 0 42px">Los precios y la disponibilidad pueden cambiar. Consulta el catálogo antes de ofrecer un producto. Estos ejemplos no garantizan ingresos.</p></div>
                 <div class="catalog-tags" aria-label="Categorías del catálogo"><span>Refrigeración</span><span>Lavado</span><span>Cocina</span><span>Energía</span><span>Tecnología</span><span>Climatización</span></div>
                 <div class="product-showcase">
                     <a class="product-card" href="producto/refrigerador-12-2-pies-chiq/">
@@ -266,7 +266,8 @@
 
     <link href="css/sales-trial.css" rel="stylesheet">
     <script type="module" src="js/sales-trial.mjs"></script>
-    <script src="js/gestor-invitation.js?v=20261208-invitation1"></script>
+    <script src="js/gestor-invitation.js?v=20261226-team"></script>
+    <script src="js/team-landing.js?v=2612"></script>
     <script>
         const inviteId = PTHGestorInvitation.current();
         document.querySelectorAll('.register-link').forEach(link => {
