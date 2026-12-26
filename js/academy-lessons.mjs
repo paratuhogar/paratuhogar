@@ -6,10 +6,10 @@ export const lessons=[];
 function guide(id,group,icon,title,keywords,steps,quiz,requires=''){
   lessons.push({id,group:groups[group],icon,title,keywords,steps,quiz,requires});
 }
-guide('inicio',0,'compass','Conoce tu espacio de venta','empezar ayuda bienvenida panel dashboard',[
+guide('inicio',0,'compass','Conoce tu espacio de venta','empezar ayuda bienvenida panel dashboard telegram encuesta',[
  ['Catálogo','Empieza aquí para ver los equipos disponibles. Compara precio, ganancia y puntos. La estrella indica una regla especial. Revisa si necesitas vender por enlace.','#tab-cat'],
  ['Saldo y puntos','Saldo abre tus comisiones en USD. A su lado, Mis puntos muestra los puntos disponibles. En el catálogo móvil usa el ojo para ocultar ambos importes antes de mostrar la pantalla.','#gestor-balance'],
- ['Más','Abre Más en el catálogo para consultar el Radar de riesgos. Entra en Mi dashboard desde Más o la barra superior. Si eres comercial, ParaTuHogar intenta guardar el modelo de tu móvil para mejorar la web. Si no lo detecta, escríbelo en Inicio o pulsa Ahora no para aplazarlo una semana.','#qo-more'],
+ ['Más','Desde Más consulta el Radar de riesgos o entra en Mi dashboard. Al entrar, responde en la ventana de Telegram o pulsa Ahora no. Al guardar tu respuesta, no volverá a salir. Si eres comercial y no se detecta tu móvil, indica el modelo o pulsa Ahora no para aplazarlo una semana.','#qo-more'],
  ['Academia Para Tu Hogar','En Más o en Inicio abre Academia. Empieza por Tu primera venta. En Para ti encontrarás tus repasos. Si ves un aviso con un botón Academia, úsalo para consultar el paso y volver a tu tarea. Aprueba el Examen final para descargar tu certificado.','#dp-academy']
 ],['¿Dónde puedes consultar el estado de tus pedidos?','En Mi dashboard','En Magic Studio','En el panel encontrarás Pedidos, Comisiones y Resultados.']);
 guide('tienda',0,'shop','Comparte tu tienda','mi tienda enlace corto link afiliado whatsapp perfil cliente',[

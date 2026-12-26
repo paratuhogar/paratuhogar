@@ -19,6 +19,19 @@
     #sec-dashboard.dp:not(.pth-offline-settings-only)>*{margin-block:0 15px;min-width:0}
     #sec-dashboard.dp:not(.pth-offline-settings-only):not([data-panel=mas])>#pth-offline-work,
     .dp #dp-more[hidden],.dp #dp-more [hidden],.dp #dp-main-label[hidden]{display:none!important}
+    #dp-telegram{margin:auto;width:min(410px,calc(100% - 24px));max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:22px;padding:22px 18px 10px;background:white;color:#102e52;text-align:center;box-shadow:0 18px 70px #001b4440}
+    #dp-telegram::backdrop{background:#071f40a8}
+    #dp-telegram svg{margin:0 auto 12px}
+    #dp-telegram h2{font-size:21px;font-weight:800;line-height:1.3;letter-spacing:-.025em}
+    #dp-telegram h2:focus{outline:none}
+    #dp-telegram p{font-size:14px;line-height:1.45;color:#415b77;margin-top:4px}
+    #dp-telegram div{display:grid;gap:8px;margin-top:18px}
+    #dp-telegram button{padding:12px 14px;min-height:48px;background:#f3f8ff;color:#154780;border:1px solid #c6daf2;border-radius:13px;font-size:15px;font-weight:700;line-height:1.35;text-align:left}
+    #dp-telegram button[data-later]{background:none;border:0;color:#455f7b;margin-top:4px;text-align:center;width:100%}
+    #dp-telegram button:is(:hover,:focus-visible){background:#154780;color:white}
+    #dp-telegram button:disabled{opacity:.65}
+    #dp-telegram [role=status]:not(:empty){margin-top:10px;font-weight:700}
+    #dp-telegram [role=status]:empty{margin:0}
     #dp-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
     #dp-heading h1{font-size:23px;font-weight:850;color:#112e50;letter-spacing:-.04em;line-height:1.24;margin:0;overflow-wrap:anywhere}
     #dp-heading #dp-help{margin-left:auto;min-width:40px;padding:0;border-radius:50%;background:#e3efff;color:#164e95;font-size:19px}
@@ -318,6 +331,79 @@
         nav.append(button);
     }
     root.classList.add('dp');
+    // Keep only a confirmed completion flag on this device. The server owns the vote.
+    let poll;
+    function clearPoll(){
+        if(poll?.card.open)poll.card.close();
+        poll?.card.remove();
+        poll=null;
+    }
+    window.addEventListener('pth:session-changed',clearPoll);
+    window.addEventListener('storage',event=>{
+        if(poll && (event.key===poll.key && event.newValue==='1' || !poll.current()))clearPoll();
+    });
+    window.addEventListener('online',()=>{
+        if(!root.classList.contains('hidden') && root.dataset.panel==='resumen')checkPoll();
+    });
+    async function checkPoll(){
+        const user=window.currentUserData, id=user?.id, token=window.PTHSecureData?.token();
+        if(poll && !poll.current())clearPoll();
+        if(poll || !id || !token || window.isAdmin || !['gestor','subgestor'].includes(user.rol?.toLowerCase()) ||
+            PTHSecureData.accountId()!==id || !navigator.onLine || offlineStorefront.usingCopy())return;
+        const key='pth_telegram_answered_v1:'+id;
+        try{if(localStorage.getItem(key)==='1')return;}catch{}
+        const card=create('dialog','dp-telegram');
+        const current=()=>poll?.card===card && PTHSecureData.token()===token &&
+            PTHSecureData.accountId()===id && window.currentUserData?.id===id && !window.isAdmin;
+        poll={card,key,current};
+        async function completed(answer){
+            const {data,error}=await supabaseClient.rpc('pth_telegram_poll',{
+                p_id:id,p_token:token,p_answer:answer
+            }).abortSignal(AbortSignal.timeout(15000));
+            if(!current() || error || typeof data!=='boolean')throw Error('unconfirmed');
+            if(data){
+                try{localStorage.setItem(key,'1');}catch{}
+                clearPoll();
+            }
+            return data;
+        }
+        try{if(await completed(null))return;}
+        catch{if(current())clearPoll();return;}
+        if(!current())return;
+        if(root.dataset.panel!=='resumen' || !root.getClientRects().length ||
+            document.querySelector('dialog[open]') || offlineStorefront.usingCopy())return clearPoll();
+        card.setAttribute('aria-labelledby','dp-telegram-title');
+        card.setAttribute('aria-describedby','dp-telegram-hint');
+        card.innerHTML=`
+            <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+                <circle cx="24" cy="24" r="24" fill="#148ac9"/>
+                <path fill="white" d="M10 23 36 12Q38 11 37 15L33 35Q32 37 30 35L21 28 32 17 18 26 10 24Z"/>
+            </svg>
+            <h2 id="dp-telegram-title" tabindex="-1" autofocus>¿Utilizas Telegram?</h2>
+            <p id="dp-telegram-hint">Toca una opción para guardar tu respuesta.</p>
+            <div>
+                <button type="button" value="ventas">Sí, para vender</button>
+                <button type="button" value="personal">Sí, solo para uso personal</button>
+                <button type="button" value="instalaria">No, pero lo instalaría si me ayuda a vender más</button>
+                <button type="button" value="sin_interes">No me interesa</button>
+            </div>
+            <p role="status"></p>
+            <button type="button" data-later>Ahora no</button>`;
+        card.querySelector('[data-later]').onclick=()=>card.close();
+        const status=card.querySelector('[role=status]');
+        const buttons=card.querySelectorAll('button[value]');
+        for(const button of buttons)button.onclick=async()=>{
+            if(!current() || button.disabled)return;
+            for(const b of buttons)b.disabled=true;
+            status.textContent='Guardando…';
+            try{if(await completed(button.value))return;}catch{}
+            if(!current())return;
+            status.textContent='No pudimos confirmar tu respuesta. Revisa tu conexión y vuelve a tocar la opción.';
+            for(const b of buttons)b.disabled=false;
+        };
+        document.body.append(card);
+        card.showModal();
+    }
     function sync(section){
         root.dataset.panel=section;
         more.hidden=section!=='mas';
@@ -338,10 +424,11 @@
             sync(section);
         }else if(root.dataset.panel!==section||section==='resumen'||section==='precios'&&!prices.childElementCount)showDashSection(section);
         root.dataset.destination=target;
+        if(target==='resumen')checkPoll();
         if(target==='conexion'){
             byId('pth-offline-work-title').focus({preventScroll:true});
             byId('pth-offline-work').scrollIntoView({block:'start'});
         }else window.scrollTo(0,0);
     }
-    window.PTHDashboard={enter,sync,orders:showOrders};
+    window.PTHDashboard={enter,sync,orders:showOrders,leave:clearPoll};
 })();

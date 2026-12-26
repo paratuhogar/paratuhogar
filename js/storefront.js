@@ -6312,6 +6312,7 @@ function toggleGestorAdvanced(forceOpen) {
 function showSection(section, target) {
     document.getElementById('sec-dashboard').classList.toggle('pth-offline-settings-only', offlineStorefront.usingCopy());
     const isCat = section === 'catalogo';
+    if (isCat) window.PTHDashboard?.leave?.();
 
     // Recuperar siempre el desplazamiento de la página al volver desde
     // cualquier modal o herramienta interna, especialmente en Android.
@@ -9754,7 +9755,7 @@ async function openSellerAcademy(trigger,focus,contextStep) {
 function loadShopFeature(name) {
     if (!shopFeatures.has(name)) shopFeatures.set(name,new Promise((resolve,reject)=>{
         const script = document.createElement('script');
-        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261224-inicio1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
+        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261226-tg1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
         script.onload = resolve;
         script.onerror = () => {shopFeatures.delete(name);script.remove();reject(Error('Feature unavailable'));};
         document.head.append(script);
