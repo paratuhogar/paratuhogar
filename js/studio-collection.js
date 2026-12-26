@@ -154,14 +154,35 @@
     await this.cleanup; J.assertScope(token, signal);
     if (!this.job) { await this.cache.sweep(); J.assertScope(token, signal); this.job = { id: root.crypto.randomUUID(), fingerprint, entries: [], publications: [], bytes: 0 }; }
     const job = this.job, series = ['single', 'individual', 'series', 'carousel'].includes(options.mode), count = series ? products.length : 1;
+    // Overlap just one upcoming photo with the current render. Links stay in order.
+    const pending=new Map();
     for (let index = job.entries.length; index < count; index++) {
      J.assertScope(token, signal); progress(index, count, 'Preparando todas las imágenes');
      const group = series ? [products[index]] : products, canvas = document.createElement('canvas');
      try {
       const safe = group.map(J.publicProduct);
+      if(series&&Number.isInteger(options.style?.room)&&root.PTHStudioArt?.load){
+       for(let i=index;i<Math.min(count,index+2);i++){
+        if(pending.has(i))continue;
+        const read=async()=>{
+         const item=J.publicProduct(products[i]),art=root.PTHStudioArt;
+         const img=await art.load(art.source(item,options),signal,false);
+         J.assertScope(token,signal);
+         await root.PTHOfficial.subject(img,item,options);
+         return img;
+        };
+        pending.set(i,read().then(img=>({img}),error=>({error})));
+       }
+      }
       const publication = options.style ? job.publications[index] ||= await J.wait(root.PTHStudioArt.publish(safe, options, index, count), signal) : null;
       J.assertScope(token, signal);
       const settings = publication ? { ...options, publication } : options;
+      if(pending.has(index)){
+       const photo=await pending.get(index);pending.delete(index);
+       J.assertScope(token,signal);
+       if(photo.error)throw photo.error;
+       settings.batchPhoto=photo.img;
+      }
       await (series ? root.PTHStudioDesigns.single(canvas, safe[0], settings, signal) : root.PTHStudioDesigns.composition(canvas, safe, settings, signal));
       J.assertScope(token, signal);
       const blob = await J.wait(new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(Error('No se pudo guardar la imagen.')), options.style?.png ? 'image/png' : 'image/jpeg', .91)), signal);
@@ -197,6 +218,7 @@
     this.expiryTimer = setTimeout(() => { this.cancel(); this.onExpire?.(); }, J.MAX_AGE);
     progress(count, count, 'Selección completa preparada'); return this.ready;
    } catch (error) {
+    controller.abort();
     if (epoch === this.epoch) this.ready = null;
     if (error.code === 'ARTWORK_MISSING') this.cancel();
     if (error.name === 'QuotaExceededError') throw Error('No queda espacio temporal en el navegador. Libera espacio o reduce la selección y vuelve a intentar.');

@@ -5,7 +5,7 @@ function button(label,click){
  const b=el('button',label);b.type='button';b.onclick=click;return b;
 }
 function mount(editor){
- const {app,$}=editor,D=root.PTHStudioDesigns,J=root.PTHStudioJobs,A=root.PTHStudioArt;
+ const {app,$}=editor,J=root.PTHStudioJobs,A=root.PTHStudioArt;
  const busy=()=>app.expired||app.preparing||app.sharing||app.batch.busy;
  function open(){
   if(busy())return;
@@ -43,11 +43,7 @@ function mount(editor){
    controller?.abort();controller=new AbortController();
    const {signal}=controller;
    grid.replaceChildren();
-   const observer=new IntersectionObserver(entries=>{
-    for(const entry of entries)if(entry.isIntersecting){observer.unobserve(entry.target);entry.target.paint()}
-   },{root:dialog,rootMargin:'180px'});
-   signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
-   let queue=Promise.resolve();
+   const shared=A.galleryPhotos(items,options,signal);
    root.PTHOfficial.rooms.forEach((name,room)=>{
     const style={...editor.style,...identity,room,offsets:{},title:66,price:90};
     const b=button('',()=>{
@@ -58,16 +54,11 @@ function mount(editor){
     b.disabled=true;b.setAttribute('aria-pressed',String(room===editor.style.room));
     thumb.width=270;thumb.height={story:480,portrait:338,square:270}[options.format];
     b.append(thumb,label);grid.append(b);
-    b.paint=()=>{queue=queue.then(async()=>{
-     if(signal.aborted)return;
-     const c=el('canvas'),o={...options,style,quick:true,showPhone:style.showPhone};
-     try{
-      if(group)await D.composition(c,items,o,signal);else await D.single(c,items[0],o,signal);
-      thumb.getContext('2d').drawImage(c,0,0,thumb.width,thumb.height);b.disabled=false;
-     }catch{if(!signal.aborted){label.textContent='Foto no disponible';b.disabled=true}}
-     finally{c.width=c.height=1}
-    })};
-    observer.observe(b);
+    b.setAttribute('aria-busy','true');
+    A.thumbnail(thumb,items,{...options,style,quick:true,showPhone:style.showPhone},signal,shared)
+     .then(()=>{if(!signal.aborted)b.disabled=false})
+     .catch(()=>{if(!signal.aborted)label.textContent='Foto no disponible'})
+     .finally(()=>b.removeAttribute('aria-busy'));
    });
   }
   app.host.append(dialog);dialog.showModal();render();

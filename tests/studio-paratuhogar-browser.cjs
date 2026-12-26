@@ -35,6 +35,21 @@ const products=catalog.map((p,i)=>({id:'product-'+i,nombre:p.name,thumbnail:p.fn
   await page.waitForFunction(()=>window.PTHStudioPage?.products.length===5);
   await page.evaluate(()=>PTHStudioPage.select([PTHStudioPage.products.find(p=>p.id==='product-2')]));
   const modal=page.locator('.ms-library-dialog'),open=()=>page.locator('.ms-official-button:visible').click();
+  await page.evaluate(async()=>{
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=160;
+   const c=canvas.getContext('2d');
+   c.fillStyle='white';c.fillRect(0,0,160,160);
+   c.fillStyle='#333';c.fillRect(25,20,110,120);
+   c.fillStyle='white';c.fillRect(50,50,30,30);
+   const img=new Image();img.src=canvas.toDataURL();await img.decode();
+   const o=PTHStudioPage.options(),p={id:'missing-mask'};
+   const cut=await PTHOfficial.subject(img,p,o);
+   if(cut.img===img)throw Error('Missing fallback cutout');
+   const ctx=cut.img.getContext('2d');
+   if(ctx.getImageData(0,0,1,1).data[3]||ctx.getImageData(55,55,1,1).data[3]!==255)throw Error('White label lost or paper retained');
+   const full=await PTHOfficial.subject(img,p,{...o,style:{...o.style,fullPhoto:true}});
+   if(full.img!==img)throw Error('Full photo setting ignored');
+  });
   const box=page.locator('.ms-cutout:visible input');
   await box.check();
   if(folder)assert(await page.evaluate(async()=>{
@@ -46,7 +61,7 @@ const products=catalog.map((p,i)=>({id:'product-'+i,nombre:p.name,thumbnail:p.fn
   await box.uncheck();
   await open();assert.equal(await modal.locator('.ms-poster-grid button').count(),10);
   assert.equal(await modal.locator('[data-pth=store]').inputValue(),'Marcel');
-  await page.waitForFunction(()=>document.querySelectorAll('.ms-poster-grid button:enabled').length>=4);
+  await page.waitForFunction(()=>document.querySelectorAll('.ms-poster-grid button:enabled').length===10);
   if(folder)await modal.screenshot({path:path.join(folder,'Selector-Studio.png')});
   await modal.locator('.ms-poster-grid button').first().click();
   const style=await page.evaluate(()=>PTHStudioPage.editor.style);

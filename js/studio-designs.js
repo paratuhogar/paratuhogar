@@ -46,7 +46,7 @@
    const img = new Image(); img.crossOrigin = 'anonymous';
    const finish = error => { clearTimeout(timer); signal?.removeEventListener('abort', abort); img.onload = img.onerror = null; if (error) { img.src = ''; reject(error); } else resolve(img); };
    const abort = () => finish(new DOMException('Preparación cancelada.', 'AbortError'));
-   const timer = setTimeout(() => finish(Error('La fotografía tardó demasiado. Comprueba la conexión y vuelve a preparar.')), 15000);
+   const timer = setTimeout(() => finish(new DOMException('La fotografía tardó demasiado. Comprueba la conexión y vuelve a preparar.','TimeoutError')), 15000);
    img.onload = () => finish(); img.onerror = () => finish(Error('No se pudo cargar la fotografía. No se generó una imagen incompleta.'));
    signal?.addEventListener('abort', abort, { once: true });
    if (signal?.aborted) return abort();

@@ -75,7 +75,12 @@ function badges(p,o) {
 async function load(url,signal,preview) {
  const cached=recent.get(url);
  if(preview&&cached&&Date.now()-cached.at<300000)return cached.img;
- const img=await D.photo(url,signal);
+ let img;
+ try{img=await D.photo(url,signal)}
+ catch(error){
+  if(preview||signal?.aborted||error.name!=='TimeoutError')throw error;
+  img=await D.photo(url,signal);
+ }
  if(preview) {
   recent.delete(url);recent.set(url,{img,at:Date.now()});
   if(recent.size>7)recent.delete(recent.keys().next().value);
@@ -244,10 +249,27 @@ function card(ctx,products,imgs,logo,o,cuts) {
   centered(ctx,caption,x,barY-33,size,992,ink,600);
  });
 }
+// Share original photos across the gallery, even for groups larger than the preview cache.
+async function galleryPhotos(products,o,signal){
+ const [imgs,mark]=await Promise.all([
+  Promise.all(products.map(p=>load(source(p,o),signal,true))),
+  o.style.logo?load(o.style.logo,signal,true):null,D.font()
+ ]);
+ return {imgs,mark};
+}
+async function thumbnail(canvas,products,o,signal,shared){
+ const {imgs,mark}=await shared;
+ if(signal.aborted)return;
+ const assets=await root.PTHOfficial.prepare(products,imgs,o);
+ if(signal.aborted)return;
+ const ctx=canvas.getContext('2d'),height={story:1920,portrait:1350,square:1080}[o.format];
+ ctx.scale(canvas.width/1080,canvas.height/height);
+ root.PTHOfficial.draw(ctx,products,o,mark,assets,{layer,drawQR,signature},height);
+}
 async function paint(canvas,products,o,signal) {
  const preview=o.quick||!!canvas.closest('[data-preview]'),logo=o.style.logo;
  const [imgs,mark,official]=await Promise.all([
-  Promise.all(products.map(p=>load(source(p,o),signal,preview))), logo?load(logo,signal,true):null,D.shopLogo(),D.font()
+  o.batchPhoto?[o.batchPhoto]:Promise.all(products.map(p=>load(source(p,o),signal,preview))), logo?load(logo,signal,true):null,D.shopLogo(),D.font()
  ]);
  if(signal?.aborted)throw new DOMException('Cancelado','AbortError');
  canvas.width=1080;canvas.height={story:1920,portrait:1350,square:1080}[o.format];
@@ -297,5 +319,5 @@ function defaults(theme,format,brand) {
    cutout:false,png:false,folders:true,affiliate:true,qr:false,badges:true,photoSize:100,title:format==='story'?70:format==='square'?48:57,
    price:100,phone:format==='story'?40:29,action:37,showPrice:true,showWarranty:true,showDelivery:true,showPhone:true,...brand,offsets:{}};
  }
-root.PTHStudioArt={publish,photos,position,defaults,source,load,preparePhoto};
+root.PTHStudioArt={galleryPhotos,thumbnail,publish,photos,position,defaults,source,load,preparePhoto};
 })(window);
