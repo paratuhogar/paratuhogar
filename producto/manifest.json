@@ -4227,7 +4227,7 @@
     "categoria": "TECNOLOGÍA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/smart-mini-dc-ups-kp4/",
-    "updated_at": "2026-11-24T16:55:03.116036+00:00"
+    "updated_at": "2026-12-26T17:29:46.720591+00:00"
   },
   {
     "id": "72ee7999-4078-4305-a34f-04a8c78bb8b5",
@@ -4315,9 +4315,9 @@
     "slug": "smart-tv-43-lg-uhd-ai",
     "nombre": "Smart TV 43\" - LG UHD AI",
     "categoria": "SMART TV",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/smart-tv-43-lg-uhd-ai/",
-    "updated_at": "2026-12-03T02:01:40.705035+00:00"
+    "updated_at": "2026-12-26T17:18:15.57388+00:00"
   },
   {
     "id": "5d11bdb9-5056-46d8-84ce-8e8bd868c366",
