@@ -271,7 +271,7 @@
         })(document.documentElement);
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261225-recibo1" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261226-tg1" defer></script>
+    <script src="js/storefront.min.js?v=20261226-revolico1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -1447,6 +1447,7 @@
                                 <button onclick="shareGestorOpportunity('whatsapp', this)" class="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#25D366] text-[10px] font-black text-white shadow-sm">
                                     <i class="fab fa-whatsapp text-base"></i> WhatsApp
                                 </button>
+                                <button onclick="openRevolico(gestorRecommendedProductName)" class="col-span-2 min-h-10 rounded-xl border bg-white text-xs font-bold text-indigo-700">Anuncio para Revolico</button>
                             </div>
                         </div>
                     </div>
@@ -1921,6 +1922,8 @@
                 <span class="material-symbols-outlined text-xl">content_copy</span>
                 Oferta
             </button>
+
+            <button onclick="openRevolico(selectedProduct.nombre)" class="flex-1 min-w-[80px] py-3 bg-white border rounded-xl font-bold text-xs text-indigo-700">Revolico</button>
 
             <!-- Botón 4: STORY MAKER (Nivel 1 - Se controla por JS) -->
             <button id="btn-story-maker" onclick="generateStoryForProduct(selectedProduct.nombre, this)" class="flex-1 min-w-[80px] py-3 bg-gradient-to-br from-fuchsia-500 to-orange-400 text-white border-none rounded-xl font-bold text-[10px] uppercase flex flex-col items-center justify-center hover:opacity-90 transition-all gap-1 shadow-lg shadow-pink-500/20">
@@ -3421,6 +3424,30 @@
 
 
 <!-- Bienvenida breve para una sesión de trabajo existente. -->
+<dialog id="revolico-ad" aria-labelledby="revolico-title" class="m-auto w-full max-w-md rounded-2xl bg-white text-slate-900 p-5">
+    <form method="dialog" class="flex items-center justify-between">
+        <h2 id="revolico-title" class="font-black text-lg">Anuncio para Revolico</h2>
+        <button class="p-2 text-sm font-bold">Cerrar</button>
+    </form>
+    <p class="text-sm text-slate-600">Copia cada campo y selecciona USD en Revolico. La publicación es manual.</p>
+    <div class="mt-3 text-sm">
+        <strong>Título</strong>
+        <textarea readonly aria-label="Título" rows="2" class="block w-full rounded-lg border p-2"></textarea>
+        <button type="button" class="w-full py-2 rounded-lg bg-primary text-white font-bold">Copiar título</button>
+    </div>
+    <div class="mt-3 text-sm">
+        <strong>Precio (USD)</strong>
+        <textarea readonly aria-label="Precio (USD)" rows="1" class="block w-full rounded-lg border p-2"></textarea>
+        <button type="button" class="w-full py-2 rounded-lg bg-primary text-white font-bold">Copiar precio (usd)</button>
+    </div>
+    <div class="mt-3 text-sm">
+        <strong>Descripción</strong>
+        <textarea readonly aria-label="Descripción" rows="7" class="block w-full rounded-lg border p-2"></textarea>
+        <button type="button" class="w-full py-2 rounded-lg bg-primary text-white font-bold">Copiar descripción</button>
+    </div>
+    <p role="status" class="mt-2 text-sm font-bold"></p>
+</dialog>
+
 <dialog id="pth-welcome" aria-labelledby="pth-welcome-title" aria-describedby="pth-welcome-text">
     <header><p>ParaTuHogar</p><button id="pth-welcome-skip" type="button">Omitir</button></header>
     <p id="pth-welcome-step" class="pth-welcome-step" aria-live="polite">1 de 3</p>

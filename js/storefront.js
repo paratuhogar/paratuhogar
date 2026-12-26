@@ -2874,6 +2874,7 @@ function renderCatalogProducts(list) {
                         <button onclick="downloadProductCardImage(decodeURIComponent('${safeName}'), this)" class="flex min-h-11 items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-blue-600" title="Descargar imagen"><span class="material-symbols-outlined text-xl">download</span></button>
                         <button onclick="generateStoryForProduct(decodeURIComponent('${safeName}'), this)" class="flex min-h-11 items-center justify-center rounded-lg bg-gradient-to-br from-fuchsia-500 to-orange-400 text-white shadow-sm" title="Crear Story"><span class="material-symbols-outlined text-xl">auto_awesome</span></button>
                     </div>
+                    <button onclick="openRevolico(decodeURIComponent('${safeName}'))" ${unavailable ? 'disabled' : ''} class="mt-2 min-h-11 w-full rounded-xl border bg-white text-xs font-bold text-indigo-700">Anuncio para Revolico</button>
                     <button onclick="addProductFromCard(decodeURIComponent('${safeName}'))" ${unavailable ? 'disabled' : ''} class="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-black ${unavailable ? 'cursor-not-allowed bg-slate-200 text-slate-400' : 'bg-[#1a4789] text-white shadow-md hover:bg-[#12396f]'}">
                         <span class="material-symbols-outlined text-lg">${unavailable ? 'block' : 'add_shopping_cart'}</span>${unavailable ? 'No disponible' : 'Añadir al pedido'}
                     </button>
@@ -8444,6 +8445,64 @@ async function signSellerOffer(message,offer) {
     const {preferences} = await window.PTHOffers.request(id,'preferences',{},token);
     if (offer) return window.PTHOffers.compose([offer.product],{...offer,preferences}).text;
     return window.PTHOffers.sign(message,preferences);
+}
+
+function revolicoFields(name) {
+    const product = getProductForQuickAction(name);
+    if (!isGestorCatalogMode() || !isProductCurrentlyAvailable(product)) {
+        throw new Error('El producto ya no está disponible en tu catálogo.');
+    }
+    const price = parseCommercialNumber(product.precio);
+    if (!(price > 0)) throw new Error('Confirma el precio antes de preparar el anuncio.');
+    const phone = normalizeCommercialPhone(window.currentUserData?.telefono);
+    if (!phone) throw new Error('Revisa el teléfono de tu perfil antes de preparar el anuncio.');
+    const alias = window.PTHAffiliate.publicName(window.PTHAffiliate.current());
+    const description = [
+        product.nombre,
+        'Disponible. Precio en USD.',
+        'Garantía: ' + (product.garantia || 'Consultar'),
+        'Entrega: ' + (product.mensajeria || 'Consultar'),
+        'Contacto: ' + alias + ' · WhatsApp +' + phone
+    ].join('\n');
+    return [product.nombre, String(price), description];
+}
+
+function openRevolico(name) {
+    const dialog = document.getElementById('revolico-ad');
+    const status = dialog.querySelector('[role="status"]');
+    const fields = [...dialog.querySelectorAll('textarea')];
+    let values;
+    try {
+        values = revolicoFields(name);
+    } catch (error) {
+        return alert(error.message);
+    }
+    status.textContent = '';
+    fields.forEach((field, index) => {
+        field.value = values[index];
+        field.nextElementSibling.onclick = async () => {
+            try {
+                const current = revolicoFields(name);
+                if (current.some((value, i) => value !== values[i])) {
+                    openRevolico(name);
+                    status.textContent = 'Los datos cambiaron. Revisa y vuelve a copiar los campos.';
+                    return;
+                }
+            } catch (error) {
+                dialog.close();
+                return alert(error.message);
+            }
+            try {
+                await navigator.clipboard.writeText(values[index]);
+                status.textContent = 'Se copió el campo «' + field.getAttribute('aria-label') + '».';
+            } catch {
+                field.focus();
+                field.select();
+                status.textContent = 'Copia manualmente el texto seleccionado.';
+            }
+        };
+    });
+    if (!dialog.open) dialog.showModal();
 }
 
 async function copyProductOffer(name, button) {
