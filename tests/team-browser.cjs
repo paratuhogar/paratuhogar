@@ -65,7 +65,7 @@ test('equipo comercial móvil · QR, informes, seguimiento y recibos',async t=>{
  await click('#tab-equipo');await click('.entry');await click('[data-action=history]');await page.waitForSelector('.sale');await shot('perfil');
  await click('#tab-nominas');await page.waitForSelector('.entry');await click('#next');await page.waitForFunction(()=>document.querySelector('#page').textContent==='2 de 2');
  await click('#batch');await page.waitForSelector('#settle');await shot('pago');
- await click('#settle button');await page.waitForSelector('#csv');assert.match(await page.innerText('#tool pre'),/64/);
+ await click('#settle button');await page.waitForSelector('#csv');assert.match(await page.innerText('#tool pre'),/64/);assert.doesNotMatch(await page.innerText('#tool pre'),/gestor/i);
  await click('#tool .topline button');await click('#receipts');await click('[data-slip]');await page.waitForSelector('#csv');
  assert.deepEqual(errors,[]);
 });

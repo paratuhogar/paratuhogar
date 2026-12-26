@@ -225,7 +225,7 @@ async function run(){
   await act(seller,'tab-invite');
   const invitation=shortLink((await seller.inputValue('.sh textarea')).split('\n').at(-1));
   const invited=await open(invitation.href);
-  await invited.waitForURL(u=>u.pathname==='/gestores.html'&&u.searchParams.get('invitado_por')===app.owner);
+  await invited.waitForURL(u=>u.pathname==='/vender.html'&&u.searchParams.get('invitado_por')===app.owner);
   assert.equal(new URL(invited.url()).searchParams.has('ref'),false);
   await invited.close();
   console.log('Cotización, carrito, asistente y resultados OK');

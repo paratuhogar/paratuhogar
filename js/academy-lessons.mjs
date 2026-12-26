@@ -9,7 +9,7 @@ function guide(id,group,icon,title,keywords,steps,quiz,requires=''){
 guide('inicio',0,'compass','Conoce tu espacio de venta','empezar ayuda bienvenida panel dashboard',[
  ['Catálogo','Empieza aquí para ver los equipos disponibles. Compara precio, ganancia y puntos. La estrella indica una regla especial. Revisa si necesitas vender por enlace.','#tab-cat'],
  ['Saldo y puntos','Saldo abre tus comisiones en USD. A su lado, Mis puntos muestra los puntos disponibles. En el catálogo móvil usa el ojo para ocultar ambos importes antes de mostrar la pantalla.','#gestor-balance'],
- ['Más','Abre Más en el catálogo para consultar el Radar de riesgos. Entra en Mi dashboard desde Más o la barra superior. Si eres gestor, ParaTuHogar intenta guardar el modelo de tu móvil para mejorar la web. Si no lo detecta, escríbelo en Inicio o pulsa Ahora no para aplazarlo una semana.','#qo-more'],
+ ['Más','Abre Más en el catálogo para consultar el Radar de riesgos. Entra en Mi dashboard desde Más o la barra superior. Si eres comercial, ParaTuHogar intenta guardar el modelo de tu móvil para mejorar la web. Si no lo detecta, escríbelo en Inicio o pulsa Ahora no para aplazarlo una semana.','#qo-more'],
  ['Academia Para Tu Hogar','En Más o en Inicio abre Academia. Empieza por Tu primera venta. En Para ti encontrarás tus repasos. Si ves un aviso con un botón Academia, úsalo para consultar el paso y volver a tu tarea. Aprueba el Examen final para descargar tu certificado.','#dp-academy']
 ],['¿Dónde puedes consultar el estado de tus pedidos?','En Mi dashboard','En Magic Studio','En el panel encontrarás Pedidos, Comisiones y Resultados.']);
 guide('tienda',0,'shop','Comparte tu tienda','mi tienda enlace corto link afiliado whatsapp perfil cliente',[
@@ -17,7 +17,7 @@ guide('tienda',0,'shop','Comparte tu tienda','mi tienda enlace corto link afilia
  ['Mi tienda y ventas','En Mi tienda, revisa la presentación, los productos destacados y tu nombre público. Si editas algo, pulsa Guardar diseño.','#dp-store'],
  ['Ver mi tienda','Comprueba la vista que recibirá el comprador y que el contacto sea el tuyo.','#dp-links [onclick*="openGestorClientView"]'],
  ['Copiar enlace','Envía el enlace de tu cuenta. Puedes acompañarlo con este mensaje. «Entra a mi tienda y elige tu equipo. Te ayudo con la entrega».','#dp-links [onclick*="copyGestorStoreLink"]']
-],['¿Qué enlace debes enviar a tus clientes?','El que copias desde tu tienda','El que recibiste de otro gestor','Cada tienda tiene su propio enlace. Comprueba el contacto antes de difundirlo.']);
+],['¿Qué enlace debes enviar a tus clientes?','El que copias desde tu tienda','El que recibiste de otro comercial','Cada tienda tiene su propio enlace. Comprueba el contacto antes de difundirlo.']);
 guide('buscar',1,'search','Encuentra el equipo adecuado','buscar ordenar filtros precio ganancia favoritos categoría recientes',[
  ['Buscar equipo','Escribe un modelo, por ejemplo «split», en el buscador. Borra la búsqueda anterior si faltan productos.','#search-bar'],
  ['Categorías','Elige la familia que buscas. Vuelve a Todas las categorías para ampliar los resultados.','#qo-toolbar [data-categories]'],
@@ -53,7 +53,7 @@ guide('studio',2,'spark','Crea una tarjeta en Magic Studio','publicidad diseño 
  ['Selecciona los equipos','Busca los productos, confirma su disponibilidad y revisa el orden de tu selección.'],
  ['Diseñar tarjeta','En diseños clásicos, activa Quitar fondo en fotos compatibles con encuadre automático. En ParaTuHogar elige fondo, firma, QR y enlace.'],
  ['Vista previa','Si el recorte oculta detalles, elige Foto completa. Prepara la tarjeta y revisa el QR, el precio y el contacto. En estadísticas, usa Enviar a recompensas y pega el enlace de la publicación. Destacarla requiere tu permiso.']
-],['¿Qué revisas antes de publicar?','Precio, disponibilidad y contacto','Solo el color del fondo','La tarjeta debe permitir reconocer el producto y contactar al gestor correcto.']);
+],['¿Qué revisas antes de publicar?','Precio, disponibilidad y contacto','Solo el color del fondo','La tarjeta debe permitir reconocer el producto y contactar al comercial correcto.']);
 guide('cotizar',2,'file','Prepara una cotización','presupuesto colecciones carrito crear enlace selección cotizar compartir',[
  ['Mi tienda y ventas','En Inicio, abre Mi tienda y ventas. Entra en Cotizar y compartir.','#dp-store'],
  ['Cotización','Elige Cotización para preparar un pedido o Colección para enseñar alternativas. Ponle un título reconocible.'],
@@ -91,7 +91,7 @@ guide('servicios',3,'tools','Solicita un servicio a domicilio','sistemas solares
  ['Elige el trabajo','En Sistemas solares o Refrigeración y clima elige el trabajo. También puedes entrar por Crear pedido. Una opción marcada Simulación solo permite practicar.'],
  ['Revisa tu comisión','Indica el equipo y las condiciones del trabajo. Comprueba el estimado y la comisión de ese servicio. La solicitud directa del cliente no te asigna comisión automáticamente.'],
  ['Solicitar servicio','Con permiso del cliente, revisa los campos obligatorios y el destino. Si el envío falla, comprueba Mis pedidos en Servicios antes de repetirlo.']
-],['¿Cómo tramitas una recomendación con comisión?','Registro el servicio desde mi cuenta','Uso el formulario público sin identificarme','El gestor debe crear la solicitud desde su sesión y revisar la regla del trabajo elegido.'],'services');
+],['¿Cómo tramitas una recomendación con comisión?','Registro el servicio desde mi cuenta','Uso el formulario público sin identificarme','El comercial debe crear la solicitud desde su sesión y revisar la regla del trabajo elegido.'],'services');
 guide('garantia',3,'shield','Tramita una garantía','reclamo daños reportar garantía entrega revisión antes pagar',[
  ['Antes del pago','Revisa la garantía de la ficha. Al recibir el equipo, el cliente debe comprobar modelo, color, tamaño y estado con el mensajero presente.'],
  ['Pedidos','En el panel, abre Pedidos y localiza la entrega del equipo por cliente, teléfono o modelo.','#btn-dash-pedidos'],
@@ -105,7 +105,7 @@ guide('comisiones',4,'wallet','Consulta y cobra tus comisiones','saldo disponibl
  ['Comprueba los movimientos','En Por cobrar, compara el número, la fecha y el importe de cada pedido, incluidos los antiguos. Revisa Liquidadas y En proceso antes de solicitar un cobro. Para trabajos a domicilio entra en Servicios.','#commission-filters']
 ],['¿Qué importe está listo para solicitar?','Disponible','Potencial','Potencial corresponde a ventas que aún tienen condiciones pendientes.']);
 guide('precios',4,'tag','Revisa precios y ganancias','margen ajustar precio flexible asignado fijo beneficio comisión',[
- ['Precios','En Mi dashboard entra en Precios. Una cuenta de subgestor puede ver Asignados en su lugar.','#btn-dash-precios'],
+ ['Precios','En Mi dashboard entra en Precios. Si te uniste por invitación, puedes ver Asignados en su lugar.','#btn-dash-precios'],
  ['Buscar equipo','Busca el producto o su categoría. Usa el filtro de tipo de precio para acotar la lista.','#dp-prices-filter input'],
  ['Revisar condiciones','Comprueba si el importe es fijo o admite cambios. Si puedes editarlo, respeta el rango que se muestra y verifica tu ganancia.'],
  ['Comprobar el catálogo','Si hiciste cambios, espera a que se guarden y revisa el precio público antes de compartir la oferta.']
@@ -121,10 +121,10 @@ guide('ranking',4,'star','Entiende tu puesto en el ranking','clasificación meta
  ['Inicio','Entra en Mi dashboard y abre Inicio. Localiza la clasificación de los últimos 30 días.','#btn-dash-resumen'],
  ['Tu puesto','Si faltan los datos, comprueba tu conexión y pulsa Reintentar clasificación. Revisa las entregas, la próxima meta y Cómo cuenta cada entrega.','#gestor-ranking .ranking-rules summary'],
  ['Comprueba el período','Cuentan los pedidos creados en los últimos 30 días de calendario de Cuba, incluido hoy, cuyo estado actual es Entregado. El reconocimiento mensual se calcula aparte.'],
- ['Resultados','En Resultados elige 30 días y, si aparece, Solo mis ventas. El ranking cuenta entregas propias con vendedor identificado. Con mi equipo incluye también los pedidos de tus subgestores.','#btn-dash-rendimiento']
+ ['Resultados','En Resultados elige 30 días y, si aparece, Solo mis ventas. El ranking cuenta entregas propias con vendedor identificado. Con mi equipo incluye también los pedidos de tu equipo.','#btn-dash-rendimiento']
 ],['¿Cuenta un pedido creado hace 40 días y entregado hoy?','No, queda fuera del período','Sí, porque se entregó hoy','Se usa la fecha de creación y se comprueba que el estado actual sea Entregado.']);
 guide('puntos',4,'star','Gana puntos y elige tu premio','incentivos saldo puntos canje recompensas metas premios retos concursos visitas clics videos contenido cobros reservas',[
- ['Mis puntos','En Mi dashboard abre Inicio y toca Mis puntos encima de Atender hoy o junto a Saldo. Si eres administrador en la vista de gestor, ambos accesos abren tu historial personal.','#btn-dash-resumen'],
+ ['Mis puntos','En Mi dashboard abre Inicio y toca Mis puntos encima de Atender hoy o junto a Saldo. Si eres administrador en la vista comercial, ambos accesos abren tu historial personal.','#btn-dash-resumen'],
  ['Cómo sumar','Ganas 1, 2 o 3 puntos por unidad según el tamaño, salvo regla especial. Revisa si cuentan las ventas manuales y de equipo. En Por validar comprueba la entrega y la conciliación.','#pth-points-open'],
  ['Visitas y contenido','Si está activo, el bono llega cada 200 visitas válidas. En Contenido envía un enlace o idea y revisa su aprobación.'],
  ['Metas y retos','Elige tu meta en Premios. En Inicio verás cuánto te falta. Consulta las sugerencias y el simulador. Reclama el reto hasta 30 días tras el cierre.'],
@@ -140,7 +140,7 @@ guide('actividad',4,'star','Revisa tus puntos y reclama faltantes','avisos notif
 guide('equipo',4,'team','Gestiona tus subgestores','invitar crear equipo red enlace registro subgestor solicitudes aprobar nómina pago vale',[
  ['Mi dashboard','Como principal entra en Más y abre Subgestores. Con bono doble, 3 puntos suman 6 al principal y 3 al subgestor.','#btn-dash-mas'],
  ['Subgestores','Abre Avisos o Resultados. Filtra por actividad y guarda notas. Recuperar acceso crea un enlace de 15 minutos.','#btn-open-subgestores'],
- ['Invitar','Comparte tu página, QR o registro directo. En Solicitudes pulsa Aprobar y saludar o archiva con motivo.'],
+ ['Invitar','Comparte tu invitación por enlace o QR. La persona verá una tienda de ejemplo, el simulador y tu contacto. También puedes enviar el registro directo. En Solicitudes pulsa Aprobar y saludar o archiva con motivo.'],
  ['Pedidos pendientes','Comprueba entrega y comisión. Edita, aprueba o rechaza con motivo.'],
  ['Nómina por pagar','Transfiere antes de pulsar Marcar como pagado o Liquidar pedidos. Confirma el total y consulta Recibos antes de reintentar.']
 ],['¿Qué enlace sirve para incorporar a alguien al equipo?','El de registro de subgestores','El de compra de un producto','Los enlaces de venta y los de registro tienen fines diferentes.'],'network');

@@ -332,10 +332,10 @@ const whatsappGroupsData = {
 function prepareInvites() {
     if (invitations || !sameSession()) return;
     invitations = true;
-    for (const [id,path] of [['input-invite-link','gestores.html'],['input-direct-invite-link','index.html']]) {
+    for (const [id,path] of [['input-invite-link','vender.html'],['input-direct-invite-link','index.html']]) {
         const link = new URL(path,location.href);
         link.searchParams.set('invitado_por',currentParent.id);
-        if(path==='index.html')link.searchParams.set('registro','gestor');
+        if(path==='index.html')link.searchParams.set('registro','comercial');
         const input = $(id);
         input.value = link.href;
         getOrGenerateShortLink(currentParent.nombre,link.href).then(short=>{

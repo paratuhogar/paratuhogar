@@ -88,6 +88,10 @@ async function checkShortLinks() {
         const resolved = await window.PTHShortLinks.resolve(slug);
         const target = new URL(resolved.url);
         const channel = params.get('canal');
+        if(target.searchParams.has('invitado_por') && target.origin==='https://paratuhogar.org'){
+            if(target.pathname==='/gestores.html')target.pathname='/vender.html';
+            if(target.searchParams.get('registro')==='gestor')target.searchParams.set('registro','comercial');
+        }
         if(target.searchParams.has('invitado_por')&&channel&&/^[a-z0-9-]{1,24}$/.test(channel))target.searchParams.set('canal',channel);
         // Original UUID wins over labels and remembered parent/customer ownership.
         if (!target.searchParams.has('invitado_por') && !window.PTHAffiliate.incoming(target.search) && resolved.row.gestor && target.origin === 'https://paratuhogar.org') {
@@ -448,7 +452,7 @@ async function checkShortLinks() {
     } else {
         const overlay = document.getElementById('login-overlay');
         if (overlay && !needsSessionLogin) {
-            if(urlParamsInvite.get('registro')==='gestor'){
+            if(['gestor','comercial'].includes(urlParamsInvite.get('registro'))){
                 overlay.classList.remove('hidden');
                 toggleLoginMode('register');
             }else overlay.classList.add('hidden');
@@ -595,7 +599,7 @@ async function showRegistrationInvitation(){
     note.textContent='Comprobando tu invitación…';
     try{
         const parent=await window.PTHGestorInvitation.verify(supabaseClient);
-        note.textContent=`Te invita ${parent.nombre}. Tu solicitud de subgestor quedará pendiente de su aprobación.`;
+        note.textContent=`Te invita ${parent.nombre_publico||parent.nombre}. Tu comercial revisará tu solicitud antes de activar la cuenta.`;
     }catch(error){note.textContent=error.message;}
 }
 let registrationBusy=false;
@@ -665,8 +669,8 @@ async function processRegister() {
                             <span class="material-symbols-outlined text-3xl animate-pulse">hourglass_empty</span>
                         </div>
                         <h3 class="text-lg font-black text-slate-800 dark:text-white uppercase leading-tight">¡Solicitud Enviada!</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Tu registro como subgestor ha sido enviado con éxito.</p>
-                        <p class="text-[11px] text-slate-600 dark:text-gray-400 font-medium leading-relaxed">Tu Gestor Principal revisará tu solicitud y se pondrá en contacto contigo a través de WhatsApp para explicarte la metodología y activarte la cuenta.</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Tu comercial revisará tu solicitud para unirte al equipo.</p>
+                        <p class="text-[11px] text-slate-600 dark:text-gray-400 font-medium leading-relaxed">Te avisará por WhatsApp cuando puedas entrar. Usa tu teléfono y la contraseña que acabas de crear.</p>
 
                         <button onclick="location.reload()" class="w-full bg-slate-900 hover:bg-black text-white py-3.5 rounded-xl font-black uppercase text-xs">
                             Volver a la Tienda
@@ -675,7 +679,7 @@ async function processRegister() {
                 `;
             }
         } else {
-            const message = `Hola, soy ${nombre}. Quiero ser gestor de ParaTuHogar. Mi teléfono es ${tel}. Mi solicitud ya quedó registrada en la web y está pendiente de revisión.`;
+            const message = `Hola, soy ${nombre}. Quiero vender con Para Tu Hogar. Mi teléfono es ${tel}. Mi solicitud ya quedó registrada en la web y está pendiente de revisión.`;
             document.getElementById('reg-whatsapp').href = `https://wa.me/5356071095?text=${encodeURIComponent(message)}`;
             document.getElementById('reg-pass').value = '';
             toggleLoginMode('application-sent');
@@ -3242,7 +3246,7 @@ function buildSubgestorWhatsappSummary(orderSubgestor, assignedCommission) {
     const subgestorName = String(orderSubgestor?.agent?.nombre || 'No asignado').trim();
     const commission = Number(assignedCommission) || 0;
 
-    return `\n------------------------------------\n👮‍♂️ *DATOS INTERNOS*\nComercial: ${parentName}\nSubgestor: ${subgestorName}\nComisión asignada al subgestor: $${commission}\n`;
+    return `\n------------------------------------\n👮‍♂️ *DATOS INTERNOS*\nComercial: ${parentName}\nVendedor: ${subgestorName}\nComisión asignada al vendedor: $${commission}\n`;
 }
 
 function getCheckoutFailureMessage(error) {
@@ -4926,7 +4930,7 @@ function getCommissionSettlementContact() {
         let phone = String(window.currentUserData?.parent_telefono || '').replace(/\D/g, '');
         if (phone.length === 8) phone = `53${phone}`;
         return {
-            name: window.currentUserData?.parent_nombre || 'tu gestor principal',
+            name: window.currentUserData?.parent_nombre || 'tu comercial',
             phone: phone || '5355386602',
             isSubmanager: true
         };
@@ -5074,7 +5078,7 @@ function requestCommissionSettlement() {
     if (window.currentUserData?.parent_id) {
         const contact = getCommissionSettlementContact();
         const phone = String(contact.phone || '').replace(/\D/g, '');
-        if (!phone) return alert('No está registrado el teléfono de tu gestor principal. Contacta con él directamente.');
+        if (!phone) return alert('No está registrado el teléfono de tu comercial. Contacta con él directamente.');
         const message = `Hola ${contact.name}, deseo solicitar el cobro de mis comisiones disponibles por $${data.pendingTotal.toFixed(2)} USD. Por favor, revisa mi nómina de subgestor.`;
         window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
         return;
@@ -10718,8 +10722,8 @@ function showDashSection(section) {
 
         const esSubgestor = Boolean(window.currentUserData?.parent_id);
         const textoSecreto = esSubgestor
-            ? `Estos son los precios, productos visibles y comisiones asignados por tu gestor principal.
-               <br><b>No puedes modificarlos.</b> Cualquier ajuste debes coordinarlo directamente con tu gestor.`
+            ? `Estos son los precios, productos visibles y comisiones asignados por tu comercial.
+               <br><b>No puedes modificarlos.</b> Cualquier ajuste debes coordinarlo directamente con tu comercial.`
             : `Puedes aumentar el precio de los equipos flexibles. La diferencia se suma a tu comisión. Guarda cada cambio para que se vea en tu tienda.`;
 
         const pricingTitle = document.querySelector('#sub-dash-precios h3');
@@ -13082,7 +13086,7 @@ async function autoAssignHalfCommissions(event) {
         assertSession();
         const hierarchy = await resolveSalesHierarchy(window.gestorName);
         assertSession();
-        if (hierarchy?.isSubgestor) throw new Error('Solo el gestor principal puede asignar comisiones.');
+        if (hierarchy?.isSubgestor) throw new Error('Solo el comercial responsable puede asignar comisiones.');
         if (halfCommissionAssignment?.owner !== owner) halfCommissionAssignment = null;
         const resume = halfCommissionAssignment !== null;
         if (!confirm(resume

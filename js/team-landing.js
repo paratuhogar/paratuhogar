@@ -1,47 +1,83 @@
-(async()=>{
- const owner=PTHGestorInvitation.current();
- if(!owner)return;
- const select=q=>document.querySelector(q);
- select('#principal-estimate').style.display='none';select('#principal-estimate').hidden=true;
- select('#principal-examples .section-head').textContent='Consulta las comisiones de estos productos con tu gestor.';
- for(const line of document.querySelectorAll('#principal-examples a.card p')){
-  // Keep the two data fields read by sales-trial before DOMContentLoaded.
-  const split=line.querySelector('br');
-  if(split){split.nextSibling.textContent='';split.nextElementSibling.hidden=true;split.remove();}
- }
- select('.hero h1').textContent='Vende con tu equipo desde el móvil';
- select('.hero-copy').textContent='Solicita acceso gratis. Tu gestor revisa tus pedidos y te paga la comisión acordada por cada venta entregada.';
- select('#principal-estimate').insertAdjacentHTML('afterend',`<div class="card">
- <h3>Calcula tu comisión</h3><p>Pregunta al gestor cuánto te corresponde por unidad. Este ejemplo no garantiza ingresos.</p>
- <label>Comisión acordada en USD<input id="unit" type="number" min="0" max="100000" step="0.01" inputmode="decimal"></label>
- <label>Unidades entregadas<input id="units" type="number" min="1" max="99" value="1"></label>
- <strong id="estimate" aria-live="polite"></strong></div>`);
- select('#unit').oninput=select('#units').oninput=()=>{
-  const unit=select('#unit'),qty=select('#units');
-  select('#estimate').textContent=unit.value&&qty.value&&unit.validity.valid&&qty.validity.valid?(unit.valueAsNumber*qty.valueAsNumber).toFixed(2)+' USD':'Comprueba los importes.';
+'use strict';
+(()=>{
+ const byId=id=>document.getElementById(id);
+ const owner=window.PTHGestorInvitation?.current();
+ const registrations=document.querySelectorAll('.register-link');
+ const notice=byId('notice');
+ const trial=byId('trial-name');
+ const dialog=document.querySelector('dialog');
+ byId('customize').onclick=()=>dialog.showModal();
+ dialog.querySelector('form').onsubmit=()=>{
+  const name=trial.value.trim()||'Mi tienda';
+  byId('trial-person').textContent=name;
+  document.querySelector('.screen').dataset.design=byId('trial-style').selectedIndex;
+  byId('customize').firstChild.textContent=trial.value.trim()?'Cambiar mi tienda ':'Probar con mi nombre ';
+  byId('customize').setAttribute('aria-label',name+'. '+byId('customize').textContent);
  };
- const answers=document.querySelectorAll('.faq-a');
- answers[1].textContent='Pide a tu gestor la comisión asignada a cada producto antes de ofrecerlo.';
- answers[4].textContent='Acuerda con tu gestor el pago de las ventas entregadas. Conserva el recibo.';
- answers[6].textContent='Tu gestor revisará la solicitud. Una vez aprobada, entra con tu teléfono y tu contraseña personal.';
- const src=new URLSearchParams(location.search).get('canal')||'pagina';
- const channel=/^[a-z0-9-]{1,24}$/.test(src)?src:'pagina';
+ const amount=byId('unit'),qty=byId('units'),total=byId('estimate');
+ amount.oninput=qty.oninput=()=>{
+  const value=amount.value.trim().replace(',','.');
+  const valid=/^\d{1,6}(\.\d{1,2})?$/.test(value)&&Number(value)<=100000&&qty.value&&qty.validity.valid;
+  total.textContent=!value?'— USD':valid?(Number(value)*qty.valueAsNumber).toFixed(2)+' USD':'Revisa las cantidades';
+ };
+ function message(text){
+  notice.textContent=text;
+  notice.hidden=false;
+ }
+ if(!owner){
+  message('Abre el enlace que te envió tu comercial para solicitar acceso a su equipo.');
+  for(const link of registrations){link.textContent='Ver catálogo';link.href='index.html';}
+  return;
+ }
+ const src=new URLSearchParams(location.search).get('canal');
+ const channel=/^(estado|facebook|directo|grupo\d{0,3}|telegram|clasificados|seguimiento|reactivar|pagina|qr)(?:-[1-8]-[1-4])?$/.test(src)?src:'pagina';
  try{sessionStorage.setItem('pth-channel:'+owner,channel);}catch{}
- try{
-  const script=document.createElement('script');script.src='js/secure-data.js?v=20261226-team';
-  await new Promise((ok,fail)=>{script.onload=ok;script.onerror=fail;document.head.append(script);});
-  const client=PTHSecureData.publicInvitationClient;
-  const g=await PTHGestorInvitation.verify(client);
-  select('.hero h1').textContent=(g.nombre_publico||g.nombre)+' te invita a su equipo';
-  const tel=String(g.telefono||'').replace(/\D/g,'');
-  if(tel){
-   const a=document.createElement('a');a.className='btn btn-light';a.textContent='Hablar por WhatsApp';
-   a.href='https://wa.me/'+(tel.length===8?'53':'')+tel+'?text='+encodeURIComponent('Me interesa tu equipo de Para Tu Hogar. ¿Cómo se pagan las comisiones?');
-   select('.hero-actions').append(a);
+ for(const link of registrations)link.href='index.html?registro=comercial';
+ PTHGestorInvitation.carry(document);
+ async function verify(){
+  let profile;
+  try{
+   profile=await PTHGestorInvitation.verify(PTHSecureData.publicInvitationClient);
+  }catch{
+   message('No pudimos comprobar tu invitación. Revisa la conexión o pide otro enlace a tu comercial. Al registrarte volveremos a comprobarlo.');
+   return;
+  }
+  byId('host').textContent=(profile.nombre_publico||profile.nombre)+' te invita a su equipo';
+  const tel=String(profile.telefono||'').replace(/\D/g,'');
+  if(/^\d{8,15}$/.test(tel)){
+   const link=byId('contact');
+   link.href='https://wa.me/'+(tel.length===8?'53':'')+tel+'?text='+encodeURIComponent('Hola, me interesa vender con Para Tu Hogar. ¿Cómo se acuerdan las comisiones y las fechas de pago?');
+   link.removeAttribute('aria-hidden');
   }
   const key='pth-visit:'+owner+':'+channel;
-  if(sessionStorage.getItem(key))return;
-  const result=await PTHSecureData.team({operation:'visit',owner,channel});
-  if(!result.error)sessionStorage.setItem(key,'1');
- }catch{/* El registro vuelve a validar al gestor antes de enviar. */}
+  try{
+   if(sessionStorage.getItem(key))return;
+   const result=await PTHSecureData.team({operation:'visit',owner,channel});
+   if(!result.error)sessionStorage.setItem(key,'1');
+  }catch{/* El recuento es opcional. */}
+ }
+ verify();
+ // Defer the existing public reviews until the visitor reaches the calculator.
+ if('IntersectionObserver' in window){
+  const observer=new IntersectionObserver(async entries=>{
+   if(!entries.some(entry=>entry.isIntersecting))return;
+   observer.disconnect();
+   try{
+    const {api,photo}=await import('./sales-api.mjs');
+    const {reviews}=await api('stories');
+    for(const item of reviews){
+     if(/gestor/i.test(item.alias+' '+item.quote))continue;
+     const review=document.createElement('article'),name=document.createElement('h3'),quote=document.createElement('p');
+     name.textContent=item.alias;quote.textContent=item.quote;
+     review.append(name,quote);document.querySelector('.reviews').append(review);
+     byId('stories').hidden=false;
+     if(item.photo){
+      const box=document.createElement('div');review.prepend(box);
+      api('image',{id:item.id}).then(url=>photo(box,url)).catch(()=>{});
+     }
+    }
+   }catch{/* Sin reseñas públicas disponibles. */}
+  });
+  observer.observe(byId('comision'));
+ }
 })();

@@ -24,10 +24,10 @@
  }
  async function verify(client){
   if(!id)return null;
-  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))throw Error('La invitación no es válida. Pide nuevamente el enlace a tu gestor principal.');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))throw Error('La invitación no es válida. Pide nuevamente el enlace a tu comercial.');
   const {data,error}=await client.from('gestores').select('id,nombre,nombre_publico,telefono,estado,parent_id').eq('id',id).maybeSingle();
-  if(error)throw Error('No se pudo comprobar la invitación. Reintenta con conexión; tu solicitud no se enviará como gestor independiente.');
-  if(!data||data.id!==id||data.estado!=='activo'||data.parent_id)throw Error('La invitación no tiene un gestor principal activo. Pídele que revise su enlace antes de registrarte.');
+  if(error)throw Error('No se pudo comprobar la invitación. Comprueba tu conexión antes de reintentar.');
+  if(!data||data.id!==id||data.estado!=='activo'||data.parent_id)throw Error('La invitación no está activa. Pide un enlace nuevo a tu comercial.');
   return data;
  }
  root.PTHGestorInvitation={current,carry,verify,source(owner){

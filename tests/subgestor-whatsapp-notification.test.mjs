@@ -27,8 +27,9 @@ test('el aviso de WhatsApp de subgestor muestra comercial y total sin revelar el
   });
 
   assert.match(message, /Comercial: Beatriz Barrero/);
-  assert.match(message, /Subgestor: Raiselys/);
-  assert.match(message, /Comisión asignada al subgestor: \$3/);
+  assert.match(message, /Vendedor: Raiselys/);
+  assert.match(message, /Comisión asignada al vendedor: \$3/);
+  assert.doesNotMatch(message, /gestor/i);
   assert.doesNotMatch(message, /Comisión total del pedido/);
   assert.doesNotMatch(message, /Gestor responsable:/);
   assert.doesNotMatch(message, /Comisión subgestor:/);

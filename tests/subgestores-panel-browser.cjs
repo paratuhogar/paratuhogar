@@ -20,7 +20,7 @@ async function intercept(route) {
  const req=route.request(),url=new URL(req.url()),file=url.pathname.slice(1);
  if(url.origin===host && /^(subgestores\.html|css\/|js\/|assets\/)/.test(file)&&fs.existsSync(file)) return route.fulfill({path:file});
  const reply=data=>route.fulfill({json:{data,error:null}});
- if(file==='rest/v1/short_links')return route.fulfill({json:[{slug:url.searchParams.get('original_url').includes('/gestores.html')?'bienvenida':'registro'}]});
+ if(file==='rest/v1/short_links')return route.fulfill({json:[{slug:url.searchParams.get('original_url').includes('/vender.html')?'bienvenida':'registro'}]});
  if(file!=='functions/v1/secure-data')return route.abort();
  const body=req.postDataJSON();
  requests.push(body);

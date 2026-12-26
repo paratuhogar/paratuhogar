@@ -113,7 +113,7 @@
         if(isLogged){
           const commercial=isSubgestor?name:row.gestor||name;
           const commercialPhone=Object.prototype.hasOwnProperty.call(commercialPhones,commercial)?commercialPhones[commercial]:commercial===name?phone:'';
-          text+='\n👮‍♂️ *DATOS INTERNOS*\nComercial: '+commercial+'\nComisión'+(isSubgestor?' asignada al subgestor':'')+': $'+(Number(isSubgestor?row.comision_subgestor:row.comision_total)||0)+'\nTel Comercial: '+(commercialPhone||'No disponible')+'\n';
+          text+='\n👮‍♂️ *DATOS INTERNOS*\nComercial: '+commercial+'\nComisión'+(isSubgestor?' asignada al vendedor':'')+': $'+(Number(isSubgestor?row.comision_subgestor:row.comision_total)||0)+'\nTel Comercial: '+(commercialPhone||'No disponible')+'\n';
         }
         return text;
       }).join('\n------------------------------------\n\n');

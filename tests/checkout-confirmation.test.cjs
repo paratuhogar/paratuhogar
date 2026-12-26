@@ -114,7 +114,7 @@ test('account switch clears the card and prevents a captured button from opening
 });
 test('subgestor recovered voucher uses assigned commission, never the complete pool',()=>{
  const f=setup();const message=f.api.format([{orden_dia:'CA-1539',fecha:'2026-10-08T19:10:00Z',cliente:'Cliente',telefono:'51112233',producto:'1x Televisor',total:535,costo_mensajeria:15,comision_total:90,comision_subgestor:5,gestor:'Principal',direccion:'Dirección [NOTA: [PAGO: USD (Efectivo)]]'}],{isSubgestor:true,name:'Subgestor',phone:'5351122333'});
- assert.match(message,/CA-1539/);assert.match(message,/asignada al subgestor: \$5/);assert.doesNotMatch(message,/\$90/);assert.match(message,/USD \(Efectivo\)/);
+ assert.match(message,/CA-1539/);assert.match(message,/asignada al vendedor: \$5/);assert.doesNotMatch(message,/\$90/);assert.match(message,/USD \(Efectivo\)/);
 });
 test('restore retrieves the actual scoped voucher, then opens it on a direct click',async()=>{
  const f=setup();f.api.show({owner:'a',table:'pedidos',phone:'5356071095',receipts:[{reference:'CA-1539'}]});

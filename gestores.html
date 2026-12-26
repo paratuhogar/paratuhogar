@@ -2,12 +2,19 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <script>
+      // Keep printed invitations and existing short links working.
+      if(new URLSearchParams(location.search).has('invitado_por')){
+        document.documentElement.hidden=true;
+        location.replace('vender.html'+location.search+location.hash);
+      }
+    </script>
     <link rel="canonical" href="https://paratuhogar.org/gestores.html">
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0b2550">
     <title>Vende con ParaTuHogar | Tu catálogo, herramientas y comisiones</title>
-    <meta name="description" content="Únete como gestor comercial de ParaTuHogar. Recibe tu catálogo personalizado, herramientas de venta, seguimiento de clientes y control de comisiones.">
+    <meta name="description" content="Únete al equipo comercial de ParaTuHogar. Recibe tu catálogo personalizado, herramientas de venta, seguimiento de clientes y control de comisiones.">
     <meta property="og:title" content="Vende con Para Tu Hogar">
     <meta property="og:description" content="Comparte tu catálogo, recibe pedidos y consulta tus comisiones.">
     <meta property="og:url" content="https://paratuhogar.org/gestores.html">
@@ -52,23 +59,23 @@
         <div class="wrap nav-in">
             <a class="brand" href="index.html"><img class="brand-logo" src="log.jpeg" alt="Logo ParaTuHogar"> paratuhogar</a>
             <div class="nav-links"><a href="#beneficios">Beneficios</a><a href="#como-funciona">Cómo funciona</a><a href="#productos">Qué puedes vender</a><a href="#que-recibes">Qué recibes</a><a href="#preguntas">Preguntas</a></div>
-            <a class="btn btn-primary register-link" href="index.html?registro=gestor"><span class="material-symbols-outlined">person_add</span> Crear mi cuenta</a>
+            <a class="btn btn-primary register-link" href="index.html?registro=comercial"><span class="material-symbols-outlined">person_add</span> Crear mi cuenta</a>
         </div>
     </nav>
 
     <header class="hero">
         <div class="wrap hero-grid">
             <div>
-                <span class="eyebrow"><span class="material-symbols-outlined" style="font-size:16px">storefront</span> Programa de gestores comerciales</span>
+                <span class="eyebrow"><span class="material-symbols-outlined" style="font-size:16px">storefront</span> Equipo comercial</span>
                 <h1>Vende productos para el hogar <span>desde tu teléfono.</span></h1>
                 <p class="hero-copy">Gana una comisión por cada venta entregada, sin comprar inventario. Recibe catálogo, enlace personal y herramientas para compartir productos, atender clientes y seguir tus ventas.</p>
                 <div class="hero-actions">
-                    <a class="btn btn-green register-link" href="index.html?registro=gestor"><span class="material-symbols-outlined">rocket_launch</span> Solicitar acceso gratis</a>
+                    <a class="btn btn-green register-link" href="index.html?registro=comercial"><span class="material-symbols-outlined">rocket_launch</span> Solicitar acceso gratis</a>
                     <a class="btn btn-light" href="#prueba">Probar mi tienda</a>
                 </div>
                 <div class="micro"><span><i></i> Sin inversión inicial</span><span><i></i> Sin comprar inventario</span><span><i></i> Tú organizas tu tiempo</span></div>
             </div>
-            <div class="product-ui" aria-label="Vista previa del panel del gestor">
+            <div class="product-ui" aria-label="Vista previa del panel comercial">
                 <div class="screen">
                     <div class="screen-top"><b>Mi rendimiento</b><span class="live">EJEMPLO DEL PANEL</span></div>
                     <div class="screen-body"><p style="font-size:12px;color:#64748b;margin:0 0 14px">Importes y métricas ilustrativos: $45, 4 pedidos y 67% no representan resultados reales ni garantizados.</p>
@@ -104,7 +111,7 @@
                     <article class="card"><span class="card-icon material-symbols-outlined">local_shipping</span><h3>Logística coordinada</h3><p>La operación central gestiona confirmación, mensajería, factura, entrega y garantía del equipo.</p></article>
                     <article class="card"><span class="card-icon material-symbols-outlined">monitoring</span><h3>Rendimiento visible</h3><p>Consulta ventas, tasa de cierre, ticket promedio, clientes recurrentes y comisiones generadas.</p></article>
                     <article class="card"><span class="card-icon material-symbols-outlined">auto_awesome</span><h3>Contenido profesional</h3><p>Crea Stories, comparaciones, paquetes, promociones y catálogos PDF desde los productos reales.</p></article>
-                    <article class="card"><span class="card-icon material-symbols-outlined">shield_person</span><h3>Tu cliente sigue siendo tuyo</h3><p>La tienda nunca se apropia del cliente que captaste. Solo cambia de gestor si otro asesor consigue cerrar una nueva venta con él.</p></article>
+                    <article class="card"><span class="card-icon material-symbols-outlined">shield_person</span><h3>Tu cliente sigue siendo tuyo</h3><p>La tienda nunca se apropia del cliente que captaste. Solo cambia de comercial si otro asesor consigue cerrar una nueva venta con él.</p></article>
                 </div>
             </div>
         </section>
@@ -128,7 +135,7 @@
                     <div class="card">
                         <label>Tu nombre público<input id="trial-name" type="text" maxlength="32" placeholder="Tu nombre" autocomplete="off"></label>
                         <label>Plantilla<select id="trial-style"><option>Vitrina</option><option>Lista rápida</option><option>Destacado</option><option>Ofertas</option><option>Premium</option></select></label>
-                        <a href="index.html?registro=gestor" class="btn btn-primary register-link">Solicitar acceso gratis</a>
+                        <a href="index.html?registro=comercial" class="btn btn-primary register-link">Solicitar acceso gratis</a>
                     </div>
                     <div class="card sample"><div class="trial-brand"><img alt="" src="/assets/icon-logo-96.webp" width="42" height="42">Para Tu Hogar</div>
                         <h3 id="trial-person">Tu comercial</h3><div class="trial-items"></div>
@@ -147,7 +154,7 @@
         <section class="section" id="productos">
             <div class="wrap">
                 <div class="section-head"><span class="tag">Un catálogo amplio para necesidades reales</span><h2>Conoce algunos de los productos que puedes vender</h2><p>Desde equipos para el hogar hasta soluciones de energía y tecnología. Esta es una muestra del tipo de productos disponibles para recomendar a tus clientes.</p></div>
-<div id="principal-examples"><div class="section-head"><h3>Tres ejemplos con comisión del gestor</h3><p>Disponibles al verificar el catálogo de ParaTuHogar el 16 de octubre de 2026. Todos los importes están en USD. Comisión base del gestor principal estándar por venta entregada al precio indicado, sin ajustes personales; la comisión de un subgestor depende de su gestor principal.</p></div><div class="product-showcase"><a class="card" href="producto/arrocera-decakila-1-litros-con-vaporera/"><h3>Arrocera Decakila de 1 litro con vaporera</h3><p>Precio: <strong>28.00 USD</strong><br>Comisión del gestor: <strong>5.00 USD</strong></p></a><a class="card" href="producto/arrocera-decakila-1-8-litros-con-vaporera/"><h3>Arrocera Decakila de 1.8 litros con vaporera</h3><p>Precio: <strong>36.00 USD</strong><br>Comisión del gestor: <strong>5.00 USD</strong></p></a><a class="card" href="producto/backups-marsriva-1000va-600w/"><h3>Backups Marsriva 1000VA/600W</h3><p>Precio: <strong>130.00 USD</strong><br>Comisión del gestor: <strong>5.00 USD</strong></p></a></div><p style="text-align:center;color:#64748b;font-size:12px;margin:18px 0 42px">Los precios y la disponibilidad pueden cambiar. Consulta el catálogo antes de ofrecer un producto. Estos ejemplos no garantizan ingresos.</p></div>
+<div id="principal-examples"><div class="section-head"><h3>Tres ejemplos con comisión por venta</h3><p>Disponibles al verificar el catálogo de ParaTuHogar el 16 de octubre de 2026. Todos los importes están en USD. Comisión base por venta entregada al precio indicado. Si te uniste por invitación, consulta el importe acordado con tu comercial.</p></div><div class="product-showcase"><a class="card" href="producto/arrocera-decakila-1-litros-con-vaporera/"><h3>Arrocera Decakila de 1 litro con vaporera</h3><p>Precio: <strong>28.00 USD</strong><br>Comisión del comercial: <strong>5.00 USD</strong></p></a><a class="card" href="producto/arrocera-decakila-1-8-litros-con-vaporera/"><h3>Arrocera Decakila de 1.8 litros con vaporera</h3><p>Precio: <strong>36.00 USD</strong><br>Comisión del comercial: <strong>5.00 USD</strong></p></a><a class="card" href="producto/backups-marsriva-1000va-600w/"><h3>Backups Marsriva 1000VA/600W</h3><p>Precio: <strong>130.00 USD</strong><br>Comisión del comercial: <strong>5.00 USD</strong></p></a></div><p style="text-align:center;color:#64748b;font-size:12px;margin:18px 0 42px">Los precios y la disponibilidad pueden cambiar. Consulta el catálogo antes de ofrecer un producto. Estos ejemplos no garantizan ingresos.</p></div>
                 <div class="catalog-tags" aria-label="Categorías del catálogo"><span>Refrigeración</span><span>Lavado</span><span>Cocina</span><span>Energía</span><span>Tecnología</span><span>Climatización</span></div>
                 <div class="product-showcase">
                     <a class="product-card" href="producto/refrigerador-12-2-pies-chiq/">
@@ -175,7 +182,7 @@
                         <div class="product-info"><h3>Productos de compra frecuente</h3><p>Alternativas accesibles que ayudan a generar conversaciones y ventas recurrentes.</p><span class="product-link">Ver ejemplo <span class="material-symbols-outlined">arrow_forward</span></span></div>
                     </a>
                 </div>
-                <div class="catalog-action"><p>Los modelos, precios y disponibilidad pueden cambiar. Como gestor siempre trabajarás con la información actualizada del catálogo.</p><a class="btn btn-light" href="index.html"><span class="material-symbols-outlined">storefront</span> Explorar catálogo completo</a></div>
+                <div class="catalog-action"><p>Los modelos, precios y disponibilidad pueden cambiar. Como comercial siempre trabajarás con la información actualizada del catálogo.</p><a class="btn btn-light" href="index.html"><span class="material-symbols-outlined">storefront</span> Explorar catálogo completo</a></div>
             </div>
         </section>
 
@@ -197,7 +204,7 @@
                         <div><span class="material-symbols-outlined">check_circle</span> Clientes recurrentes destacados automáticamente.</div>
                         <div><span class="material-symbols-outlined">check_circle</span> Comisiones separadas por estado y pedido.</div>
                     </div>
-                    <a class="btn btn-primary register-link" href="index.html?registro=gestor">Crear mi cuenta de gestor</a>
+                    <a class="btn btn-primary register-link" href="index.html?registro=comercial">Crear mi cuenta comercial</a>
                 </div>
             </div>
         </section>
@@ -205,7 +212,7 @@
         <section class="section">
             <div class="wrap transparency">
                 <article class="panel dark"><span class="material-symbols-outlined">account_balance_wallet</span><h3>Comisiones claras</h3><p>La comisión se genera cuando la venta queda entregada. Puedes consultar lo disponible, lo liquidado y lo que todavía está en proceso.</p><div class="money-flow"><div class="money-row"><span>Pedido en proceso</span><b>Comisión potencial</b></div><div class="money-row"><span>Pedido entregado</span><b>Disponible para cobrar</b></div><div class="money-row"><span>Liquidación realizada</span><b>Marcada como pagada</b></div></div></article>
-                <article class="panel"><span class="material-symbols-outlined" style="color:var(--blue)">verified_user</span><h3>Expectativas honestas</h3><p>Ser gestor no garantiza ingresos automáticos. Tus resultados dependen de la constancia, la atención y las ventas efectivamente entregadas.</p><div class="money-flow"><div class="money-row"><span>Crear cuenta</span><b>Gratis</b></div><div class="money-row"><span>Comprar inventario</span><b>No requerido</b></div><div class="money-row"><span>Horario obligatorio</span><b>No</b></div></div></article>
+                <article class="panel"><span class="material-symbols-outlined" style="color:var(--blue)">verified_user</span><h3>Expectativas honestas</h3><p>Ser comercial no garantiza ingresos automáticos. Tus resultados dependen de la constancia, la atención y las ventas efectivamente entregadas.</p><div class="money-flow"><div class="money-row"><span>Crear cuenta</span><b>Gratis</b></div><div class="money-row"><span>Comprar inventario</span><b>No requerido</b></div><div class="money-row"><span>Horario obligatorio</span><b>No</b></div></div></article>
             </div>
         </section>
 
@@ -214,7 +221,7 @@
                 <div class="offer-shell">
                     <div class="offer-intro">
                         <span class="tag">La oferta, sin letra pequeña</span>
-                        <h2>Esto es lo que recibes al convertirte en gestor.</h2>
+                        <h2>Esto es lo que recibes al empezar a vender.</h2>
                         <p>Una cuenta comercial conectada al catálogo y a la operación de ParaTuHogar. Tú encuentras y atiendes clientes; la plataforma te ayuda a presentar, registrar y seguir cada oportunidad.</p>
                         <div class="offer-note"><span class="material-symbols-outlined">info</span> El registro es gratis y no exige comprar mercancía.</div>
                     </div>
@@ -231,7 +238,7 @@
                         <div class="fit-row" aria-label="Condiciones principales"><span>✓ Sin inversión inicial</span><span>✓ Sin inventario propio</span><span>✓ Desde el teléfono</span><span>✓ Horario flexible</span></div>
                         <div class="offer-action">
                             <p>Después de registrarte, el equipo revisa tu solicitud antes de habilitar el acceso comercial.</p>
-                            <a class="btn btn-primary register-link" href="index.html?registro=gestor"><span class="material-symbols-outlined">person_add</span> Crear mi cuenta gratis</a>
+                            <a class="btn btn-primary register-link" href="index.html?registro=comercial"><span class="material-symbols-outlined">person_add</span> Crear mi cuenta gratis</a>
                         </div>
                     </div>
                 </div>
@@ -242,12 +249,12 @@
             <div class="wrap">
                 <div class="section-head"><span class="tag">Antes de comenzar</span><h2>Preguntas frecuentes</h2></div>
                 <div class="faq">
-                    <article class="faq-item open"><button type="button" class="faq-q" aria-expanded="true">¿Tengo que pagar para registrarme?<span class="material-symbols-outlined" aria-hidden="true">add</span></button><div class="faq-a">No. La creación de la cuenta y el acceso inicial a las herramientas del gestor no requieren comprar inventario.</div></article>
-                    <article class="faq-item"><button type="button" class="faq-q" aria-expanded="false">¿Cómo sé cuánto voy a ganar?<span class="material-symbols-outlined" aria-hidden="true">add</span></button><div class="faq-a">Cada producto muestra la comisión correspondiente dentro de la vista del gestor. El panel registra la comisión de cada pedido y su estado.</div></article>
+                    <article class="faq-item open"><button type="button" class="faq-q" aria-expanded="true">¿Tengo que pagar para registrarme?<span class="material-symbols-outlined" aria-hidden="true">add</span></button><div class="faq-a">No. La creación de la cuenta y el acceso inicial a las herramientas del comercial no requieren comprar inventario.</div></article>
+                    <article class="faq-item"><button type="button" class="faq-q" aria-expanded="false">¿Cómo sé cuánto voy a ganar?<span class="material-symbols-outlined" aria-hidden="true">add</span></button><div class="faq-a">Cada producto muestra la comisión correspondiente dentro de la vista del comercial. El panel registra la comisión de cada pedido y su estado.</div></article>
                     <article class="faq-item"><button type="button" class="faq-q" aria-expanded="false">¿Quién entrega los productos?<span class="material-symbols-outlined" aria-hidden="true">add</span></button><div class="faq-a">La coordinación logística, mensajería, factura y entrega se gestiona desde la operación central según las condiciones indicadas en cada producto.</div></article>
                     <article class="faq-item"><button type="button" class="faq-q" aria-expanded="false">¿Puedo trabajar desde el teléfono?<span class="material-symbols-outlined" aria-hidden="true">add</span></button><div class="faq-a">Sí. El catálogo, los mensajes, los diseños, los pedidos, los seguimientos y las estadísticas están preparados para utilizarse desde el móvil.</div></article>
                     <article class="faq-item"><button type="button" class="faq-q" aria-expanded="false">¿Cuándo puedo solicitar mis comisiones?<span class="material-symbols-outlined" aria-hidden="true">add</span></button><div class="faq-a">Cuando tengas comisiones de ventas entregadas disponibles, puedes solicitar el cobro desde tu centro de comisiones.</div></article>
-                    <article class="faq-item"><button type="button" class="faq-q" aria-expanded="false">¿Qué pasa si otro gestor vuelve a venderle a mi cliente?<span class="material-symbols-outlined" aria-hidden="true">add</span></button><div class="faq-a">Tu cliente no vence y la tienda nunca se lo apropia. Sin embargo, si otro gestor lo atiende y realiza un nuevo cierre completo, esa nueva comisión y la relación comercial pasan a quien consiguió la venta. Por eso el panel te muestra clientes sin contacto y programa acciones de posventa para ayudarte a mantenerlos cerca.</div></article>
+                    <article class="faq-item"><button type="button" class="faq-q" aria-expanded="false">¿Qué pasa si otro comercial vuelve a venderle a mi cliente?<span class="material-symbols-outlined" aria-hidden="true">add</span></button><div class="faq-a">Tu cliente no vence y la tienda nunca se lo apropia. Sin embargo, si otro comercial lo atiende y realiza un nuevo cierre completo, esa nueva comisión y la relación comercial pasan a quien consiguió la venta. Por eso el panel te muestra clientes sin contacto y programa acciones de posventa para ayudarte a mantenerlos cerca.</div></article>
                     <article class="faq-item"><button type="button" class="faq-q" aria-expanded="false">¿Qué sucede después de registrarme?<span class="material-symbols-outlined" aria-hidden="true">add</span></button><div class="faq-a">El equipo revisa tu solicitud. Cuando el acceso sea aprobado, podrás entrar a tu catálogo, enlace personal y herramientas comerciales.</div></article>
                 </div>
             </div>
@@ -256,22 +263,22 @@
         <section class="final">
             <div class="wrap final-box">
                 <div><span class="eyebrow">Tu próximo paso</span><h2>Tu tienda, catálogo y herramientas comerciales empiezan aquí.</h2><p>Crea tu cuenta gratis. Cuando tu solicitud sea aprobada, podrás compartir productos, registrar pedidos, proteger tus clientes y controlar tus comisiones desde un solo lugar.</p><div class="final-proof"><span><span class="material-symbols-outlined">check_circle</span> Registro gratis</span><span><span class="material-symbols-outlined">check_circle</span> Sin inventario</span><span><span class="material-symbols-outlined">check_circle</span> Clientes protegidos</span></div></div>
-                <a class="btn btn-green register-link" href="index.html?registro=gestor"><span class="material-symbols-outlined">person_add</span> Solicitar acceso gratis</a>
+                <a class="btn btn-green register-link" href="index.html?registro=comercial"><span class="material-symbols-outlined">person_add</span> Solicitar acceso gratis</a>
             </div>
         </section>
     </main>
 
-    <footer class="footer"><div class="wrap footer-in"><a class="brand" href="index.html"><img class="brand-logo" src="log.jpeg" alt="Logo ParaTuHogar"> paratuhogar</a><span>Programa de gestores comerciales · La Habana, Cuba</span><a href="index.html">Volver al catálogo</a></div></footer>
-    <div class="mobile-cta"><a class="btn btn-green register-link" href="index.html?registro=gestor"><span class="material-symbols-outlined">rocket_launch</span> Comenzar gratis</a></div>
+    <footer class="footer"><div class="wrap footer-in"><a class="brand" href="index.html"><img class="brand-logo" src="log.jpeg" alt="Logo ParaTuHogar"> paratuhogar</a><span>Equipo comercial · La Habana, Cuba</span><a href="index.html">Volver al catálogo</a></div></footer>
+    <div class="mobile-cta"><a class="btn btn-green register-link" href="index.html?registro=comercial"><span class="material-symbols-outlined">rocket_launch</span> Comenzar gratis</a></div>
 
     <link href="css/sales-trial.css" rel="stylesheet">
     <script type="module" src="js/sales-trial.mjs"></script>
-    <script src="js/gestor-invitation.js?v=20261226-team"></script>
-    <script src="js/team-landing.js?v=2612"></script>
+    <script src="js/gestor-invitation.js?v=venta1"></script>
+
     <script>
         const inviteId = PTHGestorInvitation.current();
         document.querySelectorAll('.register-link').forEach(link => {
-            const params = new URLSearchParams({ registro: 'gestor' });
+            const params = new URLSearchParams({ registro: 'comercial' });
             if (inviteId) params.set('invitado_por', inviteId);
             link.href = `index.html?${params.toString()}`;
         });

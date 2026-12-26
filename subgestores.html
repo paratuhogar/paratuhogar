@@ -678,7 +678,7 @@ function sendAccess(g,welcome=false) {
     const store = new URL(base);
     store.searchParams.set('ref',g.id);
     store.searchParams.set('contact',number);
-    const intro = welcome ? `Soy ${currentParent.nombre}. Ya activé tu cuenta de subgestor en Para Tu Hogar. ¡Bienvenido al equipo!` : 'Estos son tus datos para entrar en Para Tu Hogar.';
+    const intro = welcome ? `Soy ${currentParent.nombre}. Ya activé tu cuenta para vender con Para Tu Hogar. ¡Bienvenido al equipo!` : 'Estos son tus datos para entrar en Para Tu Hogar.';
     const password = 'Usa tu contraseña personal. No la compartas.';
     openWhatsApp(number,`Hola, ${g.nombre}. ${intro}\n\nUsuario · ${g.nombre}\n${password}\nEntrar · ${base}${welcome?'\n\nTu enlace de ventas · '+store:''}`);
 }
@@ -791,7 +791,7 @@ document.addEventListener('keydown',event=>{
     else if ($('desk')?.classList.contains('reading')) backToList();
 });
 </script>
-<script src="js/team-panel.js?v=2612"></script>
+<script src="js/team-panel.js?v=venta1"></script>
 
 </body>
 </html>

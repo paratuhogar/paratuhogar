@@ -270,7 +270,7 @@ function download(blob,name){
 }
 function showReceipt(r){
  const d=r.details;
- const text=['Para Tu Hogar · Recibo '+r.id,'Gestor · '+d.owner,'Subgestor · '+d.seller,d.date+' · '+d.method+' · '+d.reference,...r.items.map(i=>'#'+(i.ref||i.id)+' · '+usd(i.cut)),(r.reversed?'Anulado · '+r.reversed+' · ':'Pagado · ')+usd(r.amount)+' USD'].join('\n');
+ const text=['Para Tu Hogar · Recibo '+r.id,'Comercial · '+d.owner,'Vendedor · '+d.seller,d.date+' · '+d.method+' · '+d.reference,...r.items.map(i=>'#'+(i.ref||i.id)+' · '+usd(i.cut)),(r.reversed?'Anulado · '+r.reversed+' · ':'Pagado · ')+usd(r.amount)+' USD'].join('\n');
  tool('Recibo de comisiones','<pre>'+escapeText(text)+'</pre><div class="actions"><button id="print">Imprimir / PDF</button><button id="csv">CSV</button><button class="green" id="sendReceipt">WhatsApp</button></div><p>'+escapeText(d.note)+'</p>');
  if(!r.reversed){
   const btn=document.createElement('button');btn.textContent='Corregir registro de pago';btn.className='danger';
@@ -326,7 +326,7 @@ function loadInviteEditor(){
  box.setAttribute('aria-busy','true');
  inviteEditor??=new Promise((ok,fail)=>{
   const script=document.createElement('script');
-  script.src='js/team-invite.js?v=2612b';
+  script.src='js/team-invite.js?v=venta1';
   script.onload=ok;script.onerror=fail;
   document.head.append(script);
  });

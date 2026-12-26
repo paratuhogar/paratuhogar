@@ -60,6 +60,7 @@ export async function shortInvite(account){
  const url=new URL('https://paratuhogar.org/gestores.html');
  if(account.parent_id)return url.href;
  if(!PTHAffiliate.uuid(account.id))throw Error('Comprueba tu cuenta.');
+ url.pathname='/vender.html';
  url.searchParams.set('invitado_por',account.id);
  return window.PTHShortLinks.shorten(url.href,{gestor:account.nombre});
 }

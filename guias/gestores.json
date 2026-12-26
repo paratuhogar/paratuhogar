@@ -3,10 +3,10 @@
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
   "updatedAt": "2026-12-26",
-  "revision": "2026-12-26.4",
-  "bytes": 72817,
-  "sha256": "7e5ce704933a84dc0fd664846fcef0aaed883193cf8559c282aac96138b31d8c",
-  "lessonsSha256": "0b12eb7a78c540dd80f34d915526dbc97617e8f8310a3a2882714d397b418352",
+  "revision": "2026-12-26.5",
+  "bytes": 72921,
+  "sha256": "c669eb23be843cf2ed10d226ac3336fe892ba976fc63bc86180f7211686943a6",
+  "lessonsSha256": "7627b5fb282ae40c650480e088a586e9b2420cb57e5c1de07121a94a17a538fd",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
     "inicio": {
@@ -861,12 +861,12 @@
   },
   "changes": {
     "inicio": {
-      "signature": "9f036940e8f5d085",
-      "date": "2026-12-25"
+      "signature": "e211a775f20c8764",
+      "date": "2026-12-26"
     },
     "tienda": {
-      "signature": "696b29576364929f",
-      "date": "2026-12-24"
+      "signature": "dbdf5d1a59bbb9ec",
+      "date": "2026-12-26"
     },
     "buscar": {
       "signature": "aa956b0a623c94ba",
@@ -889,7 +889,7 @@
       "date": "2026-12-22"
     },
     "studio": {
-      "signature": "12b7637f12b422f0",
+      "signature": "d8bd306138622b57",
       "date": "2026-12-26"
     },
     "cotizar": {
@@ -913,8 +913,8 @@
       "date": "2026-12-25"
     },
     "servicios": {
-      "signature": "132ee8266b97ae50",
-      "date": "2026-12-22"
+      "signature": "ddd1a466a732f95a",
+      "date": "2026-12-26"
     },
     "garantia": {
       "signature": "30f8ad963265ef6e",
@@ -925,27 +925,27 @@
       "date": "2026-12-24"
     },
     "precios": {
-      "signature": "e3c66f77dbbd103f",
-      "date": "2026-12-24"
+      "signature": "25cb44a7b476ff16",
+      "date": "2026-12-26"
     },
     "resultados": {
       "signature": "84dc535aa46d2cc2",
       "date": "2026-12-24"
     },
     "ranking": {
-      "signature": "cc0a82551c424f50",
-      "date": "2026-12-24"
+      "signature": "be68c8f52fd2f26a",
+      "date": "2026-12-26"
     },
     "puntos": {
-      "signature": "3edd12f51ac2e066",
-      "date": "2026-12-24"
+      "signature": "7114610184dca282",
+      "date": "2026-12-26"
     },
     "actividad": {
       "signature": "e2c8500a0e5a6ce1",
       "date": "2026-12-24"
     },
     "equipo": {
-      "signature": "c6f8cc2f315774cc",
+      "signature": "f3ab633c80241c2a",
       "date": "2026-12-26"
     },
     "conexion": {

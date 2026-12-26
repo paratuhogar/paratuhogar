@@ -46,7 +46,7 @@ async function scenario(t,{blockedStorage=false,profile={},queryFailure=false,se
    let rel=url.pathname==='/'?'index.html':decodeURIComponent(url.pathname.slice(1));
    if(rel.endsWith('/'))rel+='index.html';
    const file=path.resolve(root,rel);
-   if(file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.html')?'text/html':file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'application/octet-stream'});
+   if(file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith('.html')?'text/html':file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'application/octet-stream'});
   }
   return route.fulfill({body:'',contentType:req.resourceType()==='stylesheet'?'text/css':'application/json'});
  });
@@ -55,7 +55,7 @@ async function scenario(t,{blockedStorage=false,profile={},queryFailure=false,se
  return {page,f,inserts,errors};
 }
 async function catalog(s){
- await s.page.waitForURL('**/gestores.html?**');
+ await s.page.waitForURL('**/vender.html?**');
  await s.page.getByRole('link',{name:'Explorar catálogo completo'}).click();
  await s.page.waitForFunction(()=>typeof processRegister==='function');
 }
@@ -93,14 +93,14 @@ test('a fresh explicit invitation supersedes the previous principal',async t=>{
  assert.equal(s.inserts.length,1);assert.equal(s.inserts[0][0].parent_id,parent);
 });
 test('landing product and catalog links carry the invitation without changing sales referral memory',async t=>{
- const s=await scenario(t);await s.page.waitForURL('**/gestores.html?**');
+ const s=await scenario(t);await s.page.waitForURL('**/vender.html?**');
  const links=await s.page.locator('a[href]').evaluateAll(nodes=>nodes.filter(a=>new URL(a.href).origin===location.origin&&!a.getAttribute('href').startsWith('#')).map(a=>a.href));
  assert.ok(links.some(u=>new URL(u).pathname.startsWith('/producto/')));
  for(const url of links)assert.equal(new URL(url).searchParams.get('invitado_por'),parent,url);
  assert.equal(await s.page.evaluate(()=>localStorage.getItem('pth_referrer_smart')),null);
 });
 test('the direct registration CTA remains open after catalog startup and identifies the principal',async t=>{
- const s=await scenario(t);await s.page.waitForURL('**/gestores.html?**');
+ const s=await scenario(t);await s.page.waitForURL('**/vender.html?**');
  await s.page.locator('.register-link').first().click();
  await s.page.waitForFunction(()=>typeof productosRaw!=='undefined'&&productosRaw.length===2);
  assert.equal(await s.page.locator('#form-register').isVisible(),true);
@@ -109,7 +109,7 @@ test('the direct registration CTA remains open after catalog startup and identif
  assert.match(await s.page.locator('#reg-invitation').innerText(),/José Alfredo/);
 });
 for(const blockedStorage of [true,'both'])test('product browsing and returning to the catalog retain the principal with blocked invitation storage: '+blockedStorage,async t=>{
- const s=await scenario(t,{blockedStorage});await s.page.waitForURL('**/gestores.html?**');
+ const s=await scenario(t,{blockedStorage});await s.page.waitForURL('**/vender.html?**');
  await s.page.locator('a[href*="/producto/"]').first().click();
  await s.page.getByRole('link',{name:'Ver catálogo',exact:true}).click();
  await s.page.waitForFunction(()=>typeof processRegister==='function');
@@ -131,12 +131,46 @@ test('opening a catalog detail preserves invitation in its history URL, not in s
 });
 test('recruitment channel survives short link and sends the verified parent with the application',async t=>{
  const s=await scenario(t,{search:'?s=invite01&canal=facebook'});
- await s.page.waitForURL('**/gestores.html?**');
- await s.page.waitForFunction(()=>document.querySelector('.hero h1').textContent.includes('José Alfredo'),null,{timeout:3500});
- assert.ok(!await s.page.isVisible('#principal-estimate'));
+ await s.page.waitForURL('**/vender.html?**');
+ await s.page.waitForFunction(()=>document.querySelector('#host').textContent.includes('José Alfredo'),null,{timeout:3500});
+ assert.equal(await s.page.locator('#principal-estimate').count(),0);
+ assert.doesNotMatch(await s.page.locator('body').innerText(),/gestor/i);
  await s.page.fill('#unit','3.50');await s.page.fill('#units','2');
  assert.equal(await s.page.innerText('#estimate'),'7.00 USD');
  await catalog(s);await register(s);
+ assert.doesNotMatch(await s.page.locator('#form-register').innerText(),/gestor/i);
  assert.equal(s.inserts[0][0].team_source,'facebook');
  assert.equal(s.inserts[0][0].parent_id,parent);
+});
+test('legacy invitation, public copy, mobile layout and local shop preview',async t=>{
+ const s=await scenario(t,{search:'?s=invite01&canal=qr'});
+ const p=s.page;
+ await p.waitForURL('**/vender.html?**');
+ await p.goto('https://paratuhogar.org/gestores.html?invitado_por='+parent+'&canal=qr');
+ await p.waitForURL('**/vender.html?**');
+ await p.locator('#contact').waitFor();
+ assert.match(await p.locator('#contact').getAttribute('href'),/^https:\/\/wa.me\/5350000001/);
+ for(const width of [390,320,360,768,1440]){
+  await p.setViewportSize({width,height:width>900?930:844});
+  await p.evaluate(()=>document.fonts.ready);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.doesNotMatch(await p.locator('body').textContent(),/gestor/i);
+  assert.doesNotMatch(await p.title(),/gestor/i);
+  for(const href of await p.locator('.register-link').evaluateAll(links=>links.map(a=>a.href))){
+   assert.equal(new URL(href).searchParams.get('invitado_por'),parent);
+   assert.equal(new URL(href).searchParams.get('registro'),'comercial');
+  }
+  if(process.env.LANDING_SHOTS)await p.screenshot({path:process.env.LANDING_SHOTS+'/venta-'+width+'.png',fullPage:false});
+ }
+ await p.click('#customize');
+ await p.fill('#trial-name','Mi tienda de prueba');await p.selectOption('#trial-style',{index:2});
+ await p.click('dialog button');
+ assert.equal(await p.innerText('#trial-person'),'Mi tienda de prueba');
+ await p.fill('#unit','3,50');await p.fill('#units','2');
+ assert.equal(await p.innerText('#estimate'),'7.00 USD');
+ await p.fill('#units','-2');assert.equal(await p.innerText('#estimate'),'Revisa las cantidades');
+ await p.locator('.register-link').first().click();
+ await p.waitForFunction(()=>document.querySelector('#reg-invitation').textContent.includes('José Alfredo'));
+ assert.doesNotMatch(await p.locator('#login-overlay').innerText(),/gestor/i);
+ assert.deepEqual(s.errors,[]);
 });
