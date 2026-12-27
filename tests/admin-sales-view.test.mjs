@@ -18,7 +18,7 @@ function page(profile = angel) {
         return { disabled: false, style: {}, innerText: '', textContent: '', value: '',
             setAttribute: (name, value) => attributes.set(name, String(value)), getAttribute: name => attributes.get(name) ?? null,
             classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c), toggle(c, force) { const add = force ?? !classes.has(c); add ? classes.add(c) : classes.delete(c); } },
-            appendChild() {}, prepend() {}, insertBefore() {}, remove() {}, focus() {} };
+            appendChild() {}, replaceChildren() { this.textContent = ''; }, prepend() {}, insertBefore() {}, remove() {}, focus() {} };
     }
     const header = element();
     for (const match of html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g)) {
@@ -129,9 +129,13 @@ test('verified admin login saves administrative mode before opening the panel', 
     nodes.get('log-pass').value = 'test-only-credential';
     const saveStart = html.indexOf('function saveSessionToMemory(');
     vm.runInNewContext(html.slice(saveStart, html.indexOf('function enterAsClient(', saveStart)), context);
+    const clearStart = html.indexOf('function clearCatalogueForLogin(');
+    vm.runInNewContext(html.slice(clearStart, html.indexOf('function updateTeamCatalogueStatus(', clearStart)), context);
+    nodes.get('productos-container').textContent = 'Catálogo anterior';
     const loginStart = html.indexOf('async function processLogin(');
     vm.runInNewContext(html.slice(loginStart, html.indexOf('window.togglePassword', loginStart)), context);
     await context.processLogin();
+    assert.equal(nodes.get('productos-container').textContent, '');
     assert.equal(JSON.parse(storage.getItem('pth_session')).isAdmin, true);
     assert.equal(context.isAdmin, true);
     assert.equal(nodes.get('login-overlay').classList.contains('hidden'), true);

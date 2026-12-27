@@ -11,7 +11,7 @@ const renderCode=html.slice(renderStart,html.indexOf('function loadMoreCatalogPr
 function fixture(){
  const requests=[],values=new Map([['pth_privacy_schema','commission-v1'],['pth_secure_token','a'.repeat(64)]]);
  const nodes=new Map();
- const node=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',innerHTML:'',value:'',classList:{add(){},remove(){}},focus(){},addEventListener(event,listener){this[event]=listener;},querySelector(selector){return node(selector);}});return nodes.get(id);};
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',innerHTML:'',value:'',classList:{add(){},remove(){},toggle(){}},focus(){},addEventListener(event,listener){this[event]=listener;},querySelector(selector){return node(selector);}});return nodes.get(id);};
  const profile={id:'sub',nombre:'Sub de Jomil',parent_id:'principal',parent_nombre:'Jomil',rol:'gestor',estado:'activo'};
  const storage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k),key:i=>[...values.keys()][i],get length(){return values.size;}};
  let failParent=false,failProducts=false,failPrices=false,networkFailure=false,productReads=0,duplicateSelf=false,mixedHierarchy=false;
@@ -19,7 +19,7 @@ function fixture(){
  const context={console:{log(){},error(){}},Set,Map,Promise,URL,URLSearchParams,AbortSignal,Date,
   localStorage:storage,document:{getElementById:node},location:{origin:'https://paratuhogar.org',search:''},
   gestorName:profile.nombre,currentUserData:profile,productosRaw:[],catalogSourceProducts:[],catalogLastSyncAt:null,
-  supabase:{createClient:()=>sdk},registrarRastroIP(){},renderCategories(){node('category-list').textContent='ENERGÍA';},
+  isProductCurrentlyAvailable:p=>p.disponible==='SI',supabase:{createClient:()=>sdk},registrarRastroIP(){},renderCategories(){node('category-list').textContent='ENERGÍA';},
   renderProducts(){node('productos-container').textContent='Catálogo cargado';},updateGestorSalesPulse(){},renderGestorPricing(){},
   openLoginModal(){node('login-overlay').opened=true;},
   renderLowConnectivityPanel(){},cachePublicCatalogue(){},
@@ -153,4 +153,28 @@ test('sorting cannot discard the error card or display a partially assigned cata
  f.context.applySort();
  assert.match(f.node('productos-container').innerHTML,/Reintentar catálogo/);
  assert.doesNotMatch(f.node('productos-container').innerHTML,/No encontramos productos/);
+});
+test('a slow public catalogue cannot swallow a team login or replace its selection and gains',async()=>{
+ const f=fixture(),c=f.context;
+ f.storage.removeItem('pth_secure_token');
+ c.currentUserData=c.gestorName=null;
+ const started=Promise.withResolvers(), oldRead=Promise.withResolvers();
+ const original=c.readCatalogueRows;
+ c.readCatalogueRows=token=>{
+  if(token)return original(token);
+  started.resolve();
+  return oldRead.promise;
+ };
+ const publicLoad=f.load();
+ await started.promise;
+ f.storage.setItem('pth_secure_token','b'.repeat(64));
+ c.currentUserData=f.profile;c.gestorName=f.profile.nombre;
+ await f.load();
+ const before=c.productosRaw.map(p=>[p.id,p.comision]);
+ oldRead.resolve({data:[{id:'hidden',nombre:'Oculto',comision:0}]});
+ await publicLoad;
+ assert.deepEqual(before,[['equipo','15.00']]);
+ assert.deepEqual(c.productosRaw.map(p=>[p.id,p.comision]),before);
+ assert.equal(vm.runInNewContext('catalogLoadError',c),null);
+ assert.equal(f.productReads,1);
 });

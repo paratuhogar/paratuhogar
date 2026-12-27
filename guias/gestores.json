@@ -2,11 +2,11 @@
   "published": true,
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
-  "updatedAt": "2026-12-26",
-  "revision": "2026-12-26.11",
-  "bytes": 73190,
-  "sha256": "cd573482da1da7900dfaee1b25cd1d77915db942d55e4f5fcaba5d03248d6d09",
-  "lessonsSha256": "87b056356eb991b08df16e0de95cb6ed885f96fa6db1518db9c76530a19032c8",
+  "updatedAt": "2026-12-27",
+  "revision": "2026-12-27.1",
+  "bytes": 73278,
+  "sha256": "537a8ef62234e9acad5d4f5eedd7b7fd53837d95703f8163a035de0d616b7b17",
+  "lessonsSha256": "54a14e3f1473ea184111279ff47150d787995c10aa5881cbb24d201657d385b9",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
     "inicio": {
@@ -925,8 +925,8 @@
       "date": "2026-12-24"
     },
     "precios": {
-      "signature": "25cb44a7b476ff16",
-      "date": "2026-12-26"
+      "signature": "13d3e6265341d1f5",
+      "date": "2026-12-27"
     },
     "resultados": {
       "signature": "84dc535aa46d2cc2",

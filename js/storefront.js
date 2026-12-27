@@ -1487,6 +1487,41 @@ function renderMyOrdersList(lista) {
 // CARGA DE PRODUCTOS CON CACHE BUSTING INTELIGENTE (CORREGIDO)
 // =====================================================
 let productsLoadInProgress = false;
+let activeCatalogueLoad = null;
+
+function clearCatalogueForLogin() {
+    window.PTHQuick?.close();
+    productosRaw = [];
+    catalogSourceProducts = [];
+    selectedProduct = null;
+    window.activeSalesHierarchy = null;
+    document.getElementById('detail-modal')?.classList.add('hidden');
+    document.getElementById('category-list')?.replaceChildren();
+    document.getElementById('productos-container')?.replaceChildren();
+    document.getElementById('team-catalogue')?.classList.add('hidden');
+}
+
+function updateTeamCatalogueStatus() {
+    const panel = document.getElementById('team-catalogue');
+    if (!panel) return;
+    const team = Boolean(window.currentUserData?.parent_id && window.PTHSecureData.token() && !offlineStorefront.usingCopy());
+    panel.classList.toggle('hidden', !team);
+    if (!team) return;
+    const available = productosRaw.filter(isProductCurrentlyAvailable);
+    const paid = available.filter(product => Number(product.comision) > 0).length;
+    document.getElementById('team-catalogue-count').textContent = paid + ' de ' + available.length + ' con ganancia';
+}
+
+async function refreshTeamCatalogue(button) {
+    if (productsLoadInProgress || !window.currentUserData?.parent_id || !window.PTHSecureData.token()) return;
+    button.disabled = true;
+    button.textContent = 'Actualizando…';
+    try { await loadProducts(); }
+    finally {
+        button.disabled = false;
+        button.textContent = 'Actualizar';
+    }
+}
 let catalogLoadError = null;
 
 function showCatalogLoadError(error, reload = false) {
@@ -1518,7 +1553,7 @@ async function resolveSalesHierarchy(agentName, catalogOnly = false) {
     const cleanName = String(agentName || '').trim();
     if (!cleanName || cleanName === 'Venta Directa') return null;
     const self = window.currentUserData;
-    const ownId = window.PTHSecureData.token() && (self?.nombre === cleanName || self?.id === cleanName) ? self.id : null;
+    const ownId = window.PTHSecureData.token() && (self?.nombre?.trim() === cleanName || self?.id === cleanName) ? self.id : null;
     const referenceId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanName) ? cleanName : null;
     const scopeKey = `${window.PTHSecureData.cacheSuffix()}:${ownId || cleanName}:${catalogOnly}`;
     if (salesHierarchyCache.has(scopeKey)) return salesHierarchyCache.get(scopeKey);
@@ -1602,9 +1637,10 @@ function loadDetailDescription(product) {
     });
 }
 
-async function displaySavedStorefront(error) {
+async function displaySavedStorefront(error, current = () => true) {
     const copy = navigator.onLine === false && offlineStorefront.current() || await offlineStorefront.fallback(error);
-    if (!copy) return false;
+    if (!copy || !current()) return false;
+    document.getElementById('team-catalogue')?.classList.add('hidden');
     window.PTHStoreReady = true;
     window.PTHQuick?.close();
     if (commissionAccount) setCommissionAccount(null);
@@ -1622,6 +1658,7 @@ async function displaySavedStorefront(error) {
     if (sorting?.value === 'comision_desc') sorting.value = 'nuevo';
     await loadTarifasMensajeria();
     await loadClientCRM();
+    if (!current()) return false;
     restoreInitialCatalogueView();
     await renderCategories();
     renderProducts();
@@ -1646,15 +1683,20 @@ async function loadProducts() {
 
     // --- RECUPERAR GESTOR DESDE MEMORIA (SANEADO) ---
     let memoriaGestor = null;
-    // Evita que varios eventos de inicio reconstruyan el catálogo al mismo tiempo.
-    if (productsLoadInProgress) return;
+    // A public read may still be pending when a seller signs in on a slow phone.
+    // Deduplicate only within one session. Only the latest load can paint or unlock.
+    const catalogueRequestToken = window.PTHSecureData.token();
+    if (activeCatalogueLoad && activeCatalogueLoad.token === catalogueRequestToken && activeCatalogueLoad.name === sessionGestor) return;
+    const request = {token: catalogueRequestToken, name: sessionGestor};
+    activeCatalogueLoad = request;
+    const current = () => activeCatalogueLoad === request && catalogueRequestToken === window.PTHSecureData.token();
     productsLoadInProgress = true;
     descriptionCatalogGeneration++;
 
     try {
         catalogLoadError = null;
         if (navigator.onLine === false) {
-            if (await displaySavedStorefront({code:'NETWORK_ERROR'})) return;
+            if (await displaySavedStorefront({code:'NETWORK_ERROR'}, current)) return;
             throw Object.assign(Error('Conecta una vez para guardar el catálogo de esta cuenta. Si ya lo guardaste, comprueba que tu sesión sigue vigente.'), {code:'OFFLINE_COPY_MISSING'});
         }
 
@@ -1675,6 +1717,11 @@ async function loadProducts() {
             resolveSalesHierarchy(activeGestor, true),
             revision ? revision.then(result => result && !result.error ? result : readRevision()) : readRevision()
         ]);
+        if (!current()) return;
+        if (sessionGestor && window.currentUserData?.parent_id &&
+            salesHierarchy?.parent?.id !== window.currentUserData.parent_id) {
+            throw new Error('No se pudo confirmar tu equipo. Vuelve a entrar para actualizar el catálogo.');
+        }
         window.activeSalesHierarchy = salesHierarchy;
         if (!sessionGestor && salesHierarchy?.agent && !window.PTHSecureData.token()) {
             const ref = window.PTHAffiliate?.checkoutReference?.();
@@ -1703,8 +1750,8 @@ async function loadProducts() {
         // =========================================================
         let productos = [];
         await window.PTHSecureData.restore();
+        if (!current()) return;
         const catalogueScope = window.PTHSecureData.cacheSuffix();
-        const catalogueRequestToken = window.PTHSecureData.token();
         const anonymousCatalogueSource = catalogueScope === ':public' && !catalogueRequestToken;
         const cacheKey = 'pth_catalogo_cache' + window.PTHSecureData.cacheSuffix();
         const cacheTimeKey = 'pth_catalogo_cache_time' + window.PTHSecureData.cacheSuffix();
@@ -1758,7 +1805,8 @@ async function loadProducts() {
                 .eq('gestor', gestorConsultar)
                 .forSession(catalogueRequestToken) : {data:[]}
         ]);
-        if (catalogueRequestToken !== window.PTHSecureData.token() || catalogueScope !== window.PTHSecureData.cacheSuffix())
+        if (!current()) return;
+        if (catalogueScope !== window.PTHSecureData.cacheSuffix())
             throw Object.assign(new Error('La sesión cambió mientras cargaba el catálogo. Vuelve a entrar.'),{code:'SESSION_CHANGED'});
         if (catalogue.error) throw catalogue.error;
         if (pricing.error) throw pricing.error;
@@ -1837,6 +1885,7 @@ async function loadProducts() {
 
         // Restaurar el contexto de un mensaje compartido antes de dibujar.
         offlineStorefront.live();
+        updateTeamCatalogueStatus();
         const sharedQuery = urlParams.get('catalog_q');
         restoreInitialCatalogueView();
         const sharedSearchInput = document.getElementById('search-bar');
@@ -1870,19 +1919,25 @@ async function loadProducts() {
         if (searchParam) {
             const existe = productosRaw.find(p => p.nombre === searchParam);
             if (isProductCurrentlyAvailable(existe)) {
-                setTimeout(() => { openSharedProduct(existe, urlParams); }, 500);
+                setTimeout(() => { if (productosRaw.includes(existe)) openSharedProduct(existe, urlParams); }, 500);
             } else if (existe) {
-                setTimeout(() => showUnavailableSharedOffer(existe), 350);
+                setTimeout(() => { if (productosRaw.includes(existe)) showUnavailableSharedOffer(existe); }, 350);
             }
         }
 
     } catch (e) {
-        if (await displaySavedStorefront(e)) return;
+        if (activeCatalogueLoad !== request) return;
+        if (!current() && e?.status !== 401) return;
+        if (await displaySavedStorefront(e, current) || activeCatalogueLoad !== request) return;
+        document.getElementById('team-catalogue')?.classList.add('hidden');
         console.error("Error cargando catálogo:", e);
         catalogLoadError = { error: e, reload: false };
         showCatalogLoadError(e);
     } finally {
-        productsLoadInProgress = false;
+        if (activeCatalogueLoad === request) {
+            activeCatalogueLoad = null;
+            productsLoadInProgress = false;
+        }
     }
 }
 
@@ -9034,6 +9089,7 @@ async function processLogin() {
     if (!user || !pass) return alert("Ingresa usuario y contraseña.");
     try {
         const profile = await window.PTHSecureData.login(user, pass);
+        clearCatalogueForLogin();
         const adminMode = window.PTHWorkView.canSwitch(profile);
         window.currentUserData = profile;
         saveSessionToMemory(profile.nombre, adminMode, profile);

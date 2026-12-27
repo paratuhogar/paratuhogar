@@ -105,7 +105,7 @@ guide('comisiones',4,'wallet','Consulta y cobra tus comisiones','saldo disponibl
  ['Comprueba los movimientos','En Por cobrar, compara el número, la fecha y el importe de cada pedido, incluidos los antiguos. Revisa Liquidadas y En proceso antes de solicitar un cobro. Para trabajos a domicilio entra en Servicios.','#commission-filters']
 ],['¿Qué importe está listo para solicitar?','Disponible','Potencial','Potencial corresponde a ventas que aún tienen condiciones pendientes.']);
 guide('precios',4,'tag','Revisa precios y ganancias','margen ajustar precio flexible asignado fijo beneficio comisión',[
- ['Precios','En Mi dashboard entra en Precios. Si te uniste por invitación, puedes ver Asignados en su lugar.','#btn-dash-precios'],
+ ['Precios','En Mi dashboard entra en Precios. Si te uniste por invitación, busca Asignados. En otro teléfono, inicia sesión con tu cuenta. El enlace público no muestra tus ganancias. En el catálogo, pulsa Actualizar para ver los cambios de tu equipo.','#btn-dash-precios'],
  ['Buscar equipo','Busca el producto o su categoría. Usa el filtro de tipo de precio para acotar la lista.','#dp-prices-filter input'],
  ['Revisar condiciones','Comprueba si el importe es fijo o admite cambios. Si puedes editarlo, respeta el rango que se muestra y verifica tu ganancia.'],
  ['Comprobar el catálogo','Si hiciste cambios, espera a que se guarden y revisa el precio público antes de compartir la oferta.']
