@@ -156,7 +156,8 @@ async function memberAction(g,cmd){
  if(cmd==='contact')return openWhatsApp(number,'Hola, '+g.nombre+'. Recibí tu solicitud en Para Tu Hogar. ¿Quieres que repasemos cómo se vende y cuándo se cobra?');
  if(cmd==='shop'){
   const url=new URL('index.html',location.href);url.searchParams.set('ref',g.id);url.searchParams.set('contact',number);
-  return window.open(url.href,'_blank','noopener');
+  url.searchParams.set('vista','cliente');
+  return window.open(url.href,'_blank','noopener,noreferrer');
  }
  if(cmd==='recover'&&confirm('¿Crear un enlace de un solo uso para el teléfono registrado de '+g.nombre+'? Vence en 15 minutos.')){
   const data=await teamCall('recover',{member:g.id});

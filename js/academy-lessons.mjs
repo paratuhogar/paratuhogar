@@ -138,9 +138,9 @@ guide('actividad',4,'star','Revisa tus puntos y reclama faltantes','avisos notif
  ['Reclamaciones','Elige el motivo y escribe la referencia y lo ocurrido sin datos del cliente. Revisa la respuesta allí o en Avisos.']
 ],['¿Qué haces si faltan puntos?','Revisar Actividad y enviar la referencia','Registrar otra vez la venta','El equipo revisa el pedido original. La reclamación por sí sola no suma puntos.'],'points');
 guide('equipo',4,'team','Gestiona tus subgestores','invitar crear equipo red enlace registro subgestor solicitudes aprobar nómina pago vale',[
- ['Mi dashboard','Como principal entra en Más y abre Subgestores. Con bono doble, 3 puntos suman 6 al principal y 3 al subgestor.','#btn-dash-mas'],
- ['Subgestores','Abre Avisos o Resultados. Filtra por actividad y guarda notas. Recuperar acceso crea un enlace de 15 minutos.','#btn-open-subgestores'],
- ['Invitar','Comparte el enlace o QR para probar la tienda, crear anuncios y simular comisiones. Una visita no crea una solicitud. Tú apruebas en Solicitudes sin esperar a administración. Si falta alguien, actualiza, revisa Archivadas y envía el registro directo. Pide que confirme tu nombre en «Solicitud enviada».'],
+ ['Mi dashboard','Más → Red de Subgestores. Con bono doble, 3 puntos dan 6 al principal y 3 al subgestor.','#btn-dash-mas'],
+ ['Subgestores','Ver tienda abre la tienda pública del miembro. Consulta comisiones en Inicio → Ver como mi equipo. Revisa Avisos, Resultados, actividad y notas. Recuperar acceso dura 15 minutos.','#btn-open-subgestores'],
+ ['Invitar','Enlace o QR para probar la tienda, crear anuncios y simular comisiones. Visitar no es registrarse. Tú apruebas en Solicitudes. Si falta alguien, actualiza, revisa Archivadas y envía el registro directo. Que confirme tu nombre en «Solicitud enviada».'],
  ['Pedidos pendientes','Comprueba entrega y comisión. Edita, aprueba o rechaza con motivo.'],
  ['Nómina por pagar','Transfiere antes de pulsar Marcar como pagado o Liquidar pedidos. Confirma el total y consulta Recibos antes de reintentar.']
 ],['¿Qué enlace sirve para incorporar a alguien al equipo?','El de registro de subgestores','El de compra de un producto','Los enlaces de venta y los de registro tienen fines diferentes.'],'network');

@@ -5,10 +5,13 @@ const {randomUUID}=require('node:crypto');
 const {startFixture}=require('./fixtures/offline-normal-http.cjs');
 
 test('seller dashboard keeps all orders and opens an independent public storefront for the verified seller',async()=>{
- const fixture=await startFixture(),{origin,f,tokens,until,actors:{a}}=fixture;
+ const fixture=await startFixture({assets:new Set(['subgestores.html'])}),{origin,f,tokens,until,actors:{a,b}}=fixture;
  const {summary}=await import('./fixtures/ranking.mjs');
  a.id=f.rows.pth_feedback_announcement_ack[0].gestor_id=f.rows.pth_secure_sessions[0].gestor_id=randomUUID();
  a.nombre='Ana Pérez'; a.nombre_publico='Ana Comercial';
+ b.id=f.rows.pth_secure_sessions[1].gestor_id=randomUUID();
+ Object.assign(b,{nombre:'Leo',nombre_publico:'Leo',parent_id:a.id,estado:'activo'});
+ const member={id:b.id,nombre:b.nombre,telefono:b.telefono,parent_id:a.id,estado:b.estado,created_at:'2026-12-20'};
  const order=f.rows.pedidos.find(x=>x.id==='own-a');
  Object.assign(order,{gestor:a.nombre,producto:'Lavadora',estado:'Entregado',cliente:'Prueba interna',comision_total:12,total:300});
  for(const estado of ['Cancelado','Pendiente'])f.rows.pedidos.push({...order,id:randomUUID(),estado,cliente:'Pedido '+estado});
@@ -84,6 +87,28 @@ test('seller dashboard keeps all orders and opens an independent public storefro
    assert.deepEqual(await memory(),before);
    await shop.close();
    assert.equal(await page.isVisible('#gestor-ranking'),true);
+   const panel=await context.newPage();
+   await panel.route('**/functions/v1/secure-data',route=>{
+    const body=route.request().postDataJSON();
+    const reply=data=>route.fulfill({json:{data,error:null}});
+    if(body.action==='session')return reply({profile:{id:a.id,nombre:a.nombre,estado:'activo',teamVersion:2},expiresAt:new Date(until).toISOString()});
+    if(body.action==='subgestor_review')return reply({rows:[]});
+    if(body.operation==='summary')return reply({members:[member],notes:[],due:0,totals:[]});
+    if(body.action==='query'&&body.table==='gestores')return reply([member]);
+    return route.fallback();
+   });
+   await panel.goto(origin+'/subgestores.html');
+   await panel.click('#tab-equipo');
+   await panel.locator('.entry').filter({hasText:'Leo'}).click();
+   publicCalls.length=0;
+   const [publicShop]=await Promise.all([context.waitForEvent('page'),panel.click('[data-action=shop]')]);
+   await publicShop.locator('.sf-card').first().waitFor();
+   await publicShop.waitForFunction(()=>document.querySelector('#sf-person')?.innerText.includes('Leo'));
+   assert.equal(await publicShop.evaluate(()=>window.PTHAffiliate.checkoutReference()),b.id);
+   assert.equal(await publicShop.evaluate(()=>Boolean(window.opener||window.currentUserData||PTHSecureData.token()||localStorage.getItem('pth_session'))),false);
+   assert.doesNotMatch(await publicShop.innerText('body'),/Tu ganancia|Mi dashboard|Prueba interna/i);
+   assert.ok(publicCalls.length&&publicCalls.every(([action,table,auth])=>!auth&&action!=='session'&&table!=='pedidos'),JSON.stringify(publicCalls));
+   assert.deepEqual(await memory(),before);
    assert.deepEqual(errors,[]);
    await context.close();
   }
