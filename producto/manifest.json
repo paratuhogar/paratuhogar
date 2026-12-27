@@ -189,6 +189,24 @@
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
   },
   {
+    "id": "81d7dddb-52b3-4d7a-9815-584d03683001",
+    "slug": "bateria-de-bicimoto-yoazaki-48v-50ah",
+    "nombre": "Batería de bicimoto Yoazaki 48V 50ah",
+    "categoria": "ENERGIA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/bateria-de-bicimoto-yoazaki-48v-50ah/",
+    "updated_at": "2026-12-27T02:50:18.953109+00:00"
+  },
+  {
+    "id": "e3ddd3cc-6480-4afd-8770-fed8846ce70d",
+    "slug": "bateria-de-bicimoto-yoazaki-72v-35ah",
+    "nombre": "Batería de bicimoto Yoazaki 72V 35ah",
+    "categoria": "ENERGIA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/bateria-de-bicimoto-yoazaki-72v-35ah/",
+    "updated_at": "2026-12-27T02:58:39.604043+00:00"
+  },
+  {
     "id": "f1b1dfc6-75c1-4e6f-9450-991e55de434f",
     "slug": "bateria-de-expansion-portatil-oukitel-2048wh",
     "nombre": "Batería de Expansión Portátil OUKITEL - 2048Wh",
@@ -288,6 +306,24 @@
     "updated_at": "2026-12-04T14:51:26.614799+00:00"
   },
   {
+    "id": "031ad7b4-b572-4b57-b1a9-a292bb0e8296",
+    "slug": "bateria-para-triciclo-lipo4-de-60v-75ah",
+    "nombre": "Batería para triciclo LiFePO₄ de 60V 75ah",
+    "categoria": "ENERGIA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/bateria-para-triciclo-lipo4-de-60v-75ah/",
+    "updated_at": "2026-12-27T03:06:12.684846+00:00"
+  },
+  {
+    "id": "51ffdd4e-2e79-42e1-84c2-fdc2e837b9eb",
+    "slug": "bateria-para-triciclo-lifepo-de-60v-90ah",
+    "nombre": "Bateria para triciclo LiFePO₄ de 60V 90AH",
+    "categoria": "ENERGIA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/bateria-para-triciclo-lifepo-de-60v-90ah/",
+    "updated_at": "2026-12-27T03:09:07.909679+00:00"
+  },
+  {
     "id": "c8f6250a-199d-4dd4-a2c7-1eed4c9970c2",
     "slug": "bateria-sellada-aplus-de-12-v-y-7-ah-rn12-7",
     "nombre": "Batería sellada Aplus de 12 V y 7 Ah - RN12-7",
@@ -304,6 +340,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/bateria-sun-12-8v-100amp-1280wh-lifepo4/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
+  },
+  {
+    "id": "3ed228ea-ea92-466e-9c6c-bf399fcb1f30",
+    "slug": "baterias-yoazaki-72v-75ah-catl",
+    "nombre": "Batería Yoazaki 72V 75Ah CATL",
+    "categoria": "ENERGIA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/baterias-yoazaki-72v-75ah-catl/",
+    "updated_at": "2026-12-27T02:54:37.425522+00:00"
   },
   {
     "id": "03a51755-848e-4731-aa41-8bfa42b5ef68",
