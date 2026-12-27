@@ -65,6 +65,10 @@ async function run(){
   }
   const seller=await open('/?demo=gestor');
   await seller.waitForSelector('.sh .preview');
+  await act(seller,'team');
+  await seller.waitForSelector('#team-preview li');
+  await seller.locator('#team-preview header button[autofocus]').click();
+  await seller.waitForSelector('.sh[open] .preview');
   await seller.waitForFunction(()=>[...document.querySelectorAll('.sh .preview img')].every(i=>i.naturalWidth));
   await seller.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copied=text}}}));
   await act(seller,'link');

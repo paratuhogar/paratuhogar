@@ -37,7 +37,7 @@ const sections={
 // Synthetic examples for controls that require prior input, another role or a separate page.
 const examples={
  oferta:[,,['Copiar oferta','Copiar enlace de afiliado','Descargar foto']],
- cliente:[['Mi tienda','Ver mi tienda','Copiar enlace'],['Más recientes','Más vistos · Más vendidos','Menor precio · Mayor precio'],['Ventilador · 55 USD','Añadir','Ver pedido'],['Datos · Entrega','Revisar pedido','Total con entrega · 63 USD']],
+ cliente:[['Mi tienda','Ver como cliente','Copiar enlace'],['Más recientes','Más vistos · Más vendidos','Menor precio · Mayor precio'],['Ventilador · 55 USD','Añadir','Ver pedido'],['Datos · Entrega','Revisar pedido','Total con entrega · 63 USD']],
  entrega:[,,['Dirección de entrega','Municipio · Reparto','Mensajería ordinaria'],['Equipo · 55 USD','Total · 63 USD','Mensajería · 8 USD']],
  comparar:[,['Ventilador B','Comparar','1 año de garantía'],['2 equipos elegidos','Comparar y enviar','Quitar selección'],['Modelo A   |   Modelo B','Compartir','Misma zona de entrega']],
  studio:[,['Buscar por modelo','Ventilador · Seleccionar','1 equipo seleccionado'],['1 equipo seleccionado','Diseñar tarjeta','Formato y plantilla'],['Imagen y precio','Vista previa','Descargar · Compartir']],

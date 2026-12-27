@@ -274,7 +274,7 @@
         })(document.documentElement);
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261225-recibo1" media="print" fetchpriority="low" onload="this.media='all'">
-    <script src="js/storefront.min.js?v=20261226-equipo2" defer></script>
+    <script src="js/storefront.min.js?v=20261227-vista1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -1301,10 +1301,13 @@
                         </div>
                         <div class="flex flex-col justify-center gap-2 sm:flex-row md:flex-col">
                             <button onclick="openGestorClientView()" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-black text-[#174b89] shadow-lg transition hover:-translate-y-0.5">
-                                <span class="material-symbols-outlined text-lg">visibility</span> Ver mi tienda
+                                <span class="material-symbols-outlined text-lg">visibility</span> Ver como cliente
                             </button>
                             <button onclick="copyGestorStoreLink()" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-xs font-black text-white backdrop-blur transition hover:bg-white/20">
                                 <span class="material-symbols-outlined text-lg">link</span> Copiar enlace
+                            </button>
+                            <button type="button" id="team-preview-home" style="display:none;grid-column:1/-1" onclick="openTeamPreview()" aria-haspopup="dialog" class="min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-primary">
+                                <span class="material-symbols-outlined text-lg">group</span> Ver como mi equipo
                             </button>
                         </div>
                     </div>
@@ -1508,6 +1511,7 @@
                     <div>
                         <h3 class="text-lg font-black text-indigo-900 uppercase italic mb-1">Configurador de Precios</h3>
                         <p id="msg-instrucciones-seguro" class="text-xs text-indigo-700"></p>
+                        <button type="button" id="team-preview-prices" style="display:none" onclick="openTeamPreview()" aria-haspopup="dialog" class="mt-2 min-h-11 items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-primary">Ver como mi equipo</button>
                     </div>
                     <!-- BOTÓN AUTO-ASIGNAR -->
                     <button id="btn-auto-assign-subcommissions" onclick="autoAssignHalfCommissions(event)" class="hidden w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black text-xs uppercase rounded-xl transition-all shadow-md shadow-emerald-500/20 hover:brightness-110 active:scale-95 flex items-center justify-center gap-1.5 shrink-0">
@@ -3322,7 +3326,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.js?v=20261226-equipo2" defer></script>
+    <script src="js/pending-checkout-storefront.js?v=20261227-vista1" defer></script>
 
 
 

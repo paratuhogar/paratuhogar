@@ -53,6 +53,9 @@ test('team login supersedes a public read and refresh updates visibility and gai
   assert.match(await p.locator('.qo-gain').allInnerTexts().then(t=>t.join(' ')),/Tu ganancia\s*\$7/);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await p.locator('#pth-welcome-skip').click();
+  await p.evaluate(()=>openTeamPreview());
+  assert.equal(await p.locator('#team-preview').count(),0);
+  assert.equal(await p.locator('#team-preview-home').evaluate(n=>n.style.display),'none');
   rows.precios_personalizados[0].visible_subgestor=false;
   rows.precios_personalizados[1].comision_subgestor=9;
   await p.locator('#team-catalogue button').click();
@@ -65,4 +68,66 @@ test('team login supersedes a public read and refresh updates visibility and gai
   await browser.close();
   await f.close();
  }
+});
+
+test('private preview shows team prices only, separates hidden products and never modifies the seller cart',async()=>{
+ const f=await startFixture(), owner=f.actors.a;
+ const {productos}=f.f.rows;
+ Object.assign(productos[0],{nombre:'Ventilador',precio_flexible:'SI'});
+ Object.assign(productos[1],{nombre:'Batería para triciclo 75Ah'});
+ productos.push({...productos[0],nombre:'Sin configurar',id:'new'},{...productos[0],nombre:'Sin stock',id:'sold',disponible:'NO'});
+ f.f.rows.precios_personalizados=[
+  {gestor:owner.nombre,producto_id:'pA',nuevo_precio:115,comision_subgestor:7,visible_subgestor:true},
+  {gestor:owner.nombre,producto_id:'pB',nuevo_precio:200,comision_subgestor:17,visible_subgestor:false}
+ ];
+ const {webkit}=require('playwright');
+ const browser=await (process.env.PTH_WEBKIT?webkit:chromium).launch(process.env.PTH_WEBKIT?{}:{executablePath:process.env.PTH_CHROMIUM});
+ try{
+  for(const width of [320,390,1280]){
+   const c=await browser.newContext({viewport:{width,height:730},hasTouch:true,isMobile:width<600,serviceWorkers:'block'});
+   const p=await c.newPage(),errors=[];
+   p.setDefaultTimeout(6500);
+   p.on('pageerror',e=>errors.push(e.message));
+   p.on('dialog',d=>{errors.push(d.message());d.dismiss()});
+   await c.route('**/*',r=>new URL(r.request().url()).origin===f.origin?r.continue():r.abort());
+   await p.addInitScript(({owner,token,until,width})=>{
+    sessionStorage.setItem('pth_entry_logged','true');
+    for(const [k,v] of Object.entries({pth_secure_token:token,pth_secure_token_expires_at:until,pth_session:JSON.stringify({name:owner.nombre,data:owner}),sl_tutorial_completed_v1:true,info_precios_v1:true,pth_last_seen_level:0,'pth-theme':width===320?'dark':'light'}))localStorage.setItem(k,v);
+   },{owner,token:f.tokens.a,until:f.until,width});
+   await p.goto(f.origin);
+   await p.waitForFunction(()=>typeof productosRaw!=='undefined'&&productosRaw.length===4);
+   await p.evaluate(()=>showSection('dashboard'));
+   await p.waitForSelector('#sec-dashboard[data-panel=resumen]');
+   const before=()=>p.evaluate(()=>JSON.stringify([cart,productosRaw,window.PTHSecureData.accountId(),location.href]));
+   const initial=await before(),start=f.requests.length;
+   await p.locator('#team-preview-home').click();
+   const modal=p.locator('#team-preview');
+   await modal.locator('li').first().waitFor();
+   assert.equal(await modal.locator('li').count(),2);
+   assert.match(await modal.innerText(),/Tu ganancia · \$7.00/);
+   assert.match(await modal.innerText(),/Precio de venta · \$115.00/);
+   assert.match(await modal.innerText(),/Sin comisión asignada/);
+   assert.doesNotMatch(await modal.innerText(),/triciclo|Sin stock|\$17.00|\$25.00/);
+   assert.equal(await modal.evaluate(d=>d.scrollWidth<=d.clientWidth && d.getBoundingClientRect().width<=innerWidth),true);
+   if(process.env.PTH_TEAM_SHOT)await p.screenshot({path:'/private/tmp/pth-team-check-'+width+'.png'});
+   await modal.locator('input').fill('bateria 75');
+   assert.match(await modal.innerText(),/Revisa la pestaña Ocultos/);
+   await modal.getByRole('button',{name:/Ocultos/}).click();
+   assert.match(await modal.innerText(),/Batería para triciclo/);
+   assert.doesNotMatch(await modal.innerText(),/Tu ganancia|\$17.00/);
+   const reads=f.requests.slice(start).filter(r=>['productos','precios_personalizados'].includes(r.table));
+   assert.equal(reads.filter(r=>r.table==='precios_personalizados').length,1);
+   assert.ok(reads.every(r=>r.hasAuthorization));
+   await modal.getByRole('button',{name:'Cerrar'}).click();
+   assert.equal(await before(),initial);
+   await p.locator('#btn-dash-precios').click();
+   await p.waitForSelector('#input-price-pA');
+   await p.locator('#team-preview-prices').click();
+   await modal.locator('li').first().waitFor();
+   await p.evaluate(()=>window.dispatchEvent(new Event('pth:session-changed')));
+   await modal.waitFor({state:'detached'});
+   assert.deepEqual(errors,[]);
+   await c.close();
+  }
+ } finally {await browser.close();await f.close()}
 });

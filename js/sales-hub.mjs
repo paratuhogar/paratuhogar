@@ -141,7 +141,7 @@ export async function open(initial='store',orderId){
    '<details><summary>Categorías prioritarias · hasta 4</summary>'+cats.map(c=>'<label class="check"><input type="checkbox" name="cat" value="'+esc(c)+'" '+(design.categories.includes(c)?'checked':'')+'>'+esc(c)+'</label>').join('')+'</details></div>'+
    '<div class="preview"></div><div class="wide">'+bold('Mis recomendados','Elige hasta seis. El primero será el protagonista de Destacado.')+
    '<input type="search" name="search" aria-label="Buscar mis recomendados" placeholder="Buscar equipo"><div class="sh-pick"></div></div>'+
-   '<div class="wide tools"><button class="primary" type="submit">Guardar diseño</button>'+button('view','Ver mi tienda guardada')+button('link','Copiar enlace')+'</div></form>';
+   '<div class="wide tools"><button class="primary" type="submit">Guardar diseño</button>'+button('view','Ver como cliente')+(account.parent_id||window.isAdmin?'':button('team','Ver como mi equipo'))+button('link','Copiar enlace')+'</div></form>';
   function preview(){
    for(const b of body.querySelectorAll('[data-do^="layout:"],[data-do^="tone:"]'))b.setAttribute('aria-pressed',[design.theme,design.color].includes(b.dataset.do.split(':')[1]));
    const pane=$('.preview',body);pane.dataset.theme=design.theme;pane.style.setProperty('--accent',tones[design.color]);
@@ -174,9 +174,9 @@ export async function open(initial='store',orderId){
   use({layout:k=>{design.theme=k;preview()},tone:k=>{design.color=k;preview()},
    pick:id=>{if(design.picks.includes(id))design.picks=design.picks.filter(k=>k!==id);
     else if(design.picks.length<6)design.picks.push(id);else message('Ya tienes seis. Quita uno para añadir otro.',true);preview()},
-   portrait:()=>editor('portrait'),view:()=>openGestorClientView(),
+   portrait:()=>editor('portrait'),view:()=>openGestorClientView(),team:()=>openTeamPreview(),
    link:copyStore});
-  form(async()=>{await send('save',{settings:design});await reload();message('Diseño guardado en tu cuenta. Abre Ver mi tienda para comprobarlo.')});
+  form(async()=>{await send('save',{settings:design});await reload();message('Diseño guardado en tu cuenta. Pulsa Ver como cliente para comprobarlo.')});
  }
  function verified(){
   return me.orders.map(r=>({...r,p:product(r.product),order:myOrdersData.find(o=>String(o.id)===r.order_key)}));

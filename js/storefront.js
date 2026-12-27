@@ -823,6 +823,10 @@ async function processRegister() {
 
         // --- ENMASCARAR BOTÓN RED DE SUBGESTORES AL SUBGESTOR ---
         const isSubgestor = window.currentUserData && window.currentUserData.parent_id;
+        for (const id of ['team-preview-home','team-preview-prices']) {
+            const button = document.getElementById(id);
+            if (button) button.style.display = isSubgestor || localDisplay ? 'none' : 'flex';
+        }
         const btnSub = document.getElementById('btn-open-subgestores');
         const btnPrices = document.getElementById('btn-dash-precios');
         const btnAutoAssign = document.getElementById('btn-auto-assign-subcommissions');
@@ -4585,6 +4589,20 @@ async function shareGestorStoreLink(network) {
     } catch (error) { tab?.close(); alert(error.message); }
 }
 
+async function openTeamPreview() {
+    const owner = window.currentUserData;
+    const token = window.PTHSecureData.token();
+    if (!owner?.id || owner.parent_id || window.isAdmin || !token || window.PTHSecureData.accountId() !== owner.id) return;
+    if (navigator.onLine === false || offlineStorefront.usingCopy()) return alert('Conéctate para ver los cambios guardados de tu equipo.');
+    if (document.querySelector('#list-gestor-precios [data-price-saving]')) return alert('Espera a que termine el guardado y vuelve a abrir la vista.');
+    try {
+        const {openTeam} = await import('./team-preview.mjs?v=20261227-vista1');
+        await openTeam({client:supabaseClient,owner,token});
+    } catch {
+        alert('No se pudo abrir la vista de tu equipo. Comprueba la conexión y vuelve a intentarlo.');
+    }
+}
+
 function openGestorClientView() {
     const account = window.currentUserData;
     if (!window.PTHAffiliate.uuid(account?.id) || window.PTHSecureData.accountId() !== account.id || !window.PTHSecureData.token()) {
@@ -7489,7 +7507,7 @@ async function updatePedidoStatus(id, nuevoEstado) {
 }
 
 function openSalesHub(page,order){
-    import('./sales-hub.mjs?v=20261226-cotizar1').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
+    import('./sales-hub.mjs?v=20261227-vista1').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
 }
 
 // PEGA ESTA FUNCIÓN CORREGIDA

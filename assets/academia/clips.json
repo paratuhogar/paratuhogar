@@ -212,7 +212,7 @@
         "caption": "Busca por modelo o categoría",
         "rect": [
           12,
-          488,
+          540,
           258,
           44
         ]
@@ -221,14 +221,14 @@
         "caption": "Filtra por tipo de precio",
         "rect": [
           278,
-          488,
+          540,
           100,
           44
         ]
       }
     ],
-    "bytes": 83166,
-    "hash": "af5cbdf2175813aa"
+    "bytes": 82618,
+    "hash": "fb1edc7e6ba485ff"
   },
   "resultados": {
     "steps": [

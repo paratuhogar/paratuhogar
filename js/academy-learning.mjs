@@ -50,7 +50,7 @@ export function grade(questions,answers){
 }
 // Only the current account's guides can supply a deep link into a walkthrough.
 const problems=[
- ['tienda',3,'El enlace muestra a otro gestor','Abre Mi tienda y ventas desde tu sesión. Comprueba el contacto en Ver mi tienda y vuelve a copiar tu enlace. Sustituye el enlace anterior antes de difundirlo.'],
+ ['tienda',3,'El enlace muestra a otro gestor','Abre Mi tienda y ventas desde tu sesión. Comprueba el contacto en Ver como cliente y vuelve a copiar tu enlace. Sustituye el enlace anterior antes de difundirlo.'],
  ['buscar',2,'No encuentro un producto','Borra la búsqueda, elige todas las categorías y limpia los filtros. Sal de Favoritos o Recientes. Si sigue sin aparecer, confirma la disponibilidad antes de ofrecerlo.'],
  ['oferta',2,'Compartí la foto y el cliente no sabe dónde comprar','Vuelve a la ficha y copia el enlace de afiliado desde las opciones. Envíalo junto a la imagen para que el cliente abra la ficha de tu tienda.'],
  ['entrega',2,'La mensajería aparece sin calcular','Selecciona municipio y localidad. Si la tarifa sigue por confirmar, comprueba la cobertura o la recogida. Evita prometer envío gratuito.'],

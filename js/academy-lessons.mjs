@@ -15,7 +15,7 @@ guide('inicio',0,'compass','Conoce tu espacio de venta','empezar ayuda bienvenid
 guide('tienda',0,'shop','Comparte tu tienda','mi tienda enlace corto link afiliado whatsapp perfil cliente',[
  ['Mi dashboard','Abre Inicio en tu panel. En el móvil, entra desde Más.','#tab-dash'],
  ['Mi tienda y ventas','En Mi tienda, revisa la presentación, los productos destacados y tu nombre público. Si editas algo, pulsa Guardar diseño.','#dp-store'],
- ['Ver mi tienda','Comprueba la vista que recibirá el comprador y que el contacto sea el tuyo.','#dp-links [onclick*="openGestorClientView"]'],
+ ['Ver como cliente','Comprueba el contacto y el catálogo público. El cliente no ve comisiones. Los productos ocultos para tu equipo pueden seguir a la venta aquí.','#dp-links [onclick*="openGestorClientView"]'],
  ['Copiar enlace','Envía el enlace de tu cuenta. Puedes acompañarlo con este mensaje. «Entra a mi tienda y elige tu equipo. Te ayudo con la entrega».','#dp-links [onclick*="copyGestorStoreLink"]']
 ],['¿Qué enlace debes enviar a tus clientes?','El que copias desde tu tienda','El que recibiste de otro comercial','Cada tienda tiene su propio enlace. Comprueba el contacto antes de difundirlo.']);
 guide('buscar',1,'search','Encuentra el equipo adecuado','buscar ordenar filtros precio ganancia favoritos categoría recientes',[
@@ -108,7 +108,7 @@ guide('precios',4,'tag','Revisa precios y ganancias','margen ajustar precio flex
  ['Precios','En Mi dashboard entra en Precios. Si te uniste por invitación, busca Asignados. En otro teléfono, inicia sesión con tu cuenta. El enlace público no muestra tus ganancias. En el catálogo, pulsa Actualizar para ver los cambios de tu equipo.','#btn-dash-precios'],
  ['Buscar equipo','Busca el producto o su categoría. Usa el filtro de tipo de precio para acotar la lista.','#dp-prices-filter input'],
  ['Revisar condiciones','Comprueba si el importe es fijo o admite cambios. Si puedes editarlo, respeta el rango que se muestra y verifica tu ganancia.'],
- ['Comprobar el catálogo','Si hiciste cambios, espera a que se guarden y revisa el precio público antes de compartir la oferta.']
+ ['Comprobar el catálogo','Espera a ver Guardado. Si diriges un equipo, pulsa Ver como mi equipo y busca el producto en Visibles u Ocultos. La ganancia es de quien vende.']
 ],['¿Qué haces si el precio es fijo?','Respeto el importe mostrado','Prometo un descuento por mi cuenta','Solo se deben ofrecer precios admitidos por la ficha.']);
 guide('resultados',4,'tag','Decide qué vender con tus resultados','estadísticas qué vender productos comisión por unidad entregas ventas resultados disponibilidad pedidos activos',[
  ['Elige el período','En Mi dashboard abre Resultados. Elige 7, 30 o 90 días, o Todo. Se usa la fecha de creación en Cuba y el estado actual.','#gr-dates'],
