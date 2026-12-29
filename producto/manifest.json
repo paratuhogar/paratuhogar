@@ -2632,9 +2632,9 @@
     "slug": "mesa-de-resina-redonda-7house",
     "nombre": "Mesa de Resina Redonda 7HOUSE",
     "categoria": "MISCELANEA",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/mesa-de-resina-redonda-7house/",
-    "updated_at": "2026-11-04T01:13:38.203829+00:00"
+    "updated_at": "2026-12-29T16:31:38.38452+00:00"
   },
   {
     "id": "0a806d69-c146-4c9b-97ce-99cb69751686",
@@ -3150,6 +3150,15 @@
     "updated_at": "2026-12-27T22:28:32.183989+00:00"
   },
   {
+    "id": "2b4a3b2c-cd2c-4d97-8691-9e15e0ab7155",
+    "slug": "nevera-exhibidora-7pies-milexus",
+    "nombre": "Nevera 7 pies  Milexus",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/nevera-exhibidora-7pies-milexus/",
+    "updated_at": "2026-12-25T20:47:08.651498+00:00"
+  },
+  {
     "id": "36adbce8-bc55-4f8b-8b60-3a3a0c903ce6",
     "slug": "nevera-7-pies-chiq-mayorista",
     "nombre": "Nevera 7 pies Chiq mayorista",
@@ -3265,15 +3274,6 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-exhibidora-13-pies-milexus/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
-  },
-  {
-    "id": "2b4a3b2c-cd2c-4d97-8691-9e15e0ab7155",
-    "slug": "nevera-exhibidora-7pies-milexus",
-    "nombre": "Nevera exhibidora 7pies  Milexus",
-    "categoria": "MUNDO FRIO",
-    "disponible": true,
-    "url": "https://paratuhogar.org/producto/nevera-exhibidora-7pies-milexus/",
-    "updated_at": "2026-12-25T20:47:08.651498+00:00"
   },
   {
     "id": "ca095784-ddfa-4a35-bf83-de9175e4cdac",
@@ -3397,9 +3397,9 @@
     "slug": "nevera-horizontal-rundenkov-3-5-pies",
     "nombre": "Nevera Horizontal RUNDENKOV - 3.5 pies",
     "categoria": "MUNDO FRIO",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-horizontal-rundenkov-3-5-pies/",
-    "updated_at": "2026-07-30T11:07:42.997639+00:00"
+    "updated_at": "2026-12-29T15:49:48.284411+00:00"
   },
   {
     "id": "c02b9882-a3d6-411f-afc0-1d514ef0c879",
@@ -4495,9 +4495,9 @@
     "slug": "smart-tv-lg-70-4k-ultra-hd",
     "nombre": "SMART TV LG 70” – 4K ULTRA HD",
     "categoria": "SMART TV",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/smart-tv-lg-70-4k-ultra-hd/",
-    "updated_at": "2026-12-10T13:35:37.518635+00:00"
+    "updated_at": "2026-12-29T14:28:28.794935+00:00"
   },
   {
     "id": "c33076e9-a4b7-41f3-9428-0e182d502adb",
