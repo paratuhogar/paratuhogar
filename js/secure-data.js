@@ -276,13 +276,81 @@
  // exception, request, URL, signed receipt or customer fields.
  const incidentCodes=new Set(('NETWORK_ERROR REQUEST_TIMEOUT INVALID_RESPONSE SERVICE_UNAVAILABLE ORDER_OUTCOME_UNKNOWN SESSION_UNAVAILABLE SESSION_INVALID HOUSE_NUMBER_REQUIRED CI_REQUIRED COUPON_INVALID COUPON_UNAVAILABLE COUPON_RATE_LIMIT SELLER_IDENTITY_AMBIGUOUS SELLER_IDENTITY_INVALID SELLER_NOT_FOUND ATTEMPT_EXPIRED PAYLOAD_CHANGED CONDITIONS_CHANGED DELIVERY_UNAVAILABLE PRODUCT_UNAVAILABLE POSSIBLE_DUPLICATE DUPLICATE_CHECK_UNAVAILABLE INTERNAL_ERROR ATTEMPT_INVALID CHECKOUT_INVALID CHECKOUT_UNAVAILABLE CHECKOUT_FAILED TypeError ReferenceError RangeError SyntaxError').split(' '));
  const recentIncidents=new Map();
- function reportIncident(error,stage,recovered=false){
+ // Keep only a known application path, never a URL, exception text or raw stack.
+ const incidentFiles=new Set((
+  'storefront.min.js storefront-support.min.js storefront-extras.min.js storefront-tools.min.js sales-start.min.js quick-catalogue.min.js '+
+  'secure-data.js pending-checkout.js pending-checkout-storefront.js checkout-form-shared.js internal-assets.js pwa.js product-images.js '+
+  'image-variants.js public-catalog-api.js low-connectivity.js offline-checkout-copy.js gestor-panel.js gestor-order.js gestor-results.js '+
+  'gestor-ranking.js seller-tools.js points-cash.js points-wallet.js personal-qr.js rewards.js google-measurement.js order-prefactura.js '+
+  'order-whatsapp.js quick-story.js sala-sales.mjs sala-viewer.mjs sala-poster.mjs sales-hub.mjs aftercare.mjs aftercare-intro.mjs academy.mjs'
+ ).split(' ').map(file=>'/js/'+file));
+ function incidentPosition(error,event){
+  let file=event?.filename,line=event?.lineno,column=event?.colno;
+  if(!file||!line||!column){
+   // Chrome uses "at fn (url:line:column)", Safari and Firefox use "fn@url:line:column".
+   const frame=typeof error?.stack==='string'&&error.stack.slice(0,4096).match(/^(?:\s*at (?:[^\n(]*\()?|[^\s@]*@)(https?:\/\/[^\s()]+):(\d{1,7}):(\d{1,7})\)?$/m);
+   if(frame&&(!file||file===frame[1]))[,file,line,column]=frame;
+  }
+  if(!file)return '';
+  const url=new URL(file,root.location.origin);
+  if(url.origin!==root.location.origin)return '';
+  const path=url.pathname==='/'||url.pathname==='/index.html'?'index.html':incidentFiles.has(url.pathname)?url.pathname.slice(1):'';
+  if(!path)return '';
+  const coordinate=n=>/^[1-9]\d{0,6}$/.test(n);
+  if(!coordinate(line))return path;
+  return path+':'+line+(coordinate(column)?':'+column:'');
+ }
+ function incidentSymbol(error){
+  if(error?.name!=='ReferenceError'||typeof error.message!=='string')return '';
+  const msg=error.message.slice(0,160);
+  const name=msg.match(/^([a-zA-Z_$][\w$]{0,63}) is not defined$/)?.[1]||
+    msg.match(/^Can't find variable: ([a-zA-Z_$][\w$]{0,63})$/)?.[1]||
+    msg.match(/^(?:Cannot access|can't access lexical declaration) ['"]([a-zA-Z_$][\w$]{0,63})['"] before initialization$/)?.[1];
+  return name&&!/\d{6}|^(?:sb_|eyJ|sk_)/i.test(name)?name:'';
+ }
+ function incidentSection(){
+  const visible=selector=>{
+   const el=root.document?.querySelector(selector);
+   return el?.getClientRects().length?el:null;
+  };
+  for(const [selector,label] of [
+   ['#tv-preview[open], #sala-modal[open]','Vista 3D'],['dialog.ac[open], dialog.pth-posventa-intro[open]','Posventa'],
+   ['dialog.sh[open]','Ventas'],['#pth-academy','Academia'],['#qo-delivery[open], #qo-rates[open]','Entrega'],
+   ['#cart-modal','Carrito y pedido'],['#qd-panel[open], #detail-modal','Ficha de producto'],
+   ['#product-compare-modal','Comparación'],['#commission-request-modal','Solicitud de cobro']
+  ])if(visible(selector))return label;
+  if(visible('#sec-admin-master')){
+   const tab=root.document.querySelector('#admin-master-nav [aria-pressed="true"]')?.id;
+   return /^tab-(subgestores|logistica|inventario|mensajeria|activacion|aprobaciones|trafico|ventas-prod|feedback|buzon|categorias|mensajeros-equipo)$/.test(tab)?'Administración / '+tab.slice(4):'Administración';
+  }
+  const panel=visible('#sec-dashboard');
+  if(panel){
+   const tab=panel.dataset.destination==='conexion'?'conexion':panel.dataset.panel||panel.dataset.destination;
+   return ['resumen','pedidos','comisiones','precios','rendimiento','mas','conexion'].includes(tab)?'Panel / '+tab:'Panel';
+  }
+  return visible('#sec-catalogo')?'Catálogo':'Sin identificar';
+ }
+ function incidentDetails(error,event){
+  let position='',symbol='',section='Sin identificar',version='';
+  // A missing frame or inaccessible DOM must not prevent the original report.
+  try{position=incidentPosition(error,event)}catch{}
+  try{if(position||!event?.filename)symbol=incidentSymbol(error)}catch{}
+  try{section=incidentSection()}catch{}
+  try{
+   const script=root.document?.querySelector('script[src*="js/storefront.min.js?v="]');
+   version=script?.getAttribute('src')?.match(/^\/?js\/storefront\.min\.js\?v=(\d{8}-[a-z0-9-]{1,32})$/i)?.[1]||'';
+  }catch{}
+  // Keep file:line:column last for the private monitor's location filter.
+  return [version?'Tienda '+version:'', 'Sección '+section, symbol?'Identificador '+symbol:'', position].filter(Boolean).join(' · ');
+ }
+ function reportIncident(error,stage,recovered=false,event){
   try{
    const token=storage.getItem(tokenKey);
    if(!token||!profile?.id||token!==verifiedToken||error?.code==='SESSION_CHANGED')return;
    const code=incidentCodes.has(error?.code)?error.code:incidentCodes.has(error?.name)?error.name:'SIN_CODIGO';
    const status=Number.isInteger(error?.status)&&error.status>=400&&error.status<=599?' HTTP '+error.status:'';
-   const key=[profile.id,stage,code,status,recovered].join('/');
+   const details=incidentDetails(error,event);
+   const key=[profile.id,stage,code,status,recovered,details].join('/');
    const now=Date.now();
    for(const [k,item] of recentIncidents)if(now-item.time>60000)recentIncidents.delete(k);
    if(recentIncidents.has(key))return recentIncidents.get(key).ref;
@@ -291,8 +359,8 @@
    recentIncidents.set(key,{time:now,ref});
    const body={action:'feedback',operation:'create',id,kind:'problema',page:'/index.html',
     title:'Error automático #'+ref+' · '+stage+' · '+code,
-    need:code+status+' · '+new Date(now).toISOString()+' · versión 20261224-errores1',
-    workflow:stage+' · '+(recovered?'Recuperado automáticamente':'Revisar en administración')};
+    need:code+status+' · '+new Date(now).toISOString()+' · diagnóstico 20261229-errores2',
+    workflow:stage+' · '+(recovered?'Recuperado automáticamente':'Revisar en administración')+' · '+details};
    async function deliver(retry){
     if(token!==storage.getItem(tokenKey)||token!==verifiedToken)return;
     const result=await send(body,token);
@@ -307,7 +375,7 @@
  }
  root.PTHSecureData.reportCheckoutError=(error,stage,recovered)=>reportIncident(error,stage,recovered);
  if(root.location?.pathname==='/'||root.location?.pathname==='/index.html'){
-  root.addEventListener?.('error',event=>{if(event.error)reportIncident(event.error,'Error de aplicación');});
+  root.addEventListener?.('error',event=>{if(event.error)reportIncident(event.error,'Error de aplicación',false,event);});
   root.addEventListener?.('unhandledrejection',event=>reportIncident(event.reason,'Operación sin completar'));
  }
  // Receipt is the approved capability-only read. Other operations keep the
