@@ -2992,9 +2992,9 @@
     "slug": "nevera-23-4-pies-godline-doble-puerta",
     "nombre": "Nevera 23.4 pies Godline Doble puerta",
     "categoria": "MUNDO FRIO",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-23-4-pies-godline-doble-puerta/",
-    "updated_at": "2026-12-02T13:16:30.917867+00:00"
+    "updated_at": "2026-12-29T03:53:58.944987+00:00"
   },
   {
     "id": "4a61034a-dbba-45f8-b466-11f63e3dd00b",
@@ -3305,11 +3305,11 @@
   {
     "id": "ba6365f0-057c-4967-939e-eb9c1b027556",
     "slug": "exhibidora-vertical-godline-13-5-pies",
-    "nombre": "NEVERA EXHIBIDORA VERTICAL  13.5 PIES GODLINE",
+    "nombre": "NEVERA EXHIBIDORA VERTICAL  13 PIES GODLINE",
     "categoria": "MUNDO FRIO",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/exhibidora-vertical-godline-13-5-pies/",
-    "updated_at": "2026-12-02T13:18:16.686543+00:00"
+    "updated_at": "2026-12-29T03:58:18.913973+00:00"
   },
   {
     "id": "86fb126f-784d-4ff2-9415-5182d79dbb13",
@@ -3940,6 +3940,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/refrigerador-19pies-lg-smart-inverter/",
     "updated_at": "2026-10-13T15:17:45.146955+00:00"
+  },
+  {
+    "id": "95448ace-c60d-497d-a57d-eee7043148c3",
+    "slug": "refrigerador-22-pies-samsung-french-door",
+    "nombre": "Refrigerador 22 pies Samsung French Door",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/refrigerador-22-pies-samsung-french-door/",
+    "updated_at": "2026-12-29T04:16:04.833479+00:00"
   },
   {
     "id": "196063c7-f3f8-4e20-af42-b43579f29c41",
