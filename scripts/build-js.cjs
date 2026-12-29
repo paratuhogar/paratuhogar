@@ -127,6 +127,11 @@ async function build(check = false) {
     .map(name => fs.readFileSync(path.join(root,'js',name+'.js'),'utf8')).join(';\n');
   const boot = '(function(){if(!window.PTHSecureData || window.PTHStoreReady)return;'+sales+'\n})();';
   emit('sales-start', (await minify(boot, { ...options, mangle:true })).code+'\n', check);
+  // Keep the gateway standalone so early session restoration and deferred
+  // startup reuse one request. Preserve function names for diagnostics.
+  const gateway = fs.readFileSync(path.join(root,'js/secure-data.js'),'utf8');
+  const gatewayBuild = await minify(gateway, { ...options, mangle: { keep_fnames:true, keep_classnames:true } });
+  emit('secure-data', gatewayBuild.code + '\n', check);
   const scripts = [];
   for (const name of startup) {
     const input = fs.readFileSync(path.join(root, 'js', name + '.js'), 'utf8');

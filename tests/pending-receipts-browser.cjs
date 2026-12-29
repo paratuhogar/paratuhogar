@@ -27,7 +27,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   if(!/^(?:[\w-]+\.html|service-worker\.js|manifest\.webmanifest|log\.jpeg|(?:js|css|icons)\/[\w.-]+\.(?:js|mjs|css|svg|png))$/.test(rel)||!fs.existsSync(path.join(root,rel))){res.writeHead(404);res.end();return;}
   let bytes=fs.readFileSync(path.join(root,rel));
   if(rel==='index.html'&&!bytes.toString().includes('js/checkout-form-shared.js'))bytes=Buffer.from(bytes.toString().replace('<script src="js/storefront.min.js', '<script src="js/checkout-form-shared.js" defer></script><script src="js/offline-checkout-copy.js" defer></script><script src="js/storefront.min.js'));
-  if(rel==='js/secure-data.js'||rel==='js/public-catalog-api.js')bytes=Buffer.from(bytes.toString().replace('https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/secure-data',origin+'/mock-secure-data'));
+  if(rel==='js/secure-data.js'||rel==='js/secure-data.min.js'||rel==='js/public-catalog-api.js')bytes=Buffer.from(bytes.toString().replace('https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/secure-data',origin+'/mock-secure-data'));
   const type=/\.html$/.test(rel)?'text/html; charset=utf-8':/\.(js|mjs)$/.test(rel)?'application/javascript':rel.endsWith('.css')?'text/css':rel.endsWith('.png')?'image/png':rel.endsWith('.svg')?'image/svg+xml':'image/jpeg';
   if(/html|javascript|css/.test(type)){bytes=zlib.gzipSync(bytes);res.setHeader('Content-Encoding','gzip');}
   res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache'});res.end(bytes);
