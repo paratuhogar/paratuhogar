@@ -1,0 +1,24 @@
+.sh .tv-sell{max-width:730px;margin:auto}
+.sh .tv-sell summary{cursor:pointer;color:var(--action);font-weight:750;padding:14px 0}
+.sh .tv-sell details{border-top:1px solid var(--line);margin-top:12px}
+.sh .tv-sell label{display:grid;gap:5px;text-align:left;font-size:14px;font-weight:700;margin-bottom:9px}
+.sh .tv-sell :is(textarea,input,select){width:100%;font:inherit;color:var(--ink);background:var(--paper);padding:11px;border:1px solid var(--line);border-radius:11px}
+.sh .tv-sell textarea{resize:vertical;line-height:1.45;font-size:14px;min-height:130px}
+.sh .tv-sell [data-status]:empty{display:none}
+.sh .tv-link,.sh .tv-creative{display:grid;grid-template-columns:145px 1fr;gap:18px;align-items:center;padding:16px;background:var(--wash);border-radius:16px;margin:12px 0}
+.sh .tv-creative{grid-template-columns:minmax(160px,40%) 1fr}
+.sh .tv-sell .tv-creative canvas,.sh .tv-sell .tv-link canvas{display:block;width:100%;height:auto;max-height:none;border:0;border-radius:7px}
+.sh .tv-sell .tv-link canvas{image-rendering:pixelated}
+.sh .tv-sell input[readonly]{font-size:14px;margin-top:8px}
+.sh .tv-sell ol{padding-left:22px;list-style:decimal;font-size:14px;line-height:1.6}
+.sh .tv-sell li{margin:9px 0}
+.sh .tv-sell dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sh .tv-sell dl>div{border-radius:9px;background:var(--wash);padding:9px}
+.sh .tv-sell dt{font-size:12px;color:var(--grey)}
+.sh .tv-sell dd{font-weight:800;font-size:22px;margin:0}
+@media(max-width:560px){
+ .sh .tv-link,.sh .tv-creative{grid-template-columns:1fr;gap:10px}
+ .sh .tv-sell .tv-link canvas{width:140px;margin:auto}
+ .sh .tv-sell .tv-creative canvas{max-width:260px;margin:auto}
+ .sh .tv-sell .tools button{flex:auto}
+}

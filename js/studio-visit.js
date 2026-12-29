@@ -1,5 +1,5 @@
 // Opted-in referral visits only. Observe a rendered receipt, never wrap checkout or fetch.
-export function start(slug,allowed) {
+export function start(slug,allowed,steps=null) {
  const visit=crypto.randomUUID(), seen=new Set(), since=Date.now();
  const endpoint='https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/studio-insights';
  async function send(proofs=[]) {
@@ -7,7 +7,7 @@ export function start(slug,allowed) {
   try {
    const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
     priority:'low',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,
-    body:JSON.stringify({action:'event',slug,visit,proofs}),signal:AbortSignal.timeout(8000)});
+    body:JSON.stringify({action:'event',slug,visit,proofs,...(steps?{steps:[...steps]}:{})}),signal:AbortSignal.timeout(8000)});
    return res.ok;
   } catch {return false;}
  }
@@ -46,4 +46,15 @@ export function start(slug,allowed) {
  window.addEventListener('online',schedule);
  window.addEventListener('pagehide',()=>{scan().catch(()=>{});});
  send();
+ if(!steps)return;
+ // Batch first occurrences only. A receipt also carries the latest milestones.
+ let sent=steps.size,timer;
+ const flush=()=>{
+  clearTimeout(timer);timer=null;
+  if(!allowed()||steps.size<=sent)return;
+  sent=steps.size;send();
+ };
+ window.addEventListener('pagehide',flush);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+ return ()=>{if(!timer&&steps.size>sent)timer=setTimeout(flush,1100)};
 }

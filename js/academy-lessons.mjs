@@ -12,10 +12,11 @@ guide('inicio',0,'compass','Conoce tu espacio de venta','empezar ayuda bienvenid
  ['Más','Desde Más consulta el Radar de riesgos o entra en Mi dashboard. Al entrar, responde en la ventana de Telegram o pulsa Ahora no. Al guardar tu respuesta, no volverá a salir. Si eres comercial y no se detecta tu móvil, indica el modelo o pulsa Ahora no para aplazarlo una semana.','#qo-more'],
  ['Academia Para Tu Hogar','En Más o en Inicio abre Academia. Empieza por Tu primera venta. En Para ti encontrarás tus repasos. Si ves un aviso con un botón Academia, úsalo para consultar el paso y volver a tu tarea. Aprueba el Examen final para descargar tu certificado.','#dp-academy']
 ],['¿Dónde puedes consultar el estado de tus pedidos?','En Mi dashboard','En Magic Studio','En el panel encontrarás Pedidos, Comisiones y Resultados.']);
-guide('tienda',0,'shop','Comparte tu tienda','mi tienda enlace corto link afiliado whatsapp perfil cliente',[
+guide('tienda',0,'shop','Comparte tu tienda','mi tienda enlace corto link afiliado whatsapp perfil cliente vende en 3D simulador televisor QR',[
  ['Mi dashboard','Abre Inicio en tu panel. En el móvil, entra desde Más.','#tab-dash'],
  ['Mi tienda y ventas','En Mi tienda, revisa la presentación, los productos destacados y tu nombre público. Si editas algo, pulsa Guardar diseño.','#dp-store'],
  ['Ver como cliente','Comprueba el contacto y el catálogo público. El cliente no ve comisiones. Los productos ocultos para tu equipo pueden seguir a la venta aquí.','#dp-links [onclick*="openGestorClientView"]'],
+ ['Vende en 3D','En la cabecera de Mi tienda y ventas, pulsa Vende en 3D. Elige un televisor y pulsa Preparar enlace y QR. Revisa tu nombre, precio y contacto. Comparte por WhatsApp o descarga un anuncio de Magic Studio. Consulta tus resultados en esa sección. La cámara requiere un móvil compatible. Las medidas son orientativas.'],
  ['Copiar enlace','Envía el enlace de tu cuenta. Puedes acompañarlo con este mensaje. «Entra a mi tienda y elige tu equipo. Te ayudo con la entrega».','#dp-links [onclick*="copyGestorStoreLink"]']
 ],['¿Qué enlace debes enviar a tus clientes?','El que copias desde tu tienda','El que recibiste de otro comercial','Cada tienda tiene su propio enlace. Comprueba el contacto antes de difundirlo. En Posventa puedes preparar una tarjeta con QR y consultar las ventas por recomendación.']);
 guide('buscar',1,'search','Encuentra el equipo adecuado','buscar ordenar filtros precio ganancia favoritos categoría recientes',[
@@ -49,7 +50,7 @@ guide('comparar',1,'compare','Compara dos productos','comparar enviar garantía 
  ['Compartir','Con la zona y las tarifas confirmadas, pulsa Preparar para WhatsApp. Revisa la vista previa y elige cómo compartirla.']
 ],['¿Qué hace que los totales sean comparables?','Usar la misma zona de entrega','Elegir repartos distintos','El reparto puede cambiar el costo de mensajería.']);
 guide('studio',2,'spark','Crea una tarjeta en Magic Studio','publicidad diseño foto publicación historias estado tarjeta estilo marca ParaTuHogar QR fondos firma',[
- ['Magic Studio','Entra desde el catálogo. También puedes partir de un equipo con los tres puntos y Crear tarjeta en Magic Studio.','#btn-magic-studio'],
+ ['Magic Studio','Entra desde el catálogo. Para televisores compatibles, abre Anuncio 3D con QR y elige el tamaño. También puedes partir de los tres puntos de un equipo.','#btn-magic-studio'],
  ['Selecciona los equipos','Busca los productos, confirma su disponibilidad y revisa el orden de tu selección.'],
  ['Diseñar tarjeta','En diseños clásicos, activa Quitar fondo en fotos compatibles con encuadre automático. En ParaTuHogar elige fondo, firma, QR y enlace.'],
  ['Vista previa','Si el recorte oculta detalles, elige Foto completa. Prepara la tarjeta y revisa el QR, el precio y el contacto. En estadísticas, usa Enviar a recompensas y pega el enlace de la publicación. Destacarla requiere tu permiso.']

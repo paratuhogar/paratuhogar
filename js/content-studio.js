@@ -94,6 +94,16 @@
      this.fromStore=true;
      const ids=new Set(new URLSearchParams(location.search).getAll('equipo').slice(0,24));
      if(ids.size)for(const p of this.products)if(ids.has(String(p.id)))this.selected.add(byId(p));
+     if(window.PTHSala?.models(this.products).length){
+      const seller=el('button','Anuncio 3D con QR','pth-studio-primary');
+      seller.type='button';
+      seller.onclick=async()=>{
+       try{(await import('./sala-sales.mjs')).openStudio(this)}
+       catch{this.message('No se pudo abrir el anuncio. Comprueba la conexión.',true)}
+      };
+      this.host.querySelector('.pth-studio-picker').prepend(seller);
+      if(new URLSearchParams(location.search).get('sala')==='1')seller.click();
+     }
      const heading=this.host.querySelector('.ms-history h2');
      if(heading){
       const testimonials=el('button','Crear tarjeta de testimonio');

@@ -3,10 +3,10 @@
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
   "updatedAt": "2026-12-29",
-  "revision": "2026-12-29.5",
-  "bytes": 73990,
-  "sha256": "087c52f9f10ffabda3cf047dc427318ee7b9db00685e0dc851346f5ff9ec9d93",
-  "lessonsSha256": "0640e3fbdd5138b185c06b5bed3b48b0ef11ec8f5157aa9c1a13301e10f21ac5",
+  "revision": "2026-12-29.6",
+  "bytes": 74343,
+  "sha256": "99810a7e6653822216eeaee8522a4b22d14f0eaf03f8075002ca243cc2481af7",
+  "lessonsSha256": "9efaba2e868a795d5acd0f046a2874e315a5231258b8f6ff47e8592bc4009169",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
     "inicio": {
@@ -865,7 +865,7 @@
       "date": "2026-12-26"
     },
     "tienda": {
-      "signature": "4ac6dadc8023752e",
+      "signature": "6a7e8e2cf69caf2d",
       "date": "2026-12-29"
     },
     "buscar": {
@@ -889,8 +889,8 @@
       "date": "2026-12-22"
     },
     "studio": {
-      "signature": "d8bd306138622b57",
-      "date": "2026-12-26"
+      "signature": "f2354581ce3097cd",
+      "date": "2026-12-29"
     },
     "cotizar": {
       "signature": "db919993e4ddf5e6",

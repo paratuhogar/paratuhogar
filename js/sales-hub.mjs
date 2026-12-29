@@ -66,6 +66,11 @@ export async function open(initial='store',orderId){
   return result
  })};
  const available=()=>productosRaw.filter(valid);
+ const close=$('header button',box);
+ if(!recordingReason&&initial!=='admin'){
+  close.insertAdjacentHTML('beforebegin',button('tab-sala','Vende en 3D','tv-tools'));
+  close.previousElementSibling.onclick=()=>run(()=>{orderId=null;return go('sala')});
+ }
  async function copyStore(){
   const url=await shortStore(account);
   if(!context())return;
@@ -90,7 +95,15 @@ export async function open(initial='store',orderId){
   nav.innerHTML=Object.entries(tabs).map(([k,v])=>button('tab-'+k,v,page===k?'selected':'')).join('');
   $('nav .selected',box)?.scrollIntoView({block:'nearest',inline:'nearest'});
   body.replaceChildren();body.onsubmit=body.onclick=body.onchange=body.oninput=null;
+  $('header .tv-tools',box)?.setAttribute('aria-pressed',String(page==='sala'));
   const ticket=++revision;
+  if(page==='sala'){
+   body.scrollTop=0;
+   const {mount}=await import('./sala-sales.mjs');
+   const active=()=>context()&&revision===ticket;
+   if(active())mount(body,{account,client:supabaseClient,products:available(),active});
+   return;
+  }
   const f={store,admin,reviews,today,stats,invite,offers}[page]||store;
   if(page==='today'||page==='stats'){
    try{daily=await send('daily')}catch{daily=null}

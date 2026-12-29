@@ -1,0 +1,40 @@
+#sala-banner[hidden]{display:none}
+#sala-banner{margin:14px auto 4px;padding:0 18px;max-width:1200px}
+#sala-banner article{display:grid;grid-template-columns:42% 1fr;align-items:center;background:#102949;color:white;border-radius:24px;overflow:hidden}
+#sala-banner h2{text-wrap:balance;font-size:clamp(23px,3vw,36px);line-height:1.09;letter-spacing:-.04em;font-weight:800;margin:10px 0}
+#sala-banner .copy{padding:18px 26px}
+#sala-banner small{color:#86e9cf;letter-spacing:.14em;font-weight:800}
+#sala-banner .room{position:relative;min-height:210px;height:100%;background:radial-gradient(circle at 85% 55%,#ffc98280,transparent 28%),linear-gradient(110deg,#314465,#727e9a 76%,#36445f);overflow:hidden}
+#sala-banner .room:before{content:"";position:absolute;inset:0 80% 0 0;background:repeating-linear-gradient(90deg,#815837 0 5px,#462f24 5px 8px)}
+#sala-panel{width:calc(var(--diagonal)*.91%);position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);aspect-ratio:16/9;border:4px solid #091425;border-radius:5px;background:linear-gradient(#4751a4,#ff9689 60%,#ffda93);box-shadow:0 10px 16px #0005;transition:width .3s}
+#sala-panel:before{content:"";position:absolute;width:17%;aspect-ratio:1;top:23%;right:21%;border-radius:100%;background:#fff0bf}
+#sala-panel:after{content:"";position:absolute;inset:0;background:linear-gradient(165deg,#967dc1,#152f57);clip-path:polygon(0 61%,18% 35%,33% 65%,49% 44%,67% 78%,89% 53%,100% 62%,100% 100%,0 100%)}
+#sala-banner .console{position:absolute;bottom:0;left:10%;width:80%;height:13%;background:repeating-linear-gradient(90deg,#c68d5d 0 32.7%,#815839 33%);border-top:6px solid #ecbe8e}
+#sala-caption{position:absolute;top:6px;left:50%;transform:translateX(-50%);white-space:nowrap;font:600 12px system-ui;background:#102949cf;padding:5px 10px;border-radius:20px}
+#sala-sizes{display:flex;gap:8px;margin:10px 0}
+#sala-sizes button,#sala-try,#sala-detail{padding:10px 19px;border-radius:12px;font-weight:750;min-height:44px;background:#ffffff20;color:white}
+#sala-sizes button[aria-pressed=true]{background:white;color:#102949}
+#sala-try{background:#71edc8;color:#0b3341}
+#sala-detail{background:#006e64;width:100%;margin:10px 0}
+#sala-modal{width:min(100vw,760px);height:100dvh;max-width:none;max-height:none;margin:auto;background:white;border:0;padding:0}
+#sala-modal::backdrop{background:#102949bb}
+#sala-modal iframe{width:100%;height:100%;border:0}
+#sala-modal>button{position:absolute;top:8px;right:12px;border-radius:12px;background:white;color:#123456;padding:8px 12px;font-weight:bold}
+#sala-banner .sala-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+@media(max-width:700px){
+ #sala-banner{margin:12px auto 2px;padding:0 12px}
+ #sala-banner article{grid-template-columns:40% 1fr;border-radius:16px}
+ #sala-banner .copy{padding:14px 12px;font-size:13px}
+ #sala-banner small{display:block;font-size:10px;letter-spacing:.07em}
+ #sala-banner h2{font-size:clamp(18px,5.2vw,23px);margin:6px 0}
+ #sala-banner p{display:none}
+ #sala-banner .room{min-height:170px}
+ #sala-panel{width:calc(var(--diagonal)*1.95%);max-width:92%;border-width:3px;top:52%}
+ #sala-caption{font-size:11px;white-space:normal;text-align:center;width:90%;top:10px;border-radius:10px}
+ #sala-sizes{margin:8px 0;gap:6px}
+ #sala-sizes button{padding:6px 12px;font-size:15px;min-height:44px}
+ #sala-try{width:100%;padding:8px 4px;font-size:14px}
+ #sala-price{font-size:13px}
+ #sala-banner .sala-actions{justify-content:center;gap:6px}
+}
+@media(prefers-reduced-motion:reduce){#sala-panel{transition:none}}

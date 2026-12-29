@@ -95,3 +95,7 @@ dialog.sh[open]{display:flex;flex-direction:column}dialog.sh::backdrop{backgroun
 .sh.quote-review footer strong{display:block;font-size:18px}
 .sh.quote-review footer button{width:100%;background:#096b56;margin-top:8px;min-height:46px}
 .sh.quote-review footer{padding-bottom:max(14px,env(safe-area-inset-bottom));max-height:44dvh;overflow:auto}
+
+.sh header .tv-tools{width:auto;margin-left:auto;flex:none;padding:8px 10px;background:transparent;color:#b5ffe9;border:1px solid #83d9c5;font-size:13px}
+.sh header .tv-tools[aria-pressed=true]{background:#fff;color:#113d72}
+@media(max-width:370px){.sh header:has(.tv-tools) h2{font-size:16px}.sh header .tv-tools{font-size:12px;padding-inline:7px}}

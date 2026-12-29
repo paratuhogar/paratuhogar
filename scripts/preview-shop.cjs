@@ -3,20 +3,20 @@ const {startFixture}=require('../tests/fixtures/offline-normal-http.cjs');
 const {shopDb,people,products,orders}=require('../tests/fixtures/shop-db.cjs');
 const fs=require('node:fs');
 const path=require('node:path');
-async function start(){
+async function start({child=false}={}){
  const db=await shopDb();
  const {createHandler}=await import('../supabase/functions/sales-hub/handler.mjs');
  const {summary}=await import('../tests/fixtures/ranking.mjs');
  const storage=new Map(),shortLinks=new Map();
  const roles=['gestor','admin'];
- const assets=new Set(['gestores.html','vender.html','studio.html','assets/fonts/Manrope.ttf','icons/icon-192.png','assets/icon-logo-96.webp','img_productos/Arrocera1LconVaporeraDecakila.jpg','img_productos/Arrocera1.8LconVaporeraDecakila.jpg',...products.map(p=>p.thumbnail.slice(1)),
+ const assets=new Set(['sala/index.html',...['three.core.min','three.module.min','OrbitControls','RoomEnvironment'].map(name=>'ar/lib/'+name+'.js'),'gestores.html','vender.html','studio.html','assets/fonts/Manrope.ttf','icons/icon-192.png','assets/icon-logo-96.webp','img_productos/Arrocera1LconVaporeraDecakila.jpg','img_productos/Arrocera1.8LconVaporeraDecakila.jpg',...products.map(p=>p.thumbnail.slice(1)),
  ...fs.readdirSync(path.resolve(__dirname,'../assets/fonts')).filter(n=>n.endsWith('.woff2')).map(n=>'assets/fonts/'+n)]);
  for(const [,file] of fs.readFileSync(path.resolve(__dirname,'../gestores.html'),'utf8').matchAll(/<img [^>]*src="(img_productos\/[\w.\-]+\.jpg)"/g))assets.add(file);
  let handler,login,fixture;
  const demo=await startFixture({assets,
   async route(req,res,url,origin){
    if(req.headers.host!==new URL(origin).host){res.writeHead(403);res.end();return true}
-   res.setHeader('Content-Security-Policy',"default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' data: blob:; form-action 'self'; frame-ancestors 'none';worker-src 'none'");
+   res.setHeader('Content-Security-Policy',`default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' data: blob:; form-action 'self'; frame-ancestors ${url.pathname==='/sala/index.html'?"'self'":"'none'"};worker-src 'none'`);
    if(url.pathname.startsWith('/__')||url.pathname==='/service-worker.js'){res.writeHead(404);res.end();return true}
    if(url.pathname==='/producto/vitrina.json'||/^\/assets\/academia\/[a-z]+\.mp4$/.test(url.pathname)){
     const local=path.join(__dirname,'..',url.pathname);
@@ -65,7 +65,7 @@ async function start(){
     res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));return true;
    }
    if(url.pathname.startsWith('/functions/v1/')&&!url.pathname.endsWith('/secure-data')){
-    res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({data:[],items:[],designs:[],revision:0}));return true;
+    res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({rows:[],data:[],items:[],designs:[],revision:0}));return true;
    }
    return false;
   },
@@ -78,9 +78,10 @@ async function start(){
      links.shorten=async(...args)=>local(await shorten(...args));
      links.resolve=async slug=>{const hit=await resolve(slug);return {...hit,url:local(hit.url)}};
     })();`);
+   if(file==='js/sala-sales.mjs')return Buffer.from(String(data).replace("'https://paratuhogar.org/?s='","location.origin+'/?s='"));
    if(file==='js/mini-photos.js')return Buffer.from(String(data).replace('async function preview(slot, url) {',"async function preview(slot, url) { if(url?.startsWith('/img_productos/')) return url;"));
    if(['js/storefront.min.js','js/studio-designs.js'].includes(file))return Buffer.from(String(data).replace(/https:\/\/raw\.githubusercontent\.com\/[^\x60"']+?\/img_productos\//g,'/img_productos/'));
-   if(!file.endsWith('.html'))return data;
+   if(!file.endsWith('.html')||file==='sala/index.html')return data;
    const init=`<script src="/js/mini-photos.js"></script><script>
    Object.defineProperty(window,'localStorage',{value:sessionStorage,configurable:true});
    window.__shopDemo=text=>alert('Simulación local de WhatsApp\\n\\n'+text);
@@ -96,7 +97,7 @@ async function start(){
     localStorage.setItem('pth_session',JSON.stringify({name:rec.profile.nombre,isAdmin:role==='admin',data:rec.profile}));
     if(!studio)window.addEventListener('load',()=>{let n=0;const t=setInterval(()=>{if(++n>200)clearInterval(t);if(!window.currentUserData||!PTHSecureData.accountId()||role==='gestor'&&(!window.PTHShop?.ready||typeof productosRaw==='undefined'||!productosRaw.length))return;clearInterval(t);
      if(role==='gestor')showSection('dashboard');
-     setTimeout(()=>openSalesHub(role==='gestor'?'store':'admin'),480)
+     setTimeout(()=>openSalesHub(role==='gestor'?(query.get('tab')==='sala'?'sala':'store'):'admin'),480)
     },100)});
    }
    for (const k of ['sl_tutorial_completed_v1','pth_subgestor_onboarding_v1','info_precios_v1','pth_intro_vista','pth_entry_logged'])localStorage.setItem(k,'true');
@@ -124,13 +125,20 @@ async function start(){
   }
   return old(name,args)
  };
+ if(child){
+  const parent=people[1];
+  fixture.rows.gestores.push({...parent,estado:'activo',activo:true});
+  Object.assign(a,{parent_id:parent.id,parent_nombre:parent.nombre,rol:'subgestor'});
+  await db.db.query("update gestores set parent_id=$1,rol='subgestor' where id=$2",[parent.id,a.id]);
+  fixture.rows.precios_personalizados=[{gestor:parent.nombre,producto_id:'792c93c8-e59f-4d2e-a830-4aa9b1cb9ae5',visible_subgestor:false}];
+ }
  login=Object.fromEntries(roles.map((r,i)=>[r,{token:i?demo.tokens.b:demo.tokens.a,expires:String(demo.until),profile:{...(i?b:a),password:'__session__'}}]));
  handler=createHandler({localOrigin:demo.origin,session:async auth=>Object.values(login).find(x=>'Bearer '+x.token===auth)?.profile.id,rateKey:async(_,op)=>'demo-'+op,
   call:async(id,args)=>{try{return await db.call(id,args)}catch(e){if(e.code!=='P0001')console.warn('Base de prueba',e.code,e.message.slice(0,140));throw e}},
   images:{write:async(k,v)=>storage.set(k,v),remove:async k=>storage.delete(k),read:async k=>storage.get(k)}});
  const ana=people[0].id,admin=people[2].id;
  await db.call(ana,{op:'save',settings:{theme:'vitrina',color:'azul',intro:'Te ayudo a elegir el equipo ideal para tu hogar',picks:['pA','pB','pC'],categories:[],channel:'',group:''}});
- for(const [i,alias,quote] of [[0,'Laura · Ejemplo','Me ayudó a comprobar las medidas antes de pedirla. Entró justo en el espacio que tenía.'],[1,'Carlos · Ejemplo','Me explicaron cuánto costaba el envío antes de confirmar. Pagué al recibir la nevera.']]){
+ if(!child)for(const [i,alias,quote] of [[0,'Laura · Ejemplo','Me ayudó a comprobar las medidas antes de pedirla. Entró justo en el espacio que tenía.'],[1,'Carlos · Ejemplo','Me explicaron cuánto costaba el envío antes de confirmar. Pagué al recibir la nevera.']]){
   const {id}=await db.call(ana,{op:'review',kind:'product',order:orders[i].id,product:products[i].id,quote,alias,permission:true,main:!i,share:true});
   await db.call(admin,{op:'moderate',id,status:'approved'});
  }

@@ -14,12 +14,12 @@ export function createHandler(db,session) {
   let body;
   try{body=await request.json();}catch{return reply(400);}
   try {
-   if(body?.action==='stats') {
+   if(body?.action==='stats'||body?.action==='sala-stats') {
     const auth=request.headers.get('authorization')||'';
     if(!/^Bearer \S{12,2048}$/.test(auth))return reply(401);
     const owner=await session(auth);
     if(!uuid.test(owner))return reply(401);
-    const {data,error}=await db.rpc('studio_stats_v1',{p_owner:owner});
+    const {data,error}=await db.rpc(body.action==='sala-stats'?'sala_stats_v1':'studio_stats_v1',{p_owner:owner});
     return error?reply(503):reply(200,{rows:data});
    }
    // Public events cannot select an owner, submit order data or read statistics.
@@ -33,7 +33,15 @@ export function createHandler(db,session) {
    const url=new URL(row.original_url),params=url.searchParams,owner=params.get('ref'),product=params.get('search');
    if(url.origin!=='https://paratuhogar.org'||url.pathname!=='/'||url.username||url.password||
      params.get('ms')!==slug||params.getAll('ref').length!==1||!uuid.test(owner)||product?.length>512)return reply(400);
-   const result=await db.rpc('studio_event_v1',{p_owner:owner,p_visit:visit,p_slug:slug,p_product:product,p_proofs:proofs});
+   const args={p_owner:owner,p_visit:visit,p_slug:slug,p_product:product,p_proofs:proofs};
+   const sala=params.has('sala');
+   if(sala){
+    const steps=body.steps??[];
+    if(!product||!['32','43','70'].includes(params.get('sala'))||!Array.isArray(steps)||steps.length>6||
+     steps.some(step=>!['abrir','camara','comparar','foto','consulta','carrito'].includes(step)))return reply(400);
+    args.p_steps=[...new Set(steps)];
+   }
+   const result=await db.rpc(sala?'sala_event_v1':'studio_event_v1',args);
    return reply(result.error?503:202);
   }catch{return reply(503);}
  };

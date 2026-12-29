@@ -2784,6 +2784,7 @@ function applyDetailAudienceMode(product) {
         'detail-client-consult'
     ].forEach(id => document.getElementById(id)?.classList.toggle('hidden', internal));
 
+    window.PTHSala?.detail(product, internal);
     const actions = document.getElementById('detail-primary-actions');
     if (actions) {
         actions.classList.toggle('grid-cols-[0.8fr_1.2fr]', !internal);
@@ -2973,6 +2974,7 @@ const CATALOG_PAGE_SIZE = 24;
 let catalogVisibleCount = CATALOG_PAGE_SIZE;
 
 function renderProducts() {
+    window.PTHSala?.render();
     if (catalogLoadError) {
         showCatalogLoadError(catalogLoadError.error, catalogLoadError.reload);
         return;
@@ -7581,7 +7583,7 @@ async function updatePedidoStatus(id, nuevoEstado) {
 
 function openSalesHub(page,order){
     if(page==='store' && commissionAccount?.presentationOnly) return openAftercare();
-    import('./sales-hub.mjs?v=20261229-posventa1').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
+    import('./sales-hub.mjs?v=20261229-sala').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
 }
 
 // PEGA ESTA FUNCIÓN CORREGIDA
