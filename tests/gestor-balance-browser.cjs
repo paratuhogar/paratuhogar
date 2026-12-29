@@ -320,9 +320,10 @@ test('subgestor can contact their customer and sees only their own commission in
 },true));
 
 test('launch notice is local, optional and scoped to the current account',()=>scenario('seller',async(page,balance,state)=>{
-    const intro=page.locator('.pth-film[open]'), downloads=[];
+    const intro=page.locator('.pth-posventa-intro[open]'), downloads=[];
     page.on('request',req=>{if(req.url().includes('/assets/posventa/'))downloads.push(req.url())});
-    await intro.locator('[data-play]').waitFor();
+    await intro.locator('[data-explore]').waitFor();
+    assert.equal(await intro.locator('video,[data-play]').count(),0);
     assert.deepEqual(downloads,[]);
     if(process.env.PTH_REVIEW_SHOTS)await page.screenshot({path:process.env.PTH_REVIEW_SHOTS+'/aviso.png'});
     await intro.getByText('Ahora no').click();
@@ -333,15 +334,12 @@ test('launch notice is local, optional and scoped to the current account',()=>sc
     await intro.locator('[data-explore]').waitFor();
     assert.deepEqual(downloads,[]);
     await intro.locator('[data-explore]').click();
-    await page.locator('.ac [data-ac=film]').waitFor();
+    await page.locator('dialog.ac[open]').getByRole('heading',{name:'Atención posventa'}).waitFor();
+    await page.locator('.ac [data-ac=card]').waitFor();
+    assert.equal(await page.locator('.ac [data-ac=film],.ac video').count(),0);
     assert.deepEqual(downloads,[]);
-    const loading=page.waitForRequest(/una-venta\.mp4/);
-    await page.locator('.ac [data-ac=film]').click();
-    await intro.locator('video').waitFor();
-    await loading;
-    assert.ok(downloads.length);
     await page.evaluate(()=>setCommissionAccount(null));
-    assert.equal(await page.locator('dialog.pth-film[open],dialog.ac[open]').count(),0);
+    assert.equal(await page.locator('dialog.pth-posventa-intro[open],dialog.ac[open]').count(),0);
 }));
 
 test('first sale explains the controls once without activating WhatsApp',()=>scenario('subgestor',async page=>{
@@ -357,5 +355,5 @@ test('first sale explains the controls once without activating WhatsApp',()=>sce
     await reopen(page);
     await popup.locator('[data-ac=recommend]').waitFor();
     assert.equal(await popup.locator('[data-ac-step]').count(),0);
-    assert.equal(await page.locator('.pth-film[open]').count(),0);
+    assert.equal(await page.locator('.pth-posventa-intro[open]').count(),0);
 },true));

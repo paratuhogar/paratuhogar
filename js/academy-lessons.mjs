@@ -66,12 +66,12 @@ guide('difusion',2,'send','Prepara material para difundir','crear mensaje respue
  ['Crear mensaje','Elige el mensaje, el pack de fotos o el catálogo PDF según lo que necesita el cliente. Las opciones dependen de tu acceso.'],
  ['Revisar antes de enviar','Revisa el mensaje, los precios y el enlace de tu tienda antes de pulsar Compartir. Si una herramienta tiene candado, revisa su requisito.']
 ],['¿Dónde ves qué catálogo vas a difundir?','En el encabezado de Difusión','En Mis comisiones','Comprueba el alcance para no enviar más productos de los solicitados.']);
-guide('seguimiento',2,'clock','Retoma una oportunidad','mis oportunidades clientes recordatorio seguimiento ventas interesados hoy posventa testimonio recomendación tarjeta QR venta exitosa una venta mil oportunidades vídeo whatsapp',[
+guide('seguimiento',2,'clock','Retoma una oportunidad','mis oportunidades clientes recordatorio seguimiento ventas interesados hoy posventa testimonio recomendación tarjeta QR venta exitosa una venta mil oportunidades whatsapp',[
  ['Mis oportunidades','Desde el catálogo, revisa qué clientes esperan respuesta.','#btn-client-followup'],
  ['Revisa el contexto','Comprueba el equipo, el precio y la disponibilidad antes de escribir.'],
  ['Recordar','En Mi tienda y ventas, abre Cotizar y compartir → Mis enlaces. Pulsa Recordar y elige la fecha.'],
  ['Hoy','Marca tus recordatorios en Hoy. En Posventa usa Recordar mañana o Solo atención si hay dudas.'],
- ['Una venta, mil oportunidades','Mira el vídeo en Posventa o Academia → Novedades. Solo quien vendió escribe. Revisa el enlace, registra la respuesta y respeta las exclusiones. Pide permiso y oculta los datos privados antes de publicar opiniones o fotos.']
+ ['Una venta, mil oportunidades','Abre Mi tienda y ventas → Posventa. Solo quien vendió escribe. Revisa el enlace, registra la respuesta y respeta las exclusiones. Pide permiso y oculta los datos privados antes de publicar opiniones o fotos.']
 ],['¿Qué haces si el precio cambió?','Actualizo la oferta antes de contactar','Reenvío la cotización antigua','Comprueba los cambios antes de volver a ofrecer el equipo.']);
 guide('pedido',3,'cart','Crea tu primer pedido','comprar carrito venta enviar pedido dirección confirmar cliente',[
  ['Añadir al pedido','Busca el equipo solicitado. Para practicar, imagina que el cliente eligió un ventilador. Comprueba precio y existencia.','.qo-card [data-qa=add]'],

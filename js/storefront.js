@@ -4870,7 +4870,7 @@ function scheduleAftercareIntro(account) {
     const timer = setTimeout(async () => {
         if (busy()) return stop();
         try {
-            const {announce} = await import('./aftercare-intro.mjs');
+            const {announce} = await import('./aftercare-intro.mjs?v=20261229-posventa3');
             if (!wait.signal.aborted && !busy()) announce(account,current);
         } catch { /* Retry on a later login. */ } finally { stop(); }
     }, 2000);
@@ -4887,7 +4887,7 @@ async function openAftercare(manual=true) {
     if (!isCommissionAccountCurrent(account)) return;
     if (!manual && !account.aftercare && !myOrdersData.some(o=>o.estado==='Entregado' && getOrderCommission(o)>0)) return;
     try {
-        const {createAftercare}=await import('./aftercare.mjs?v=2');
+        const {createAftercare}=await import('./aftercare.mjs?v=3');
         const current=()=>isCommissionAccountCurrent(account);
         if (!current()) return;
         account.aftercare ??= createAftercare(account,current,()=>myOrdersData);
@@ -9955,7 +9955,7 @@ async function openSellerAcademy(trigger,focus,contextStep) {
     if (!id || trigger.disabled) return;
     trigger.setAttribute('aria-busy','true');
     try {
-        const academy=await import('./academy.mjs?v=20261229-posventa2');
+        const academy=await import('./academy.mjs?v=20261229-posventa3');
         if (sellerAcademyAccount()===id) await academy.open({id,trigger,current:sellerAcademyAccount,focus,contextStep});
     } catch {
         if (sellerAcademyAccount()===id) alert('No pudimos abrir la Academia. Comprueba tu conexión e inténtalo de nuevo.');

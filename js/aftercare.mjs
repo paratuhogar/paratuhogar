@@ -1,4 +1,4 @@
-import {first,watch} from './aftercare-intro.mjs';
+import {first} from './aftercare-intro.mjs?v=20261229-posventa3';
 import {$,esc,css,copy,thumb,whatsapp,shortStore} from './sales-api.mjs';
 import {draft,internal,phone,pickup,productName,createCard} from './aftercare-messages.mjs';
 
@@ -156,7 +156,7 @@ export function createAftercare(account,current,orders){
   filter=filter||Object.keys(filters).find(k=>all.some(c=>group(c)===k))||'due';
   const rows=all.filter(c=>group(c)===filter);
   const metrics=stats?[[stats.happy||0,'Satisfechos'],[stats.reviews,'Testimonios'],[all.filter(c=>c.stage==='issue').length,'Incidencias']]:[];
-  show('<h2>Atención posventa</h2>'+btn('film','▶ Cómo funciona · 45 s · 1,5 MB')+'<small>Últimos 30 días y todos los pendientes</small>'+
+  show('<h2>Atención posventa</h2><small>Últimos 30 días y todos los pendientes</small>'+
    '<div class="ac-stats">'+metrics.map(([n,label])=>'<div><b>'+n+'</b>'+label+'</div>').join('')+'</div>'+
    (stats?'<small><b>Por recomendación · 30 días</b><br>'+units(stats.visits,'visita')+' · '+units(stats.orders,'pedido')+' · '+units(stats.delivered,'entregado')+'</small>':'')+
    '<div class="ac-filters">'+Object.entries(filters).map(([k,label])=>btn('filter:'+k,label+' ('+all.filter(c=>group(c)===k).length+')').replace('<button','<button aria-pressed="'+(filter===k)+'"')).join('')+'</div>'+
@@ -252,7 +252,6 @@ export function createAftercare(account,current,orders){
  }
  async function action(key){
   const [op,arg,n]=key.split(':');
-  if(op==='film')return watch(account.campaign.signal);
   if(op==='step'||op==='skip'){
    guide(op==='skip'?-1:Number(arg));
    if(!$('[data-ac-step]',dialog))$('[data-ac=recommend]',dialog)?.focus();
