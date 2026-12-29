@@ -16,7 +16,7 @@ guide('tienda',0,'shop','Comparte tu tienda','mi tienda enlace corto link afilia
  ['Mi dashboard','Abre Inicio en tu panel. En el móvil, entra desde Más.','#tab-dash'],
  ['Mi tienda y ventas','En Mi tienda, revisa la presentación, los productos destacados y tu nombre público. Si editas algo, pulsa Guardar diseño.','#dp-store'],
  ['Ver como cliente','Comprueba el contacto y el catálogo público. El cliente no ve comisiones. Los productos ocultos para tu equipo pueden seguir a la venta aquí.','#dp-links [onclick*="openGestorClientView"]'],
- ['Vende en 3D','En la cabecera de Mi tienda y ventas, pulsa Vende en 3D. Elige un televisor y pulsa Preparar enlace y QR. Revisa tu nombre, precio y contacto. Comparte por WhatsApp o descarga un anuncio de Magic Studio. Consulta tus resultados en esa sección. La cámara requiere un móvil compatible. Las medidas son orientativas.'],
+ ['Vende en 3D','En Inicio, pulsa Ver televisores en 3D. Compara tamaños y toca Usar este modelo. También puedes abrir Ver televisor en 3D desde Vende en 3D. Pulsa Preparar enlace y QR. Revisa tu nombre, precio y contacto. Comparte por WhatsApp o descarga un anuncio de Magic Studio. Consulta tus resultados en esa sección. La cámara requiere un móvil compatible. Las medidas son orientativas.'],
  ['Copiar enlace','Envía el enlace de tu cuenta. Puedes acompañarlo con este mensaje. «Entra a mi tienda y elige tu equipo. Te ayudo con la entrega».','#dp-links [onclick*="copyGestorStoreLink"]']
 ],['¿Qué enlace debes enviar a tus clientes?','El que copias desde tu tienda','El que recibiste de otro comercial','Cada tienda tiene su propio enlace. Comprueba el contacto antes de difundirlo. En Posventa puedes preparar una tarjeta con QR y consultar las ventas por recomendación.']);
 guide('buscar',1,'search','Encuentra el equipo adecuado','buscar ordenar filtros precio ganancia favoritos categoría recientes',[
@@ -50,7 +50,7 @@ guide('comparar',1,'compare','Compara dos productos','comparar enviar garantía 
  ['Compartir','Con la zona y las tarifas confirmadas, pulsa Preparar para WhatsApp. Revisa la vista previa y elige cómo compartirla.']
 ],['¿Qué hace que los totales sean comparables?','Usar la misma zona de entrega','Elegir repartos distintos','El reparto puede cambiar el costo de mensajería.']);
 guide('studio',2,'spark','Crea una tarjeta en Magic Studio','publicidad diseño foto publicación historias estado tarjeta estilo marca ParaTuHogar QR fondos firma',[
- ['Magic Studio','Entra desde el catálogo. Para televisores compatibles, abre Anuncio 3D con QR y elige el tamaño. También puedes partir de los tres puntos de un equipo.','#btn-magic-studio'],
+ ['Magic Studio','Entra desde el catálogo. Para televisores compatibles, abre Anuncio 3D con QR y pulsa Ver televisor en 3D para comparar tamaños. También puedes partir de los tres puntos de un equipo.','#btn-magic-studio'],
  ['Selecciona los equipos','Busca los productos, confirma su disponibilidad y revisa el orden de tu selección.'],
  ['Diseñar tarjeta','En diseños clásicos, activa Quitar fondo en fotos compatibles con encuadre automático. En ParaTuHogar elige fondo, firma, QR y enlace.'],
  ['Vista previa','Si el recorte oculta detalles, elige Foto completa. Prepara la tarjeta y revisa el QR, el precio y el contacto. En estadísticas, usa Enviar a recompensas y pega el enlace de la publicación. Destacarla requiere tu permiso.']

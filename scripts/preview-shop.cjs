@@ -97,7 +97,7 @@ async function start({child=false}={}){
     localStorage.setItem('pth_session',JSON.stringify({name:rec.profile.nombre,isAdmin:role==='admin',data:rec.profile}));
     if(!studio)window.addEventListener('load',()=>{let n=0;const t=setInterval(()=>{if(++n>200)clearInterval(t);if(!window.currentUserData||!PTHSecureData.accountId()||role==='gestor'&&(!window.PTHShop?.ready||typeof productosRaw==='undefined'||!productosRaw.length))return;clearInterval(t);
      if(role==='gestor')showSection('dashboard');
-     setTimeout(()=>openSalesHub(role==='gestor'?(query.get('tab')==='sala'?'sala':'store'):'admin'),480)
+     if(query.get('tab')!=='inicio')setTimeout(()=>openSalesHub(role==='gestor'?(query.get('tab')==='sala'?'sala':'store'):'admin'),480)
     },100)});
    }
    for (const k of ['sl_tutorial_completed_v1','pth_subgestor_onboarding_v1','info_precios_v1','pth_intro_vista','pth_entry_logged'])localStorage.setItem(k,'true');

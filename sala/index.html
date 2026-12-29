@@ -15,6 +15,7 @@
  #overlay button{min-height:42px;font-size:13px;padding:7px 4px}
  #compare span{font-size:11px}
 }
+#use{width:100%;margin-top:12px}
 </style>
 <script src="/js/vendor/qrcode-generator-2.0.4.js"></script><script type=importmap>{"imports":{"three":"/ar/lib/three.module.min.js"}}</script>
 <main><header><div>para<em>tuhogar</em></div><small></small></header>
@@ -22,7 +23,7 @@
 <div id=stage><canvas id=c></canvas><div id=size></div><button id=home class=float>Vista frontal</button></div>
 <div id=choices class=row></div>
 <div class="steer"><div class=row><b>Soporte articulado</b><output>0°</output><button class=zero style="flex:0 0 78px;padding:7px">Centrar</button></div><input class=angle aria-label="Giro del soporte" type=range min=-40 max=40 value=0></div><section><div class=row style="margin:0"><b id=title></b><b id=price></b></div><small id=code></small>
-<p id=terms></p><div class=row><button class=cta id=cart>Añadir al carrito</button><button id=ask>Consultar</button></div>
+<button id=use class=cta hidden>Usar este modelo</button><p id=terms></p><div class=row><button class=cta id=cart>Añadir al carrito</button><button id=ask>Consultar</button></div>
 <div class=row><button id=detail>Ver ficha</button><button id=share>Enlace y QR</button></div>
 <div id=links hidden><input id=url readonly aria-label="Enlace"><div class=row><button id=copy>Copiar</button><button id=send>Compartir</button></div><div id=qr></div></div>
 <p id=info></p><button class=cta id=start>Ver en mi sala con la cámara</button></section>
@@ -32,6 +33,15 @@
 <div class=row id=shows><button>Paisaje</button><button>Pelota · 5 s</button><button>Apagado</button></div>
 <div class=row><button id=photo>Foto 3D</button><button id=movie>Grabar 3D</button></div><p>Arrastra para girar la vista. La distancia cambia la perspectiva de la sala de ejemplo. Las medidas se calculan con la diagonal y el formato 16:9. Marcos, patas y fondo aproximados. Confirma el espacio antes de comprar.</p><a hidden id=saved>Descargar última captura AR</a><section id=photoShare hidden><img id=previewShot alt="Última foto de tu sala" style="display:block;max-height:240px;max-width:100%;margin:auto"><p>Revisa la foto antes de compartirla. Puede mostrar detalles de tu casa. El enlace corresponde al modelo de la foto.</p><button id=shareShot class=cta>Compartir cómo queda en mi casa</button><p id=shareNote role=status></p></section><p id=msg></p></main>
 <div id=overlay hidden><button id=restore hidden>Mostrar</button><div id=bar><div id=notice></div><div class=row><button id=snap disabled>Foto</button><button id=film disabled>Grabar</button><button id=clean>Ocultar</button><a hidden id=lastAR>Descargar</a></div></div><div id=panel><div class="steer"><div class=row><b>Soporte articulado</b><output>0°</output><button class=zero style="flex:0 0 78px;padding:7px">Centrar</button></div><input class=angle aria-label="Giro del soporte" type=range min=-40 max=40 value=0></div><div class=row id=compare></div><div class=row><button id=place>Colocar</button><button id=move>Mover</button><button id=exit>Salir</button></div></div></div>
+<script>
+if(new URLSearchParams(location.search).get('vista')==='gestor'){
+ document.getElementById('cart').parentElement.hidden=true
+ document.getElementById('detail').parentElement.hidden=true
+ document.getElementById('use').hidden=false
+ document.querySelector('h1').textContent='Prueba el televisor en 3D'
+ document.querySelector('header div').textContent='Vista previa'
+}
+</script>
 <script type=module>
 import * as T from 'three'
 import {OrbitControls} from '/ar/lib/OrbitControls.js'
@@ -111,7 +121,7 @@ function download(blob,name){
 }
 let lastPhoto
 function preparePhoto(blob,size){
- if(!blob||window.parent===window)return
+ if(!blob||window.parent===window||params.get('vista')==='gestor')return
  if(lastPhoto)URL.revokeObjectURL(lastPhoto.url)
  $('photoShare').hidden=true
  lastPhoto={file:new File([blob],'Mi-sala.jpg',{type:'image/jpeg'}),url:URL.createObjectURL(blob),size}
@@ -147,6 +157,7 @@ $('movie').onclick=()=>{
  setTimeout(()=>{if(current.state==='recording')current.stop()},30000)
 }
 const params=new URLSearchParams(location.search)
+$('use').onclick=()=>send('use')
 $('back').onclick=()=>{if(window.parent!==window)send('close');else history.back()}
 $('back').hidden=window.parent===window
 let index=Math.max(0,tvs.findIndex(s=>s[0]===+params.get('tv'))),stand=0,show=1,xr,source,placed=false,hit,stable=0,last,stamp=0

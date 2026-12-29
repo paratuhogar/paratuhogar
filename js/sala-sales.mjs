@@ -6,10 +6,44 @@ const size=p=>PTHSala.size(p)
 const label=p=>(size(p)===70?'LG':'Selectron')+' '+size(p)+'″'
 const help=`<details class="tv-help"><summary>Cómo vender con realidad aumentada</summary>
 <ol><li>Pregunta por el ancho de la pared, el mueble y la distancia al sofá. Explica que la vista es orientativa. Confirma las medidas con una cinta, incluido el marco.</li>
-<li>Elige el modelo y prepara tu enlace. Comprueba tu firma, el precio y el QR antes de difundirlo. Usa el enlace en un chat y el QR en un cartel.</li>
+<li>Pulsa «Ver televisor en 3D» y compara tamaños. Toca «Usar este modelo» para preparar tu enlace. Comprueba tu firma, el precio y el QR antes de difundirlo. Usa el enlace en un chat y el QR en un cartel.</li>
 <li>Pide al cliente que abra el enlace en Chrome, pulse «Ver en mi sala con la cámara» y mueva el móvil despacio hasta que pueda colocar el equipo. Si la cámara no es compatible, puede comparar en la sala 3D.</li>
 <li>Pregunta qué tamaño prefiere y confirma disponibilidad, garantía y entrega. Si quiere pensarlo, acuerda cuándo retomar la conversación. Nunca publiques fotos de su casa sin permiso.</li></ol>
 <details><summary>Práctica · ¿Sirve el QR de un compañero?</summary><p>Usa el que generaste con tu cuenta. El QR identifica a quien preparó el enlace. Abre la vista de cliente y comprueba tu contacto sin hacer un pedido.</p></details></details>`
+
+// The preview only exchanges an allowed screen size. No link, cart or visit is created.
+export function preview(products,preferred,active,use){
+ const list=PTHSala.models(products)
+ const chosen=list.find(p=>p.id===preferred)||list.find(p=>size(p)===43)||list[0]
+ if(!active()||!chosen||document.getElementById('tv-preview'))return
+ css('sala-preview')
+ const box=document.createElement('dialog'),frame=document.createElement('iframe'),close=document.createElement('button')
+ box.id='tv-preview';box.setAttribute('aria-label','Vista previa del televisor en 3D')
+ close.type='button';close.textContent='Cerrar ×';close.onclick=()=>box.close()
+ frame.title='Televisor en 3D · Demostración';frame.allow='xr-spatial-tracking; camera'
+ const data=list.map(p=>[size(p),money(p.precio)])
+ frame.src='/sala/index.html?vista=gestor&tv='+size(chosen)+'#'+encodeURIComponent(JSON.stringify(data))
+ const check=()=>{if(!active())box.close()}
+ const receive=e=>{
+  if(e.origin!==location.origin||e.source!==frame.contentWindow||!box.open)return
+  if(!active()||e.data?.action==='close'){box.close();return}
+  if(e.data?.action!=='use')return
+  const product=list.find(p=>size(p)===e.data.size)
+  if(product){box.close();use(product)}
+ }
+ const focus=document.activeElement
+ window.addEventListener('message',receive)
+ window.addEventListener('pth:session-changed',check)
+ window.addEventListener('storage',check)
+ box.onclose=()=>{
+  window.removeEventListener('message',receive)
+  window.removeEventListener('pth:session-changed',check)
+  window.removeEventListener('storage',check)
+  box.remove()
+  if(focus?.isConnected&&active())focus.focus({preventScroll:true})
+ }
+ box.append(close,frame);document.body.append(box);box.showModal()
+}
 
 export function openStudio(studio){
  const account=studio.profile,token=studio.token
@@ -49,6 +83,7 @@ export function mount(body,{account,client,products,active,preferred}){
  <h3>Vende en 3D</h3><p>Invita al cliente a probar el televisor en su propia sala.</p>
  <section class="tv-prepare">
  <label>Televisor<select data-model>${models.map(p=>'<option value="'+esc(p.id)+'">'+esc(label(p)+' · '+money(p.precio))+'</option>').join('')}</select></label>
+ <div class="tools"><button data-tv-preview type="button" aria-haspopup="dialog">Ver televisor en 3D</button></div>
  <small data-seller></small><div class="tools"><button class="primary" data-create>Preparar enlace y QR</button></div>
  <p role="status" data-status></p>
  <div data-ready hidden><div class="tv-link"><div data-qr></div><div><b>Enlace de tu tienda</b><input readonly aria-label="Enlace 3D"><div class="tools"><button data-copy>Copiar enlace</button><button data-code>Descargar QR</button></div></div></div>
@@ -105,9 +140,13 @@ export function mount(body,{account,client,products,active,preferred}){
    if(cached&&cached.expires>Date.now()){show(cached);return}
    campaign=null;ready.hidden=true;create.textContent='Preparar enlace y QR';notices('')
   }
+  get('[data-tv-preview]').onclick=()=>preview(models,model.value,active,p=>{
+   if(p.id!==model.value){model.value=p.id;model.onchange()}
+   create.focus({preventScroll:true})
+  })
   create.onclick=async()=>{
    if(!active()||create.disabled)return
-   ready.hidden=true;model.disabled=create.disabled=true;notices('Comprobando precio y disponibilidad…')
+   ready.hidden=true;get('[data-tv-preview]').disabled=model.disabled=create.disabled=true;notices('Comprobando precio y disponibilidad…')
    try{
     await Promise.all([window.qrcode||PTHAssets.load('offerQR'),window.PTHStudioJobs||PTHAssets.load('sellerComparison')])
     if(!active())return
@@ -123,7 +162,7 @@ export function mount(body,{account,client,products,active,preferred}){
     const item={p,link,qr:makeQR(link),label:label(p),expires:Date.now()+300000}
     items.set(p.id,item);show(item)
    }catch(e){items.delete(model.value);campaign=null;create.textContent='Preparar enlace y QR';if(active())notices(e.message||'No se pudo comprobar el catálogo.')}
-   finally{model.disabled=create.disabled=false}
+   finally{get('[data-tv-preview]').disabled=model.disabled=create.disabled=false}
   }
   tone.onchange=guard(message);format.onchange=guard(paint)
   get('[data-copy]').onclick=guard(async()=>{await copy(campaign.link);notices('Enlace preparado.')})

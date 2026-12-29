@@ -98,7 +98,7 @@
       const seller=el('button','Anuncio 3D con QR','pth-studio-primary');
       seller.type='button';
       seller.onclick=async()=>{
-       try{(await import('./sala-sales.mjs')).openStudio(this)}
+       try{(await import('./sala-sales.mjs?v=gestor1')).openStudio(this)}
        catch{this.message('No se pudo abrir el anuncio. Comprueba la conexión.',true)}
       };
       this.host.querySelector('.pth-studio-picker').prepend(seller);

@@ -1,0 +1,4 @@
+dialog#tv-preview{position:fixed;inset:0;margin:auto;border:0;padding:0;width:min(100vw,760px);height:100dvh;max-width:none;max-height:none;overflow:hidden;background:#edf3f5}
+#tv-preview::backdrop{background:#102949cc}
+#tv-preview iframe{display:block;width:100%;height:100%;border:0}
+#tv-preview>button{position:absolute;z-index:1;top:8px;right:12px;border:0;border-radius:12px;background:white;color:#123456;padding:12px;font:700 14px system-ui;cursor:pointer}

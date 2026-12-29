@@ -2975,6 +2975,7 @@ let catalogVisibleCount = CATALOG_PAGE_SIZE;
 
 function renderProducts() {
     window.PTHSala?.render();
+    window.PTHDashboard?.syncTV?.();
     if (catalogLoadError) {
         showCatalogLoadError(catalogLoadError.error, catalogLoadError.reload);
         return;
@@ -7583,7 +7584,7 @@ async function updatePedidoStatus(id, nuevoEstado) {
 
 function openSalesHub(page,order){
     if(page==='store' && commissionAccount?.presentationOnly) return openAftercare();
-    import('./sales-hub.mjs?v=20261229-sala').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
+    import('./sales-hub.mjs?v=20261229-vista1').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
 }
 
 // PEGA ESTA FUNCIÓN CORREGIDA
@@ -9973,7 +9974,7 @@ async function openSellerAcademy(trigger,focus,contextStep) {
 function loadShopFeature(name) {
     if (!shopFeatures.has(name)) shopFeatures.set(name,new Promise((resolve,reject)=>{
         const script = document.createElement('script');
-        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261226-mas1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
+        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261229-vista1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
         script.onload = resolve;
         script.onerror = () => {shopFeatures.delete(name);script.remove();reject(Error('Feature unavailable'));};
         document.head.append(script);

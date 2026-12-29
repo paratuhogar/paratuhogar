@@ -50,6 +50,11 @@
     #dp-links button{background:white;color:#144684;border:1px solid #cbdbee;padding:9px 5px;font-size:14px}
     #dp-links button span{font-size:18px}
     #dp-links #dp-store{background:#164883;color:white;grid-column:1/-1}
+    .dp:not([data-panel="resumen"]) #dp-tv,.dp #dp-tv[hidden],.pth-offline-settings-only #dp-tv{display:none}
+    .dp #dp-tv{display:flex;width:100%;max-width:620px;align-items:center;border-radius:15px;cursor:pointer;gap:12px;padding:11px 14px;border:0;background:linear-gradient(108deg,#102949,#145457);color:white;text-align:left}
+    #dp-tv svg{flex:none}
+    #dp-tv strong{flex:1;font-weight:800;line-height:1.35;font-size:16px;color:white}
+    #dp-tv small{display:block;font-size:12px;font-weight:600;color:#a7f2df}
     #dp-links #dp-academy{grid-column:1/-1;background:#e8f2ff;border-color:#d2e5ff;color:#133f80}
     #dp-academy svg{width:22px;height:22px}
     #dp-links #dp-services{display:none;grid-column:1/-1;flex-direction:column;gap:2px;background:#e8f1ff;color:#143e75}
@@ -238,6 +243,32 @@
     academy.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5L2 9ZM6 11v6q6 5 12 0v-6m4-2v8"/></svg>Academia Para Tu Hogar';
     academy.onclick=()=>openSellerAcademy(academy);
     requestService.after(academy);
+    const tv=create('button','dp-tv');
+    tv.type='button';tv.hidden=true;tv.setAttribute('aria-haspopup','dialog');
+    tv.innerHTML=`<svg width="60" height="44" viewBox="0 0 60 44" aria-hidden="true">
+        <rect x="1" y="1" width="58" height="35" rx="4" fill="#082339" stroke="#89e9cf"/>
+        <rect x="4" y="4" width="52" height="29" rx="2" fill="#ffab85"/>
+        <circle cx="41" cy="13" r="6" fill="#fff2bd"/>
+        <path d="M4 25 17 12 34 28 46 18 56 26V33H4Z" fill="#835f83"/>
+        <path d="M4 30 14 23 27 29 38 23 47 29 56 24V33H4Z" fill="#224165"/>
+        <path d="M30 37v5m-12 0h24" stroke="#89e9cf" stroke-width="2"/></svg>
+        <strong>Ver televisores en 3D<small>Compara tamaños y prepara tu anuncio</small></strong>
+        <svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="m4 3 7 7-7 7" stroke="#a7f2df" stroke-width="2" fill="none"/></svg>`;
+    function syncTV(){
+        tv.hidden=!window.PTHSala?.models(productosRaw).length||!!catalogLoadError||!navigator.onLine;
+    }
+    tv.onclick=async()=>{
+        const token=PTHSecureData.token(),id=PTHSecureData.accountId();
+        const active=()=>token&&id&&token===PTHSecureData.token()&&id===PTHSecureData.accountId()&&
+            window.currentUserData?.id===id&&!root.classList.contains('hidden')&&!tv.hidden;
+        if(!active()||tv.disabled)return;
+        tv.disabled=true;
+        try{
+            const {preview}=await import('./sala-sales.mjs?v=gestor1');
+            if(active())preview(productosRaw,null,active,product=>openSalesHub('sala',product.id));
+        }catch{if(active())alert('No se pudo abrir el visor. Comprueba tu conexión e inténtalo de nuevo.')}
+        finally{tv.disabled=false}
+    };
     heading.innerHTML='<div></div><button type="button" id="dp-return">Ir al catálogo →</button>';
     heading.firstChild.append(byId('gestor-home-date'),byId('gestor-home-title'));
     heading.querySelector('button').onclick=()=>showSection('catalogo');
@@ -352,7 +383,7 @@
     help.setAttribute('aria-label',help.title);help.setAttribute('aria-haspopup','dialog');
     help.onclick=()=>openSellerAcademy(help,({resumen:'inicio',pedidos:'historial',precios:'precios',comisiones:'comisiones',rendimiento:'resultados',mas:'ayuda',conexion:'conexion'})[root.dataset.panel==='mas'&&root.dataset.destination==='conexion'?'conexion':root.dataset.panel||root.dataset.destination]);
     heading.insertBefore(help,byId('dp-return'));
-    root.prepend(heading,nav);
+    root.prepend(heading,nav,tv);
     root.append(more,byId('pth-offline-work'));
     for(const [key,label] of Object.entries(sections)){
         const button=byId('btn-dash-'+key)||create('button','btn-dash-'+key);
@@ -435,6 +466,7 @@
         card.showModal();
     }
     function sync(section){
+        syncTV();
         root.dataset.panel=section;
         more.hidden=section!=='mas';
         for(const k of Object.keys(sections))byId('btn-dash-'+k).setAttribute('aria-pressed',String(k===section));
@@ -460,5 +492,5 @@
             byId('pth-offline-work').scrollIntoView({block:'start'});
         }else window.scrollTo(0,0);
     }
-    window.PTHDashboard={enter,sync,orders:showOrders,leave:clearPoll};
+    window.PTHDashboard={enter,sync,syncTV,orders:showOrders,leave:clearPoll};
 })();

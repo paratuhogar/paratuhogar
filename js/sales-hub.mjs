@@ -47,6 +47,8 @@ export async function open(initial='store',orderId){
  if(live?.open)return;
  const account=window.currentUserData,actor=window.PTHSecureData?.accountId(),session=window.PTHSecureData?.token();
  if(!session||!actor||account?.id!==actor){alert('Vuelve a iniciar sesión.');return}
+ const preferredTV=initial==='sala'?orderId:null;
+ if(preferredTV)orderId=null;
  const recordingReason=initial==='reason';
  if(recordingReason&&(!orderId||account.parent_id||!['admin','superadmin'].includes(account.rol)))return;
  const title=recordingReason?'Motivo de cancelación':'Mi tienda y ventas';
@@ -99,9 +101,9 @@ export async function open(initial='store',orderId){
   const ticket=++revision;
   if(page==='sala'){
    body.scrollTop=0;
-   const {mount}=await import('./sala-sales.mjs');
+   const {mount}=await import('./sala-sales.mjs?v=gestor1');
    const active=()=>context()&&revision===ticket;
-   if(active())mount(body,{account,client:supabaseClient,products:available(),active});
+   if(active())mount(body,{account,client:supabaseClient,products:available(),active,preferred:preferredTV});
    return;
   }
   const f={store,admin,reviews,today,stats,invite,offers}[page]||store;
