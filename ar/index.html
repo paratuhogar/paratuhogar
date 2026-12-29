@@ -29,10 +29,10 @@ async function start(){
  const zipped=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
  return new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
  }
- const [catalog,reply]=await Promise.all([load('lista-frio24'),fetch('https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/secure-data',{method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_DAuFcu0JjUo15yLDAev3MQ_9x5GIVXt'},body:JSON.stringify({action:'query',table:'productos',op:'select',columns:'id,nombre,precio,disponible,categoria',filters:[{method:'eq',column:'disponible',value:'SI'}],range:[0,999]}),cache:'no-store'}).then(r=>r.json())])
+ const [catalog,reply]=await Promise.all([load('lista-aneb27'),fetch('https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/secure-data',{method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_DAuFcu0JjUo15yLDAev3MQ_9x5GIVXt'},body:JSON.stringify({action:'query',table:'productos',op:'select',columns:'id,nombre,precio,disponible,categoria',filters:[{method:'eq',column:'disponible',value:'SI'}],range:[0,999]}),cache:'no-store'}).then(r=>r.json())])
  if(current()!==token)return location.reload()
  const live=new Map(reply.data.filter(p=>p.disponible==='SI'&&p.categoria?.trim().toUpperCase()==='MUNDO FRIO').map(p=>[p.id,p]))
- const products=catalog.filter(s=>live.has(s.uid))
+ const products=catalog.filter(s=>s.uid&&live.has(s.uid))
  for(const s of products)s.category=({chest:'Neveras',top:'Refrigeradores',side:'Refrigeradores',display:'Exhibidoras',ice:'Exhibidoras',mini:'Minibares',split:'Splits'})[s.kind]
  const focus=products.find(s=>s.slug===name)
  if(name!=='espacio'&&!focus){
@@ -60,7 +60,7 @@ async function start(){
  }
  msg.textContent='Preparando el modelo 3D…'
  const roomView=!focus||name.startsWith('p-')
- const pkg=await load(roomView?'sala-frio24':name.startsWith('mf-')?'frio-detalle24':name)
+ const pkg=await load(roomView?'sala-aneb27':name.startsWith('mf-')?'frio-detalle24':name)
   const [html,init]=pkg.models?pkg.models[name]:[pkg.html,""];const js=init+(roomView?'const specs='+JSON.stringify(catalog)+',visibleRows='+JSON.stringify(products.map(s=>({id:s.uid,precio:Number(live.get(s.uid).precio)})))+',focusId='+JSON.stringify(focus?.id??null)+';\n':'')+pkg.js;
  if(token!==current())return location.reload()
  document.open();document.write(html);document.close()
