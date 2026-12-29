@@ -141,7 +141,7 @@ async function build(check = false) {
     if (entry === 'storefront') {
       const split = await splitStorefront(source);
       // Share one download with core so the customer cards mount only once.
-      source = fs.readFileSync(path.join(root,'js/catalog-stock-dates.js'),'utf8') + ';\n' + split.core + ';\n' + fs.readFileSync(path.join(root,'js/shop-flow.js'),'utf8');
+      source = fs.readFileSync(path.join(root,'js/catalog-stock-dates.js'),'utf8') + ';\n' + split.core + ';\n' + fs.readFileSync(path.join(root,'js/shop-flow.js'),'utf8') + ';\n' + fs.readFileSync(path.join(root,'js/sala.js'),'utf8');
       emit('storefront-tools', (await minify(split.tools, options)).code + '\n', check);
     }
     const settings = entry === 'storefront' || entry === 'storefront-extras'
