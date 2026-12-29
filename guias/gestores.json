@@ -3,10 +3,10 @@
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
   "updatedAt": "2026-12-29",
-  "revision": "2026-12-29.2",
-  "bytes": 74043,
-  "sha256": "657074a4f725591bf7ed600d80f088d4f35af90808fe4881d519de3580767e12",
-  "lessonsSha256": "fb43b52a754779d48fe49d7a782ad97174562713ad4b9ea8aa39bde7353a8558",
+  "revision": "2026-12-29.3",
+  "bytes": 73998,
+  "sha256": "a1ce325caa00af50feb1ca5e964340182c5cc1afa0dda036107b31d50cff977f",
+  "lessonsSha256": "a388944e166e60c2fc5012f4ec5222d6112cdd0bd7c7ba40c1323a6232e3cace",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
     "inicio": {
@@ -901,7 +901,7 @@
       "date": "2026-12-22"
     },
     "seguimiento": {
-      "signature": "7aa6a76a08042d0b",
+      "signature": "c8e1a23482110a42",
       "date": "2026-12-29"
     },
     "pedido": {

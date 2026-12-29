@@ -1,4 +1,4 @@
-import {preview,tourNavigation} from './academy-tours.mjs?v=20261224-inicio1';
+import {preview,tourNavigation} from './academy-tours.mjs?v=20261229-posventa2';
 import {answer,clipNames,videoIds,showVideo,reportFile} from './academy-tools.mjs?v=20261224-inicio1';
 import {pathway,recommend,passMark,examQuestions,grade,solutions} from './academy-learning.mjs?v=20261224-inicio1';
 let groups,lessons;
@@ -143,13 +143,14 @@ export async function open({id,current,trigger,focus,scope,contextStep}){
      return /^[a-f0-9]{64}$/.test(info.lessonsSha256)?{version:info.lessonsSha256.slice(0,16),clips:info.clips}:null;
     })).catch(()=>null),ready
   ]);
-  const version=release?.version||'20261224-inicio1';
+  const version=release?.version||'20261229-posventa2';
   const clips=release?.clips||{};
   const videoList=g=>videoIds(clips,g.id);
   const recent=g=>{
    const when=Date.parse(release?.changes?.[g.id]?.date);
    return Number.isFinite(when)&&Date.now()-when<30*86400000;
   };
+  const aftercareFilm='<button class="video-link" data-action="aftercare-film"><b>▶</b><span>Una venta, mil oportunidades<small>Posventa · Voz y subtítulos · 45 s · 1,5 MB</small></span></button>';
   const videoButton=key=>`<button class="video-link" data-video="${key}"><b>▶</b><span>${clipNames[key]}<small>Vídeo interactivo · ${(clips[key].steps.length*2.4).toFixed(1).replace('.',',')} s · ${Math.ceil(clips[key].bytes/1000)} KB</small></span></button>`;
   if(!ensure())return;
   ({groups,lessons}=await import('./academy-lessons.mjs?v='+version));
@@ -327,16 +328,20 @@ export async function open({id,current,trigger,focus,scope,contextStep}){
    $('.hero').hidden=!!words.length||filter!=='Todas';
    $('.learn-nav').hidden=!!words.length;
    $('#results').textContent=items.length?(items.length===1?'1 resultado':items.length+' resultados'):'';
-   if(filter==='Vídeos'&&items.length){
+   const showFilm=!scope&&guides.some(g=>g.id==='seguimiento')&&
+    words.every(w=>plain('una venta mil oportunidades posventa whatsapp testimonio qr recomendaciones').includes(w));
+   if(filter==='Vídeos'&&(items.length||showFilm)){
     const ids=items.flatMap(videoList);
-    $('#results').textContent=ids.length+' vídeos · Solo se descargan al abrirlos';
-    $('#guides').innerHTML=ids.map(videoButton).join('');return;
+    $('#results').textContent=(ids.length+Number(showFilm))+' vídeos · Solo se descargan al abrirlos';
+    $('#guides').innerHTML=(showFilm?aftercareFilm:'')+ids.map(videoButton).join('');return;
    }
    if(filter==='Novedades'){
     items.sort((a,b)=>Date.parse(release.changes[b.id].date)-Date.parse(release.changes[a.id].date));
-    $('#results').textContent='Guías y vídeos nuevos o revisados en los últimos 30 días';
+    $('#results').textContent='Vídeo destacado y guías de los últimos 30 días';
    }
-   $('#guides').innerHTML=items.map(g=>{
+   const featured=showFilm&&(filter==='Novedades'||filter==='Todas'&&words.length);
+   if(featured&&filter==='Todas')$('#results').textContent=items.length+1+' resultados';
+   $('#guides').innerHTML=(featured?aftercareFilm:'')+items.map(g=>{
     const info=g.auto?'Acceso rápido':done(g)?'Completada':memory.items[g.id]&&!state(g).version?'Actualizada':state(g).version?'En curso':g.steps.length+' pasos';
     return `<button class="row" data-guide="${g.id}" data-color="${groups.indexOf(g.group)}">
      <i>${icon(g.icon)}</i><span>${esc(g.title)}<small>${esc(g.group)} · ${info}${videoList(g).length?' · ▶ Vídeo':''}${filter==='Novedades'?' · '+new Date(release.changes[g.id].date).toLocaleDateString('es',{timeZone:'UTC'}):''}</small></span>${icon(done(g)?'ok':'next')}</button>`;
@@ -357,6 +362,7 @@ export async function open({id,current,trigger,focus,scope,contextStep}){
     <button class="soft" data-action="show">${icon('target')} ${canSee?'Ver en mi pantalla':'Ver paso a paso'}</button></section>
     <div class="controls"><button data-action="prev" class="soft" ${index===0?'disabled':''}>Anterior</button>
     <button class="primary" data-action="next">${last?(lesson.auto?'Terminar':'Practicar'):'Siguiente'} ${icon('next')}</button></div>
+    ${lesson.id==='seguimiento'?aftercareFilm:''}
     ${videoList(lesson).map(videoButton).join('')}
     <p class="hint">Práctica sin envíos. Tu carrito y tus pedidos se mantienen intactos.</p>
     <details><summary>Ver todos los pasos</summary><ol>${steps.map((t,i)=>`<li><button data-step="${i}">${esc(label(t))}</button>${esc(t[1])}</li>`).join('')}</ol></details>
@@ -385,6 +391,7 @@ export async function open({id,current,trigger,focus,scope,contextStep}){
      <div class="demo"><small>Demostración · ${esc(place)}</small>
       ${rows.map((r,i)=>i===1?`<button class="target" data-action="next">${icon('target')}${esc(r)}</button>`:`<span>${esc(r)}</span>`).join('')}
      </div><p>${esc(step[1])}</p><small>Practica tocando la zona amarilla. Los datos son de ejemplo.</small>
+     ${lesson.id==='seguimiento'?aftercareFilm:''}
      ${videoList(lesson).map(videoButton).join('')}${controls}</section>`;
     box.scrollTop=0;$('h1').focus({preventScroll:true});
    }
@@ -526,6 +533,12 @@ export async function open({id,current,trigger,focus,scope,contextStep}){
     return attempt.answers.length===attempt.questions.length?submitAttempt():question();
    }
    if(action==='certificate'){origin='exam';return showCertificate()}
+   if(action==='aftercare-film'){
+    import('./aftercare-intro.mjs').then(({watch})=>{
+     if(ensure()&&b.isConnected)watch(lifetime.signal);
+    }).catch(()=>{if(b.isConnected)b.textContent='Reintentar vídeo de Posventa'});
+    return;
+   }
    if(action==='ask')return ask();
    if(action==='progress')return progress();
    if(action==='export'){

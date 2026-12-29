@@ -1,3 +1,4 @@
+import {first,watch} from './aftercare-intro.mjs';
 import {$,esc,css,copy,thumb,whatsapp,shortStore} from './sales-api.mjs';
 import {draft,internal,phone,pickup,productName,createCard} from './aftercare-messages.mjs';
 
@@ -53,6 +54,7 @@ export function createAftercare(account,current,orders){
   if(ticket!==serial||!valid())return;
   cards=data.cards.filter(c=>order(c));
   signature=key;stats=data.stats;
+  if(cards.some(c=>c.fresh))account.saleNotice=true;
   if(cards.length)css('aftercare');
   count();
   if(activeId&&!cards.some(c=>c.id===activeId)&&!manual)dialog?.close();
@@ -123,6 +125,7 @@ export function createAftercare(account,current,orders){
   dialog.append(ribbon);setTimeout(()=>ribbon.remove(),2000);
  }
  function present(rows){
+  account.saleNotice=true;
   if(rows.length===1)detail(rows[0],true);
   else{
    const n=rows.filter(c=>pending(c)&&allowed(c)).length;
@@ -153,7 +156,7 @@ export function createAftercare(account,current,orders){
   filter=filter||Object.keys(filters).find(k=>all.some(c=>group(c)===k))||'due';
   const rows=all.filter(c=>group(c)===filter);
   const metrics=stats?[[stats.happy||0,'Satisfechos'],[stats.reviews,'Testimonios'],[all.filter(c=>c.stage==='issue').length,'Incidencias']]:[];
-  show('<h2>Atención posventa</h2><small>Últimos 30 días y todos los pendientes</small>'+
+  show('<h2>Atención posventa</h2>'+btn('film','▶ Cómo funciona · 45 s · 1,5 MB')+'<small>Últimos 30 días y todos los pendientes</small>'+
    '<div class="ac-stats">'+metrics.map(([n,label])=>'<div><b>'+n+'</b>'+label+'</div>').join('')+'</div>'+
    (stats?'<small><b>Por recomendación · 30 días</b><br>'+units(stats.visits,'visita')+' · '+units(stats.orders,'pedido')+' · '+units(stats.delivered,'entregado')+'</small>':'')+
    '<div class="ac-filters">'+Object.entries(filters).map(([k,label])=>btn('filter:'+k,label+' ('+all.filter(c=>group(c)===k).length+')').replace('<button','<button aria-pressed="'+(filter===k)+'"')).join('')+'</div>'+
@@ -182,7 +185,32 @@ export function createAftercare(account,current,orders){
    '<section class="ac-ticket"><img src="'+thumb(p)+'" alt=""><div><small>Pedido '+esc(reference(o))+'</small><strong>'+esc(name||'Equipo')+'</strong>'+(o.producto?.includes(' + ')?'<small>y más equipos</small>':'')+'</div>'+credit([o])+'</section>'+
    actions+btn('list','Ver toda la posventa','ac-link')+
    (celebrate?'<small>Un cliente satisfecho puede ser el comienzo de muchas ventas más.</small>':''),'Venta exitosa');
+  const start=$('[data-ac=recommend]',dialog);
+  if(start&&first(account.id,'recorrido',true))guide(0);
   $('main img',dialog).onerror=e=>{e.target.onerror=null;e.target.src='/icons/product-placeholder.svg'};
+ }
+ // Explain the real controls without pressing them or changing the order.
+ function guide(index){
+  const steps=[
+   ['recommend','Agradece la compra y revisa el enlace de tu tienda antes de abrir WhatsApp.'],
+   ['review','Pide una opinión o foto solo con permiso. Si hay un problema, elige Solo atención.'],
+   ['outcome','Al volver, registra la respuesta o programa un recordatorio. Respeta a quien no desea mensajes.']
+  ];
+  const last=$('[data-ac-step]',dialog);
+  last?.remove();
+  $('.ac-highlight',dialog)?.classList.remove('ac-highlight');
+  if(!steps[index])return;
+  const [key,copy]=steps[index],target=$('[data-ac='+key+']',dialog);
+  if(!target)return;
+  target.classList.add('ac-highlight');
+  const tip=document.createElement('aside');
+  tip.dataset.acStep=index;
+  tip.tabIndex=-1;
+  tip.innerHTML='<strong>'+ (index+1)+' de 3 · '+esc(target.textContent)+'</strong><p>'+copy+'</p>'+
+   tools(btn('skip','Omitir','ac-link'),btn('step:'+(index+1),index===2?'Listo':'Siguiente'));
+  const row=target.closest('.ac-tools')||target;
+  row.before(tip);
+  if(index){tip.focus({preventScroll:true});tip.scrollIntoView({block:'center'})}
  }
  const link=async()=>{
   const url=await shortStore({id:account.id,nombre:account.name},{aftercare:true});
@@ -224,6 +252,12 @@ export function createAftercare(account,current,orders){
  }
  async function action(key){
   const [op,arg,n]=key.split(':');
+  if(op==='film')return watch(account.campaign.signal);
+  if(op==='step'||op==='skip'){
+   guide(op==='skip'?-1:Number(arg));
+   if(!$('[data-ac-step]',dialog))$('[data-ac=recommend]',dialog)?.focus();
+   return;
+  }
   if(op==='list')return open();
   if(op==='filter'||op==='more')return list(arg,Number(n)||25);
   if(op==='card')return card();

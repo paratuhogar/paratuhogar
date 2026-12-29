@@ -1,0 +1,25 @@
+dialog.pth-film{box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;border:0;width:min(424px,94vw);max-width:none;max-height:94dvh;overflow:auto;border-radius:24px;background:white;color:#123667;font:550 15px/1.45 Manrope,system-ui,sans-serif;box-shadow:0 20px 70px #05182f66;color-scheme:light}
+.pth-film::backdrop{background:#061a39b5}
+.pth-film button,.pth-film a{display:flex;align-items:center;justify-content:center;border:0;cursor:pointer;font:800 15px/1.2 Manrope,system-ui,sans-serif;padding:10px;min-height:44px;border-radius:13px;text-align:center;color:inherit;text-decoration:none;background:transparent}
+.pth-film .pf-close{position:absolute;top:6px;right:6px;width:44px;color:white;font-size:28px;z-index:1}
+.pth-film :is(button,a,video):focus-visible{outline:3px solid #d18b13;outline-offset:-4px}
+.pf-hero{position:relative;background:linear-gradient(122deg,#0c2c5d,#144781);color:white;padding:25px 21px}
+.pf-hero small{color:#89f2d4;font-size:12px;font-weight:850;letter-spacing:1.3px}
+.pf-hero h2{position:relative;font-size:clamp(20px,6.2vw,29px);font-weight:850;line-height:1.1;margin:13px 0 0;letter-spacing:-.7px;z-index:1}
+.pf-hero svg{position:absolute;width:23%;right:3%;bottom:17px}
+.pf-body{display:grid;gap:6px;padding:19px 21px}
+.pf-body p,.pf-player p{margin:0}
+.pf-body ul{list-style:disc;padding:0 0 0 18px;margin:5px 0 11px;color:#405873}
+.pf-body li{margin:4px 0}
+.pf-body li::marker{color:#007554}
+.pf-body .pf-play{min-height:50px;background:#006649;color:white}
+.pf-body [data-explore]{background:#edf4fb}
+.pf-body small,.pf-player small{text-align:center;font-size:13px}
+.pf-player{background:#0c2851;color:white;display:grid;justify-items:center;padding:14px 12px 12px;gap:9px}
+.pf-player strong{padding:2px 32px 5px 0}
+.pf-player video{background:#071e3e;border-radius:12px;width:min(100%,37dvh);aspect-ratio:9/16}
+.pf-player div{display:flex;align-items:stretch;gap:6px}
+.pf-player a{background:#224679;font-size:14px}
+.pf-player a:last-child{background:#006649}
+.pf-player small{color:#c6d9ef}
+.pf-hero h2:focus{outline:none}

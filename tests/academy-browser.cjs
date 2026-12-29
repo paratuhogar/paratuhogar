@@ -7,7 +7,7 @@ const out=process.env.PTH_ACADEMY_SHOTS;
 (async()=>{
  const videos=[];
  const f=await startFixture({route(req,res,url){
-   if(/^\/assets\/academia\/[a-z]+\.mp4$/.test(url.pathname)){
+   if(url.pathname==='/assets/posventa/una-venta.mp4'||/^\/assets\/academia\/[a-z]+\.mp4$/.test(url.pathname)){
     videos.push(url.pathname);
     const b=fs.readFileSync(url.pathname.slice(1));
     const match=/bytes=(\d+)-(\d*)/.exec(req.headers.range||'');
@@ -81,6 +81,7 @@ const out=process.env.PTH_ACADEMY_SHOTS;
     await click('[data-action=home]');
     await click('[data-filter="Vídeos"]');
     assert.equal(await inside('[data-video]').count(),26);assert.equal(videos.length,0);
+    assert.equal(await inside('[data-action=aftercare-film]').count(),1);
     await click('[data-video="pedido"]');
     await inside('video').waitFor({state:'attached'});
     await inside('video').evaluate(v=>new Promise((resolve,reject)=>{
@@ -96,6 +97,19 @@ const out=process.env.PTH_ACADEMY_SHOTS;
     await click('header [data-action=return]');await click('[data-action=home]');
     await click('[data-filter=Todas]');
     assert.deepEqual([...new Set(videos)],['/assets/academia/pedido.mp4']);
+    await click('[data-filter=Novedades]');
+    await inside('[data-action=aftercare-film]').waitFor();
+    assert.ok(!videos.some(url=>url.includes('posventa')));
+    await click('[data-action=aftercare-film]');
+    const video=page.locator('.pth-film video');
+    await video.waitFor();
+    await page.waitForFunction(()=>document.querySelector('.pth-film video')?.readyState>=2);
+    assert.equal(await video.evaluate(v=>Math.round(v.duration)),45);
+    const share=await page.locator('.pth-film a[target]').getAttribute('href');
+    assert.ok(decodeURIComponent(share).endsWith('https://paratuhogar.org/assets/posventa/una-venta.mp4'));
+    await page.locator('.pth-film .pf-close').click();
+    await video.waitFor({state:'detached'});
+    await click('[data-filter=Todas]');
    }
    if(width===320||width===390||width===1280){
     await click('[data-action=route]');await snap('Ruta');

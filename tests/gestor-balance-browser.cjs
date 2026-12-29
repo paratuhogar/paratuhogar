@@ -44,7 +44,8 @@ async function scenario(role, check, withNotice=false) {
                 const file=path.resolve(__dirname,'..','.'+url.pathname);
                 if (fs.existsSync(file)) return route.fulfill({path:file});
             }
-            if(withNotice&&url.pathname==='/rest/v1/rpc/pth_aftercare'){
+            if(url.pathname==='/rest/v1/rpc/pth_aftercare'){
+                if(!withNotice)return route.fulfill({json:{cards:[]}});
                 const {p_id,p_action,p_ids}=req.postDataJSON();
                 assert.equal(p_id,actor.id);
                 return route.fulfill({json:p_action==='seen'?{ids:p_ids}:{cards:[{id:'libre',fresh:true,stage:'pending',rev:0}]}});
@@ -316,4 +317,45 @@ test('subgestor can contact their customer and sees only their own commission in
     await popup.locator('[data-ac=review]').click();
     assert.doesNotMatch(await popup.locator('textarea').inputValue(),/gestor|comisi|2\.05|10\.25/i);
     await popup.locator('[data-ac=close]').click();
+},true));
+
+test('launch notice is local, optional and scoped to the current account',()=>scenario('seller',async(page,balance,state)=>{
+    const intro=page.locator('.pth-film[open]'), downloads=[];
+    page.on('request',req=>{if(req.url().includes('/assets/posventa/'))downloads.push(req.url())});
+    await intro.locator('[data-play]').waitFor();
+    assert.deepEqual(downloads,[]);
+    if(process.env.PTH_REVIEW_SHOTS)await page.screenshot({path:process.env.PTH_REVIEW_SHOTS+'/aviso.png'});
+    await intro.getByText('Ahora no').click();
+    await reopen(page);
+    await page.waitForTimeout(2400);
+    assert.equal(await intro.count(),0);
+    await state.switchTo('b');
+    await intro.locator('[data-explore]').waitFor();
+    assert.deepEqual(downloads,[]);
+    await intro.locator('[data-explore]').click();
+    await page.locator('.ac [data-ac=film]').waitFor();
+    assert.deepEqual(downloads,[]);
+    const loading=page.waitForRequest(/una-venta\.mp4/);
+    await page.locator('.ac [data-ac=film]').click();
+    await intro.locator('video').waitFor();
+    await loading;
+    assert.ok(downloads.length);
+    await page.evaluate(()=>setCommissionAccount(null));
+    assert.equal(await page.locator('dialog.pth-film[open],dialog.ac[open]').count(),0);
+}));
+
+test('first sale explains the controls once without activating WhatsApp',()=>scenario('subgestor',async page=>{
+    const popup=page.locator('dialog.ac[open]');
+    await popup.locator('[data-ac-step="0"]').waitFor();
+    if(process.env.PTH_REVIEW_SHOTS)await page.screenshot({path:process.env.PTH_REVIEW_SHOTS+'/recorrido.png'});
+    for(const [i,key] of ['recommend','review','outcome'].entries()){
+        assert.equal(await popup.locator('.ac-highlight').getAttribute('data-ac'),key);
+        await popup.locator('[data-ac="step:'+(i+1)+'"]').click();
+    }
+    assert.equal(await popup.locator('textarea,[data-ac-step],.ac-highlight').count(),0);
+    await popup.locator('[data-ac=close]').click();
+    await reopen(page);
+    await popup.locator('[data-ac=recommend]').waitFor();
+    assert.equal(await popup.locator('[data-ac-step]').count(),0);
+    assert.equal(await page.locator('.pth-film[open]').count(),0);
 },true));

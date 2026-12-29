@@ -873,7 +873,12 @@ async function processRegister() {
         const initialNotices = Promise.resolve(welcomeNotice).then(() => {
             if (!localDisplay && window.PTHWorkView.isCurrentSetup(setupVersion)) return window.PTHFeedbackAnnouncement?.show();
         }).catch(() => {});
-        if (noticeAccount) noticeAccount.initialNotices = initialNotices;
+        if (noticeAccount) {
+            noticeAccount.initialNotices = initialNotices;
+            if (['gestor','subgestor'].includes(window.currentUserData.rol)) {
+                initialNotices.then(() => scheduleAftercareIntro(noticeAccount));
+            }
+        }
     }
 
     const btnLogout = document.getElementById('btn-logout');
@@ -4850,12 +4855,39 @@ function isCommissionAccountCurrent(account) {
         && account.token === window.PTHSecureData.token() && !offlineStorefront.usingCopy());
 }
 
+function scheduleAftercareIntro(account) {
+    const current = () => isCommissionAccountCurrent(account) && sellerAcademyAccount() === account.id;
+    if (!current()) return;
+    try { if (localStorage.getItem('pth_posventa_v1:aviso:' + account.id)) return; } catch {}
+    // Defer to another login if the seller has already started work or has a sale to attend to.
+    const busy = () => !current() || document.hidden || !navigator.onLine || account.saleNotice ||
+        !document.getElementById('sec-catalogo')?.getClientRects().length ||
+        document.getElementById('search-bar')?.value || (typeof cart!=='undefined' && cart.length) || window.PTHPendingCheckoutUI?.cartLocked?.() ||
+        document.activeElement?.matches('input,textarea,select,[contenteditable=true]') ||
+        document.querySelector('#pth-academy,#gestor-balance[data-previous],#gestor-balance.is-credit') ||
+        [...document.querySelectorAll('dialog[open],[aria-modal=true],.fixed.inset-0,#cart-modal,#detail-modal,#referral-notice')]
+            .some(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+    const timer = setTimeout(async () => {
+        if (busy()) return stop();
+        try {
+            const {announce} = await import('./aftercare-intro.mjs');
+            if (!wait.signal.aborted && !busy()) announce(account,current);
+        } catch { /* Retry on a later login. */ } finally { stop(); }
+    }, 2000);
+    const wait = new AbortController();
+    function stop() { clearTimeout(timer); wait.abort(); account.campaign.signal.removeEventListener('abort',stop); }
+    account.campaign.signal.addEventListener('abort',stop,{once:true});
+    for (const type of ['pointerdown','keydown','wheel']) {
+        document.addEventListener(type,stop,{signal:wait.signal,passive:true});
+    }
+}
+
 async function openAftercare(manual=true) {
     const account=commissionAccount;
     if (!isCommissionAccountCurrent(account)) return;
     if (!manual && !account.aftercare && !myOrdersData.some(o=>o.estado==='Entregado' && getOrderCommission(o)>0)) return;
     try {
-        const {createAftercare}=await import('./aftercare.mjs');
+        const {createAftercare}=await import('./aftercare.mjs?v=2');
         const current=()=>isCommissionAccountCurrent(account);
         if (!current()) return;
         account.aftercare ??= createAftercare(account,current,()=>myOrdersData);
@@ -4867,6 +4899,7 @@ async function openAftercare(manual=true) {
 }
 function setCommissionAccount(user) {
     clearTimeout(commissionAccount?.aftercareTimer);
+    commissionAccount?.campaign.abort();
     commissionAccount?.aftercare?.dispose();
     commissionAccount?.removeWelcome?.();
     window.PTHResults?.clear();
@@ -4890,7 +4923,7 @@ function setCommissionAccount(user) {
     const token = window.PTHSecureData.token();
     const active = user?.id && token && user.id === window.PTHSecureData.accountId();
     commissionAccount = active ? {
-        id: user.id, name: user.nombre, token, ordersReady: false, ordersRevision: 0,
+        id: user.id, name: user.nombre, token, campaign: new AbortController(), ordersReady: false, ordersRevision: 0,
         payoutRevision: 0, loading: true, updatedAt: 0
     } : null;
     myOrdersData = [];
@@ -9922,7 +9955,7 @@ async function openSellerAcademy(trigger,focus,contextStep) {
     if (!id || trigger.disabled) return;
     trigger.setAttribute('aria-busy','true');
     try {
-        const academy=await import('./academy.mjs?v=20261224-inicio1');
+        const academy=await import('./academy.mjs?v=20261229-posventa2');
         if (sellerAcademyAccount()===id) await academy.open({id,trigger,current:sellerAcademyAccount,focus,contextStep});
     } catch {
         if (sellerAcademyAccount()===id) alert('No pudimos abrir la Academia. Comprueba tu conexión e inténtalo de nuevo.');
