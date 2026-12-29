@@ -875,7 +875,7 @@ async function processRegister() {
         }).catch(() => {});
         if (noticeAccount) {
             noticeAccount.initialNotices = initialNotices;
-            if (['gestor','subgestor'].includes(window.currentUserData.rol)) {
+            if (noticeAccount.canPresent) {
                 initialNotices.then(() => scheduleAftercareIntro(noticeAccount));
             }
         }
@@ -4870,7 +4870,7 @@ function scheduleAftercareIntro(account) {
     const timer = setTimeout(async () => {
         if (busy()) return stop();
         try {
-            const {announce} = await import('./aftercare-intro.mjs?v=20261229-posventa3');
+            const {announce} = await import('./aftercare-intro.mjs?v=20261229-posventa4');
             if (!wait.signal.aborted && !busy()) announce(account,current);
         } catch { /* Retry on a later login. */ } finally { stop(); }
     }, 2000);
@@ -4885,9 +4885,10 @@ function scheduleAftercareIntro(account) {
 async function openAftercare(manual=true) {
     const account=commissionAccount;
     if (!isCommissionAccountCurrent(account)) return;
+    if (!manual && account.presentationOnly) return;
     if (!manual && !account.aftercare && !myOrdersData.some(o=>o.estado==='Entregado' && getOrderCommission(o)>0)) return;
     try {
-        const {createAftercare}=await import('./aftercare.mjs?v=3');
+        const {createAftercare}=await import('./aftercare.mjs?v=4');
         const current=()=>isCommissionAccountCurrent(account);
         if (!current()) return;
         account.aftercare ??= createAftercare(account,current,()=>myOrdersData);
@@ -4922,7 +4923,12 @@ function setCommissionAccount(user) {
     if (currentMyOrdersFilter === 'NUEVOS_ENLACE') currentMyOrdersFilter = 'TODOS';
     const token = window.PTHSecureData.token();
     const active = user?.id && token && user.id === window.PTHSecureData.accountId();
+    const role = String(user?.rol).toLowerCase();
+    const salesAdmin = active && window.PTHWorkView.canSwitch(user) && role !== 'logistica';
     commissionAccount = active ? {
+        canPresent: salesAdmin || ['gestor','subgestor'].includes(role),
+        // The shop and aftercare RPCs only accept the exact admin and superadmin role codes.
+        presentationOnly: salesAdmin && !['admin','superadmin'].includes(user.rol),
         id: user.id, name: user.nombre, token, campaign: new AbortController(), ordersReady: false, ordersRevision: 0,
         payoutRevision: 0, loading: true, updatedAt: 0
     } : null;
@@ -7574,6 +7580,7 @@ async function updatePedidoStatus(id, nuevoEstado) {
 }
 
 function openSalesHub(page,order){
+    if(page==='store' && commissionAccount?.presentationOnly) return openAftercare();
     import('./sales-hub.mjs?v=20261229-posventa1').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
 }
 

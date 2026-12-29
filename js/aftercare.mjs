@@ -1,4 +1,4 @@
-import {first} from './aftercare-intro.mjs?v=20261229-posventa3';
+import {announce,first} from './aftercare-intro.mjs?v=20261229-posventa4';
 import {$,esc,css,copy,thumb,whatsapp,shortStore} from './sales-api.mjs';
 import {draft,internal,phone,pickup,productName,createCard} from './aftercare-messages.mjs';
 
@@ -19,6 +19,7 @@ const group=c=>c.stage==='issue'&&!c.blocked?'issue':ready(c)?'due':pending(c)?'
 
 export function createAftercare(account,current,orders){
  const badge=$('#aftercare-alert');
+ const introButton=account.canPresent?btn('intro','Ver presentación'):'';
  let cards=[],stats,dialog,timer,signature,disposed=false,serial=0,busy=false,activeId,cardURL;
  const valid=()=>!disposed&&current();
  let source,byId;
@@ -103,6 +104,7 @@ export function createAftercare(account,current,orders){
     if(!b||!valid())return;
     if(b.dataset.ac==='close'){box.close();return}
     if(busy)return;
+    if(b.dataset.ac==='intro')return announce(account,valid,{replay:true});
     busy=true;b.disabled=true;status('');
     try{await action(b.dataset.ac)}catch(error){if(box===dialog&&box.open)status(error.message||'No se pudo completar. Reintenta.')}
     finally{b.disabled=false;busy=false}
@@ -138,6 +140,9 @@ export function createAftercare(account,current,orders){
  async function open(){
   if(!valid())return;
   clearTimeout(retry);
+  if(account.presentationOnly)return show('<h2>Atención posventa</h2>'+
+   '<p>Esta cuenta tiene acceso a la presentación. Los pedidos se consultan desde la cuenta que hizo la venta.</p>'+
+   '<p>Antes de escribir, revisa el enlace de la tienda. Si hay un problema, elige Solo atención. Para compartir una opinión o foto, pide permiso.</p>'+introButton);
   show('<h2>Atención posventa</h2><p>Actualizando tus ventas…</p>');
   const box=dialog;
   try{
@@ -147,7 +152,7 @@ export function createAftercare(account,current,orders){
    if(unread.length){box.close();return}
    list();
   }catch{
-   if(valid()&&box.open)show('<h2>Posventa sin conexión</h2><p>No pudimos comprobar tus pedidos. Tus pendientes se conservan.</p>'+btn('list','Reintentar','ac-primary'));
+   if(valid()&&box.open)show('<h2>Posventa sin conexión</h2><p>No pudimos comprobar tus pedidos. Tus pendientes se conservan.</p>'+btn('list','Reintentar','ac-primary')+introButton);
   }
  }
  function list(filter,limit=25){
@@ -156,7 +161,7 @@ export function createAftercare(account,current,orders){
   filter=filter||Object.keys(filters).find(k=>all.some(c=>group(c)===k))||'due';
   const rows=all.filter(c=>group(c)===filter);
   const metrics=stats?[[stats.happy||0,'Satisfechos'],[stats.reviews,'Testimonios'],[all.filter(c=>c.stage==='issue').length,'Incidencias']]:[];
-  show('<h2>Atención posventa</h2><small>Últimos 30 días y todos los pendientes</small>'+
+  show('<h2>Atención posventa</h2><small>Últimos 30 días y todos los pendientes</small>'+introButton+
    '<div class="ac-stats">'+metrics.map(([n,label])=>'<div><b>'+n+'</b>'+label+'</div>').join('')+'</div>'+
    (stats?'<small><b>Por recomendación · 30 días</b><br>'+units(stats.visits,'visita')+' · '+units(stats.orders,'pedido')+' · '+units(stats.delivered,'entregado')+'</small>':'')+
    '<div class="ac-filters">'+Object.entries(filters).map(([k,label])=>btn('filter:'+k,label+' ('+all.filter(c=>group(c)===k).length+')').replace('<button','<button aria-pressed="'+(filter===k)+'"')).join('')+'</div>'+

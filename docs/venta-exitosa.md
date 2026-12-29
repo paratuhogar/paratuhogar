@@ -4,6 +4,8 @@ El aviso aparece una vez por cuenta y pedido cuando la entrega está confirmada 
 
 ## Operación
 
+* La presentación de Posventa aparece una vez por cuenta en el navegador, cuando el catálogo está libre. Está disponible para gestores, subgestores y todos los administradores en «Vender como gestor». Con el rol `administrador`, Mi tienda y ventas abre directamente la presentación de Posventa sin consultar pedidos. Los avisos de venta tienen prioridad.
+* Para repetirla, abre Mi tienda y ventas → Posventa → Ver presentación. Volver a Posventa conserva el filtro y los pedidos visibles. Repetir la presentación no consulta Supabase ni modifica el recorrido de la primera venta.
 * El aviso agrupa ventas. Al cerrar queda disponible el trabajo sin atender. También se entra por Mi tienda y ventas → Posventa junto a Copiar enlace, desde Hoy o desde Testimonios.
 * La invitación usa el enlace corto de la cuenta activa. Solo atención sirve para resolver dudas, sin solicitud de difusión. Abrir WhatsApp no demuestra envío. La respuesta se registra al volver. Recordar mañana vence en 24 horas y Aún no responde en 48 horas. Las tareas vencidas vuelven al contador y a Por atender.
 * Hay un problema pausa las invitaciones al mismo teléfono y permite reportar una garantía. Se reanudan al marcar resuelta la incidencia. No desea mensajes excluye el número en la agenda de la cuenta.

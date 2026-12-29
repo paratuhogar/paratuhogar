@@ -10,6 +10,8 @@ async function scenario(role, check, withNotice=false) {
     const fixture = await startFixture();
     const actor = fixture.actors.a;
     const child = role === 'subgestor';
+    const admin = ['admin','administrador','superadmin'].includes(role);
+    if (admin) actor.rol=role;
     if (child) actor.parent_id = fixture.actors.b.id;
     if (role === 'staff') Object.assign(actor, {nombre: 'Marcel Montano', rol:'superadmin'});
     const orders = [
@@ -25,7 +27,7 @@ async function scenario(role, check, withNotice=false) {
     for (const order of fixture.f.rows.pedidos) order.producto = 'Equipo de prueba';
     fixture.f.rows.pedidos.push(...orders);
     let sequence = 0;
-    const state = {reserved:['reservado'], calls:0, personalReads:0, current:actor, addCommission(amount) {
+    const state = {aftercareReads:0, reserved:['reservado'], calls:0, personalReads:0, current:actor, addCommission(amount) {
         fixture.f.rows.pedidos.push({...orders[0],id:'new-'+(++sequence),comision_total:amount,comision_subgestor:amount/5});
     }};
     const browser = await (process.env.PTH_WEBKIT ? webkit : chromium).launch({
@@ -45,6 +47,7 @@ async function scenario(role, check, withNotice=false) {
                 if (fs.existsSync(file)) return route.fulfill({path:file});
             }
             if(url.pathname==='/rest/v1/rpc/pth_aftercare'){
+                state.aftercareReads++;
                 if(!withNotice)return route.fulfill({json:{cards:[]}});
                 const {p_id,p_action,p_ids}=req.postDataJSON();
                 assert.equal(p_id,actor.id);
@@ -84,7 +87,7 @@ async function scenario(role, check, withNotice=false) {
             localStorage.setItem('pth_secure_token',token);
             localStorage.setItem('pth_secure_token_expires_at',String(until));
             localStorage.setItem('pth_session',JSON.stringify({name:actor.nombre,isAdmin:false,data:{...actor,password:'__session__'}}));
-            if(role==='staff') localStorage.setItem('pth_work_view:'+actor.id,'gestor');
+            if(['staff','admin','administrador','superadmin'].includes(role)) localStorage.setItem('pth_work_view:'+actor.id,'gestor');
         }, {actors:fixture.actors,tokens:fixture.tokens,until:fixture.until,role});
         await page.goto(fixture.origin,{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-pth-work-loading') && typeof productosRaw!=='undefined' && productosRaw.length>0);
@@ -319,6 +322,62 @@ test('subgestor can contact their customer and sees only their own commission in
     await popup.locator('[data-ac=close]').click();
 },true));
 
+async function checkPresentation(page,state,role) {
+    const intro=page.locator('dialog.pth-posventa-intro[open]');
+    const panel=page.locator('dialog.ac[open]');
+    const replay=panel.getByRole('button',{name:'Ver presentación'});
+    await replay.waitFor();
+    if(role==='administrador') {
+        assert.equal(state.aftercareReads,0);
+        assert.equal(await panel.locator('.ac-filters,.ac-row,.ac-stats').count(),0);
+    } else await panel.locator('[data-ac="filter:later"]').click();
+    const count=state.aftercareReads;
+    if(process.env.PTH_REVIEW_SHOTS)await page.screenshot({path:path.join(process.env.PTH_REVIEW_SHOTS,role+'-panel.png')});
+    for(const close of ['button','escape']){
+        await replay.click();
+        await intro.getByRole('heading').waitFor();
+        assert.equal(await intro.locator('video').count(),0);
+        if(close==='button')await intro.getByText('Volver a Posventa').click();
+        else await page.keyboard.press('Escape');
+        await intro.waitFor({state:'detached'});
+        assert.ok(await replay.evaluate(el=>document.activeElement===el));
+    }
+    if(role!=='administrador')assert.equal(await panel.locator('[data-ac="filter:later"]').getAttribute('aria-pressed'),'true');
+    assert.equal(state.aftercareReads,count);
+}
+
+for(const role of ['admin','administrador','superadmin']){
+    test(role+' sees the notice only in sales view and can replay it locally',()=>scenario(role,async(page,balance,state)=>{
+        const intro=page.locator('dialog.pth-posventa-intro[open]');
+        await page.locator('#qo-more').click();
+        await page.locator('#qo-sheet [data-target="btn-sales-to-admin"]').click();
+        await page.locator('#btn-admin-to-sales').waitFor();
+        await page.waitForTimeout(2200);
+        assert.equal(await intro.count(),0);
+        await page.locator('#btn-admin-to-sales').click();
+        await intro.locator('[data-explore]').waitFor();
+        if(process.env.PTH_REVIEW_SHOTS)await page.screenshot({path:path.join(process.env.PTH_REVIEW_SHOTS,role+'-intro.png')});
+        await intro.locator('[data-explore]').click();
+        await checkPresentation(page,state,role);
+        if(role==='administrador'){
+            await page.locator('dialog.ac [data-ac=close]').click();
+            await page.locator('#qo-more').click();
+            await page.locator('#qo-sheet [data-target="tab-dash"]').click();
+            await page.locator('#dp-store').click();
+            await page.locator('dialog.ac [data-ac=intro]').waitFor();
+            assert.equal(state.aftercareReads,0);
+        }
+        await page.locator('dialog.ac [data-ac=intro]').click();
+        await page.evaluate(()=>setCommissionAccount(null));
+        assert.equal(await page.locator('dialog.pth-posventa-intro[open],dialog.ac[open]').count(),0);
+    }));
+}
+
+test('child seller can replay the presentation without reading sales again',()=>scenario('subgestor',async(page,balance,state)=>{
+    await page.locator('.pth-posventa-intro [data-explore]').click();
+    await checkPresentation(page,state,'subgestor');
+}));
+
 test('launch notice is local, optional and scoped to the current account',()=>scenario('seller',async(page,balance,state)=>{
     const intro=page.locator('.pth-posventa-intro[open]'), downloads=[];
     page.on('request',req=>{if(req.url().includes('/assets/posventa/'))downloads.push(req.url())});
@@ -336,6 +395,7 @@ test('launch notice is local, optional and scoped to the current account',()=>sc
     await intro.locator('[data-explore]').click();
     await page.locator('dialog.ac[open]').getByRole('heading',{name:'Atención posventa'}).waitFor();
     await page.locator('.ac [data-ac=card]').waitFor();
+    await checkPresentation(page,state,'gestor');
     assert.equal(await page.locator('.ac [data-ac=film],.ac video').count(),0);
     assert.deepEqual(downloads,[]);
     await page.evaluate(()=>setCommissionAccount(null));
