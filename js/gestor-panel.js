@@ -51,10 +51,10 @@
     #dp-links button span{font-size:18px}
     #dp-links #dp-store{background:#164883;color:white;grid-column:1/-1}
     .dp:not([data-panel="resumen"]) #dp-tv,.dp #dp-tv[hidden],.pth-offline-settings-only #dp-tv{display:none}
-    .dp #dp-tv{display:flex;width:100%;max-width:620px;align-items:center;border-radius:15px;cursor:pointer;gap:12px;padding:11px 14px;border:0;background:linear-gradient(108deg,#102949,#145457);color:white;text-align:left}
+    .dp #dp-tv{display:flex;width:100%;max-width:620px;align-items:center;border-radius:15px;cursor:pointer;gap:12px;padding:11px 14px;border:0;background:#be1231;color:white;text-align:left}
     #dp-tv svg{flex:none}
     #dp-tv strong{flex:1;font-weight:800;line-height:1.35;font-size:16px;color:white}
-    #dp-tv small{display:block;font-size:12px;font-weight:600;color:#a7f2df}
+    #dp-tv small{display:block;font-size:12px;font-weight:600;color:white}
     #dp-links #dp-academy{grid-column:1/-1;background:#e8f2ff;border-color:#d2e5ff;color:#133f80}
     #dp-academy svg{width:22px;height:22px}
     #dp-links #dp-services{display:none;grid-column:1/-1;flex-direction:column;gap:2px;background:#e8f1ff;color:#143e75}
@@ -246,14 +246,14 @@
     const tv=create('button','dp-tv');
     tv.type='button';tv.hidden=true;tv.setAttribute('aria-haspopup','dialog');
     tv.innerHTML=`<svg width="60" height="44" viewBox="0 0 60 44" aria-hidden="true">
-        <rect x="1" y="1" width="58" height="35" rx="4" fill="#082339" stroke="#89e9cf"/>
+        <rect x="1" y="1" width="58" height="35" rx="4" fill="#082339" stroke="white"/>
         <rect x="4" y="4" width="52" height="29" rx="2" fill="#ffab85"/>
         <circle cx="41" cy="13" r="6" fill="#fff2bd"/>
         <path d="M4 25 17 12 34 28 46 18 56 26V33H4Z" fill="#835f83"/>
         <path d="M4 30 14 23 27 29 38 23 47 29 56 24V33H4Z" fill="#224165"/>
-        <path d="M30 37v5m-12 0h24" stroke="#89e9cf" stroke-width="2"/></svg>
+        <path d="M30 37v5m-12 0h24" stroke="white" stroke-width="2"/></svg>
         <strong>Ver televisores en 3D<small>Compara tamaños y prepara tu anuncio</small></strong>
-        <svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="m4 3 7 7-7 7" stroke="#a7f2df" stroke-width="2" fill="none"/></svg>`;
+        <svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="m4 3 7 7-7 7" stroke="white" stroke-width="2" fill="none"/></svg>`;
     function syncTV(){
         tv.hidden=!window.PTHSala?.models(productosRaw).length||!!catalogLoadError||!navigator.onLine;
     }

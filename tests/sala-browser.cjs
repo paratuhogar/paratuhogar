@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 ;(async()=>{
- const f=await require('./fixtures/offline-normal-http.cjs').startFixture({assets:new Set(['sala/index.html',...['three.core.min','three.module.min','OrbitControls','RoundedBoxGeometry','RoomEnvironment'].map(n=>'ar/lib/'+n+'.js')])})
+ const f=await require('./fixtures/offline-normal-http.cjs').startFixture({assets:new Set(['sala/index.html','sala/guacamayo.jpg',...['three.core.min','three.module.min','OrbitControls','RoundedBoxGeometry','RoomEnvironment'].map(n=>'ar/lib/'+n+'.js')])})
  const ids=['792c93c8-e59f-4d2e-a830-4aa9b1cb9ae5','b27478c0-c400-476b-8fec-d0ed273c1dea','11fd6677-0e82-4f19-814c-502d40a26443']
  for(let i=0;i<3;i++)f.f.rows.productos.push({...f.f.rows.productos[1],id:ids[i],nombre:'Smart TV '+[32,43,70][i],categoria:'SMART TV',precio:[175,275,880][i],disponible:i===2?'NO':'SI'})
  const cold={...f.f.rows.productos[1],id:'6f33bc8c-cab6-4e80-8a2e-ffb2ebe286bd',nombre:'AUCMA',categoria:'MUNDO FRIO',disponible:'SI'}

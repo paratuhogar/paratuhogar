@@ -38,3 +38,13 @@
  #sala-banner .sala-actions{justify-content:center;gap:6px}
 }
 @media(prefers-reduced-motion:reduce){#sala-panel{transition:none}}
+
+.sh .tv-sell button[data-tv-preview],button#start.tv-camera:enabled{background:#be1231;color:white;border-color:transparent;width:100%}
+@media(prefers-reduced-motion:no-preference){
+ #dp-tv,.sh button[data-tv-preview]:enabled,#start.tv-camera:enabled{animation:tv-pulse 1.8s ease-in-out infinite}
+ #dp-tv:is(:hover,:focus-visible),.sh button[data-tv-preview]:is(:hover,:focus-visible),#start.tv-camera:is(:hover,:focus-visible){animation-play-state:paused}
+ @keyframes tv-pulse{
+  0%,100%{background-color:#a50b25;box-shadow:0 0 0 0 #dc143c00}
+  50%{background-color:#d3112d;box-shadow:0 0 0 5px #dc143c30}
+ }
+}

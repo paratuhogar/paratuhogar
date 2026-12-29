@@ -3,7 +3,7 @@ const { chromium } = require('playwright')
 const { startFixture } = require('./fixtures/offline-normal-http.cjs')
 
 async function check() {
-  const assets = new Set(['sala/index.html', ...['three.core.min', 'three.module.min', 'OrbitControls', 'RoomEnvironment'].map(file => 'ar/lib/' + file + '.js')])
+  const assets = new Set(['sala/index.html','sala/guacamayo.jpg', ...['three.core.min', 'three.module.min', 'OrbitControls', 'RoomEnvironment'].map(file => 'ar/lib/' + file + '.js')])
   const fixture = await startFixture({ assets })
   const browser = await chromium.launch({ channel:'chrome', args:['--enable-unsafe-swiftshader'] })
   try {

@@ -10,7 +10,13 @@ const decode=data=>{const png=PNG.sync.read(data);return jsQR(new Uint8ClampedAr
  const child=process.env.SALA_CHILD==='1',app=await start({child}),b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
  try{
   const p=await b.newPage({viewport:{width:390,height:848},serviceWorkers:'block'})
-  p.setDefaultTimeout(8500)
+  p.setDefaultTimeout(10000)
+  await p.addInitScript(()=>{
+   if(location.pathname==='/sala/index.html')Object.defineProperty(navigator,'xr',{value:{
+    isSessionSupported:async type=>type==='immersive-ar',
+    requestSession:async (_,opts)=>{window.requestedFeatures=opts.optionalFeatures;throw Error('Sin dispositivo físico')}
+   }})
+  })
   const errors=[],links=[],messages=[]
   p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
   p.on('dialog',async d=>{messages.push(d.message());await d.dismiss()})
@@ -31,7 +37,13 @@ const decode=data=>{const png=PNG.sync.read(data);return jsQR(new Uint8ClampedAr
    await demo.getByText('Selectron '+n+'″',{exact:true}).waitFor()
    assert.equal(await demo.locator('#choices button').count(),child?1:2)
    for(const id of ['cart','ask','detail','share'])assert.equal(await demo.locator('#'+id).isVisible(),false)
-   assert(await demo.locator('#start').isVisible())
+   await demo.locator('#start:enabled').waitFor()
+   assert.equal(await demo.locator('#start').evaluate(b=>getComputedStyle(b).animationName),'tv-pulse')
+   assert.equal(await demo.locator('#photo,#movie,#film,#snap,#photoShare,#saved,#lastAR').count(),0)
+   assert.equal(await demo.locator('#shows button.on').textContent(),'Naturaleza')
+   await demo.locator('body').evaluate(async()=>{
+    const img=new Image();img.src='/sala/guacamayo.jpg';await img.decode()
+   })
    await demo.locator('#mount button').last().click()
    await demo.locator('#mount button').first().click()
    assert(await demo.locator('canvas#c').evaluate(el=>el.width>100&&el.height>100))
@@ -39,12 +51,22 @@ const decode=data=>{const png=PNG.sync.read(data);return jsQR(new Uint8ClampedAr
   await p.goto(app.origin+'/?demo=gestor&tab=inicio')
   await p.waitForSelector('#dp-tv')
   await p.waitForTimeout(550)
+  const checkPulse=async selector=>{
+   const state=()=>p.locator(selector).evaluate(el=>[getComputedStyle(el).animationName,getComputedStyle(el).backgroundColor])
+   assert.equal((await state())[0],'tv-pulse')
+   await p.emulateMedia({reducedMotion:'reduce'})
+   assert.deepEqual(await state(),['none','rgb(190, 18, 49)'])
+   await p.emulateMedia({reducedMotion:'no-preference'})
+  }
+  await checkPulse('#dp-tv')
   await shot('inicio')
   await p.click('#dp-tv')
   await checkPreview(43)
   await demo.locator('body').evaluate(()=>window.scrollTo(0,0))
   await p.waitForTimeout(500)
   await shot('vista')
+  await demo.locator('#start').click()
+  assert.deepEqual(await demo.locator('body').evaluate(()=>window.requestedFeatures),['light-estimation'])
   if(!child)await demo.locator('#choices button').first().click()
   await demo.locator('#use').click()
   await p.waitForSelector('[data-create]')
@@ -67,6 +89,7 @@ const decode=data=>{const png=PNG.sync.read(data);return jsQR(new Uint8ClampedAr
    console.log('PASS subgestor, referencia propia y equipo oculto excluido')
    return
   }
+  await checkPulse('[data-tv-preview]')
   await shot('panel')
   assert.equal(await p.locator('[data-model] option').count(),2)
   await p.click('[data-create]')
@@ -131,6 +154,7 @@ const decode=data=>{const png=PNG.sync.read(data);return jsQR(new Uint8ClampedAr
   await p.waitForSelector('[data-create]')
   assert.equal(await p.inputValue('[data-model]'),models[0])
   await p.click('[data-create]');await p.waitForSelector('[data-qr] canvas')
+  await checkPulse('[data-tv-preview]')
   await shot('studio')
   await p.click('[data-tv-preview]');await checkPreview(32)
   await p.click('#tv-preview>button')
