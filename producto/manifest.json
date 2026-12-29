@@ -1185,7 +1185,7 @@
     "categoria": "ENERGIA",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/estacion-de-energia-3200w-gnercell/",
-    "updated_at": "2026-10-06T03:08:03.418291+00:00"
+    "updated_at": "2026-12-29T19:42:59.584416+00:00"
   },
   {
     "id": "6db0bfd3-0823-45aa-a480-a1ff6fd6d7d4",
@@ -3154,9 +3154,9 @@
     "slug": "nevera-exhibidora-7pies-milexus",
     "nombre": "Nevera 7 pies  Milexus",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-exhibidora-7pies-milexus/",
-    "updated_at": "2026-12-25T20:47:08.651498+00:00"
+    "updated_at": "2026-12-29T18:08:03.752609+00:00"
   },
   {
     "id": "36adbce8-bc55-4f8b-8b60-3a3a0c903ce6",
@@ -3226,9 +3226,9 @@
     "slug": "nevera-8-7-pies-frigidaire-inverter",
     "nombre": "Nevera 8.7 pies Frigidaire (Inverter)",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-8-7-pies-frigidaire-inverter/",
-    "updated_at": "2026-12-19T22:37:57.531614+00:00"
+    "updated_at": "2026-12-29T20:46:58.848167+00:00"
   },
   {
     "id": "b60245c8-ae5f-41e2-b82a-341ac3ceea17",
