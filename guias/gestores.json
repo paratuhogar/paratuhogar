@@ -2,11 +2,11 @@
   "published": true,
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
-  "updatedAt": "2026-12-27",
-  "revision": "2026-12-27.3",
-  "bytes": 73495,
-  "sha256": "9bc2e4a74a6b1d2bb6f4ace1167d0cbb26494db8a56a40c0ef1f0029a49f5b2f",
-  "lessonsSha256": "7bd6a9f09f7dd93d9006ce24b3a8b978170d43245f5bcc2ddc1f8f8c2353b217",
+  "updatedAt": "2026-12-29",
+  "revision": "2026-12-29.2",
+  "bytes": 74043,
+  "sha256": "657074a4f725591bf7ed600d80f088d4f35af90808fe4881d519de3580767e12",
+  "lessonsSha256": "fb43b52a754779d48fe49d7a782ad97174562713ad4b9ea8aa39bde7353a8558",
   "generatorSha256": "68e7b1abd1f01f8d2d124b8c0d5a84c5d8a0a0b61a9915d8456414a8ef65ae4c",
   "clips": {
     "inicio": {
@@ -865,8 +865,8 @@
       "date": "2026-12-26"
     },
     "tienda": {
-      "signature": "3798cd45aeed8d39",
-      "date": "2026-12-27"
+      "signature": "4ac6dadc8023752e",
+      "date": "2026-12-29"
     },
     "buscar": {
       "signature": "aa956b0a623c94ba",
@@ -901,8 +901,8 @@
       "date": "2026-12-22"
     },
     "seguimiento": {
-      "signature": "994bd1a42ca830b9",
-      "date": "2026-12-26"
+      "signature": "7aa6a76a08042d0b",
+      "date": "2026-12-29"
     },
     "pedido": {
       "signature": "4092f93355893490",
@@ -917,12 +917,12 @@
       "date": "2026-12-26"
     },
     "garantia": {
-      "signature": "30f8ad963265ef6e",
-      "date": "2026-12-22"
+      "signature": "bc141bd6384ec0e2",
+      "date": "2026-12-29"
     },
     "comisiones": {
-      "signature": "2a2da9a1f47f8915",
-      "date": "2026-12-24"
+      "signature": "6761dff5151e8770",
+      "date": "2026-12-29"
     },
     "precios": {
       "signature": "682aa214672bf803",

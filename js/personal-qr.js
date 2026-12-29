@@ -325,7 +325,7 @@
     if (expiryTimer !== null) root.clearTimeout(expiryTimer);
     expiryTimer = next ? root.setTimeout(sync, Math.min(2147483647, Math.max(1, next.expires - Date.now()))) : null;
   }
-  root.PTHPersonalQR = { openOwn:() => selectAccount(null), openAdmin, openAccount:account => selectAccount(account?.id, account?.id === saved()?.profile.id ? 'own' : 'admin'), sync };
+  root.PTHPersonalQR = { canvas:async link=>pngCanvas(await loadEncoder(),link), openOwn:() => selectAccount(null), openAdmin, openAccount:account => selectAccount(account?.id, account?.id === saved()?.profile.id ? 'own' : 'admin'), sync };
   root.addEventListener('pth:session-changed', sync);
   root.addEventListener('storage', event => { if (!event.key || ['pth_session', 'pth_secure_token', 'pth_secure_token_expires_at'].includes(event.key)) sync(); });
   root.addEventListener('pagehide', () => erase(false));

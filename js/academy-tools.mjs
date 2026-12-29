@@ -4,6 +4,7 @@ const words=value=>normalized(value).match(/[a-z0-9]{3,}/g)||[];
 const noise=new Set(words('como donde cual cuando puedo para del por que los las con una mis quiero necesito hacer hace tiene hay saber sobre desde este esta este aqui ese tiene puedo abrir ayuda debo cual cuales'));
 const stem=word=>word.replace(/(ar|er|ir|es|os|as|o|a|s)$/,'');
 const intents=[
+ [/posventa|venta exitosa|testimonio|pedir recomendacion/,'seguimiento',4],
  [/cobr|liquida|saldo|comision/,'comisiones',2],
  [/pedido.*(cort|conex|duplic|otra vez|dos veces)|duplic|registr.*dos veces/,'pedido',4],
  [/precio.*(menor|bajo)|barat|economic/,'buscar',2],

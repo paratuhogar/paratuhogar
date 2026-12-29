@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const { chromium, webkit } = require('playwright');
 const { startFixture } = require('./fixtures/offline-normal-http.cjs');
 
-async function scenario(role, check) {
+async function scenario(role, check, withNotice=false) {
     const fixture = await startFixture();
     const actor = fixture.actors.a;
     const child = role === 'subgestor';
@@ -43,6 +43,11 @@ async function scenario(role, check) {
             if (url.pathname.startsWith('/assets/')) {
                 const file=path.resolve(__dirname,'..','.'+url.pathname);
                 if (fs.existsSync(file)) return route.fulfill({path:file});
+            }
+            if(withNotice&&url.pathname==='/rest/v1/rpc/pth_aftercare'){
+                const {p_id,p_action,p_ids}=req.postDataJSON();
+                assert.equal(p_id,actor.id);
+                return route.fulfill({json:p_action==='seen'?{ids:p_ids}:{cards:[{id:'libre',fresh:true,stage:'pending',rev:0}]}});
             }
             if (url.pathname === '/functions/v1/secure-data') {
                 const body = req.postDataJSON();
@@ -302,3 +307,13 @@ test('two sellers sharing a browser never see the other account’s previous amo
     assert.equal(await value.textContent(),'0,00');
     assert.equal(await balance.getAttribute('data-previous'),null);
 }));
+
+test('subgestor can contact their customer and sees only their own commission in the popup',()=>scenario('subgestor',async page=>{
+    const popup=page.locator('dialog.ac[open]');
+    await popup.waitFor();
+    assert.match(await popup.innerText(),/2\.05 USD/);
+    assert.doesNotMatch(await popup.innerText(),/10\.25/);
+    await popup.locator('[data-ac=review]').click();
+    assert.doesNotMatch(await popup.locator('textarea').inputValue(),/gestor|comisi|2\.05|10\.25/i);
+    await popup.locator('[data-ac=close]').click();
+},true));

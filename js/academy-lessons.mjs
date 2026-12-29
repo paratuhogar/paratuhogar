@@ -17,7 +17,7 @@ guide('tienda',0,'shop','Comparte tu tienda','mi tienda enlace corto link afilia
  ['Mi tienda y ventas','En Mi tienda, revisa la presentación, los productos destacados y tu nombre público. Si editas algo, pulsa Guardar diseño.','#dp-store'],
  ['Ver como cliente','Comprueba el contacto y el catálogo público. El cliente no ve comisiones. Los productos ocultos para tu equipo pueden seguir a la venta aquí.','#dp-links [onclick*="openGestorClientView"]'],
  ['Copiar enlace','Envía el enlace de tu cuenta. Puedes acompañarlo con este mensaje. «Entra a mi tienda y elige tu equipo. Te ayudo con la entrega».','#dp-links [onclick*="copyGestorStoreLink"]']
-],['¿Qué enlace debes enviar a tus clientes?','El que copias desde tu tienda','El que recibiste de otro comercial','Cada tienda tiene su propio enlace. Comprueba el contacto antes de difundirlo.']);
+],['¿Qué enlace debes enviar a tus clientes?','El que copias desde tu tienda','El que recibiste de otro comercial','Cada tienda tiene su propio enlace. Comprueba el contacto antes de difundirlo. En Posventa puedes preparar una tarjeta con QR y consultar las ventas por recomendación.']);
 guide('buscar',1,'search','Encuentra el equipo adecuado','buscar ordenar filtros precio ganancia favoritos categoría recientes',[
  ['Buscar equipo','Escribe un modelo, por ejemplo «split», en el buscador. Borra la búsqueda anterior si faltan productos.','#search-bar'],
  ['Categorías','Elige la familia que buscas. Vuelve a Todas las categorías para ampliar los resultados.','#qo-toolbar [data-categories]'],
@@ -66,11 +66,12 @@ guide('difusion',2,'send','Prepara material para difundir','crear mensaje respue
  ['Crear mensaje','Elige el mensaje, el pack de fotos o el catálogo PDF según lo que necesita el cliente. Las opciones dependen de tu acceso.'],
  ['Revisar antes de enviar','Revisa el mensaje, los precios y el enlace de tu tienda antes de pulsar Compartir. Si una herramienta tiene candado, revisa su requisito.']
 ],['¿Dónde ves qué catálogo vas a difundir?','En el encabezado de Difusión','En Mis comisiones','Comprueba el alcance para no enviar más productos de los solicitados.']);
-guide('seguimiento',2,'clock','Retoma una oportunidad','mis oportunidades clientes recordatorio seguimiento ventas interesados hoy',[
+guide('seguimiento',2,'clock','Retoma una oportunidad','mis oportunidades clientes recordatorio seguimiento ventas interesados hoy posventa testimonio recomendación tarjeta QR venta exitosa',[
  ['Mis oportunidades','Entra desde el catálogo para ver los contactos que requieren atención.','#btn-client-followup'],
  ['Revisa el contexto','Antes de escribir, revisa qué equipo interesó al cliente y si cambió su precio o disponibilidad.'],
  ['Recordar','Para una cotización, entra en Mi tienda y ventas, Cotizar y compartir y Mis enlaces. Pulsa Recordar para elegir la fecha.'],
- ['Hoy','En Mi tienda y ventas revisa Hoy. Cuando completes el seguimiento, marca el recordatorio como atendido.']
+ ['Hoy','Revisa Hoy en Mi tienda y ventas. Marca el recordatorio atendido. En Posventa usa Recordar mañana para aplazar.'],
+ ['Venta exitosa','En Mi tienda y ventas abre Posventa. Solo quien hizo la venta escribe. Revisa el mensaje y registra la respuesta al volver. Respeta las exclusiones. Para publicar una opinión o foto, oculta los datos privados y confirma el permiso.']
 ],['¿Qué haces si el precio cambió?','Actualizo la oferta antes de contactar','Reenvío la cotización antigua','Comprueba los cambios antes de volver a ofrecer el equipo.']);
 guide('pedido',3,'cart','Crea tu primer pedido','comprar carrito venta enviar pedido dirección confirmar cliente',[
  ['Añadir al pedido','Busca el equipo solicitado. Para practicar, imagina que el cliente eligió un ventilador. Comprueba precio y existencia.','.qo-card [data-qa=add]'],
@@ -96,11 +97,11 @@ guide('garantia',3,'shield','Tramita una garantía','reclamo daños reportar gar
  ['Antes del pago','Revisa la garantía de la ficha. Al recibir el equipo, el cliente debe comprobar modelo, color, tamaño y estado con el mensajero presente.'],
  ['Pedidos','En el panel, abre Pedidos y localiza la entrega del equipo por cliente, teléfono o modelo.','#btn-dash-pedidos'],
  ['Reportar garantía','En una venta entregada, entra en Opciones y pulsa Reportar garantía. Describe el problema y aporta los comprobantes solicitados.'],
- ['Seguimiento','Conserva la referencia del caso y comunica al cliente la respuesta tras la revisión.']
+ ['Seguimiento','Conserva la referencia del caso y comunica al cliente la respuesta tras la revisión. En Posventa registra el problema. Marca la incidencia como resuelta antes de pedir una recomendación.']
 ],['¿Cuándo debe revisarse el equipo al recibirlo?','Antes de pagar, con el mensajero presente','Después de que el mensajero se retire','El cliente debe comprobar el producto y sus condiciones antes de aceptar la entrega.']);
 guide('comisiones',4,'wallet','Consulta y cobra tus comisiones','saldo disponible dinero liquidación ganancias cobro potencial resultados',[
  ['Saldo','Usa el saldo de la cabecera o entra en Mi dashboard y abre Comisiones.','#gestor-balance'],
- ['Mis comisiones','Disponible es lo que puedes solicitar. Liquidado es lo pagado. Potencial incluye ventas pendientes de entrega.','#commission-overview'],
+ ['Mis comisiones','Disponible es lo que puedes solicitar. Liquidado es lo pagado. Potencial incluye ventas pendientes de entrega. Venta exitosa avisa de una comisión generada, aunque todavía no se haya pagado. Si ocultas el saldo, se oculta el importe del aviso.','#commission-overview'],
  ['Solicitar liquidación','Revisa el importe disponible. Si la opción está habilitada, verifica los datos de cobro antes de confirmar.','#commission-request-button'],
  ['Comprueba los movimientos','En Por cobrar, compara el número, la fecha y el importe de cada pedido, incluidos los antiguos. Revisa Liquidadas y En proceso antes de solicitar un cobro. Para trabajos a domicilio entra en Servicios.','#commission-filters']
 ],['¿Qué importe está listo para solicitar?','Disponible','Potencial','Potencial corresponde a ventas que aún tienen condiciones pendientes.']);

@@ -1127,6 +1127,7 @@ async function loadProDashboard(nombreGestor) {
     account.ordersReady = true;
     myOrdersData = misVentas;
     void loadReferralNotices(account);
+    void openAftercare(false);
 
     renderGestorHomeFromCache();
     renderMyOrdersList(misVentas);
@@ -2373,7 +2374,8 @@ function customerStoreId() {
 function customerProductPath(product) {
     const path = getPermanentProductUrl(product), id = customerStoreId();
     if (!id) return path;
-    return path + '?ref=' + encodeURIComponent(id) + (id === window.PTHAffiliate.checkoutReference() ? '' : '&_pth_ref=memory');
+    return path + '?ref=' + encodeURIComponent(id) + (id === window.PTHAffiliate.checkoutReference()
+        ? (window.PTHAffiliate.aftercare?.() ? '&utm_source=posventa' : '') : '&_pth_ref=memory');
 }
 
 
@@ -3869,6 +3871,7 @@ document.getElementById('checkout-form').onsubmit = async function(e, couponPrev
             insertPromise = {
                 _lineas: productos.map(p => ({ producto_id: p.id, cantidad: p.qty })),
                 subgestor_id: orderSubgestor.agent.id,
+                ...(!isLogged && window.PTHAffiliate?.aftercare?.() ? {_campaign:'posventa'} : {}),
                 _referral_reference: isLogged ? null : window.PTHAffiliate?.checkoutReference?.() || null,
                 subgestor_nombre: orderSubgestor.agent.nombre,
                 parent_gestor_id: orderSubgestor.parent.id,
@@ -3893,6 +3896,7 @@ document.getElementById('checkout-form').onsubmit = async function(e, couponPrev
             insertPromise = {
                 _lineas: productos.map(p => ({ producto_id: p.id, cantidad: p.qty })),
                 gestor: activeGestor,
+                ...(!isLogged && window.PTHAffiliate?.aftercare?.() ? {_campaign:'posventa'} : {}),
                 _referral_reference: isLogged ? null : window.PTHAffiliate?.checkoutReference?.() || null,
                 cliente: nombreC,
                 ci: ciC,
@@ -4846,7 +4850,24 @@ function isCommissionAccountCurrent(account) {
         && account.token === window.PTHSecureData.token() && !offlineStorefront.usingCopy());
 }
 
+async function openAftercare(manual=true) {
+    const account=commissionAccount;
+    if (!isCommissionAccountCurrent(account)) return;
+    if (!manual && !account.aftercare && !myOrdersData.some(o=>o.estado==='Entregado' && getOrderCommission(o)>0)) return;
+    try {
+        const {createAftercare}=await import('./aftercare.mjs');
+        const current=()=>isCommissionAccountCurrent(account);
+        if (!current()) return;
+        account.aftercare ??= createAftercare(account,current,()=>myOrdersData);
+        if(manual) await account.aftercare.open();
+        else await account.aftercare.refresh();
+    } catch(error) {
+        if(manual && isCommissionAccountCurrent(account)) alert('No pudimos consultar Posventa. Comprueba la conexión y vuelve a intentarlo.');
+    }
+}
 function setCommissionAccount(user) {
+    clearTimeout(commissionAccount?.aftercareTimer);
+    commissionAccount?.aftercare?.dispose();
     commissionAccount?.removeWelcome?.();
     window.PTHResults?.clear();
     const warranties = document.getElementById('gr-warranties');
@@ -4906,6 +4927,18 @@ function refreshGestorBalance(event) {
         || !commissionPayoutDetailsLoaded || Date.now() - account.updatedAt >= 60000)
         void loadMyPayoutRequests(true);
 }
+// Reuse the authenticated refresh for foreground deliveries. One focused tab,
+// no customer data in push messages and no background polling.
+navigator.serviceWorker?.addEventListener?.('message',event=>{
+    const account=commissionAccount;
+    if(event.data?.type!=='PTH_DELIVERY_CHANGED'||!isCommissionAccountCurrent(account))return;
+    clearTimeout(account.aftercareTimer);
+    account.aftercareTimer=setTimeout(()=>{
+        if(!isCommissionAccountCurrent(account))return;
+        account.updatedAt=0;
+        refreshGestorBalance();
+    },1200);
+});
 document.addEventListener('visibilitychange', refreshGestorBalance);
 window.addEventListener('online', refreshGestorBalance);
 window.addEventListener('pageshow', refreshGestorBalance);
@@ -4945,6 +4978,7 @@ async function loadMyPayoutRequests(refreshOrders = false) {
             myOrdersData = orders;
             account.ordersReady = true;
             void loadReferralNotices(account);
+            void openAftercare(false);
         }
         if (requests.error || details.error) throw requests.error || details.error;
         commissionPayoutRequests = requests.data || [];
@@ -7507,7 +7541,7 @@ async function updatePedidoStatus(id, nuevoEstado) {
 }
 
 function openSalesHub(page,order){
-    import('./sales-hub.mjs?v=20261227-vista1').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
+    import('./sales-hub.mjs?v=20261229-posventa1').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
 }
 
 // PEGA ESTA FUNCIÓN CORREGIDA

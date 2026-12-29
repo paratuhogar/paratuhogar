@@ -86,7 +86,7 @@ async function authLookup(read) {
 async function parentFor(db,profile) {
   if(!profile?.parent_id) return null;
   const data=await authLookup(()=>db.from('gestores').select('*').eq('id',profile.parent_id).maybeSingle());
-  if(!data||data.parent_id||data.estado!=='activo'||data.activo===false) fail('El gestor principal no está activo.',401);
+  if(!data||data.parent_id||data.estado!=='activo'||data.activo===false) fail('La cuenta principal no está activa.',401);
   return data;
 }
 async function renewSellerSession(db,session,actor) {
@@ -188,7 +188,7 @@ async function canonicalSale(db,table,input,actor,checkoutPrices=false) {
   let seller=null;
   if(table==='pedidos_subgestores') {
     const {data}=await db.from('gestores').select('*').eq('id',row.subgestor_id).maybeSingle();seller=data;
-    if(!seller?.parent_id) fail('El subgestor no es válido.');
+    if(!seller?.parent_id) fail('La cuenta de atención no es válida.');
   } else if(row.gestor&&row.gestor!=='Venta Directa') {
     // Own direct orders use the server-verified session identity, never a submitted ID.
     const ownPrincipal=actor?.id&&actor.nombre===row.gestor&&['gestor','admin'].includes(actorKind(actor));
@@ -206,7 +206,7 @@ async function canonicalSale(db,table,input,actor,checkoutPrices=false) {
   if((products||[]).some(p=>p.disponible!=='SI'||p.proveedor!==row.proveedor)) fail('Revisa disponibilidad y proveedor de los equipos.');
   const owner=parent?.nombre||seller?.nombre;
   const {data:prices,error:priceError}=owner?await db.from('precios_personalizados').select('*').eq('gestor',owner):{data:[],error:null};
-  if(priceError) fail('No se pudieron verificar las comisiones.',503);
+  if(priceError) fail('No se pudieron verificar las condiciones de venta.',503);
   const sale=calculateSale(lines,products||[],prices||[],Boolean(parent));
   const shipping=Number(row.costo_mensajeria)||0;
   if(shipping<0||!Number.isFinite(shipping)) fail('Envío no válido.');
@@ -224,6 +224,7 @@ async function canonicalSale(db,table,input,actor,checkoutPrices=false) {
   const viaLink=!actor?.id&&seller?.id&&typeof referral==='string'&&
     (referral===seller.id||referral===seller.nombre);
   if(checkoutPrices) row._points_capture={beneficiary_id:seller?.id||null,
+    ...(viaLink&&input._campaign==='posventa'?{campaign:'posventa'}:{}),
     sales_channel:actor?.id?'manual':viaLink?'referral_link':'direct',
     lines:lines.map(line=>({producto_id:line.producto_id,cantidad:Number(line.cantidad)}))};
   if(checkoutPrices) row._checkout_prices=lines.map(line=>{

@@ -159,3 +159,18 @@ test('a legacy direct quote remains usable after an update but cannot gain refer
  assert.equal(r.data?.complete,true);assert.equal(s.f.writes,1);
  assert.deepEqual(s.calls.find(c=>c.name==='pth_insert_checkout_points').args.p_captures.map(c=>c.sales_channel),['direct','direct']);
 });
+
+for(const child of [false,true])test('aftercare attribution stays with the original seller, including a team sale '+child,async()=>{
+ const s=await setup({enabled:true,parent:child?other:null});
+ if(child)s.f.body.table='pedidos_subgestores';
+ for(const row of s.f.body.inputs){
+  if(child){delete row.gestor;row.subgestor_id=own}else row.gestor=own;
+  row._referral_reference=own;row._campaign='posventa';
+ }
+ const q=await s.request({...s.f.body,operation:'quote'},null);
+ const r=await s.request({...s.f.body,operation:'submit',attempt:q.data.attempt,quote:q.data.quote},null);
+ assert.equal(r.data.complete,true);
+ const captured=s.calls.find(c=>c.name==='pth_insert_checkout_points').args.p_captures;
+ assert.ok(captured.every(c=>c.beneficiary_id===own&&c.campaign==='posventa'&&c.sales_channel==='referral_link'));
+ assert.ok(s.f.rows[s.f.body.table].every(o=>!('_campaign' in o)));
+});

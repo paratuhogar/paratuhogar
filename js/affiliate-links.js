@@ -9,6 +9,7 @@
  function publicName(profile, fallback = 'ParaTuHogar') {
   if (typeof profile === 'string') profile = { nombre: profile };
   const alias = plain(profile?.nombre_publico);
+  if (/gestor/i.test(alias || plain(profile?.nombre).split(/\s+/)[0])) return 'Para Tu Hogar';
   return alias ? Array.from(alias).slice(0, 40).join('') : plain(profile?.nombre).split(/\s+/)[0] || fallback;
  }
  const reference = profile => uuid(profile?.id) ? profile.id : profile?.nombre || '';
@@ -67,5 +68,7 @@
   if (typeof ref === 'string' && ref.trim() && ref.length <= 200) entryReference = ref;
  }
  root.PTHAffiliate = { uuid, publicName, reference, link, read, remember, clear, incoming, current,
-  checkoutReference: () => entryReference, acceptShortLink };
+  checkoutReference: () => entryReference,
+  aftercare: () => uuid(entryReference) && entryParams.get('ref') === entryReference && entryParams.get('utm_source') === 'posventa',
+  acceptShortLink };
 })(window);

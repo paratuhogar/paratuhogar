@@ -8,7 +8,7 @@ const customer=()=>document.body.classList.contains('sf-customer')&&!isGestorCat
 const current=()=>customerStoreId();
 function track(event,p){
  if(!owner||!customer()||params.get('vista')==='cliente'||owner!==current())return;
- api('event',{owner,event,product:p?String(p.id):undefined}).catch(()=>{});
+ api('event',{owner,event,...(event==='visit'&&PTHAffiliate.aftercare?.()&&PTHAffiliate.checkoutReference()===owner?{campaign:'posventa'}:{}),product:p?String(p.id):undefined}).catch(()=>{});
 }
 export function reset(){
  proposal=accepted=null;
@@ -45,6 +45,7 @@ export function arrange(list,filtered,sort){
  return list.slice().sort((a,b)=>Number(PTHCheckoutForm.isWholesale(a))-Number(PTHCheckoutForm.isWholesale(b))||rank(a)-rank(b));
 }
 function controls(area,rows,expanded=false){
+ rows=rows.filter(r=>!/gestor/i.test(r.quote+' '+r.alias));
  area.innerHTML=rows.length?'<h3>Lo que cuentan los clientes</h3><div class="sv-opinions">'+rows.slice(0,expanded?rows.length:3).map(r=>{
   const p=productosRaw.find(x=>String(x.id)===r.product);
   return '<figure><figcaption>'+esc(r.alias)+' <span>✓ Compra verificada</span></figcaption><blockquote>“'+esc(r.quote)+'”</blockquote>'+
@@ -128,7 +129,7 @@ export async function start(){
   const s=data.set;
   if(s?.kind==='quote')proposal={...s,id:set};
   if(s){items=new Map(s.items.map(t=>[t.id,t.qty]));only=true}
-  bar.innerHTML=(intro?'<strong>'+esc(intro)+'</strong>':'')+
+  bar.innerHTML=(intro&&!/gestor/i.test(intro)?'<strong>'+esc(intro)+'</strong>':'')+
    (group?'<a target="_blank" rel="noopener noreferrer" href="'+esc(group)+'">Grupo de clientes ↗</a>':'')+
    (channel?'<a target="_blank" rel="noopener noreferrer" href="'+esc(channel)+'">Canal de WhatsApp ↗</a>':'')+
    (s?'<h3 id="store-set-title">'+esc(s.title)+'</h3><button id="store-set">Ver catálogo completo</button>'+

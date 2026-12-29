@@ -112,6 +112,7 @@ const rules = [
   [/checkout|order-|seguimiento|seller-price|commission-|coupons?|points-|customer-bindings/, 'pedido entrega historial garantia precios comisiones puntos'],
   [/subgestor|team-|team\.mjs|recuperar-equipo|gestor-invitation|gestor-registration|sistema-escuadron/, 'equipo'],
   [/feedback|seller-idea/, 'ayuda'],
+  [/aftercare/, 'seguimiento comisiones tienda garantia'],
   [/followup/, 'seguimiento'],
   [/shop-flow|seller-tools|sales-tools/, 'pedido comparar entrega difusion'],
   [/sales-|affiliate|shop-|seller-|short-links|personal-qr|public-name|storefront-extras/, 'tienda oferta cotizar cliente seguimiento'],

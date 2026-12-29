@@ -28,6 +28,7 @@ function clean(body){
       if(field==='_referral_reference'&&(typeof input[field]!=='string'||!input[field].trim()||input[field].length>200))continue;
       if(typeof input[field]==='string'&&input[field].length>5000)fail('CHECKOUT_INVALID','Revisa los datos del pedido.');row[field]=input[field];
     }
+    if(row._referral_reference&&input._campaign==='posventa')row._campaign='posventa';
     if(['cliente','telefono','direccion','municipio'].some(field=>typeof row[field]!=='string'||!row[field].trim()))fail('CHECKOUT_INVALID','Completa nombre, teléfono y dirección.');
     if(!Array.isArray(input._lineas)||!input._lineas.length||input._lineas.length>100)fail('CHECKOUT_INVALID','Revisa los productos del pedido.');
     row._lineas=input._lineas.map(line=>{if(typeof line.producto_id!=='string'||!Number.isInteger(Number(line.cantidad))||Number(line.cantidad)<1||Number(line.cantidad)>10000)fail('CHECKOUT_INVALID','Revisa las cantidades.');return {producto_id:line.producto_id,cantidad:Number(line.cantidad)};});
@@ -208,7 +209,9 @@ export function createCheckoutService({db,canonicalSale,signingSecret,now=Date.n
           // An updated page may add link metadata to a pre-existing attempt.
           // Accept only the exact originally signed payload, and keep that
           // attempt non-referral. Never upgrade its points origin on replay.
-          const legacy={...payload,inputs:payload.inputs.map(({_referral_reference,...row})=>row)};
+          const legacy={...payload,inputs:payload.inputs.map(({_campaign,...row})=>row)};
+          if(attempt.payload!==await sign('payload:'+attempt.nonce+':'+signedPayload(legacy,attempt.version)))
+            legacy.inputs=legacy.inputs.map(({_referral_reference,...row})=>row);
           if(attempt.payload!==await sign('payload:'+attempt.nonce+':'+signedPayload(legacy,attempt.version)))fail('PAYLOAD_CHANGED','Los datos del intento cambiaron. Comprueba primero el recibo antes de iniciar otro pedido.');
           payload.inputs=legacy.inputs;
         }
@@ -240,7 +243,7 @@ export function createCheckoutService({db,canonicalSale,signingSecret,now=Date.n
       let coupon=null,currentTerms=terms(rows);
       if(payload.coupon){
         if(!couponsEnabled)fail('COUPON_UNAVAILABLE','Los cupones todavía no están disponibles. No se envió el pedido.');
-        if(actor?.id||payload.table!=='pedidos'||payload.inputs.some(row=>row._referral_reference||row.subgestor_id)||rows.some(row=>row.gestor!=='Venta Directa'||Number(row.comision_total)!==0))fail('COUPON_INVALID','Los cupones solo están disponibles para compras directas sin gestor.');
+        if(actor?.id||payload.table!=='pedidos'||payload.inputs.some(row=>row._referral_reference||row.subgestor_id)||rows.some(row=>row.gestor!=='Venta Directa'||Number(row.comision_total)!==0))fail('COUPON_INVALID','Los cupones solo están disponibles para compras directas en la tienda principal.');
         const phone=payload.inputs[0].telefono;
         if(payload.inputs.some(row=>customerPhone(row.telefono)!==customerPhone(phone)))fail('COUPON_INVALID','Revisa el teléfono del pedido.');
         coupon=await quoteCoupon(db,{code:payload.coupon,rows,phone,rateKey:body.operation==='quote'?await sign('coupon-rate:'+String(context.ip||'unknown')):null});

@@ -43,7 +43,7 @@ const examples={
  studio:[,['Buscar por modelo','Ventilador · Seleccionar','1 equipo seleccionado'],['1 equipo seleccionado','Diseñar tarjeta','Formato y plantilla'],['Imagen y precio','Vista previa','Descargar · Compartir']],
  cotizar:[,['Cotizar y compartir','Cotización','Colección'],['Mi selección','Añadir equipos','2 unidades'],['Total estimado','Crear enlace','Mis enlaces']],
  difusion:[,,['Difusión','Crear mensaje','Pack de fotos · Catálogo PDF'],['Vista previa','Comprobar precio y enlace','Compartir']],
- seguimiento:[,['Cliente de ejemplo','Ver oportunidad','Última consulta'],['Oportunidad','Recordar','Mañana'],['Mis oportunidades','Hoy','Próximas']],
+ seguimiento:[,['Cliente de ejemplo','Ver oportunidad','Última consulta'],['Oportunidad','Recordar','Mañana'],['Mis oportunidades','Hoy','Próximas'],['Venta exitosa','Solo atención','Pedir testimonio']],
  pedido:[,['Ventilador × 2','Ver pedido','Subtotal · 110 USD'],['1 de 3 · Datos','Nombre y teléfono','Elegir entrega'],['2 de 3 · Entrega','Municipio y reparto','Revisar pedido'],['3 de 3 · Revisar','Total · 118 USD','Incluye 8 USD de envío']],
  historial:[,['Pedido de ejemplo','Opciones','Estado · Entregado'],['Opciones','Descargar PDF','Compartir PDF'],['Opciones','Reenviar por WhatsApp','Descargar PDF']],
  servicios:[,['Sistemas solares','Refrigeración y clima','Montaje de split'],['Estimado','Tu comisión','Comprueba el trabajo elegido'],['Datos del cliente','Solicitar servicio','Mis pedidos']],

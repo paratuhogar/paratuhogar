@@ -115,3 +115,20 @@ test('both worker listeners coexist, filter sensitive data and reject arbitrary 
  assert.match(notifications.at(-1).body,/pedido por tu enlace.*más novedades/);
  assert.equal(notifications.at(-1).title,'Para Tu Hogar · Pedidos');
 });
+
+test('delivery push wakes only the visible focused tab, without identifiers or polling',async()=>{
+ const calls=[],tasks=[];
+ let receive;
+ const scope={URL,importScripts:()=>{},self:{location:{origin},registration:{showNotification:async()=>{}},
+  addEventListener:(name,fn)=>{if(name==='push')receive=fn},
+  clients:{matchAll:async()=>[
+   {focused:false,visibilityState:'visible',postMessage:()=>assert.fail('unfocused')},
+   {focused:true,visibilityState:'hidden',postMessage:()=>assert.fail('hidden')},
+   {focused:true,visibilityState:'visible',postMessage:value=>calls.push(JSON.stringify(value))}]}}};
+ runInNewContext(readFileSync(new URL('../service-worker.js',import.meta.url),'utf8'),scope);
+ for(const kinds of [['new'],['test'],['paid'],['delivered','commission']]){
+  receive({data:{json:()=>({version:2,batch,kinds})},waitUntil:p=>tasks.push(p)});
+ }
+ await Promise.all(tasks);
+ assert.deepEqual(calls,['{"type":"PTH_DELIVERY_CHANGED"}']);
+});

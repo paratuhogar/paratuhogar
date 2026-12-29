@@ -52,6 +52,7 @@ export async function copy(text){
 export async function shortStore(profile,params={}){
  if(!PTHAffiliate.uuid(profile?.id))throw Error('Comprueba la cuenta antes de compartir.');
  const url=new URL(PTHAffiliate.link('https://paratuhogar.org/',profile));
+ if(params.aftercare)url.searchParams.set('utm_source','posventa');
  if(params.search)url.searchParams.set('search',params.search);
  if(params.seleccion)url.searchParams.set('seleccion',params.seleccion);
  return window.PTHShortLinks.shorten(url.href,{gestor:profile.nombre,expectedRef:profile.id});

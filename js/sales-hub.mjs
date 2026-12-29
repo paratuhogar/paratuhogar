@@ -130,6 +130,7 @@ export async function open(initial='store',orderId){
   }
   window.open(url.href,'_blank','noopener,noreferrer');
  }
+ function aftercare(){box.close();openAftercare()}
  function store(){
   const cats=[...new Set(available().map(p=>p.categoria).filter(Boolean))];
   body.innerHTML='<form class="sh-design"><div><h3>Personaliza tu enlace</h3><p>Tu logo y el nombre Para Tu Hogar siempre estarán visibles.</p><div class="sh-themes">'+Object.entries(layouts).map(([k,v])=>button('layout:'+k,v)).join('')+'</div>'+
@@ -141,7 +142,7 @@ export async function open(initial='store',orderId){
    '<details><summary>Categorías prioritarias · hasta 4</summary>'+cats.map(c=>'<label class="check"><input type="checkbox" name="cat" value="'+esc(c)+'" '+(design.categories.includes(c)?'checked':'')+'>'+esc(c)+'</label>').join('')+'</details></div>'+
    '<div class="preview"></div><div class="wide">'+bold('Mis recomendados','Elige hasta seis. El primero será el protagonista de Destacado.')+
    '<input type="search" name="search" aria-label="Buscar mis recomendados" placeholder="Buscar equipo"><div class="sh-pick"></div></div>'+
-   '<div class="wide tools"><button class="primary" type="submit">Guardar diseño</button>'+button('view','Ver como cliente')+(account.parent_id||window.isAdmin?'':button('team','Ver como mi equipo'))+button('link','Copiar enlace')+'</div></form>';
+   '<div class="wide tools"><button class="primary" type="submit">Guardar diseño</button>'+button('view','Ver como cliente')+(account.parent_id||window.isAdmin?'':button('team','Ver como mi equipo'))+button('link','Copiar enlace')+button('aftercare','Posventa')+'</div></form>';
   function preview(){
    for(const b of body.querySelectorAll('[data-do^="layout:"],[data-do^="tone:"]'))b.setAttribute('aria-pressed',[design.theme,design.color].includes(b.dataset.do.split(':')[1]));
    const pane=$('.preview',body);pane.dataset.theme=design.theme;pane.style.setProperty('--accent',tones[design.color]);
@@ -171,7 +172,7 @@ export async function open(initial='store',orderId){
    }else if(['intro','channel','group'].includes(f.name))design[f.name]=f.value.trim();
    preview();
   };
-  use({layout:k=>{design.theme=k;preview()},tone:k=>{design.color=k;preview()},
+  use({aftercare,layout:k=>{design.theme=k;preview()},tone:k=>{design.color=k;preview()},
    pick:id=>{if(design.picks.includes(id))design.picks=design.picks.filter(k=>k!==id);
     else if(design.picks.length<6)design.picks.push(id);else message('Ya tienes seis. Quita uno para añadir otro.',true);preview()},
    portrait:()=>editor('portrait'),view:()=>openGestorClientView(),team:()=>openTeamPreview(),
@@ -185,10 +186,10 @@ export async function open(initial='store',orderId){
   const list=verified();
   if(orderId&&list.some(r=>r.order_key===orderId)){const selected=orderId;orderId=null;return editor('product',selected)}
   body.innerHTML=bold('Experiencias de tus clientes','Solo se aceptan pedidos entregados. Pide permiso antes de publicar.')+
-   '<div class="tools">'+(list.length?button('add','＋ Añadir testimonio','primary')+button('ask','Solicitar opinión'):'<p>Cuando tengas una entrega que coincida con el catálogo podrás añadir una opinión.</p>')+'</div>'+
+   '<div class="tools">'+button('aftercare','Posventa')+(list.length?button('add','＋ Añadir testimonio','primary')+button('ask','Solicitar opinión'):'<p>Cuando tengas una entrega que coincida con el catálogo podrás añadir una opinión.</p>')+'</div>'+
    me.reviews.map(r=>line(people[r.kind]+' · '+states[r.status],[r.alias,r.quote,r.note].filter(Boolean).join(' · '),
    '<div class="tools">'+(r.share&&r.status==='approved'?button('card:'+r.id,'Crear tarjeta'):'')+button('withdraw:'+r.id,'Retirar')+'</div>')).join('');
-  use({add:()=>editor('product'),ask:()=>editor('product',null,true),withdraw:async id=>{
+  use({aftercare,add:()=>editor('product'),ask:()=>editor('product',null,true),withdraw:async id=>{
    if(!confirm('¿Retirar la publicación y su imagen?'))return;await send('withdraw',{id});await reload();message('Publicación retirada.')
   },card:async id=>cards('review',me.reviews.find(r=>r.id===id))});
  }
@@ -212,6 +213,8 @@ export async function open(initial='store',orderId){
    fields.delivery.onchange=()=>{const r=selected();fields.text.value='¡Hola! ¿Cómo te fue con '+(r.p?.nombre||'tu compra')+'? Si quieres, puedes enviarme una opinión o foto. ¿Me autorizas a mostrarla en mi tienda sin datos personales? Indícame por separado si también puedo publicarla en Para Tu Hogar o compartir la frase en redes. Es totalmente opcional.'};
    fields.delivery.onchange();
    form(()=>{const phone=selected().order?.telefono;if(!phone)throw Error('Busca el teléfono en Mis pedidos.');
+    if(/gestor|comisi[oó]n/i.test(fields.text.value))throw Error('Quita los términos internos del mensaje.');
+    if(typeof commissionAccount!=='undefined'&&commissionAccount?.aftercare?.paused(selected().order_key))throw Error('Revisa la incidencia o la exclusión en Posventa antes de pedir una opinión.');
     if(window.PTHFollowups?.excluded?.(phone))throw Error('Este cliente pidió no recibir mensajes.');
     whatsapp(fields.text.value,phone)});
    return;
@@ -443,7 +446,7 @@ export async function open(initial='store',orderId){
   const checklist=[[account.nombre_publico&&account.telefono,'Completar mi perfil','profile'],[me.settings,'Personalizar mi tienda','store'],[has('link'),'Copiar mi enlace','copy'],[has('created'),'Crear mi primera publicación','cards'],[has('shared'),'Compartir una publicación','cards'],[myOrdersData.some(o=>o.estado==='Entregado'),'Primera entrega','orders']];
   const n=checklist.filter(r=>r[0]).length;
   body.innerHTML=briefing(hot,todo)+
-   requests(me.requests)+line(todo.today+' seguimientos para ahora',todo.overdue+' por revisar · '+todo.interested+' interesados',button('follow','Atender'))+
+   requests(me.requests)+line('Atención posventa','Entregas, opiniones y recomendaciones',button('aftercare','Posventa'))+line(todo.today+' seguimientos para ahora',todo.overdue+' por revisar · '+todo.interested+' interesados',button('follow','Atender'))+
    (ready.length?line(ready.length+' entregas sin testimonio','Pide una opinión con permiso del cliente.',button('ask','Pedir opinión')):'')+
    '<details '+(n<6?'open':'')+'><summary>Mi primera venta · '+n+' de 6</summary><progress value="'+n+'" max="6"></progress>'+
    checklist.map(([done,label,key])=>button(key,(done?'✓ ':'○ ')+label)).join('')+'<small>Las acciones de compartir y copiar se recuerdan en este dispositivo.</small></details>'+
@@ -451,7 +454,7 @@ export async function open(initial='store',orderId){
    hot.map(({p,label})=>line(p.nombre,label+' · '+money(p.precio),button('one:'+p.id,'Diseñar'))).join('')+
    '<div class="tools">'+button('cards','Preparar estados','primary')+button('studio','Abrir selección en Magic Studio')+'</div>';
   form(async f=>{daily=await send('goals',{week:Number(f.elements.week.value),month:Number(f.elements.month.value)});if(context()){today();message('Metas guardadas en tu cuenta.')}});
-  use({prepare:()=>studio(hot.map(r=>r.p.id),true),remind:reminder,retry:()=>go('today'),repeat,...replies(me.requests),follow:()=>{box.close();openGestorFollowups('hoy')},ask:()=>editor('product',ready[0].order_key,true),
+  use({aftercare,prepare:()=>studio(hot.map(r=>r.p.id),true),remind:reminder,retry:()=>go('today'),repeat,...replies(me.requests),follow:()=>{box.close();openGestorFollowups('hoy')},ask:()=>editor('product',ready[0].order_key,true),
    studio:()=>studio(hot.map(r=>r.p.id)),one:id=>studio([id]),cards:()=>cards('daily',me.reviews.find(r=>r.kind==='product'&&r.status==='approved'&&r.share)),
    store:()=>go('store'),copy:async()=>{await copyStore();if(context())today()},orders:()=>{box.close();PTHDashboard.enter('pedidos')},
    profile:()=>{box.close();document.getElementById('gestor-profile-open')?.click()}});

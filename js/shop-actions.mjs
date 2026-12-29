@@ -41,7 +41,7 @@ export async function action(btn,{owner,items,proposal,accept,track,active}){
     if(product){
      const target=new URL(getPermanentProductUrl(product),'https://paratuhogar.org').href;
      url=owner?await PTHShortLinks.shorten(PTHAffiliate.link(target,{id:owner}),{expectedRef:owner}):target;
-    }else url=owner?await shortStore({id:owner}):location.origin+'/';
+    }else url=owner?await shortStore({id:owner},{aftercare:PTHAffiliate.aftercare?.()&&PTHAffiliate.checkoutReference()===owner}):location.origin+'/';
    }
    catch{
     if(!ready())return;

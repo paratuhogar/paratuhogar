@@ -14,7 +14,7 @@ function word(value,max=80,min=1){
 }
 function publicText(value,max,min=1){
  const text=word(value,max,min);
- assert(!/(?:\d[ .()-]*){7}|@|https?:|www\.|\bgestor(?:a|es|as)?\b/i.test(text),'Quita teléfonos, correos, enlaces y datos internos.');
+ assert(!/(?:\d[ .()-]*){7}|@|https?:|www\.|gestor/i.test(text),'Quita teléfonos, correos, enlaces y datos internos.');
  return text;
 }
 function id(value){assert(typeof value==='string'&&/^[a-zA-Z0-9_-]{1,90}$/.test(value));return value}
@@ -64,7 +64,9 @@ export function normalize(input){
    if(a.phone.length===8)a.phone='53'+a.phone;
    if(input.product)a.product=id(input.product);
    a.request=word(input.request,160,3);break;
-  case 'event':a.event=option(input.event,['visit','view','ask','cart','recommend']);if(input.product)a.product=id(input.product);break;
+  case 'event':
+   if(input.event==='visit'&&a.owner&&input.campaign==='posventa')a.campaign='posventa';
+   a.event=option(input.event,['visit','view','ask','cart','recommend']);if(input.product)a.product=id(input.product);break;
   case 'set':
    a.kind=option(input.kind,['collection','quote']);a.title=publicText(input.title,62);
    if(input.delivery_zone!==undefined){

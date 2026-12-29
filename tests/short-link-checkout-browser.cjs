@@ -16,7 +16,7 @@ const root=path.resolve(__dirname,'..'),parent='11111111-1111-4111-a111-11111111
    const req=route.request(),url=new URL(req.url());
    if(url.pathname==='/rest/v1/short_links'){
     assert.equal(req.method(),'GET');shortReads.push(url.searchParams.get('slug'));
-    return route.fulfill({json:url.searchParams.get('slug')==='eq.child01'?[{slug:'child01',original_url:'https://paratuhogar.org/?ref='+child,gestor:'Synthetic parent'}]:[]});
+    return route.fulfill({json:url.searchParams.get('slug')==='eq.child01'?[{slug:'child01',original_url:'https://paratuhogar.org/?ref='+child+'&utm_source=posventa',gestor:'Synthetic parent'}]:[]});
    }
    if(url.pathname==='/functions/v1/secure-data'){
     const body=req.postDataJSON();let result;
@@ -39,6 +39,8 @@ const root=path.resolve(__dirname,'..'),parent='11111111-1111-4111-a111-11111111
   await page.waitForFunction(()=>typeof productosRaw!=='undefined'&&productosRaw.length===2);
   assert.equal(new URL(page.url()).searchParams.get('ref'),child);assert.ok(navigations.some(url=>url.includes('?s=child01')));assert.ok(shortReads.includes('eq.child01'));
   assert.equal(await page.evaluate(()=>PTHAffiliate.checkoutReference()),child);
+  assert.equal(await page.evaluate(()=>PTHAffiliate.aftercare()),true);
+  assert.doesNotMatch(await page.locator('body').innerText(),/gestor/i);
   await page.evaluate(()=>{
    addProductFromCard('Equipo A');toggleCartModal(true);document.getElementById('check-recogida').checked=true;toggleRecogidaEnAlmacen();
    document.getElementById('check-nombre').value='Synthetic Customer';document.getElementById('check-tel').value='51234567';document.getElementById('check-ci').value='00123456789';
@@ -47,6 +49,8 @@ const root=path.resolve(__dirname,'..'),parent='11111111-1111-4111-a111-11111111
   });
   await page.waitForFunction(()=>!!window.prepared);
   const prepared=await page.evaluate(()=>window.prepared);assert.equal(prepared.table,'pedidos_subgestores');
+  assert.ok(prepared.inputs.every(row=>row._campaign==='posventa'));
+  assert.doesNotMatch(await page.locator('body').innerText(),/gestor/i);
   assert.ok(prepared.inputs.every(row=>row.subgestor_id===child&&row._referral_reference===child));assert.equal(f.writes,0);assert.deepEqual(errors,[]);
   await page.goto('https://paratuhogar.org/?s=unknown');await page.getByRole('button',{name:'Reintentar',exact:true}).waitFor();
   assert.equal(new URL(page.url()).searchParams.get('s'),'unknown');assert.equal(f.writes,0);assert.deepEqual(errors,[]);
