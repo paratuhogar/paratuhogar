@@ -8,7 +8,7 @@ const historical=baseline==='58ba35380503c1f0ff8056ef6452422081be6709';
 const candidate=fs.readFileSync(path.resolve(__dirname,'../service-worker.js'),'utf8').match(/const PTH_CACHE_VERSION = '([^']+)'/)[1];
 const evidence=process.env.PTH_OFFLINE_EVIDENCE||path.resolve(__dirname,'../../evidence/offline-readiness-upgrade');
 const files=['index.html','offline.html','offline-catalog.html','offline-order.html','service-worker.js','js/pwa.js','js/pending-checkout-storefront.js'];
-if(!historical)files.push('js/pending-checkout.js','js/storefront.min.js','js/low-connectivity.js','js/checkout-form-shared.js','js/offline-checkout-copy.js','js/quick-catalogue.min.js','js/sales-start.min.js');
+if(!historical)files.push('js/secure-data.min.js','js/pending-checkout.js','js/storefront.min.js','js/low-connectivity.js','js/checkout-form-shared.js','js/offline-checkout-copy.js','js/quick-catalogue.min.js','js/sales-start.min.js');
 async function state(page){return page.evaluate(async()=>{
  const registration=await navigator.serviceWorker.ready;
  const shell=await new Promise(resolve=>{const channel=new MessageChannel();channel.port1.onmessage=event=>{channel.port1.close();resolve(event.data);};navigator.serviceWorker.controller.postMessage({type:'PTH_CHECK_OFFLINE_SHELL'},[channel.port2]);});

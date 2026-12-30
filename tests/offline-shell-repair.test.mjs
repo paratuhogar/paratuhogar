@@ -6,7 +6,7 @@ const root=new URL('../',import.meta.url);
 function publicResponse(request,status=200){const path=new URL(request.url).pathname;const content=fs.readFileSync(new URL(path.slice(1),root));const mime=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':path.endsWith('.js')?'application/javascript':'image/png';const response=new Response(content,{status,headers:{'content-type':mime}});Object.defineProperty(response,'type',{value:'basic'});return response;}
 const source=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
 const currentHTML=fs.readFileSync(new URL('index.html',root),'utf8');
-const currentPending=currentHTML.match(/src="(js\/pending-checkout-storefront\.js\?v=[^"]+)"/)[1];
+const currentPending=currentHTML.match(/src="(js\/pending-checkout-storefront\.min\.js\?v=[^"]+)"/)[1];
 function fixture(installResponse=publicResponse,active=null){
   const events={},entries=new Map(),requests=[],puts=[],deleted=[];
   let writeFailure=false,fetching=async request=>publicResponse(request);
@@ -65,7 +65,7 @@ test('an HTML fallback with HTTP 200 cannot satisfy a missing JavaScript or styl
 });
 test('unquoted future scripts, maintenance pages and external essential scripts cannot declare readiness',async()=>{
   const html=currentHTML;
-  for(const content of [html.replace('src="'+currentPending+'"','src=/js/pending-checkout-storefront.js?v=next-release'),'<html><body>Maintenance</body></html>',html.replace('src="'+currentPending+'"','src="https://external.test/next-release.js"')]){
+  for(const content of [html.replace('src="'+currentPending+'"','src=/js/pending-checkout-storefront.min.js?v=next-release'),'<html><body>Maintenance</body></html>',html.replace('src="'+currentPending+'"','src="https://external.test/next-release.js"')]){
     const f=fixture();await f.install();f.entries.delete('/index.html');f.fetchWith(async()=>{const r=new Response(content,{headers:{'content-type':'text/html'}});Object.defineProperty(r,'type',{value:'basic'});return r;});
     const result=await f.message();assert.equal(result.ready,false);assert.equal(result.reason,'update');assert.equal(f.puts.length,0);
   }

@@ -279,7 +279,7 @@
  // Keep only a known application path, never a URL, exception text or raw stack.
  const incidentFiles=new Set((
   'storefront.min.js storefront-support.min.js storefront-extras.min.js storefront-tools.min.js sales-start.min.js quick-catalogue.min.js '+
-  'secure-data.js secure-data.min.js pending-checkout.js pending-checkout-storefront.js checkout-form-shared.js internal-assets.js pwa.js product-images.js '+
+  'secure-data.js secure-data.min.js pending-checkout.js pending-checkout-storefront.js pending-checkout-storefront.min.js checkout-form-shared.js internal-assets.js pwa.js product-images.js '+
   'image-variants.js public-catalog-api.js low-connectivity.js offline-checkout-copy.js gestor-panel.js gestor-order.js gestor-results.js '+
   'gestor-ranking.js seller-tools.js points-cash.js points-wallet.js personal-qr.js rewards.js google-measurement.js order-prefactura.js '+
   'order-whatsapp.js quick-story.js sala-sales.mjs sala-viewer.mjs sala-poster.mjs sales-hub.mjs aftercare.mjs aftercare-intro.mjs academy.mjs'
