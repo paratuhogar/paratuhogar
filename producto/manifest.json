@@ -342,6 +342,15 @@
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
   },
   {
+    "id": "48e6fcda-6dde-4a5b-ab4e-880bd1e5afaf",
+    "slug": "bateria-sunshine-power-lifepo-60v-50ah",
+    "nombre": "Batería SUNSHINE POWER LiFePO₄ 60V 50Ah",
+    "categoria": "ENERGIA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/bateria-sunshine-power-lifepo-60v-50ah/",
+    "updated_at": "2026-12-30T01:42:21.154569+00:00"
+  },
+  {
     "id": "3ed228ea-ea92-466e-9c6c-bf399fcb1f30",
     "slug": "baterias-yoazaki-72v-75ah-catl",
     "nombre": "Batería Yoazaki 72V 75Ah CATL",
@@ -3274,6 +3283,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-exhibidora-13-pies-milexus/",
     "updated_at": "2026-07-30T11:07:42.997639+00:00"
+  },
+  {
+    "id": "29a5a4c4-fe19-499a-ac12-bd16188291ad",
+    "slug": "nevera-exhibidora-20-pies-milexus",
+    "nombre": "Nevera Exhibidora 20 Pies Milexus",
+    "categoria": "MUNDO FRIO",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/nevera-exhibidora-20-pies-milexus/",
+    "updated_at": "2026-12-30T01:28:04.37688+00:00"
   },
   {
     "id": "ca095784-ddfa-4a35-bf83-de9175e4cdac",
