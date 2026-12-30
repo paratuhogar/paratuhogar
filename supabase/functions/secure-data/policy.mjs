@@ -117,6 +117,8 @@ export function calculateSale(lines,products,prices,isSubgestor) {
     if(!product||!Number.isInteger(qty)||qty<1||qty>10000) throw Error('Equipo o cantidad no válidos.');
     const price=prices.find(p=>p.producto_id===product.id);
     if(isSubgestor&&price?.visible_subgestor===false) throw Error('El equipo no está disponible para el subgestor.');
+    if((typeof product.precio!=='number'&&(typeof product.precio!=='string'||!product.precio.trim()))||
+       !Number.isFinite(Number(product.precio))||Number(product.precio)<0)throw Error('Revisa el precio del equipo.');
     const base=cents(product.precio);
     const custom=cents(price?.nuevo_precio);
     const actual=product.precio_flexible==='SI'&&Number.isFinite(custom)&&custom>=base?custom:base;

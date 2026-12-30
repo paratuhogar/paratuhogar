@@ -78,6 +78,7 @@
   window.addEventListener('DOMContentLoaded', () => {
     updateConnectionStatus();
   }, { once: true });
+  window.PTHRegisterPwa = registerPwa;
   // Precache downloads must not compete with the first page's images/fonts.
   if (document.readyState === 'complete') registerPwa();
   else window.addEventListener('load', registerPwa, { once: true });

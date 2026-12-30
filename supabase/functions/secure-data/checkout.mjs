@@ -68,8 +68,10 @@ export function deliveryCost(products,lines,delivery,tariff){
   const large=products.some(p=>p['tamaño_envio']==='Grande');
   const medium=!large&&products.some(p=>p['tamaño_envio']==='Mediano');
   const rate=large?tariff.precio_grande:medium?tariff.precio_mediano:tariff.precio_pequeno;
-  if(medium&&(rate==null||String(rate).trim()===''))fail('DELIVERY_UNAVAILABLE','Tarifa mediana por confirmar para esta localidad.');
+  if(typeof rate!=='number'&&(typeof rate!=='string'||!rate.trim()))
+    fail('DELIVERY_UNAVAILABLE',medium?'Tarifa mediana por confirmar para esta localidad.':'Tarifa por confirmar para esta localidad.');
   let value=Number(rate);
+  if(!Number.isFinite(value)||value<0)fail('DELIVERY_UNAVAILABLE','La tarifa de entrega necesita revisión.');
   const supplierA=products.some(p=>String(p.proveedor||'').toUpperCase()==='A'||String(p.proveedor||'').toUpperCase().includes('PROVEEDOR A'));
   if(supplierA&&!large&&!medium){
     const vacuum=products.some(p=>String(p.nombre||'').toUpperCase().includes('ASPIRADORA'));

@@ -312,7 +312,7 @@ async function checkShortLinks() {
         savedCard.setAttribute('aria-labelledby', 'pth-saved-catalog-heading');
         const savedTitle = document.createElement('h3'); savedTitle.id = 'pth-saved-catalog-heading'; savedTitle.textContent = 'Catálogo guardado';
         const localCopy = window.PTHOfflineStorefront?.current();
-        const copy = localCopy || lowConnectivity.readPublic(), copyDate = document.createElement('p');
+        const copy = localCopy || (currentNewCartOwner() ? window.PTHPendingCheckoutUI?.savedCopy?.() : lowConnectivity.readPublic()), copyDate = document.createElement('p');
         copyDate.id = 'pth-saved-catalog-date'; copyDate.className = 'pth-saved-catalog-date';
         if (copy) {
             const date = document.createElement('time'); date.dateTime = new Date(copy.savedAt).toISOString();

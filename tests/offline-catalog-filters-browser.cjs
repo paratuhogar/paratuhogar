@@ -22,14 +22,14 @@ const products=[
       : filename==='js/public-catalog-api.js'
       ? `window.fixtureRefreshes=0;window.PTHPublicCatalog={fetch:async()=>{window.fixtureRefreshes++;return ${JSON.stringify(products)}}};`
       : fs.readFileSync(path.join(root,filename));
-    response.writeHead(200,{'Content-Type':filename.endsWith('.html')?'text/html; charset=utf-8':filename.endsWith('.css')?'text/css':'application/javascript'});
+    response.writeHead(200,{'Content-Type':filename.endsWith('.html')?'text/html; charset=utf-8':filename.endsWith('.css')?'text/css':filename.endsWith('.js')?'application/javascript':'image/png'});
     response.end(body);
   });
   let browser;
   try{
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
     const origin='http://127.0.0.1:'+server.address().port;
-    browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+    browser=await chromium.launch({executablePath:process.env.PTH_CHROMIUM || '/usr/bin/chromium',headless:true,args:['--no-sandbox']});
     for(const width of [320,390,1280]){
       const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:width===390?'allow':'block'}),page=await context.newPage(),errors=[];
       page.on('pageerror',error=>errors.push(error.message));
@@ -83,7 +83,7 @@ const products=[
         assert.equal(cacheNames.includes('pth-public-static-2026-10-02-fasttools1'),false);
         assert.equal(cacheNames.includes('pth-public-static-2026-10-02-quickstory1'),false);
         assert.equal(cacheNames.includes('pth-public-static-2026-10-02-review1'),false);
-        for(const name of ['pth-public-static-2026-10-03-pending2','pth-public-images-v1','unrelated-cache'])assert.equal(cacheNames.includes(name),true);
+        for(const name of [fs.readFileSync('service-worker.js','utf8').match(/const PTH_CACHE_VERSION = '([^']+)'/)[1],'pth-public-images-v1','unrelated-cache'])assert.equal(cacheNames.includes(name),true);
         assert.equal(await page.evaluate(()=>localStorage.getItem('pth_offline_public_catalog_v1')),upgradedSnapshot);
         assert.equal(await page.evaluate(()=>localStorage.getItem('pth_new_cart_v1:synthetic')),'synthetic draft sentinel');
         await context.setOffline(true);await page.goto(origin+'/offline-catalog.html',{waitUntil:'load'});

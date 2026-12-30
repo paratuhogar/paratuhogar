@@ -132,6 +132,10 @@ async function build(check = false) {
   const gateway = fs.readFileSync(path.join(root,'js/secure-data.js'),'utf8');
   const gatewayBuild = await minify(gateway, { ...options, mangle: { keep_fnames:true, keep_classnames:true } });
   emit('secure-data', gatewayBuild.code + '\n', check);
+  // Keep the pending queue UI standalone and preserve names for diagnostics.
+  const pending = fs.readFileSync(path.join(root,'js/pending-checkout-storefront.js'),'utf8');
+  const pendingBuild = await minify(pending, { ...options, mangle: { keep_fnames:true, keep_classnames:true } });
+  emit('pending-checkout-storefront', pendingBuild.code + '\n', check);
   const scripts = [];
   for (const name of startup) {
     const input = fs.readFileSync(path.join(root, 'js', name + '.js'), 'utf8');

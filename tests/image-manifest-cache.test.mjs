@@ -16,7 +16,7 @@ test('mutable public image map revalidates online and preserves a verified offli
     fetch: async (_request, options) => {calls++; cacheMode = options?.cache; if (offline) throw Error('offline'); return new Response('new public map', {headers: {'content-type': 'application/javascript'}});}
   });
   const request = {url: mapURL, method: 'GET', mode: 'same-origin', headers: new Headers()};
-  entries.set(request.url, new Response('old public map'));
+  entries.set(request.url, new Response('old public map', {headers:{'content-type':'application/javascript'}}));
   const dispatch = async () => {let response; events.fetch({request, respondWith: p => response = p}); return (await response).text();};
   assert.equal(await dispatch(), 'new public map');
   assert.equal(calls, 1);
@@ -36,7 +36,7 @@ test('a stalled map revalidation falls back promptly instead of blocking ordered
     URL, Response, AbortController, console, importScripts() {}, clearTimeout,
     setTimeout(fn, ms) {timeoutMs = ms; return setTimeout(fn, 1);},
     self: {location: {origin: 'https://paratuhogar.org'}, addEventListener: (name, fn) => events[name] = fn},
-    caches: {open: async () => ({match: async () => new Response('cached map')})},
+    caches: {open: async () => ({match: async () => new Response('cached map', {headers:{'content-type':'application/javascript'}})})},
     fetch: (_req, options) => new Promise((_, reject) => options?.signal?.addEventListener('abort', () => reject(Error('timeout'))))
   });
   let response;

@@ -148,9 +148,9 @@ guide('equipo',4,'team','Gestiona tus subgestores','invitar crear equipo red enl
 ],['¿Qué enlace sirve para incorporar a alguien al equipo?','El de registro de subgestores','El de compra de un producto','Los enlaces de venta y los de registro tienen fines diferentes.'],'network');
 guide('conexion',4,'wifi','Prepara la tienda sin conexión','modo ahorro de datos copia offline internet desconexión sincronizar',[
  ['Más','Entra con Internet y abre Más desde el catálogo o el panel.','#qo-more'],
- ['Conexión y ahorro de datos','Abre la sección, revisa la copia del catálogo en este dispositivo y actualízala si hace falta.'],
- ['Comprueba la fecha','Revisa la fecha en Catálogo guardado. Antes de salir sin señal, comprueba que tu cuenta esté activa y el aviso diga «Listo para trabajar sin conexión». Si faltan archivos, pulsa Actualizar copia de trabajo con Internet.'],
- ['Al reconectar','Revisa las solicitudes pendientes y vuelve a comprobar disponibilidad y precios antes de comprometer la entrega.']
+ ['Conexión y ahorro de datos','Al actualizar el catálogo con Internet, la tienda guarda los cambios en la copia de tu cuenta. Pulsa Actualizar copia de trabajo para incluir las descripciones y comprobar los archivos.'],
+ ['Comprueba la fecha','Revisa Catálogo guardado y espera «Listo para trabajar sin conexión». Si la copia es anterior o faltan archivos, vuelve a actualizarla con Internet. Si falta una tarifa, compruébala antes de ofrecer entrega.'],
+ ['Al reconectar','Deja la tienda abierta con la misma cuenta y cierra el formulario. Espera la confirmación de cada pedido. Si cambia el precio, revisa el pendiente. Evita repetirlo o borrar los datos del navegador.']
 ],['¿Qué haces antes de salir de una zona con cobertura?','Compruebo mi copia en este dispositivo','Confío en una copia de otro teléfono','La copia local pertenece al dispositivo y la cuenta que la prepararon.']);
 guide('ayuda',4,'help','Reporta fallos y revisa la lista negra','soporte incidencia error sugerencia ayuda problemas y mejoras radar de riesgos bloqueo teléfono reportar número contactos vcf',[
  ['Más','Abre Más desde el panel. Antes de reportar, identifica la sección y la acción que falló.','#btn-dash-mas'],

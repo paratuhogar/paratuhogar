@@ -5,7 +5,7 @@ const core=fs.readFileSync(path.resolve(__dirname,'../js/pending-checkout.js'));
 (async()=>{
   const server=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':req.url==='/core.js'?'application/javascript':'text/html; charset=utf-8'});res.end(req.url==='/core.js'?core:'<!doctype html><script src="/core.js"></script>');});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
-  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+  const browser=await chromium.launch({executablePath:process.env.PTH_CHROMIUM||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
   const input={lines:[{id:'synthetic-product',qty:2,price:100}],form:{nombre:'Synthetic Customer',tel:'synthetic-phone',dir:'Synthetic address',municipio:'Synthetic municipality',localidad:'Synthetic locality',moneda:'USD (Efectivo)',notas:'untrusted text <script>never execute</script>'}};
   async function page(){const context=await browser.newContext();await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());const p=await context.newPage();await p.goto(origin);return {context,p};}
   const seed=async(p,row)=>p.evaluate(async row=>{
@@ -42,6 +42,49 @@ const core=fs.readFileSync(path.resolve(__dirname,'../js/pending-checkout.js'));
       assert.equal(result,'QuotaExceededError');assert.deepEqual(await raw(p,'pth_pending_checkout_v1','orders','a'),old);assert.equal((await raw(p,'pth_pending_checkout_v2','queues','a')).orders.length,1);
       for(let i=0;i<3;i++)assert.equal(await p.evaluate(async()=> (await PTHPendingCheckout.create(PTHPendingCheckout.indexedStore(indexedDB)).list('a')).length),1);
       assert.equal((await raw(p,'pth_pending_checkout_v1','orders','a')).code,'MIGRATED_TO_QUEUE');await context.close();
+    }
+    // A full device must still read its existing queue without touching it.
+    {
+      const {context,p}=await page();
+      const check=await p.evaluate(async input=>{
+        const q=PTHPendingCheckout.create(PTHPendingCheckout.indexedStore(indexedDB));
+        const saved=await q.save('a',input);
+        const modes=[];
+        const tx=IDBDatabase.prototype.transaction;
+        IDBDatabase.prototype.transaction=function(store,mode){
+          modes.push(mode);
+          if(mode==='readwrite')throw new DOMException('synthetic quota','QuotaExceededError');
+          return tx.call(this,store,mode);
+        };
+        return {saved,read:await q.read('a',saved.id),list:await q.list('a'),empty:await q.list('b'),modes};
+      },input);
+      assert.deepEqual(check.read,check.saved);assert.deepEqual(check.list,[check.saved]);
+      assert.deepEqual(check.empty,[]);assert.ok(check.modes.every(m=>m==='readonly'));
+      await context.close();
+    }
+    // Redaction must not hide a different new order when persistent cleanup fails.
+    {
+      const {context,p}=await page();
+      const result=await p.evaluate(async input=>{
+        let time=Date.now();
+        const q=PTHPendingCheckout.create(PTHPendingCheckout.indexedStore(indexedDB),{now:()=>time});
+        const old=await q.save('a',input);
+        time+=86400000;
+        const fresh=await q.save('a',input);
+        time+=6.5*86400000;
+        const put=IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put=function(...args){
+          if(this.name==='queues')throw new DOMException('quota','QuotaExceededError');
+          return put.apply(this,args);
+        };
+        const denied=await q.list('a');
+        IDBObjectStore.prototype.put=put;
+        return {denied,after:await q.list('a'),old:old.id,fresh};
+      },input);
+      assert.deepEqual(result.denied,result.after);
+      assert.equal(result.denied[0].id,result.old);assert.equal(result.denied[0].state,'expired');
+      assert.equal(result.denied[0].form,undefined);assert.deepEqual(result.denied[1],result.fresh);
+      await context.close();
     }
     // Separate browser tabs atomically deduplicate saves and serialize distinct order leases.
     {

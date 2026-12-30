@@ -21,6 +21,7 @@
     if(!input||!Array.isArray(input.lines)||!input.lines.length||input.lines.length>100)fail('INVALID');
     const ids=new Set(),lines=input.lines.map(p=>{
       if(typeof p.id!=='string'||!p.id||p.id.length>100||ids.has(p.id)||!Number.isInteger(Number(p.qty))||p.qty<1||p.qty>10000)fail('INVALID');
+      if(typeof p.price!=='number'&&(typeof p.price!=='string'||!p.price.trim()))fail('INVALID');
       ids.add(p.id);const price=Number(p.price);if(!Number.isFinite(price)||price<0)fail('INVALID');
       return {id:p.id,qty:Number(p.qty),price};
     });
@@ -51,11 +52,20 @@
     };
     const transaction=(db,table,owner,mutate,mode='readwrite')=>new Promise((resolve,reject)=>{
       let result,problem;const tx=db.transaction(table,mode),store=tx.objectStore(table),get=store.get(owner);
-      get.onsuccess=()=>{try{const current=copy(get.result||null),next=mutate(current);result=copy(next);if(mode==='readwrite'){if(next==null)store.delete(owner);else store.put(next);}}catch(error){problem=error;tx.abort();}};
+      get.onsuccess=()=>{try{const next=mutate(get.result||null);result=next;if(mode==='readwrite'){if(next==null)store.delete(owner);else store.put(next);}}catch(error){problem=error;tx.abort();}};
       tx.oncomplete=()=>resolve(result);
       tx.onerror=tx.onabort=()=>reject(problem||Object.assign(Error('STORAGE'),{code:'STORAGE'}));
     });
-    return {async update(owner,mutate){
+    return {
+    async peek(owner){
+      // A v1 order still needs the original atomic import and paused pointer.
+      const legacy=await open('pth_pending_checkout_v1','orders');
+      const old=await transaction(legacy,'orders',owner,row=>row,'readonly');
+      if(old?.version===1&&old.owner===owner&&old.id&&old.code!=='MIGRATED_TO_QUEUE')return undefined;
+      const db=await open('pth_pending_checkout_v2','queues');
+      return transaction(db,'queues',owner,row=>row,'readonly');
+    },
+    async update(owner,mutate){
       const legacy=await open('pth_pending_checkout_v1','orders');
       const candidate=await transaction(legacy,'orders',owner,row=>row,'readonly');
       const db=await open('pth_pending_checkout_v2','queues');
@@ -84,20 +94,43 @@
     const order=(a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0)||String(a.id).localeCompare(String(b.id));
     const pending=row=>Boolean(row.form||row.attempt||row.priorAttempts?.length);
     const tombstone=(row,state,code)=>({version:1,owner:row.owner,id:row.id,intentId:row.intentId||row.id,createdAt:row.createdAt,state,code,attempt:row.outcome?.attempt||row.attempt||null,priorAttempts:row.priorAttempts||[],receipts:row.receipts||[],updatedAt:now()});
+    const expired=row=>row.form&&(!Number.isFinite(row.createdAt)||now()-row.createdAt<0||now()-row.createdAt>AGE);
     const change=async(owner,mutate)=>{
       if(typeof owner!=='string'||!owner||owner.length>100)fail('ACCOUNT');
       let result;await store.update(owner,current=>{
         if(current&&!(current.version===2&&current.owner===owner&&Array.isArray(current.orders))&&!(current.version===1&&current.owner===owner))fail('STORAGE');
         const bucket=current?.version===2?copy(current):{version:2,owner,orders:current?[copy(current)]:[],importedIds:[]};
-        bucket.orders=bucket.orders.map(row=>row.form&&(!Number.isFinite(row.createdAt)||now()-row.createdAt<0||now()-row.createdAt>AGE)?tombstone(row,'expired','ATTEMPT_EXPIRED'):row).sort(order);
+        bucket.orders=bucket.orders.map(row=>expired(row)?tombstone(row,'expired','ATTEMPT_EXPIRED'):row).sort(order);
         result=mutate(bucket.orders,bucket);
         const history=bucket.orders.filter(row=>!pending(row)).sort((a,b)=>order(b,a)).slice(0,MAX_HISTORY);
         const retained=new Set(history.map(row=>row.id));bucket.orders=bucket.orders.filter(row=>pending(row)||retained.has(row.id)).sort(order);
         return bucket.orders.length||bucket.importedIds?.length?bucket:null;
       });return copy(result);
     };
-    const list=owner=>change(owner,rows=>rows);
-    const read=(owner,revision)=>change(owner,rows=>revision?rows.find(row=>row.id===revision)||null:rows.find(row=>row.form)||rows.find(row=>row.state!=='confirmed')||rows.at(-1)||null);
+    const list=async owner=>{
+      if(typeof owner!=='string'||!owner||owner.length>100)fail('ACCOUNT');
+      if(store.peek){
+        const bucket=await store.peek(owner);
+        if(bucket===null)return [];
+        if(bucket?.version===2&&bucket.owner===owner&&Array.isArray(bucket.orders)){
+          const rows=bucket.orders;
+          if(!rows.some(expired)&&rows.filter(row=>!pending(row)).length<=MAX_HISTORY)return rows.sort(order);
+          try{return await change(owner,current=>current);}
+          catch(error){
+            // Quota must not hide unrelated valid orders. Redact expired
+            // forms immediately and retry persistent cleanup on the next read.
+            if(error.name!=='QuotaExceededError'&&error.code!=='STORAGE')throw error;
+            return rows.map(row=>expired(row)?tombstone(row,'expired','ATTEMPT_EXPIRED'):row).sort(order);
+          }
+        }
+      }
+      // Migration, expiration and history pruning must re-read under the lock.
+      return change(owner,rows=>rows);
+    };
+    const read=async(owner,revision)=>{
+      const rows=await list(owner);
+      return revision?rows.find(row=>row.id===revision)||null:rows.find(row=>row.form)||rows.find(row=>row.state!=='confirmed')||rows.at(-1)||null;
+    };
     const position=(rows,revision)=>{const index=rows.findIndex(row=>row.id===revision);if(index<0)fail('CHANGED');return index;};
     const modify=(owner,revision,mutate)=>change(owner,rows=>{const index=position(rows,revision),next=mutate(rows[index]);if(next===null)rows.splice(index,1);else rows[index]=next;return next;});
     return {

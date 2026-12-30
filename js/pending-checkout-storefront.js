@@ -32,7 +32,44 @@
   let active = null, busy = false, panel = null, receiptsLink = null;
   let renderGeneration = 0, reviewing = null, preparing = false, saveIntent = null;
   let latestTariffs = [], copying = false, preparedToken = null;
-  const shellVersion = 'pth-public-static-2026-12-29-errores3';
+  let retryAt = 0, retryDelay = 15000;
+  function invalidatePreparation() {
+    preparedToken = null;
+    retryAt = 0;
+    retryDelay = 15000;
+  }
+  function deferPreparation() {
+    retryAt = Date.now() + retryDelay;
+    retryDelay = Math.min(retryDelay * 2, 300000);
+  }
+  let catalogRevision = '', verifiedCopy = null, staleAt = null;
+  const revision = products => JSON.stringify(products.map(p => [
+    p.id, p.precio, p.disponible, p.nombre, p.updated_at, p.tamaño_envio,
+    p.proveedor, p.mensajeria, p.precio_flexible, p.garantia, p.categoria
+  ]));
+  const deliveryRevision = rows => JSON.stringify(rows.map(r => [
+    r.municipio, r.localidad, r.precio_pequeno, r.precio_mediano, r.precio_grande
+  ]));
+  function observeCopy(account, copy) {
+    const savedAt = copy?.savedAt;
+    if (verifiedCopy?.account !== account || verifiedCopy.savedAt !== savedAt) {
+      verifiedCopy = {account, savedAt};
+      window.renderLowConnectivityPanel?.();
+    }
+    if (!copy) return false;
+    if (copy.checkedAmounts !== true && copy.products.some(p => p.precio === 0)) return true;
+    if (!catalogRevision || offlineMode()) return staleAt === copy.savedAt;
+    // Stored fields are normalized by the private copy reader.
+    const current = new Map(copy.products.map(p => [p.id, p]));
+    const stale = productosRaw.length !== current.size || productosRaw.some(p => {
+      const old = current.get(String(p.id));
+      return !old || p.precio == null || !String(p.precio).trim() ||
+        old.precio !== Number(p.precio) || old.disponible !== String(p.disponible ?? '');
+    });
+    staleAt = stale ? savedAt : null;
+    return stale;
+  }
+  const shellVersion = 'pth-public-static-2026-12-30-offline1';
   let readinessGeneration=0, copyGeneration=0, copyOutcome=null;
   function readiness(text) {
     const account=localAccount();
@@ -76,7 +113,14 @@
         channel?.port1.close();channel=new MessageChannel();channel.port1.onmessage=event=>done(event.data||{});
         worker.postMessage({type},[channel.port2]);
       });
-      serviceWorker.ready.then(async registration=>{
+      const registrationReady=async()=>{
+        if(repair&&!serviceWorker.controller&&navigator.onLine!==false&&serviceWorker.getRegistration){
+          const registration=await serviceWorker.getRegistration('/');
+          if(!finished&&!registration)await window.PTHRegisterPwa?.();
+        }
+        return serviceWorker.ready;
+      };
+      registrationReady().then(async registration=>{
         if(finished)return;
         if(!serviceWorker.controller)await waitFor(serviceWorker,'controllerchange',()=>Boolean(serviceWorker.controller));
         if(finished)return;
@@ -122,10 +166,18 @@
         shell=await requestOfflineShell(true);
       }
       if(!guard()||epoch!==readinessGeneration||account!==localAccount())return false;
-      const complete=Boolean(copy&&shell.ready);
+      const stale=observeCopy(account,copy);
+      const complete=Boolean(copy&&shell.ready&&!stale);
+      if(stale){
+        preparedToken=null;
+        copyOutcome=null;
+        readiness('La copia guardada es anterior al catálogo actual. Actualiza la copia con Internet antes de salir. Tus pendientes se conservan.');
+        return false;
+      }
       if(!copy)preparedToken=null;
       if(copyOutcome?.account===account&&copyOutcome.dataSaved){copyOutcome.ready=complete;copyOutcome.text=(complete?'Copia guardada en este teléfono. Datos y archivos de la app comprobados para trabajar sin conexión.':'Copia de datos guardada en este teléfono. La preparación offline de la app aún está incompleta; revisa el aviso y reintenta con Internet.')+(copyOutcome.copyNotice||'');}
       let notice=complete?'Listo para trabajar sin conexión.':copy?'Datos guardados. Faltan archivos de la app o aún no se han verificado. Todavía no puedes abrirla sin conexión.':shell.ready?'Archivos de la app disponibles. Falta guardar la copia de datos de tu cuenta.':'Este teléfono aún no está listo sin conexión. Falta completar los datos y los archivos de la app.';
+      if(copy&&shell.quoteOnly)notice='El catálogo y el carrito están guardados. Falta completar la cotización rápida.';
       if(!token())notice+=' Tu sesión necesita renovarse con conexión antes de enviar pedidos.';
       if(!shell.ready&&shell.reason==='update')notice+=shell.updatePending?' Hay una actualización de la app pendiente: pulsa Actualizar ahora en su aviso.':' Conéctate para completar la actualización de la app.';
       else if(!shell.ready)notice+=navigator.onLine===false?' Reintenta cuando tengas Internet.':' Mantén Internet y pulsa Actualizar copia de trabajo para reintentar.';
@@ -190,13 +242,13 @@
     values.moneda = document.getElementById('check-moneda-pago').value;
     values.pickup = document.getElementById('check-recogida').checked;
     values.assisted = Boolean(document.getElementById('assisted-sale-checkbox')?.checked);
-    const estimate = window.PTHCheckoutForm?.estimate({lines: cart, ...values, tariffs: latestTariffs.length ? latestTariffs : tarifasMensajeriaAdminRaw});
+    const estimate = window.PTHCheckoutForm?.estimate({lines: cart, ...values, tariffs: window.PTHOfflineStorefront?.current?.()?.tariffs || (latestTariffs.length ? latestTariffs : tarifasMensajeriaAdminRaw)});
     if (!estimate || !Number.isFinite(estimate.shipping) || !Number.isFinite(estimate.total)) throw Object.assign(Error('DELIVERY_UNAVAILABLE'), {code: 'DELIVERY_UNAVAILABLE', safeMessage: 'Falta una tarifa de entrega válida. Conéctate para actualizarla o elige recogida en almacén.'});
     if (newCheckoutShippingOverride && newCheckoutShippingOverride.fingerprint === window.PTHLowConnectivity.fingerprint(cart) && newCheckoutShippingOverride.municipio === values.municipio && newCheckoutShippingOverride.localidad === values.localidad && Boolean(newCheckoutShippingOverride.pickup) === values.pickup) {
       estimate.shipping = Number(newCheckoutShippingOverride.cost);
       estimate.total = estimate.equipment + estimate.shipping;
     }
-    return {lines: cart.map(product => ({id: product.id, qty: product.qty, price: Number(product.precio_venta)})), form: values, estimate,identityRequired:reviewing?reviewing.identityRequired:true,houseNumberRequired:!reviewing?.immutable};
+    return {lines: cart.map(product => ({id: product.id, qty: product.qty, price: product.precio_venta})), form: values, estimate,identityRequired:reviewing?reviewing.identityRequired:true,houseNumberRequired:!reviewing?.immutable};
   }
   function lockReviewFields(locked) {
     for (const input of form.querySelectorAll('input,select,textarea')) {
@@ -294,7 +346,7 @@
   }
   const submitLabel = () => reviewing ? 'Guardar revisión y enviar pendiente' :
     localAccount() && offlineMode() ? 'Guardar pedido pendiente' : '';
-  async function render() {
+  async function render(snapshot) {
     window.PTHCheckoutConfirmation?.restore();
     const generation = ++renderGeneration, account = localAccount();
     if (receiptsLink && (!account || receiptsLink.dataset.owner !== account)) hide(receiptsLink, true);
@@ -311,7 +363,7 @@
     }
     if (panel && panel.dataset.owner !== account) { hide(panel, true); panel.replaceChildren(); }
     let rows;
-    try { rows = await queue.list(account); }
+    try { rows = snapshot?.account === account ? snapshot.rows : await queue.list(account); }
     catch (_) { message('Este navegador no pudo abrir el almacenamiento. El pedido no está guardado.'); return; }
     if (generation !== renderGeneration || api.localOwner(storage) !== account || owner() && owner() !== account) return;
     if (reviewing && !rows.some(row => row.id === reviewing.id && row.form)) leaveReview();
@@ -379,15 +431,18 @@
   }
   async function tick() {
     await drainPrivatePurges();
-    if (window.PTHSecureData.hasPendingPrivatePurge?.(owner())) return;
-    if (busy || preparing || reviewing || !token() || !owner() || api.localOwner(storage) !== owner() || navigator.onLine === false || !productosRaw.length || !modal.classList.contains('hidden')) return;
+    if (window.PTHSecureData.hasPendingPrivatePurge?.(owner())) return render();
+    if (busy || preparing || reviewing || !token() || !owner() || api.localOwner(storage) !== owner() || navigator.onLine === false || !productosRaw.length || !modal.classList.contains('hidden')) return render();
     busy = true;
     const account = owner();
+    let unchanged;
     try {
       // Drain each currently runnable row once. A network failure retries on a
       // later tick; a blocked row cannot prevent the next customer's order.
       const rows = await queue.list(account);
-      for (const row of rows.filter(item => item.form && ['queued', 'uncertain', 'sending'].includes(item.state))) {
+      const runnable = rows.filter(item => item.form && ['queued', 'uncertain', 'sending'].includes(item.state));
+      if (!runnable.length) unchanged = {account, rows};
+      for (const row of runnable) {
         if (owner() !== account || api.localOwner(storage) !== account || navigator.onLine === false || !modal.classList.contains('hidden')) break;
         let previous = null, expectedToken = null;
         try {
@@ -409,7 +464,7 @@
             if (context.row.state === 'confirmed') return;
             if (active.reviewEstimate) await context.save({reviewEstimate: active.reviewEstimate});
             if (active.failure) throw active.failure;
-            await context.save({state: 'blocked', lines: cart.map(product => ({id: product.id, qty: product.qty, price: Number(product.precio_venta)})), message: active.message || 'Revisa el pedido antes de reintentar.', lease: null});
+            await context.save({state: 'blocked', lines: cart.map(product => ({id: product.id, qty: product.qty, price: product.precio_venta})), message: active.message || 'Revisa el pedido antes de reintentar.', lease: null});
           }, row.id);
         } finally {
           restoreLiveForm(previous, account, expectedToken);
@@ -421,7 +476,7 @@
         }
       }
     } catch (_) { message('No se pudo guardar el estado de los pendientes. Mantén la página abierta y vuelve a comprobar.'); }
-    finally { active = null; busy = false; await render(); }
+    finally { active = null; busy = false; await render(unchanged); }
   }
   async function savePending() {
     if (preparing || active || reviewing) return;
@@ -501,8 +556,23 @@
     guard() { return Boolean(active && (owner() !== active.row.owner || !sameSession(active.row.owner, active.expectedToken))); },
     shouldIntercept: () => !active && Boolean(reviewing || preparing || localAccount() && offlineMode()),
     async interceptSubmit() { if (active) return false; if (reviewing) await saveReview(); else if (offlineMode()) await savePending(); return true; },
-    verifyEstimate, async catalogReady() { await render(); if (!offlineMode()) void prepareDevice(); await tick(); },
-    saveDeliveryZones(rows) { latestTariffs = Array.isArray(rows) ? rows : []; },
+    verifyEstimate,
+    savedCopy: () => verifiedCopy?.account === localAccount() && verifiedCopy.savedAt ? verifiedCopy : null,
+    async catalogReady() {
+      if (!offlineMode() && localAccount()) {
+        const next = revision(productosRaw);
+        if (next !== catalogRevision) invalidatePreparation();
+        catalogRevision = next;
+        void prepareDevice();
+      }
+      await tick();
+    },
+    saveDeliveryZones(rows) {
+      const next = Array.isArray(rows) ? rows : [];
+      if (deliveryRevision(next) !== deliveryRevision(latestTariffs)) invalidatePreparation();
+      latestTariffs = next;
+      if (catalogRevision && !offlineMode()) void prepareDevice();
+    },
     saving: () => preparing, submitLabel, render, tick, leaveReview, drainPrivatePurges
   };
   const queueButton = document.createElement('button'); queueButton.type = 'button'; queueButton.id = 'pth-queue-order'; queueButton.className = 'pth-connectivity-action'; queueButton.textContent = 'Guardar como pendiente'; queueButton.hidden = true;
@@ -518,15 +588,17 @@
   async function prepareDevice(force=false) {
     if(copying)return;
     if(preparing||active){if(force)copyResult(localAccount(),'Espera a que termine el pedido en curso para actualizar la copia de trabajo.');return;}
-    if(!force&&preparedToken===token())return;
+    if(!force&&(!catalogRevision||preparedToken===token()||Date.now()<retryAt))return;
     const account = localAccount(), expectedToken = token(), helper = window.PTHOfflineCheckoutCopy;
     if(!account)return;
     if(navigator.onLine===false){copyResult(account,'Sin conexión: no se actualizó la copia ni se descargaron archivos. La copia anterior vigente y tus pendientes se conservan. Reintenta con Internet.');await checkReadiness();return;}
     if(!helper){copyResult(account,'No se pudo abrir la copia para trabajar sin conexión. Recarga la página con Internet; tus pendientes se conservan.');return;}
     const sessionUntil = PTHSecureData.expiresAt?.();
     if(!expectedToken||!Number.isFinite(sessionUntil)||sessionUntil<=Date.now()){copyResult(account,'Renueva tu sesión con conexión antes de actualizar los datos. Tu copia anterior vigente y los pendientes se conservan.');return;}
+    const revisionAtStart=catalogRevision, zonesAtStart=latestTariffs;
+    const changed=()=>revisionAtStart!==catalogRevision||zonesAtStart!==latestTariffs&&deliveryRevision(zonesAtStart)!==deliveryRevision(latestTariffs);
     const generation=++copyGeneration;let stopped=false,deadline;
-    const current=()=>!stopped&&generation===copyGeneration&&account===localAccount()&&sameSession(account,expectedToken);
+    const current=()=>!stopped&&!changed()&&generation===copyGeneration&&account===localAccount()&&sameSession(account,expectedToken);
     copying=true;copyOutcome=null;copyButton.disabled=true;copyButton.textContent='Preparando…';readiness('Guardando los datos de tu cuenta para trabajar sin conexión…');
     const attempt=(async()=>{
       let dataSaved=false,dataProblem=null,copyNotice='';
@@ -539,8 +611,7 @@
         if(zones.error||!zones.data?.length)throw Object.assign(Error('TARIFFS_MISSING'),{code:zones.error?.code||'TARIFFS_MISSING'});
         // Manual offline downloads include all details. A background refresh
         // can reuse descriptions from this account for unchanged products.
-        const source=productosRaw;
-        let products=source;
+        let products=productosRaw;
         if(force && typeof ensureProductDescriptions==='function') {
           await ensureProductDescriptions(products);
         } else if(copies) {
@@ -554,17 +625,19 @@
             });
           }
         }
-        if(!current()||source!==productosRaw)return;
+        if(!current())return;
         const payload=await helper.capture({client:supabaseClient,profile,products,tariffs:zones.data,storage,token:expectedToken,sessionUntil});
         if(!current())return;
         const saved=await (copies||helper.create(idb)).save(account,payload,{profile,consent:true,sessionUntil,localUntil:Date.now()+helper.AGE,guard:current});
         if(!current())return;
+        retryAt=0;retryDelay=15000;
         dataSaved=true;PTHSecureData.rememberOfflineProfile(saved.expiresAt);preparedToken=expectedToken;
         if(saved.omittedDescriptions)copyNotice=' Descripciones largas disponibles con conexión: '+saved.omittedDescriptions+'. Se conservaron todos los productos, precios y tarifas. Las descripciones originales siguen guardadas en la tienda.';
       }catch(error){
         if(!current())return;
         const reasons={INVALID:'Hay datos que no cumplen los límites del guardado local. Reintentar no cambia esos datos.',CLIENT_SCOPE_AMBIGUOUS:'La cuenta necesita revisión antes de guardar clientes en este teléfono.',TARIFFS_MISSING:'No se pudieron obtener tarifas de entrega válidas.',NETWORK_ERROR:'No se pudo conectar para obtener los datos.',STORAGE:'El navegador no pudo guardar los datos. Comprueba que tenga espacio disponible.'};
         dataProblem=dataSaved?'Los datos se guardaron, pero no se pudo completar su preparación local. Comprueba el almacenamiento y reintenta.':'No se actualizó la copia de datos. '+(reasons[error.code]||'No se pudo completar el guardado; comprueba tu conexión y el almacenamiento.')+' La copia anterior vigente y tus pendientes se conservan.';
+        deferPreparation();
         copyResult(account,dataProblem);
       }
       if(!current())return;
@@ -574,13 +647,25 @@
       if(!dataProblem)copyResult(account,(complete?'Copia guardada en este teléfono. Datos y archivos de la app comprobados para trabajar sin conexión.':'Copia de datos guardada en este teléfono. La preparación offline de la app aún está incompleta; revisa el aviso y reintenta con Internet.')+copyNotice,{dataSaved:true,copyNotice,ready:complete});
     })();
     try{await Promise.race([attempt,new Promise((_,reject)=>{deadline=setTimeout(()=>reject(Error('PREPARATION_TIMEOUT')),45000);})]);}
-    catch(_){if(current()){stopped=true;++readinessGeneration;copyResult(account,'La preparación no terminó a tiempo. No se confirmó que el teléfono esté listo sin conexión. Los datos ya guardados y tus pendientes se conservan; puedes reintentar.');readiness('Preparación interrumpida. Reintenta con Internet para comprobar los datos y los archivos de la app.');}}
-    finally{stopped=true;clearTimeout(deadline);if(generation===copyGeneration){copying=false;copyButton.disabled=false;copyButton.textContent='Actualizar copia de trabajo';const summary=document.getElementById('pth-device-readiness-summary')?.textContent;if(summary)readiness(summary);}}
+    catch(_){if(current()){deferPreparation();stopped=true;++readinessGeneration;copyResult(account,'La preparación no terminó a tiempo. No se confirmó que el teléfono esté listo sin conexión. Los datos ya guardados y tus pendientes se conservan; puedes reintentar.');readiness('Preparación interrumpida. Reintenta con Internet para comprobar los datos y los archivos de la app.');}}
+    finally{
+      stopped=true;
+      clearTimeout(deadline);
+      if(generation===copyGeneration){
+        copying=false;
+        copyButton.disabled=false;
+        copyButton.textContent='Actualizar copia de trabajo';
+        const summary=document.getElementById('pth-device-readiness-summary')?.textContent;
+        if(summary)readiness(summary);
+        if(changed()&&!offlineMode())void prepareDevice(force);
+      }
+    }
   }
   copyButton.onclick=()=>void prepareDevice(true);
   window.addEventListener('pth:session-changed', event => {
     const next = owner();
-    preparedToken=null;copyOutcome=null;++copyGeneration;copying=false;copyButton.disabled=false;copyButton.textContent='Actualizar copia de trabajo';++readinessGeneration;void checkReadiness();
+    verifiedCopy=null;staleAt=null;catalogRevision='';latestTariffs=[];
+    invalidatePreparation();copyOutcome=null;++copyGeneration;copying=false;copyButton.disabled=false;copyButton.textContent='Actualizar copia de trabajo';++readinessGeneration;void checkReadiness();
     reviewing = null; saveIntent = null; lockReviewFields(false);
     if (!next && event.reason === 'expired') message('Tu sesión venció. Los reintentos se detuvieron. Tus pedidos guardados se conservan; vuelve a entrar con la misma cuenta para enviarlos.');
     if (window.PTHSecureData.privatePurgePersistenceFailed?.()) message('El navegador no pudo guardar la limpieza pendiente. Mantén esta página abierta hasta que se borren los datos locales.');
@@ -590,7 +675,7 @@
     });
     void render(); if (next) void tick();
   });
-  window.addEventListener('online', () => { void render(); void tick(); });
+  window.addEventListener('online', () => { retryAt=0; void tick(); });
   window.addEventListener('offline', () => void render());
   window.addEventListener('storage', event => {
     if (['pth_session', 'pth_secure_token'].includes(event.key) && api.localOwner(storage) !== owner()) {
@@ -598,9 +683,15 @@
       reviewing = null; saveIntent = null; lockReviewFields(false);
     }
   });
-  window.addEventListener('focus', () => { void drainPrivatePurges().then(render); void render(); void tick(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { void render(); void tick(); } });
-  setInterval(() => { void drainPrivatePurges().then(render); void render(); void checkReadiness(); if(!offlineMode())void prepareDevice(); void tick(); }, 15000);
+  window.addEventListener('focus', () => { void tick(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { void checkReadiness(); void tick(); } });
+  setInterval(() => {
+    if (!document.hidden) {
+      void checkReadiness();
+      if (!offlineMode()) void prepareDevice();
+    }
+    void tick();
+  }, 15000);
   void drainPrivatePurges().then(render);
   navigator.serviceWorker?.addEventListener('controllerchange',()=>void checkReadiness());
   void checkReadiness();
