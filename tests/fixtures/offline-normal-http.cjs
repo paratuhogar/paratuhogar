@@ -85,7 +85,9 @@ async function startFixture(options={}) {
       if(!fs.existsSync(filename)){record.status=404;res.writeHead(404);return res.end();}
       if(assetFailures.has(url.pathname)){record.status=assetFailures.get(url.pathname);res.writeHead(record.status);return res.end('Synthetic public asset unavailable');}
       let body=fs.readFileSync(filename);
-      if(publicOverrides.has(url.pathname))body=Buffer.from(publicOverrides.get(url.pathname));
+      // Root and product navigations use the same release as /index.html.
+      const assetPath='/'+relative;
+      if(publicOverrides.has(assetPath))body=Buffer.from(publicOverrides.get(assetPath));
       if(options.transform)body=options.transform(body,relative,origin);
       if(relative==='service-worker.js'&&oldWorker)body=fs.readFileSync(path.join(__dirname,'offline-worker-before-normal.js'));
       // Only endpoint plumbing changes; the shipped SDK, DOM, worker and business rules are real.
