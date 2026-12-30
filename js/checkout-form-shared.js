@@ -94,17 +94,18 @@
     return ci;
   }
   function setIdentityRequired(doc,required){const input=doc.getElementById('check-ci');if(input){input.required=required;input.pattern=required?'[0-9]{11}':'.*';}}
+  const readRate=value=>{
+    if(typeof value!=='number'&&(typeof value!=='string'||!value.trim()))return null;
+    const rate=Number(value);
+    return Number.isFinite(rate)&&rate>=0?rate:null;
+  };
   function tariffMap(rows){
     const map=Object.create(null);
     for(const row of rows||[]){
       if(!row||typeof row.municipio!=='string'||typeof row.localidad!=='string')continue;
-      const pqRaw=row.precio_pequeno??row.pq,grRaw=row.precio_grande??row.gr;
-      const pq=String(pqRaw??'').trim()?Number(pqRaw):NaN,gr=String(grRaw??'').trim()?Number(grRaw):NaN;
-      if(!Number.isFinite(pq)||pq<0||!Number.isFinite(gr)||gr<0)continue;
       if(!map[row.municipio])map[row.municipio]=Object.create(null);
-      const medium=row.precio_mediano??row.md;
-      const md=medium==null||String(medium).trim()===''?null:Number(medium);
-      map[row.municipio][row.localidad]={pq,gr,md};
+      map[row.municipio][row.localidad]={pq:readRate(row.precio_pequeno??row.pq),
+        gr:readRate(row.precio_grande??row.gr),md:readRate(row.precio_mediano??row.md)};
     }
     return map;
   }
@@ -128,7 +129,7 @@
     const large=lines.some(item=>item.tamaño_envio==='Grande');
     const medium=!large&&lines.some(item=>item.tamaño_envio==='Mediano');
     const rate=large?tariff.gr:medium?tariff.md:tariff.pq;
-    if(rate==null||String(rate).trim()==='')return null;
+    if(typeof rate!=='number'&&(typeof rate!=='string'||!rate.trim()))return null;
     let cost=Number(rate);if(!Number.isFinite(cost)||cost<0)return null;
     const providerA=lines.some(item=>{const provider=String(item.proveedor||'').toUpperCase();return provider==='A'||provider.includes('PROVEEDOR A');});
     if(providerA&&!large&&!medium){
@@ -166,7 +167,10 @@
     return fields;
   }
   function estimate(input={}){
-    const equipment=(input.lines||[]).reduce((sum,item)=>sum+Number(item.precio_venta??item.price??item.precio)*Number(item.qty),0);
+    const equipment=(input.lines||[]).reduce((sum,item)=>{
+      const price=readRate(item.precio_venta??item.price??item.precio);
+      return price===null?NaN:sum+price*Number(item.qty);
+    },0);
     const delivery=shipping(input);
     return {equipment:Number.isFinite(equipment)?equipment:null,shipping:delivery,total:Number.isFinite(equipment)&&delivery!==null?equipment+delivery:null};
   }

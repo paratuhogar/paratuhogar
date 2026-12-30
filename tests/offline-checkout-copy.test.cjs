@@ -47,3 +47,18 @@ test('a reopened copy is erased when name, role or parent scope changed while cl
 
 test('normal catalogue display fields survive; signed/private media and credentials do not',()=>{const value=data();Object.assign(value.products[0],{thumbnail:'img_productos/equipo.jpg',image1:'https://images.example/equipo.webp',image2:'https://project.example/storage/v1/object/sign/private/customer.png?token=private',image3:'javascript:alert(1)',garantia:'1 año',descripcion:'Detalles públicos',precio_flexible:true});const product=api.clean(value).products[0];assert.equal(product.thumbnail,'img_productos/equipo.jpg');assert.equal(product.image1,'https://images.example/equipo.webp');assert.equal(product.image2,'');assert.equal(product.image3,'');assert.equal(product.garantia,'1 año');assert.equal(product.descripcion,'Detalles públicos');assert.equal(product.precio_flexible,true);});
 test('scope changes during a delayed write cannot re-save a revoked device copy',async()=>{const local=storage({id:'a',nombre:'Own',rol:'superadmin'});const copies=api.create(null,{now:()=>now,store:{async update(owner,fn){local.setItem('pth_session',JSON.stringify({data:{id:'a',nombre:'Own',rol:'gestor',parent_id:'parent'}}));return fn(null);}}});await assert.rejects(copies.save('a',data(),{profile:{id:'a',nombre:'Own',rol:'superadmin'},storage:local,consent:true,sessionUntil:now+1000}),{code:'ACCOUNT'});});
+test('a legacy ambiguous zero requires refreshing the tariff, but explicit new zero is valid', async()=>{
+ const store=memory(),profile={id:'a'},copies=api.create(null,{store,now:()=>now});
+ const input=data();input.tariffs[0].precio_pequeno=0;
+ await copies.save('a',input,{profile,consent:true,sessionUntil:now+1000});
+ assert.equal((await copies.read('a',{profile})).tariffs[0].precio_pequeno,0);
+ delete store.rows.get('a').checkedAmounts;
+ assert.equal((await copies.read('a',{profile})).tariffs[0].precio_pequeno,null);
+});
+test('cleanup after a read never deletes a newer copy from a concurrent writer',async()=>{
+ const store=memory(),profile={id:'a'},copies=api.create(null,{store,now:()=>now});
+ const current=await copies.save('a',data(),{profile,consent:true,sessionUntil:now+1000});
+ store.read=async()=>({...current,expiresAt:now-1});
+ assert.equal(await copies.read('a',{profile}),null);
+ assert.deepEqual(store.rows.get('a'),current);
+});

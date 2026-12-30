@@ -15,7 +15,11 @@
   function publicProducts(rows){
     if(!Array.isArray(rows)||rows.length>5000)throw Error('Invalid public catalogue');
     return rows.map(row=>{
-      if(!row||typeof row.id!=='string'||!row.id||row.id.length>100||typeof row.nombre!=='string'||!row.nombre||row.nombre.length>500||!Number.isFinite(Number(row.precio))||Number(row.precio)<0)throw Error('Invalid public product');
+      const price=row?.precio;
+      if(!row||typeof row.id!=='string'||!row.id||row.id.length>100||
+         typeof row.nombre!=='string'||!row.nombre||row.nombre.length>500||
+         (typeof price!=='number'&&(typeof price!=='string'||!price.trim()))||
+         !Number.isFinite(Number(price))||Number(price)<0)throw Error('Invalid public product');
       const result={};
       for(const field of fields){const value=row[field];if(typeof value==='string'&&value.length<=2000||typeof value==='number'&&Number.isFinite(value))result[field]=value;}
       result.precio=Number(row.precio);return result;
@@ -31,7 +35,13 @@
     const read=(key)=>{try{const raw=safeGet(storage,key);if(!raw)return null;if(raw.length>2000000)throw Error('Too large');const value=JSON.parse(raw);const age=now()-value.savedAt;if(value.version!==1||!Number.isFinite(age)||age<0||age>MAX_AGE)throw Error('Expired');return value;}catch(_){safeRemove(storage,key);return null;}};
     const draftKey=owner=>'pth_new_cart_v1:'+encodeURIComponent(owner||'visitor');
     return {
-      savePublic(rows,savedAt=now()){const value={version:1,savedAt,products:publicProducts(rows)};if(!Number.isFinite(savedAt)||now()-savedAt<0||now()-savedAt>MAX_AGE||JSON.stringify(value).length>2000000)return false;return safeSet(storage,CATALOG_KEY,value);},
+      savePublic(rows,savedAt=now()){
+        let products;
+        try{products=publicProducts(rows);}catch(_){return false;}
+        const value={version:1,savedAt,products};
+        if(!Number.isFinite(savedAt)||now()-savedAt<0||now()-savedAt>MAX_AGE||JSON.stringify(value).length>2000000)return false;
+        return safeSet(storage,CATALOG_KEY,value);
+      },
       readPublic(){const value=read(CATALOG_KEY);if(!value)return null;try{return {...value,products:publicProducts(value.products),stale:now()-value.savedAt>FRESH_AGE};}catch(_){safeRemove(storage,CATALOG_KEY);return null;}},
       saveDraft(owner,rows){let value;try{value=lines(rows);}catch(_){return false;}if(!value.length){safeRemove(storage,draftKey(owner));return true;}const old=read(draftKey(owner));try{if(old&&fingerprint(old.lines)===fingerprint(value)&&/^[a-f0-9]{64}$/.test(old.intentId||''))return true;}catch(_){safeRemove(storage,draftKey(owner));}let intentId;try{intentId=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');}catch(_){return false;}return safeSet(storage,draftKey(owner),{version:1,savedAt:now(),intentId,lines:value});},
       readDraft(owner){const value=read(draftKey(owner));if(!value)return null;try{return {...value,lines:lines(value.lines)};}catch(_){safeRemove(storage,draftKey(owner));return null;}},

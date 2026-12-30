@@ -240,10 +240,71 @@ async function expiredReopening(browser,fixture,interrupted=false,logout=false,p
   await context.close();
 }
 
+async function refreshAndReopen(browser) {
+  let badScript=true,unavailable=false,failures=0;
+  const fixture=await startFixture({route(req,res,url){
+    if(badScript&&url.pathname==='/js/offline-checkout-copy.js'&&req.headers['sec-fetch-dest']==='empty'){
+      failures++;
+      res.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-store'});
+      res.end('<html>Maintenance</html>');return true;
+    }
+    if(unavailable&&url.pathname==='/'){
+      res.writeHead(503,{'Content-Type':'text/html'});res.end('Maintenance');return true;
+    }
+  }});
+  const {context}=await makeContext(browser,fixture);
+  try {
+    const page=await context.newPage();
+    const settled=()=>page.waitForFunction(()=>document.querySelector('#pth-device-readiness-summary')?.textContent.startsWith('Listo')&&!document.querySelector('#pth-device-retry')?.disabled,null,{timeout:50000});
+    await ready(page,fixture);
+    await eventually(()=>failures,n=>n>0,'damaged public script');
+    await page.waitForFunction(async()=>!(await navigator.serviceWorker.getRegistration('/')));
+    assert.equal(await page.evaluate(()=>!!navigator.serviceWorker.controller),false);
+    assert.doesNotMatch(await page.locator('#pth-device-readiness-summary').textContent(),/^Listo/);
+    badScript=false;
+    await settled();
+    const reload=()=>page.evaluate(async()=>{
+      for(const key of Object.keys(localStorage))if(key.startsWith('pth_catalogo_cache_time'))localStorage.removeItem(key);
+      await loadProducts();
+    });
+    fixture.f.rows.productos[0].precio=123;
+    await reload();
+    const saved=await eventually(()=>privateCopies(page),v=>v[0]?.products.find(p=>p.id==='pA')?.precio===123,'updated price persisted');
+    await settled();
+    assert.equal(await page.locator('#pth-saved-catalog-date time').getAttribute('datetime'),new Date(saved[0].savedAt).toISOString());
+    await page.evaluate(()=>{
+      window.originalPut=IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put=function(...args){
+        if(this.name==='copies')throw new DOMException('Quota','QuotaExceededError');
+        return originalPut.apply(this,args);
+      };
+    });
+    fixture.f.rows.productos[0].precio=145;
+    await reload();
+    await page.waitForFunction(()=>document.querySelector('#pth-device-readiness-summary')?.textContent.includes('anterior al catálogo'));
+    assert.deepEqual(await privateCopies(page),saved);
+    await page.evaluate(()=>{IDBObjectStore.prototype.put=originalPut;});
+    const intro=page.locator('dialog.pth-posventa-intro[open] .pf-close');
+    if(await intro.isVisible())await intro.click();
+    await saveCopy(page);
+    unavailable=true;
+    const response=await page.goto(fixture.origin+'/',{waitUntil:'domcontentloaded'});
+    assert.equal(response.status(),200);assert.equal(response.fromServiceWorker(),true);
+    await page.waitForFunction(()=>window.PTHStoreReady&&productosRaw.some(p=>p.id==='pA'&&p.precio===145));
+    await deviceOffline(context,page,true);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.PTHOfflineStorefront?.usingCopy()&&document.querySelectorAll('[data-qa=delivery]').length===2);
+    assert.equal(await page.evaluate(()=>productosRaw.find(p=>p.id==='pA').precio),145);
+    assert.equal(fixture.f.writes,0);
+    console.log('PASS damaged first install, automatic repair, same-session refresh, failed write, private date, 503, offline quote');
+  } finally {await context.close();await fixture.close();}
+}
+
 (async()=>{
   const fixture=await startFixture();
   const browser=await chromium.launch({executablePath:process.env.PTH_CHROMIUM||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
   try {
+    if(process.env.PTH_GATE_CASE==='refresh'){await refreshAndReopen(browser);return;}
     if(process.env.PTH_GATE_CASE==='expiry'){await expiredReopening(browser,fixture);return;}
     if(process.env.PTH_GATE_CASE==='interrupt'){await expiredReopening(browser,fixture,true);return;}
     if(process.env.PTH_GATE_CASE==='logout'){await expiredReopening(browser,fixture,true,true);return;}
@@ -287,6 +348,7 @@ async function expiredReopening(browser,fixture,interrupted=false,logout=false,p
     const count=await auditCache(page,fixture);assert.deepEqual(errors,[]);
     console.log('PASS real worker root/query/index/deep reopening; categories/detail/own CRM/tariff; 2 normal offline orders auto-flush exactly once; '+count+' public static cache entries, no private data');
     await context.close();
+    await refreshAndReopen(browser);
     await upgradeAndCompatibility(browser,fixture);
     await accountPrivacy(browser,fixture);
     await expiredReopening(browser,fixture);

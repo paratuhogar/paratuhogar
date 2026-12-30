@@ -38,7 +38,7 @@ test('readiness rereads persisted work and refuses incomplete shell or storage e
  const d=await device();await d.secure.login('Demo A','synthetic-only');await d.prepare();let shellReady=true,notice='';
  const source=fs.readFileSync('js/pending-checkout-storefront.js','utf8'),start=source.indexOf('  async function checkReadiness('),end=source.indexOf('  let purgePromise',start);
  class Channel{constructor(){const one=this.port1={onmessage:null,close(){}};this.port2={reply:data=>one.onmessage?.({data})};}}
- const context={copying:false,copyOutcome:null,requestOfflineShell:async()=>({ready:shellReady}),readinessGeneration:0,preparedToken:'cached-token',localAccount:()=>pending.localOwner(d.storage),PTHSecureData:d.secure,copies:d.copies,token:()=>d.secure.token(),document:{getElementById:()=>null},readiness:text=>notice=text,setTimeout,clearTimeout,MessageChannel:Channel,navigator:{onLine:true}};
+ const context={observeCopy:()=>false,copying:false,copyOutcome:null,requestOfflineShell:async()=>({ready:shellReady}),readinessGeneration:0,preparedToken:'cached-token',localAccount:()=>pending.localOwner(d.storage),PTHSecureData:d.secure,copies:d.copies,token:()=>d.secure.token(),document:{getElementById:()=>null},readiness:text=>notice=text,setTimeout,clearTimeout,MessageChannel:Channel,navigator:{onLine:true}};
  vm.runInNewContext(source.slice(start,end),context);assert.equal(await context.checkReadiness(),true);assert.match(notice,/Listo para trabajar/);
  const copyNotice=' Descripciones largas disponibles con conexión: 2. Las originales siguen guardadas en la tienda.';
  context.copyOutcome={account:'actor-a',dataSaved:true,text:'Copia guardada.'+copyNotice,copyNotice};

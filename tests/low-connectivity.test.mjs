@@ -78,3 +78,12 @@ test('constrained downlink without an effective type still respects manual photo
  store.setSaving(false);
  assert.equal(store.saving({downlink:0.25}),false);
 });
+test('a malformed public refresh preserves the last valid catalogue and explicit zero',()=>{
+ const storage=memory(),store=low.create(storage,()=>1000);
+ const free={id:'valid',nombre:'Producto',precio:0};
+ assert.equal(store.savePublic([free]),true);
+ for(const precio of [null,'  ',false,undefined]){
+   assert.equal(store.savePublic([{...free,precio}]),false);
+   assert.deepEqual(store.readPublic().products,[free]);
+ }
+});

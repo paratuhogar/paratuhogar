@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const root=new URL('../',import.meta.url);
-function publicResponse(request,status=200){const path=new URL(request.url).pathname;const content=fs.readFileSync(new URL(path.slice(1),root));const mime=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'application/javascript';const response=new Response(content,{status,headers:{'content-type':mime}});Object.defineProperty(response,'type',{value:'basic'});return response;}
+function publicResponse(request,status=200){const path=new URL(request.url).pathname;const content=fs.readFileSync(new URL(path.slice(1),root));const mime=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':path.endsWith('.js')?'application/javascript':'image/png';const response=new Response(content,{status,headers:{'content-type':mime}});Object.defineProperty(response,'type',{value:'basic'});return response;}
 const source=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
 const currentHTML=fs.readFileSync(new URL('index.html',root),'utf8');
 const currentPending=currentHTML.match(/src="(js\/pending-checkout-storefront\.js\?v=[^"]+)"/)[1];
-function fixture(){
+function fixture(installResponse=publicResponse,active=null){
   const events={},entries=new Map(),requests=[],puts=[],deleted=[];
   let writeFailure=false,fetching=async request=>publicResponse(request);
   const key=value=>typeof value==='string'?value:new URL(value.url).pathname+new URL(value.url).search;
-  const cache={addAll:async urls=>urls.forEach(url=>entries.set(url,publicResponse(new Request('https://fixture.test'+url)))),match:async value=>entries.get(key(value))?.clone(),put:async(value,response)=>{if(writeFailure)throw new DOMException('quota','QuotaExceededError');puts.push(key(value));entries.set(key(value),response);}};
-  const context={URL,Request,Response,AbortController,setTimeout,clearTimeout,importScripts(){},self:{location:{origin:'https://fixture.test'},addEventListener:(name,fn)=>events[name]=fn},caches:{open:async()=>cache,delete:async name=>{deleted.push(name);},keys:async()=>[]},fetch:async request=>{requests.push(request);return fetching(request);}};
+  const cache={addAll:async urls=>urls.forEach(request=>{assert.equal(request.credentials,'omit');assert.equal(request.redirect,'error');entries.set(key(request),installResponse(request));}),match:async value=>entries.get(key(value))?.clone(),put:async(value,response)=>{if(writeFailure)throw new DOMException('quota','QuotaExceededError');puts.push(key(value));entries.set(key(value),response);}};
+  const context={URL,Request,Response,AbortController,setTimeout,clearTimeout,importScripts(){},self:{registration:{active},location:{origin:'https://fixture.test'},addEventListener:(name,fn)=>events[name]=fn},caches:{open:async()=>cache,delete:async name=>{deleted.push(name);},keys:async()=>[]},fetch:async request=>{requests.push(request);return fetching(request);}};
   vm.runInNewContext(source,context);
   const install=async()=>{let work;events.install({waitUntil:value=>work=value});await work;};
   const message=async(type='PTH_REPAIR_OFFLINE_SHELL',extra={})=>{let work,result;events.message({data:{type,...extra},ports:[{postMessage:value=>result=value}],waitUntil:value=>work=value});await work;return result;};
@@ -72,4 +72,42 @@ test('unquoted future scripts, maintenance pages and external essential scripts 
 });
 test('incompatible already-present HTML is reported without replacing it or clearing any cache',async()=>{
   const f=fixture();await f.install();f.entries.set('/index.html',new Response('<html>Maintenance</html>'));const result=await f.message();assert.equal(result.ready,false);assert.equal(result.reason,'update');assert.equal(result.missingCount,0);assert.equal(f.requests.length,0);assert.deepEqual(f.deleted,[]);assert.equal(await f.entries.get('/index.html').clone().text(),'<html>Maintenance</html>');
+});
+test('HTML in place of a required reader prevents activation and is replaced on repair',async()=>{
+  const f=fixture(req=>req.url.includes('/offline-checkout-copy.js')
+    ? new Response('<html>Maintenance</html>',{headers:{'Content-Type':'text/html'}})
+    : publicResponse(req));
+  await assert.rejects(f.install(),/Invalid offline resources/);
+  assert.equal((await f.message('PTH_CHECK_OFFLINE_SHELL')).ready,false);
+  const result=await f.message();
+  assert.equal(result.ready,true);
+  assert.equal(result.restoredCount,1);
+  assert.match(f.puts[0],/^\/js\/offline-checkout-copy\.js\?/);
+  assert.deepEqual(f.deleted,[]);
+});
+test('quick quote script and style are present on first install and repaired independently',async()=>{
+  const f=fixture();await f.install();
+  const urls=[...f.entries.keys()].filter(url=>url.includes('/gestor-order.'));
+  assert.equal(urls.length,2);
+  for(const key of urls){
+    f.entries.delete(key);
+    assert.equal((await f.message('PTH_CHECK_OFFLINE_SHELL')).ready,false);
+    assert.equal((await f.message()).restoredCount,1);
+  }
+  assert.deepEqual(f.puts,urls);
+});
+test('a quick quote outage preserves basic first use but never replaces a working app',async()=>{
+  const outage=req=>{
+    if(req.url.includes('/gestor-order.js'))throw Error('temporary outage');
+    return publicResponse(req);
+  };
+  const first=fixture(outage);
+  await first.install();
+  const status=await first.message('PTH_CHECK_OFFLINE_SHELL');
+  assert.equal(status.ready,false);assert.equal(status.quoteOnly,true);
+  assert.ok(first.entries.has('/index.html'));
+  assert.equal((await first.message()).ready,true);
+  const upgrade=fixture(outage,{});
+  await assert.rejects(upgrade.install(),/Invalid offline resources/);
+  assert.deepEqual(upgrade.deleted,[]);
 });

@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2026-12-29-errores3';
+const PTH_CACHE_VERSION = 'pth-public-static-2026-12-30-offline1';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -11,19 +11,21 @@ const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
   '/js/storefront-support.min.js?v=20261229-posventa1',
   '/css/home-fonts.css?v=20261128-fast3',
   '/js/vendor/supabase-2.57.4.js',
-  '/js/checkout-form-shared.js?v=20261220-venta2',
-  '/js/offline-checkout-copy.js?v=20261112-medium1',
+  '/js/checkout-form-shared.js?v=20261230-offline1',
+  '/js/offline-checkout-copy.js?v=20261230-offline1',
   '/css/sala.css?v=tvrojo1',
-  '/js/storefront.min.js?v=20261229-tvrojo1',
+  '/js/storefront.min.js?v=20261230-offline1',
   '/js/storefront-extras.min.js?v=20261225-perf5',
-  '/js/pending-checkout-storefront.js?v=20261229-errores3',
-  '/js/pwa.js?v=20261128-fast3',
+  '/js/pending-checkout-storefront.js?v=20261230-offline1',
+  '/js/pwa.js?v=20261230-offline1',
   '/css/tailwind.min.css?v=20261128-fast3',
   '/css/storefront-support.css?v=20261128-perf2', '/css/shop-flow.css?v=20261225-recibo1',
   '/js/internal-assets.js?v=20261229-posventa1',
   '/log.jpeg', '/icons/product-placeholder.svg'];
 // Public templates, local SDK and display code only. No private responses.
-const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, '/js/quick-catalogue.min.js?v=20261229-posventa1', PTH_SHELL_URL, PTH_OFFLINE_URL, PTH_ORDER_SHELL_URL,
+const PTH_QUICK_QUOTE = ['/css/gestor-order.css?v=20261222-academia4', '/js/gestor-order.js?v=20261223-puntos2'];
+const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, ...PTH_QUICK_QUOTE,
+  '/js/quick-catalogue.min.js?v=20261230-offline1', PTH_SHELL_URL, PTH_OFFLINE_URL, PTH_ORDER_SHELL_URL,
   '/css/work-support.css?v=20261222-academia4',
   '/js/storefront-tools.min.js?v=20261229-posventa1',
   '/icons/brand-whatsapp.svg', '/icons/brand-facebook.svg',
@@ -37,11 +39,11 @@ const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, '/js/quick-catalogue.min.js?v=202
   '/js/theme.js?v=20261219-ficha1',
   '/css/night.css?v=20261219-ficha1',
   '/css/offline-order.css?v=20261003-pending2',
-  '/js/pending-checkout.js?v=20261122-house1',
+  '/js/pending-checkout.js?v=20261230-offline1',
   '/js/checkout-paste.js?v=20261219-entrega1', '/js/shop-options.js?v=20261221-diseno1',
   '/js/pending-checkout-page.js?v=20261221-boton1',
   '/js/secure-data.min.js?v=20261229-errores3',
-  '/js/low-connectivity.js?v=20261218-speed1',
+  '/js/low-connectivity.js?v=20261230-offline1',
   '/js/public-catalog-api.js?v=20261218-mini3',
   '/js/offline-catalog.js?v=20261002-lowdata2',
   '/css/offline-catalog.css?v=20261002-lowdata1',
@@ -53,15 +55,13 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/gestor-panel.js?v=20261229-tvrojo1',
   '/js/gestor-results.js?v=20261223-puntos2',
   '/css/gestor-results.css?v=20261223-puntos2',
-  '/js/gestor-order.js?v=20261223-puntos2',
   '/js/seller-tools.js?v=20261222-academia4',
   '/js/order-prefactura.js?v=20261223-factura1',
   '/js/vendor/minisearch-7.2.0.min.js',
   '/css/photoswipe-5.4.4.css', '/js/vendor/photoswipe-5.4.4.min.js',
   '/js/vendor/html-to-image-1.11.13.js', '/js/studio-jobs.js?v=20261221-ventas1',
   '/js/order-whatsapp.js?v=20261219-reenvio1',
-  '/css/gestor-order.css?v=20261222-academia4',
-  '/js/sales-start.min.js?v=20261220-venta3',
+  '/js/sales-start.min.js?v=20261230-offline1',
   '/assets/fonts/store-icons.woff2?v=20261218-speed1',
   '/css/coupons.css?v=20261125-couponscope1',
   '/assets/fonts/pth-9212d0bd4f6e9bf3.woff2',
@@ -90,11 +90,11 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/vendor/qrcode-generator-2.0.4.js',
   '/js/subgestor-review.js?v=20261103-numbering1',
   '/css/subgestor-review.css?v=20261103-numbering1',
-  '/js/pending-checkout-storefront.js?v=20261229-errores3',
+  '/js/pending-checkout-storefront.js?v=20261230-offline1',
   PTH_SHELL_URL,
   PTH_OFFLINE_URL,
   '/js/secure-data.min.js?v=20261229-errores3',
-  '/js/storefront.min.js?v=20261229-tvrojo1',
+  '/js/storefront.min.js?v=20261230-offline1',
   '/css/low-connectivity.css?v=20261003-pending2',
   '/js/storefront-extras.min.js?v=20261225-perf5',
   '/js/internal-assets.js?v=20261229-posventa1',
@@ -106,7 +106,7 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/css/tailwind.min.css?v=20261002-lowdata1',
   '/css/client-followup.css?v=4',
   '/js/image-variants.js?v=20261219-caja1',
-  '/js/pwa.js?v=20261128-fast3',
+  '/js/pwa.js?v=20261230-offline1',
   '/log.jpeg',
   '/icons/product-placeholder.svg',
   '/icons/icon-192.png',
@@ -185,10 +185,24 @@ self.addEventListener('message',event=>{
   }
 });
 
+function publicRequest(url,signal){
+  return new Request(new URL(url,self.location.origin),{
+    method:'GET',credentials:'omit',mode:'same-origin',redirect:'error',cache:'reload',signal
+  });
+}
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(PTH_CACHE_VERSION).then(cache => cache.addAll(PTH_MINIMAL_SHELL))
-  );
+  event.waitUntil((async()=>{
+    const cache=await caches.open(PTH_CACHE_VERSION);
+    // Keep basic sales available on a first installation if only the quick
+    // quote module fails. Never replace a working release with a partial one.
+    const core=PTH_MINIMAL_SHELL.filter(url=>!PTH_QUICK_QUOTE.includes(url));
+    await Promise.all([
+      cache.addAll(core.map(url=>publicRequest(url))),
+      cache.addAll(PTH_QUICK_QUOTE.map(url=>publicRequest(url))).catch(()=>{})
+    ]);
+    const status=await offlineShellStatus(cache);
+    if(!status.ready&&(!status.quoteOnly||self.registration?.active))throw Error('Invalid offline resources');
+  })());
 });
 
 self.addEventListener('activate', event => {
@@ -201,14 +215,14 @@ self.addEventListener('activate', event => {
   })());
 });
 
-// Repair only missing checked-in public resources. Never clear storage or
+// Repair only missing or invalid checked-in public resources. Never clear storage or
 // accept URLs/cache names from a page; concurrent retries share one repair.
 let pthShellRepair=null;
 const PTH_TEMPLATE_VERSION='20261006-ready1';
 const PTH_TEMPLATE_DEPENDENCIES={
-  '/index.html':[...PTH_NORMAL_BOOT.filter(url=>/\.(?:js|mjs|css)(?:\?|$)/.test(url)),'/js/secure-data.min.js?v=20261229-errores3','/js/pending-checkout.js?v=20261122-house1'],
-  '/offline-catalog.html':['/js/theme.js?v=20261219-ficha1','/css/offline-catalog.css?v=20261002-lowdata1','/js/low-connectivity.js?v=20261218-speed1','/js/public-catalog-api.js?v=20261218-mini3','/js/offline-catalog.js?v=20261002-lowdata2'],
-  '/offline-order.html':['/js/theme.js?v=20261219-ficha1','/css/tailwind.min.css?v=20261128-fast3','/css/offline-order.css?v=20261003-pending2','/js/secure-data.min.js?v=20261229-errores3','/js/pending-checkout.js?v=20261122-house1','/js/checkout-form-shared.js?v=20261220-venta2','/js/offline-checkout-copy.js?v=20261112-medium1','/js/checkout-paste.js?v=20261219-entrega1','/js/pending-checkout-page.js?v=20261221-boton1'],
+  '/index.html':[...PTH_NORMAL_BOOT.filter(url=>/\.(?:js|mjs|css)(?:\?|$)/.test(url)),'/js/secure-data.min.js?v=20261229-errores3','/js/pending-checkout.js?v=20261230-offline1'],
+  '/offline-catalog.html':['/js/theme.js?v=20261219-ficha1','/css/offline-catalog.css?v=20261002-lowdata1','/js/low-connectivity.js?v=20261230-offline1','/js/public-catalog-api.js?v=20261218-mini3','/js/offline-catalog.js?v=20261002-lowdata2'],
+  '/offline-order.html':['/js/theme.js?v=20261219-ficha1','/css/tailwind.min.css?v=20261128-fast3','/css/offline-order.css?v=20261003-pending2','/js/secure-data.min.js?v=20261229-errores3','/js/pending-checkout.js?v=20261230-offline1','/js/checkout-form-shared.js?v=20261230-offline1','/js/offline-checkout-copy.js?v=20261230-offline1','/js/checkout-paste.js?v=20261219-entrega1','/js/pending-checkout-page.js?v=20261221-boton1'],
   '/offline.html':[]
 };
 function templateAttribute(tag,name){
@@ -239,29 +253,43 @@ async function compatibleOfflineTemplate(url,response){
   }
   return required.every(key=>references.has(key));
 }
-async function offlineShellStatus(cache) {
-  const assets=await Promise.all(PTH_MINIMAL_SHELL.map(url=>cache.match(url)));
-  const missing=PTH_MINIMAL_SHELL.filter((_,index)=>!assets[index]);
+function validResource(url,response){
+  if(!response?.ok||response.status!==200||response.redirected||!response.body||
+    response.headers.get('content-length')==='0')return false;
+  if(response.url&&(response.type!=='basic'||response.url!==new URL(url,self.location.origin).href))return false;
+  const path=url.split('?')[0];
+  const mime=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+  if(path.endsWith('.html'))return mime==='text/html';
+  if(path.endsWith('.css'))return mime==='text/css';
+  if(/\.(?:js|mjs)$/.test(path))return /^(?:text|application)\/(?:javascript|ecmascript|x-javascript)$/.test(mime);
+  return mime.startsWith('image/');
+}
+async function offlineShellStatus(cache,repair=[]){
   let incompatible=false;
-  for(let index=0;index<PTH_MINIMAL_SHELL.length;index++)if(assets[index]&&PTH_MINIMAL_SHELL[index].endsWith('.html')&&!await compatibleOfflineTemplate(PTH_MINIMAL_SHELL[index],assets[index]))incompatible=true;
-  return {ready:missing.length===0&&!incompatible,version:PTH_CACHE_VERSION,missingCount:missing.length,...(incompatible?{reason:'update'}:{})};
+  await Promise.all(PTH_MINIMAL_SHELL.map(async url=>{
+    const response=await cache.match(url);
+    if(response&&url.endsWith('.html')){
+      // A template from a different release requires a coordinated upgrade.
+      if(!validResource(url,response)||!await compatibleOfflineTemplate(url,response))incompatible=true;
+    }else if(!validResource(url,response))repair.push(url);
+  }));
+  const quoteOnly=!incompatible&&repair.length>0&&repair.every(url=>PTH_QUICK_QUOTE.includes(url));
+  return {ready:!repair.length&&!incompatible,version:PTH_CACHE_VERSION,missingCount:repair.length,
+    ...(quoteOnly?{quoteOnly:true}:{}),...(incompatible?{reason:'update'}:{})};
 }
 function repairOfflineShell() {
   if(pthShellRepair)return pthShellRepair;
   pthShellRepair=(async()=>{
     const cache=await caches.open(PTH_CACHE_VERSION);
     const missing=[];
-    for(const url of new Set(PTH_MINIMAL_SHELL))if(!await cache.match(url))missing.push(url);
+    await offlineShellStatus(cache,missing);
     let restoredCount=0,updateNeeded=false;
     await Promise.all(missing.map(async url=>{
       const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
       try{
-        const response=await fetch(new Request(new URL(url,self.location.origin),{method:'GET',credentials:'omit',mode:'same-origin',redirect:'error',cache:'reload',signal:controller.signal}));
-        if(!response.ok||response.type!=='basic')return;
-        const path=new URL(url,self.location.origin).pathname;
-        const mime=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
-        const validMime=path.endsWith('.html')?mime==='text/html':/\.(?:js|mjs)$/.test(path)?/^(?:text|application)\/(?:javascript|ecmascript|x-javascript)$/.test(mime):path.endsWith('.css')?mime==='text/css':mime.startsWith('image/');
-        if(!validMime)return;
+        const response=await fetch(publicRequest(url,controller.signal));
+        if(response.type!=='basic'||!validResource(url,response))return;
+        const path=url.split('?')[0];
         if(path.endsWith('.html')&&!await compatibleOfflineTemplate(url,response)){updateNeeded=true;return;}
         await cache.put(url,response);restoredCount++;
       }catch(_){/* Keep every existing resource and report the remaining gaps. */}
@@ -321,6 +349,7 @@ self.addEventListener('fetch', event => {
   // stays in account-scoped IndexedDB; no API response or private route is cached.
   // Compatibility readers remain available at their explicit existing paths.
   if (request.mode === 'navigate') {
+    if (/^\/(?:functions|rest|auth|storage|api)\//.test(url.pathname)) return;
     event.respondWith((async () => {
       const connection = self.navigator?.connection;
       const constrained = connection?.saveData || request.headers?.get?.('Save-Data') === 'on' ||
@@ -334,33 +363,43 @@ self.addEventListener('fetch', event => {
         try {
           const cache = await caches.open(PTH_CACHE_VERSION);
           const shell = await cache.match(PTH_APP_SHELL_URL);
-          if (shell && await compatibleOfflineTemplate(PTH_APP_SHELL_URL, shell)) return shell;
+          if (validResource(PTH_APP_SHELL_URL,shell) && await compatibleOfflineTemplate(PTH_APP_SHELL_URL, shell)) return shell;
         } catch (_) { /* Storage failure must not block the network. */ }
       }
-      try {
-        const response = await fetch(request);
-        return response;
-      } catch (error) {
-        if (url.pathname === PTH_ORDER_SHELL_URL) {
-          const orderShell = await caches.match(PTH_ORDER_SHELL_URL);
-          if (orderShell) return orderShell;
-        }
-        if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname.startsWith('/producto/')) {
-          const app = await caches.match(PTH_APP_SHELL_URL);
-          if (app) return app;
-        }
-        if (url.pathname === PTH_SHELL_URL) {
-          const shell = await caches.match(PTH_SHELL_URL);
-          if (shell) return shell;
-        }
-        return caches.match(PTH_OFFLINE_URL);
+      const home=url.pathname==='/'||url.pathname===PTH_APP_SHELL_URL||url.pathname.startsWith('/producto/');
+      const template=home?PTH_APP_SHELL_URL:[PTH_ORDER_SHELL_URL,PTH_SHELL_URL,PTH_OFFLINE_URL].includes(url.pathname)?url.pathname:null;
+      const canFallback=template&&!request.headers?.has?.('authorization');
+      async function cachedPage(){
+        try{
+          const cache=await caches.open(PTH_CACHE_VERSION);
+          const page=await cache.match(template);
+          if(validResource(template,page)&&await compatibleOfflineTemplate(template,page))return page;
+        }catch(_){/* Keep the network result if storage is unavailable. */}
       }
+      let timer;
+      try{
+        const network=fetch(request);
+        if(!canFallback)return await network;
+        const response=await Promise.race([network,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),5500);})]);
+        if(response&&![500,502,503,504].includes(response.status))return response;
+        // Leave the original request usable if the device has no intact copy.
+        return await cachedPage()||response||await network;
+      }catch(error){
+        if(canFallback){
+          const page=await cachedPage();
+          if(page)return page;
+        }
+        const generic=await (await caches.open(PTH_CACHE_VERSION)).match(PTH_OFFLINE_URL);
+        if(validResource(PTH_OFFLINE_URL,generic)&&await compatibleOfflineTemplate(PTH_OFFLINE_URL,generic))return generic;
+        throw error;
+      }finally{clearTimeout(timer);}
     })());
     return;
   }
 
   const assetKey = `${url.pathname}${url.search}`;
-  if (!PTH_PUBLIC_ASSETS.includes(assetKey)) return;
+  if (!PTH_PUBLIC_ASSETS.includes(assetKey)||request.headers?.has?.('authorization')) return;
+  const required=PTH_MINIMAL_SHELL.includes(assetKey);
 
   // This public map is maintained independently of app releases. Revalidate it
   // online so new photos do not remain stuck on an older worker's mapping.
@@ -373,12 +412,12 @@ self.addEventListener('fetch', event => {
       const timeout = setTimeout(() => controller.abort(), 2500);
       try {
         const response = await fetch(request, {cache: 'no-cache', signal: controller.signal});
-        if (!response.ok) throw Error('Image map unavailable');
+        if (!validResource(assetKey,response)) throw Error('Image map unavailable');
         if (cache) try { await cache.put(request, response.clone()); } catch (_) { /* Quota. */ }
         return response;
       } catch (error) {
         const cached = cache && await cache.match(request);
-        if (cached) return cached;
+        if (validResource(assetKey,cached)) return cached;
         throw error;
       } finally {
         clearTimeout(timeout);
@@ -388,11 +427,16 @@ self.addEventListener('fetch', event => {
   }
 
   event.respondWith((async () => {
-    const cache = await caches.open(PTH_CACHE_VERSION);
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    const response = await fetch(request);
-    if (response.ok) await cache.put(request, response.clone());
+    let cache;
+    try{
+      cache=await caches.open(PTH_CACHE_VERSION);
+      const cached=await cache.match(request);
+      if(cached&&(!required||validResource(assetKey,cached)))return cached;
+    }catch(_){/* Fall through to the network. */}
+    const response=await fetch(request);
+    if(cache&&response.ok&&(!required||validResource(assetKey,response))){
+      try{await cache.put(request,response.clone());}catch(_){/* Keep online sales usable at quota. */}
+    }
     return response;
   })());
 });

@@ -3,9 +3,12 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const {startFixture}=require('./fixtures/offline-normal-http.cjs');
-const baseline='58ba35380503c1f0ff8056ef6452422081be6709';
+const baseline=process.env.PTH_OFFLINE_BASELINE||'7aa29e24e91c19814c598e884e00375d99cb483d';
+const historical=baseline==='58ba35380503c1f0ff8056ef6452422081be6709';
+const candidate=fs.readFileSync(path.resolve(__dirname,'../service-worker.js'),'utf8').match(/const PTH_CACHE_VERSION = '([^']+)'/)[1];
 const evidence=process.env.PTH_OFFLINE_EVIDENCE||path.resolve(__dirname,'../../evidence/offline-readiness-upgrade');
 const files=['index.html','offline.html','offline-catalog.html','offline-order.html','service-worker.js','js/pwa.js','js/pending-checkout-storefront.js'];
+if(!historical)files.push('js/pending-checkout.js','js/storefront.min.js','js/low-connectivity.js','js/checkout-form-shared.js','js/offline-checkout-copy.js','js/quick-catalogue.min.js','js/sales-start.min.js');
 async function state(page){return page.evaluate(async()=>{
  const registration=await navigator.serviceWorker.ready;
  const shell=await new Promise(resolve=>{const channel=new MessageChannel();channel.port1.onmessage=event=>{channel.port1.close();resolve(event.data);};navigator.serviceWorker.controller.postMessage({type:'PTH_CHECK_OFFLINE_SHELL'},[channel.port2]);});
@@ -28,16 +31,22 @@ async function state(page){return page.evaluate(async()=>{
   await context.route('**/*',route=>new URL(route.request().url()).origin===fixture.origin?route.continue():route.abort());
   let page=await context.newPage();page.on('pageerror',e=>report.pageErrors.push(e.message));page.on('dialog',d=>d.dismiss());
   await page.goto(fixture.origin+'/',{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>document.getElementById('pth-device-copy-result')?.textContent.includes('incompleta')&&!document.getElementById('pth-device-retry')?.disabled,{},{timeout:50000});
+  if(!historical)await page.waitForFunction(()=>document.getElementById('pth-device-readiness-summary')?.textContent.startsWith('Listo')&&!document.getElementById('pth-device-retry')?.disabled,{},{timeout:50000});
+ else await page.waitForFunction(()=>document.getElementById('pth-device-copy-result')?.textContent.includes('incompleta')&&!document.getElementById('pth-device-retry')?.disabled,{},{timeout:50000});
   await page.evaluate(async()=>{const q=PTHPendingCheckout.create(PTHPendingCheckout.indexedStore(indexedDB));const row=await q.save('actor-a',{lines:[{id:'pA',qty:1,price:100}],form:{nombre:'DEMO retained on worker upgrade',tel:'5350000000',pickup:true,moneda:'USD (Efectivo)'},estimate:{shipping:0}});await q.patch('actor-a',row.id,{state:'paused',code:'SYNTHETIC_KEEP'});});
-  const before=await state(page);assert.equal(before.shell.ready,true);assert.match(before.summary,/no está listo.*Conéctate/);assert.equal(before.shell.version,'pth-public-static-2026-10-06-all-pending1');
-  await page.screenshot({path:path.join(evidence,'before-complete-worker-rejected.png')});report.cases.push({name:'published release reproduces photographed not-ready state with fully cached shell',...before});
+  const before=await state(page);assert.equal(before.shell.ready,true);if(historical){
+   assert.match(before.summary,/no está listo.*Conéctate/);assert.equal(before.shell.version,'pth-public-static-2026-10-06-all-pending1');
+  }else{
+   assert.match(before.summary,/Listo para trabajar/);assert.equal(before.shell.version,'pth-public-static-2026-12-29-errores3');
+  }
+  await page.screenshot({path:path.join(evidence,'before-upgrade.png')});report.cases.push({name:historical?'published release reproduces photographed not-ready state with fully cached shell':'previous release prepared with retained order',...before});
   for(const file of files)fixture.publicAsset('/'+file,null);
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.getElementById('pth-device-readiness-summary')?.textContent.startsWith('Listo para trabajar')&&!document.getElementById('pth-device-retry')?.disabled,{},{timeout:60000});
-  const upgraded=await state(page);assert.equal(upgraded.shell.ready,true);assert.equal(upgraded.shell.version,'pth-public-static-2026-10-08-save1');assert.equal(upgraded.waiting,false);assert.deepEqual(upgraded.queue,before.queue);assert.deepEqual(upgraded.copy,before.copy);
+  const upgraded=await state(page);assert.equal(upgraded.shell.ready,true);assert.equal(upgraded.shell.version,candidate);assert.equal(upgraded.waiting,false);assert.deepEqual(upgraded.queue,before.queue);assert.deepEqual(upgraded.copy,before.copy);
   assert.equal(await page.locator('#pth-connection-status').isVisible(),false,'completed worker update must retire its update invitation');
   // Repeated readiness/copy checks must stay ready rather than flip back.
+  await page.evaluate(()=>showSection('dashboard','conexion'));
   await page.locator('#pth-device-retry').click();await page.waitForFunction(()=>!document.getElementById('pth-device-retry').disabled,{},{timeout:50000});
   const retried=await state(page);assert.match(retried.summary,/Listo para trabajar/);assert.deepEqual(retried.queue,before.queue);await page.screenshot({path:path.join(evidence,'after-ready-same-device.png')});report.cases.push({name:'same device updates controller, remains ready on explicit retry, preserves copy and pending',...retried});
   await page.close();await context.setOffline(true);page=await context.newPage();page.on('pageerror',e=>report.pageErrors.push(e.message));

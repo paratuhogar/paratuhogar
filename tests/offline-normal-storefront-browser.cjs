@@ -59,13 +59,17 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
  await page.evaluate(()=>filterByCategory('ENERGIA'));assert.deepEqual(await page.locator('#productos-container article h3').allTextContents(),['Panel prueba']);
  await page.evaluate(()=>filterByCategory('TODOS'));await page.locator('#search-bar').fill('Nevera');await page.evaluate(()=>filterProducts());assert.equal(await page.locator('#productos-container article').count(),1);
  await page.locator('#productos-container a').filter({hasText:'Ver información completa'}).click();
- assert.equal(await page.locator('#detail-name').innerText(),'Nevera prueba');assert.match(await page.locator('#detail-desc').innerText(),/Descripción guardada/);assert.match(await page.locator('#admin-comm-badge').innerText(),/Disponible al conectar/i);
+ assert.equal(await page.locator('#detail-name').innerText(),'Nevera prueba');assert.match(await page.locator('#detail-desc').innerText(),/Descripción guardada/);assert.match(await page.locator('#admin-comm-badge').innerText(),/^Tu ganancia\s+Al conectar$/i);
  assert.match(new URL(page.url()).pathname,/^\/producto\//);
  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.getElementById('detail-name')?.textContent==='Nevera prueba'&&!document.getElementById('detail-modal').classList.contains('hidden'));
- await page.evaluate(()=>{closeDetail();addProductFromCard('Nevera prueba');});
+ // Closing a deep link after reload can restore a different document.
+ await page.locator('#detail-modal .detail-close').click();
+ await page.waitForURL(url=>url.pathname==='/',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>window.PTHOfflineStorefront?.usingCopy()&&document.querySelectorAll('#productos-container article').length);
+ await page.evaluate(()=>addProductFromCard('Nevera prueba'));
  await page.waitForFunction(()=>document.querySelectorAll('#crm-datalist option').length===1);
  await page.evaluate(()=>document.querySelector('#cart-modal[data-page="1"] #sf-full')?.click());
- await page.locator('#crm-search').fill('Cliente propio | 5350000000');await page.locator('#crm-search').dispatchEvent('change');assert.equal(await page.locator('#check-nombre').inputValue(),'Cliente propio');assert.equal(await page.locator('#check-dir').inputValue(),'Dirección propia');
+ if(await page.isVisible('#sf-find'))await page.click('#sf-find');await page.locator('#crm-search').fill('Cliente propio | 5350000000');await page.locator('#crm-search').dispatchEvent('change');assert.equal(await page.locator('#check-nombre').inputValue(),'Cliente propio');assert.equal(await page.locator('#check-dir').inputValue(),'Dirección propia');
  await page.locator('#check-municipio').selectOption('Playa');await page.locator('#check-localidad').selectOption('Santa Fe');assert.match(await page.locator('#resumen-envio').innerText(),/10/);assert.match(await page.locator('#total-convertido').innerText(),/530/);
  // Unknown delivery remains an incomplete choice, never an invented municipality.
  assert.equal(await page.locator('#check-municipio option').count(),2);assert.equal(await page.evaluate(()=>PTHOfflineStorefront.current().products.some(p=>Object.hasOwn(p,'comision'))),false);
