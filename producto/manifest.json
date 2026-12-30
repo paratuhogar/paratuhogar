@@ -812,11 +812,20 @@
   {
     "id": "5b35308a-95d8-44b7-89cc-a47fa8cce342",
     "slug": "cocina-con-horno-milexus",
-    "nombre": "Cocina con horno - MILEXUS",
+    "nombre": "Cocina con horno  20\" MILEXUS",
+    "categoria": "COCINA",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/cocina-con-horno-milexus/",
+    "updated_at": "2026-12-30T23:29:43.394162+00:00"
+  },
+  {
+    "id": "8a15a9fc-d612-4e2a-a408-a93f97c4e332",
+    "slug": "cocina-con-horno-20-milexus",
+    "nombre": "Cocina con Horno 20\" Milexus",
     "categoria": "COCINA",
     "disponible": false,
-    "url": "https://paratuhogar.org/producto/cocina-con-horno-milexus/",
-    "updated_at": "2026-07-30T11:07:42.997639+00:00"
+    "url": "https://paratuhogar.org/producto/cocina-con-horno-20-milexus/",
+    "updated_at": "2026-12-30T21:10:48.215154+00:00"
   },
   {
     "id": "8946972b-5f33-4889-a1d2-f785b9497de0",
@@ -2389,9 +2398,9 @@
     "slug": "lavadora-secadora-inverter-11kg-eko",
     "nombre": "Lavadora secadora Inverter 11kg EKO",
     "categoria": "LAVADORAS",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/lavadora-secadora-inverter-11kg-eko/",
-    "updated_at": "2026-12-13T17:51:09.707056+00:00"
+    "updated_at": "2026-12-30T21:52:02.036734+00:00"
   },
   {
     "id": "f5212cc6-ac77-43a0-8a72-2c536567237d",
