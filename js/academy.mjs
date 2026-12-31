@@ -1,6 +1,6 @@
-import {preview,tourNavigation} from './academy-tours.mjs?v=20261229-posventa3';
-import {answer,clipNames,videoIds,showVideo,reportFile} from './academy-tools.mjs?v=20261224-inicio1';
-import {pathway,recommend,passMark,examQuestions,grade,solutions} from './academy-learning.mjs?v=20261224-inicio1';
+import {preview,tourNavigation} from './academy-tours.mjs?v=20261231-ayuda1';
+import {answer,clipNames,videoIds,showVideo,reportFile} from './academy-tools.mjs?v=20261231-ayuda1';
+import {pathway,recommend,passMark,examQuestions,grade,solutions} from './academy-learning.mjs?v=20261231-ayuda1';
 let groups,lessons;
 
 const icons={
@@ -143,7 +143,7 @@ export async function open({id,current,trigger,focus,scope,contextStep}){
      return /^[a-f0-9]{64}$/.test(info.lessonsSha256)?{version:info.lessonsSha256.slice(0,16),clips:info.clips}:null;
     })).catch(()=>null),ready
   ]);
-  const version=release?.version||'20261229-posventa3';
+  const version=release?.version||'20261231-ayuda1';
   const clips=release?.clips||{};
   const videoList=g=>videoIds(clips,g.id);
   const recent=g=>{
@@ -179,7 +179,7 @@ export async function open({id,current,trigger,focus,scope,contextStep}){
   const validResult=r=>r?.version===examVersion()&&r.total===coreGuides().length&&
    Number.isInteger(r.hits)&&r.hits>=0&&r.hits<=r.total&&r.score===Math.round(100*r.hits/r.total)&&Number.isFinite(Date.parse(r.date));
   const award=()=>validResult(memory.best)&&memory.best.hits*100>=memory.best.total*passMark?memory.best:null;
-  const nameOfAccount=()=>String(window.currentUserData?.nombre||'Gestor').trim().slice(0,90);
+  const nameOfAccount=()=>String(window.currentUserData?.nombre||'Comercial').trim().slice(0,90);
   const row=(g,reason)=>`<button class="row" data-guide="${g.id}">${icon(done(g)?'ok':g.icon)}<span>${esc(g.title)}<small>${esc(reason)}</small></span>${icon('next')}</button>`;
   const pathNav=()=>`<div class="learn-nav">
    <button data-action="route">${icon('compass')}Tu primera venta</button>
@@ -195,7 +195,7 @@ export async function open({id,current,trigger,focus,scope,contextStep}){
   }
   function journey(){
    const list=route(),count=list.filter(done).length,next=list.find(g=>!done(g));
-   study('Tu primera venta','Ruta para nuevos gestores',`
+   study('Tu primera venta','Ruta para nuevos comerciales',`
     <p>Desde tu primer acceso hasta la entrega y el cobro. Al final de cada guía, resuelve la práctica para marcarla como completada.</p>
     <div class="progress"><strong>${count} de ${list.length} guías</strong><progress max="${list.length}" value="${count}"></progress></div>
     ${next?`<button class="primary" data-guide="${next.id}">${count?'Continuar':'Empezar'} · ${esc(next.title)} ${icon('next')}</button>`:
@@ -267,7 +267,7 @@ export async function open({id,current,trigger,focus,scope,contextStep}){
     <p role="status"></p><button class="soft" data-action="exam">Volver al examen</button>`);
    const holder=$('.diploma'),note=$('.study [role=status]'),button=$('[data-action=save-certificate]');
    try{
-    const {certificate,certificatePDF}=await import('./academy-certificate.mjs?v=20261222-d1');
+    const {certificate,certificatePDF}=await import('./academy-certificate.mjs?v=20261231-ayuda1');
     if(!active()||!holder.isConnected)return;
     const sheet=certificate(name,best);
     sheet.setAttribute('aria-label','Certificado de '+name+', '+best.score+' por ciento');
@@ -497,7 +497,7 @@ export async function open({id,current,trigger,focus,scope,contextStep}){
   }
   function progress(){
    const standard=guides.filter(g=>!g.auto),n=standard.filter(done).length;
-   const name=window.currentUserData?.nombre||'Gestor';
+   const name=window.currentUserData?.nombre||'Comercial';
    screen(`<header>${back}${exit}</header><article>
     <small class="eyebrow">Mi progreso</small><h1 tabindex="-1">${n} de ${standard.length} guías completadas</h1>
     ${status()}${pathNav()}<p>Si quieres compartir tu avance con Administración, descarga el informe y entrégalo por el canal que prefieras.</p>

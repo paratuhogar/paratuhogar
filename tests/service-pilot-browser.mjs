@@ -612,8 +612,8 @@ test('web services stay locked until published, then support requests, completio
   await p.locator('#service-chat').waitFor();
   assert.equal(await p.locator('#transition').count(),0);
   const adminMessage=chats.at(-1).searchParams.get('text');
-  assert.match(adminMessage,/Gestor: Administración Demo/);
-  assert.match(adminMessage,/Comisión del gestor: 5 %/);
+  assert.match(adminMessage,/Comercial: Administración Demo/);
+  assert.match(adminMessage,/Comisión del comercial: 5 %/);
   assert.match(adminMessage,/Comisión estimada: 2,25 USD/);
   const adminSale=(await adminOp('queue')).orders[0];
   assert.equal(adminSale.source,'seller');

@@ -23,13 +23,13 @@
   sellerPhotos:[['style','css/photoswipe-5.4.4.css','pth-seller-zoom-css'],['script','js/vendor/photoswipe-5.4.4.min.js','pth-seller-zoom-js']],
   sellerComparison:[['script','js/vendor/html-to-image-1.11.13.js','pth-compare-image-js'],['script','js/studio-jobs.js?v=20261221-ventas1','pth-studio-jobs-js']],
   workStyles:[['style','css/work-support.css?v=20261222-academia4','pth-work-support-css']],
-  storefrontTools:[['script','js/storefront-tools.min.js?v=20261229-posventa1','pth-storefront-tools-js',30000]],
-  rewards:[['style','css/rewards.css?v=20261224-cabecera1','pth-rewards-css'],['script','js/rewards.js?v=20261224-cabecera1','pth-rewards-js']],
-  privateWidgets:[['script','js/points-cash.js?v=20261128-fast3','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261224-cabecera1','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261229-posventa1','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261222-academia4','pth-ranking-js',30000]],
+  storefrontTools:[['script','js/storefront-tools.min.js?v=20261231-ayuda1','pth-storefront-tools-js',30000]],
+  rewards:[['style','css/rewards.css?v=20261224-cabecera1','pth-rewards-css'],['script','js/rewards.js?v=20261231-ayuda1','pth-rewards-js']],
+  privateWidgets:[['script','js/points-cash.js?v=20261128-fast3','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261231-ayuda1','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261231-ayuda1','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261222-academia4','pth-ranking-js',30000]],
   pointsStyles:[['style','css/points-wallet.css?v=20261122-workui1','pth-points-wallet-css'],['style','css/points-cash.css?v=20261122-cash1','pth-points-cash-css']],
   personalQRStyles:[['style','css/personal-qr.css?v=20261122-couponsqr1','pth-personal-qr-css']],
-  adminActivation:[['style','css/admin-activation.css?v=20261215-activate1','pth-activation-css'],['script','js/admin-activation.js?v=20261215-activate1','pth-activation-js']],
-  subgestorReview:[['style','css/subgestor-review.css?v=20261027-subreview1','pth-subgestor-review-css'],['script','js/subgestor-review.js?v=20261027-subreview1','pth-subgestor-review-js']],
+  adminActivation:[['style','css/admin-activation.css?v=20261215-activate1','pth-activation-css'],['script','js/admin-activation.js?v=20261231-ayuda1','pth-activation-js']],
+  subgestorReview:[['style','css/subgestor-review.css?v=20261027-subreview1','pth-subgestor-review-css'],['script','js/subgestor-review.js?v=20261231-ayuda1','pth-subgestor-review-js']],
   sales:[['script','js/sales-tools.min.js?v=20261222-academia4','pth-sales-tools-js',30000]],
   resend:[['script','js/order-whatsapp.js?v=20261219-reenvio1','pth-order-whatsapp-js']],
   offers:[['script','js/offer-settings.js?v=20261219-texto1','pth-offers-js']],
@@ -37,7 +37,7 @@
   framing:[['style','css/studio-frame.css?v=20261221-foto1','pth-frame-css'],['script','js/studio-frame.js?v=20261221-foto1','pth-frame-js']],
   story:[['style','css/quick-story.css?v=20261221-boton1','pth-offer-css'],['script','js/studio-designs.js?v=pth2','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261221-ventas1','pth-studio-jobs-js'],['script','js/studio-paratuhogar.js?v=pth2','pth-official-js'],['script','js/studio-art.js?v=pth2','pth-art-js'],['script','js/quick-story.js?v=20261221-boton1','pth-quick-story-js']],
   studio:[['style','css/content-studio.css?v=20261221-boton1','pth-content-studio-css'],['script','js/studio-designs.js?v=pth2','pth-studio-designs-js'],['script','js/studio-jobs.js?v=20261221-ventas1','pth-studio-jobs-js'],['script','js/studio-collection.js?v=pth2','pth-studio-collection-js'],['script','js/content-studio.js?v=20261221-boton1','pth-content-studio-js']],
-  results:[['style','css/gestor-results.css?v=20261223-puntos2','pth-results-css'],['script','js/gestor-results.js?v=20261223-puntos2','pth-results-js']],
+  results:[['style','css/gestor-results.css?v=20261223-puntos2','pth-results-css'],['script','js/gestor-results.js?v=20261231-ayuda1','pth-results-js']],
   charts:[['script','https://cdn.jsdelivr.net/npm/chart.js','pth-chart-js']],
   xlsx:[['script','https://cdn.sheetjs.com/xlsx-0.19.3/package/dist/xlsx.full.min.js','pth-xlsx-js']],
   zip:[['script','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','pth-jszip-js']],
@@ -45,8 +45,8 @@
   pdf:[['script','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','pth-jspdf-js'],['script','https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js','pth-jspdf-autotable-js']],
   qr:[['script','https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js','pth-qrcode-js']],
   editor:[['style','https://cdn.quilljs.com/1.3.6/quill.snow.css','pth-quill-css'],['script','https://cdn.quilljs.com/1.3.6/quill.js','pth-quill-js']],
-  traffic:[['script','admin-stats.js?v=20261002-admin1','pth-admin-stats-js']],
-  session:[['script','subgestor-tutorial.js?v=20261001-fast1','pth-subgestor-tutorial-js'],['script','js/client-followup.js?v=20261220-agenda1','pth-client-followup-js']]
+  traffic:[['script','admin-stats.js?v=20261231-ayuda1','pth-admin-stats-js']],
+  session:[['script','subgestor-tutorial.js?v=20261231-ayuda1','pth-subgestor-tutorial-js'],['script','js/client-followup.js?v=20261231-ayuda1','pth-client-followup-js']]
  };
  function resource([kind,url,id,timeout=8000]){
   if(pending.has(id))return pending.get(id);

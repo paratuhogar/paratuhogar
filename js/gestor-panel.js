@@ -473,6 +473,7 @@
         const portal=byId('gestor-services-link');
         service.hidden=portal.style.display==='none';
         service.textContent=portal.classList.contains('in-construction')?'Servicios en construcción':'Solicitar servicios';
+        byId('dp-feedback').textContent=byId('work-feedback-link').textContent.trim();
         byId('btn-dash-precios').textContent=window.currentUserData?.parent_id?'Asignados':'Precios';
     }
     function enter(target){

@@ -38,7 +38,7 @@ test('administrators can still manage their own subgestor network in sales mode'
         assert.equal(nodes.get('alert-access-denied').classList.contains('hidden'), true);
         assert.equal(nodes.get('parent-dashboard-content').classList.contains('hidden'), false);
         assert.equal(context.currentParent.nombre, nombre);
-        assert.equal(nodes.get('label-parent-name').innerText, 'Gestor Principal: ' + nombre.toUpperCase());
+        assert.equal(nodes.get('label-parent-name').innerText, 'Comercial principal: ' + nombre.toUpperCase());
     }
 });
 

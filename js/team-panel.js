@@ -200,7 +200,7 @@ $('batch').onclick=()=>guarded($('batch'),()=>batch());
 async function batch(row){
  const members=lists.equipo.filter(g=>sales.get(g.id).due>0||g.id===row?.member_id);
  if(row&&!members.some(g=>g.id===row.member_id))throw Error('Vendedor sin identificación única. Consulta a administración.');
- tool('Registrar liquidación','<label>Subgestor<select id="recipient"></select></label><div id="payment"></div>');
+ tool('Registrar liquidación','<label>Comercial<select id="recipient"></select></label><div id="payment"></div>');
  const select=$('recipient');
  members.forEach(g=>select.add(new Option(g.nombre+' · '+usd(sales.get(g.id).due),g.id)));
  if(row){select.value=row.member_id;select.disabled=true;}

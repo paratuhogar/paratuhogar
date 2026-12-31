@@ -9,7 +9,7 @@ const fail=(message,status,publicCode)=>{throw Object.assign(Error(message),{sta
 // in the same transaction as the inserts. Do not retry a mutation here.
 export async function assignHalfCommissions(db,body,actor) {
  if(!actor)fail('Inicia sesión para asignar comisiones.',401,'SESSION_INVALID');
- if(actorKind(actor)!=='gestor'||!uuid(actor.id)||actor.estado!=='activo'||actor.activo===false)fail('Solo un gestor principal activo puede asignar comisiones.',403,'ACCESS_DENIED');
+ if(actorKind(actor)!=='gestor'||!uuid(actor.id)||actor.estado!=='activo'||actor.activo===false)fail('Solo un comercial principal activo puede asignar comisiones.',403,'ACCESS_DENIED');
  if(Object.keys(body).some(key=>!['action','batchId','productIds'].includes(key))||!batchUuid(body.batchId)||!Array.isArray(body.productIds)||body.productIds.length<1||body.productIds.length>100||body.productIds.some(id=>!uuid(id)))fail('El lote debe contener entre 1 y 100 productos válidos.',400,'INVALID_BATCH');
  const batchId=body.batchId.toLowerCase(),productIds=body.productIds.map(id=>id.toLowerCase());
  if(new Set(productIds).size!==productIds.length)fail('No repitas productos dentro del lote.',400,'INVALID_BATCH');

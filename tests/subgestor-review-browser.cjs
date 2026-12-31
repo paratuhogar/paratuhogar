@@ -18,7 +18,7 @@ window.PTHSecureData={token:()=> 'fixture-only',reviewSubgestor:async b=>{review
   await page.getByRole('button',{name:'Editar entrega'}).click();await page.getByRole('dialog').waitFor();
   await page.getByLabel('Vuelto de ($)',{exact:true}).fill('50');await page.getByRole('button',{name:'Guardar cambios',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
   const edit=await page.evaluate(()=>reviewCalls.find(c=>c.operation==='edit'));assert.equal(edit.changes.direccion,'Calle uno [NOTA: llamar] [VUELTO: 50]');assert.equal(edit.expected,'a'.repeat(32));
-  const search=page.getByRole('textbox',{name:'Buscar pedidos de subgestores'});await search.fill('CA-1587');await page.getByRole('button',{name:'Buscar',exact:true}).click();
+  const search=page.getByRole('textbox',{name:'Buscar pedidos de equipo'});await search.fill('CA-1587');await page.getByRole('button',{name:'Buscar',exact:true}).click();
   await page.waitForFunction(()=>reviewCalls.some(c=>c.operation==='list'&&c.search==='CA-1587'));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'no horizontal overflow');
   page.once('dialog',d=>d.dismiss());await page.getByRole('button',{name:'Aprobar',exact:true}).click();assert.equal(await page.evaluate(()=>reviewCalls.some(c=>c.operation==='approve')),false);

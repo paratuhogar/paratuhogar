@@ -69,7 +69,7 @@
     staleAt = stale ? savedAt : null;
     return stale;
   }
-  const shellVersion = 'pth-public-static-2026-12-30-offline1';
+  const shellVersion = 'pth-public-static-2026-12-31-ayuda1';
   let readinessGeneration=0, copyGeneration=0, copyOutcome=null;
   function readiness(text) {
     const account=localAccount();

@@ -1,6 +1,6 @@
 import { dedupeIncomingOrders, loadOwnerSnapshot } from './stats-data.mjs?v=20260928-finance-3';
-import { renderActivePanel, renderFilters, renderSourceStatus } from './stats-render.mjs?v=20260928-google-1';
-import { periodBounds } from './stats-finance.mjs?v=20260928-finance-3';
+import { renderActivePanel, renderFilters, renderSourceStatus } from './stats-render.mjs?v=20261231-ayuda1';
+import { periodBounds } from './stats-finance.mjs?v=20261231-ayuda1';
 import { loadGoogleSources, STATS_CONFIG } from './stats-sources.mjs?v=20260928-google-1';
 import {panelAvailability,googleLoadingSources} from './stats-google.mjs?v=20260928-google-1';
 

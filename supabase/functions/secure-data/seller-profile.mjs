@@ -65,7 +65,7 @@ export async function sellerProfile(db,body,actor,sessionHash,hash) {
             }
         } else {
             validKeys(body);
-            if (!actor?.id || actorKind(actor)==='mensajero') fail('Inicia sesión como gestor.',403);
+            if (!actor?.id || actorKind(actor)==='mensajero') fail('Inicia sesión como comercial.',403);
         }
         const {data,error}=await db.from('pth_seller_profiles').select('photo,greeting,hours,away').eq('gestor_id',profile.id).maybeSingle();
         if (error) unavailable();
@@ -77,7 +77,7 @@ export async function sellerProfile(db,body,actor,sessionHash,hash) {
         return {data:{...card,nombre_publico:profile.nombre_publico||''},error:null};
     }
 
-    if (!actor?.id || actorKind(actor)==='mensajero') fail('Inicia sesión como gestor.',403);
+    if (!actor?.id || actorKind(actor)==='mensajero') fail('Inicia sesión como comercial.',403);
     if (operation==='save') {
         validKeys(body,'nombre_publico','greeting','hours','away','photo');
         if (typeof body.away!=='boolean') fail('Selecciona tu disponibilidad.');

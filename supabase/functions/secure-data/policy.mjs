@@ -38,7 +38,7 @@ export function scopeFor(table,actor,operation,payload={}) {
     }
     if(table==='pedidos'&&operation==='update') {
       const allowed=new Set(['cliente','telefono','ci','direccion','municipio','estado']);
-      if(kind==='gestor'&&Object.hasOwn(payload,'pago_subgestor'))throw Error('Actualiza Subgestores para registrar la liquidación con recibo.');
+      if(kind==='gestor'&&Object.hasOwn(payload,'pago_subgestor'))throw Error('Actualiza «Mi equipo» para registrar la liquidación con recibo.');
       if(Object.keys(payload).some(key=>!allowed.has(key))) throw Error('No tienes permiso para modificar importes o comisiones.');
       if(payload.estado&&payload.estado!=='Cancelado') throw Error('No tienes permiso para cambiar el estado logístico.');
       return [['eq',kind==='subgestor'?'subgestor_nombre':'gestor',actor.nombre]];
@@ -116,7 +116,7 @@ export function calculateSale(lines,products,prices,isSubgestor) {
     const product=products.find(p=>p.id===line.producto_id);
     if(!product||!Number.isInteger(qty)||qty<1||qty>10000) throw Error('Equipo o cantidad no válidos.');
     const price=prices.find(p=>p.producto_id===product.id);
-    if(isSubgestor&&price?.visible_subgestor===false) throw Error('El equipo no está disponible para el subgestor.');
+    if(isSubgestor&&price?.visible_subgestor===false) throw Error('El producto no está disponible para el comercial del equipo.');
     if((typeof product.precio!=='number'&&(typeof product.precio!=='string'||!product.precio.trim()))||
        !Number.isFinite(Number(product.precio))||Number(product.precio)<0)throw Error('Revisa el precio del equipo.');
     const base=cents(product.precio);

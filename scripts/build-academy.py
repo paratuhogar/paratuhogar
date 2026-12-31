@@ -16,7 +16,7 @@ edition = f"{day.day} de {month} de {day.year}   /   Rev. {data['revision'].spli
 w, h = A4
 pdf = Canvas(sys.stdout.buffer, pagesize=A4, pageCompression=1, invariant=1, lang='es')
 pdf.setAuthor('Para Tu Hogar')
-pdf.setTitle('Academia Para Tu Hogar | Guía para gestores')
+pdf.setTitle('Academia Para Tu Hogar | Guía para comerciales')
 pdf.setSubject('Academia ' + data['revision'] + ' / ' + data['lessonsSha256'])
 navy, blue, white, gray = '#0E2A50', '#1456B6', '#FFFFFF', '#3C5574'
 mint, pale, green = '#DEF7EF', '#EDF4FE', '#06644B'
@@ -82,7 +82,7 @@ for n, rows in enumerate(sections, 1):
     pdf.bookmarkPage('index' + str(n))
     pdf.addOutlineEntry('Índice' + (f' {n}' if len(sections) > 1 else ''), 'index' + str(n))
     rect(0, 0, w, 150, navy)
-    text(38, 36, 'PARA TU HOGAR    /    GUÍA PARA GESTORES', 12, '#A4EBD7', bold)
+    text(38, 36, 'PARA TU HOGAR    /    GUÍA PARA COMERCIALES', 12, '#A4EBD7', bold)
     text(38, 78, 'Academia Para Tu Hogar', 34, white, bold)
     text(38, 109, 'Toca un tema para ver sus pasos. En la web, entra en Más y abre la Academia.', 13, white)
     text(38, 130, 'Las opciones disponibles dependen de los permisos de tu cuenta.', 13, white)

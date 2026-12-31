@@ -21,7 +21,7 @@ function signedOut(message=''){
   host.innerHTML=`<div class="entry">
     <img class="entry-image" src="assets/services/home.webp" alt="" width="2172" height="724">
     <section class="access">
-      <div class="eyebrow">${icon('lock')} ${local?'Solo administración':'Zona de gestores'}</div>
+      <div class="eyebrow">${icon('lock')} ${local?'Solo administración':'Zona de comerciales'}</div>
       ${serviceTitle}
       <p>Entra con tu cuenta de ParaTuHogar para acceder a los servicios.</p>
       <form autocomplete="on" method="post">
@@ -31,7 +31,7 @@ function signedOut(message=''){
         <div class="error" role="alert"></div>
         <button class="primary" type="submit">Entrar ${icon('arrow')}</button>
       </form>
-      <p class="note">${icon('info')} ${local?'Prueba local. Usa datos ficticios. Los pedidos se borran al detener el servidor.':'Acceso para gestores y administradores con una cuenta activa.'}</p>
+      <p class="note">${icon('info')} ${local?'Prueba local. Usa datos ficticios. Los pedidos se borran al detener el servidor.':'Acceso para comerciales y administradores con una cuenta activa.'}</p>
     </section></div>`;
   const form=host.querySelector('form'),error=form.querySelector('.error');
   const reveal=form.querySelector('#reveal'),password=form.elements.password,submit=form.querySelector('[type=submit]');
@@ -82,7 +82,7 @@ async function open(profile){
       await request(customer?{operation:'public_catalog'}:{operation:'portal',includeZones:true});
     if(mode==='settings')Object.assign(config,await request({operation:'publication'}));
     if(!active())return;
-    const {mount}=await import('./service-ui.mjs?v=20261222-guia4');
+    const {mount}=await import('./service-ui.mjs?v=20261231-ayuda1');
     if(!active())return;
     let guide;
     if(customer){
@@ -99,7 +99,7 @@ async function open(profile){
         guide=async(trigger,contextStep)=>{
           const current=()=>active()&&auth.accountId()===profile.id?profile.id:null;
           if(!current())return;
-          try{await (await import('./academy.mjs?v=20261222-d1')).open({id:profile.id,current,trigger,scope:'servicios',focus:'servicios',contextStep})}
+          try{await (await import('./academy.mjs?v=20261231-ayuda1')).open({id:profile.id,current,trigger,scope:'servicios',focus:'servicios',contextStep})}
           catch{if(active())alert('No pudimos abrir la guía. Revisa tu conexión.')}
         };
         help.onclick=()=>guide(help);
@@ -109,7 +109,7 @@ async function open(profile){
     }
     const root=document.createElement('div');
     host.replaceChildren(root);
-    badge.textContent={demo:'Prueba',settings:'Ajustes',seller:'Gestor',customer:'Cliente'}[mode];
+    badge.textContent={demo:'Prueba',settings:'Ajustes',seller:'Comercial',customer:'Cliente'}[mode];
     unmount=mount(root,{request,config,local,mode,navigation,active,guide,sellerPhone:mode==='seller'?profile.telefono:null});
     if(customer){
       const ref=new URLSearchParams(location.search).get('ref');

@@ -39,7 +39,7 @@ async function initTrafficDashboard() {
         </div>
         <p id="traffic-chart-status" class="admin-note"></p>
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            ${['Gestores con más entradas', 'Productos más vistos', 'Países registrados'].map((label,i)=>`<div class="bg-white dark:bg-gray-800 p-5 rounded-3xl border"><h4 class="font-bold text-primary">${label}</h4><div class="overflow-y-auto max-h-60"><table class="w-full"><tbody id="traffic-table-${i}"></tbody></table></div></div>`).join('')}
+            ${['Comerciales con más entradas', 'Productos más vistos', 'Países registrados'].map((label,i)=>`<div class="bg-white dark:bg-gray-800 p-5 rounded-3xl border"><h4 class="font-bold text-primary">${label}</h4><div class="overflow-y-auto max-h-60"><table class="w-full"><tbody id="traffic-table-${i}"></tbody></table></div></div>`).join('')}
         </div>`;
     document.getElementById('traffic-refresh').addEventListener('click', refreshTrafficDashboard);
     document.getElementById('traffic-period').addEventListener('change', refreshTrafficDashboard);

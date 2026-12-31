@@ -67,9 +67,9 @@ export function serviceWhatsAppURL(row,sellerPhone){
     ...(!row.price&&estimate.pending.length?['Por revisar: '+estimate.pending.join(' · ')]:[]),
     '',
     ...(isDirect(row)?['*Pedido directo del cliente*']:[
-      '👮‍♂️ *DATOS INTERNOS*','Gestor: '+singleLine(row.author),
-      ...(sellerPhone?['Tel. del gestor: '+singleLine(sellerPhone)]:[]),
-      '*Comisión del gestor: '+feeText(rule)+'*',
+      '👮‍♂️ *DATOS INTERNOS*','Comercial: '+singleLine(row.author),
+      ...(sellerPhone?['Tel. del comercial: '+singleLine(sellerPhone)]:[]),
+      '*Comisión del comercial: '+feeText(rule)+'*',
       ...(rule.type==='percent'?[fee==null?'Por calcular al confirmar el importe.':'Comisión estimada: '+money(fee)]:[]),
       'Se acredita al confirmar la realización y el cobro.'])
   ];
@@ -576,7 +576,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
       `<button id="refresh" title="Actualizar pedidos" class="secondary">${icon('reset')}Actualizar</button>`)+
       (seller?'<div class="balance">Comisiones disponibles de servicios <strong id="available">…</strong></div>':'')+
       `<section class="panel order-panel ${logistics?'staff-orders':''}">
-      <div class="filters"><div class="search-box">${icon('search')}<input type="search" id="search" aria-label="Buscar pedidos" placeholder="${logistics?'Cliente, gestor o código':'Cliente, teléfono o código'}" value="${esc(filters.q)}"></div>
+      <div class="filters"><div class="search-box">${icon('search')}<input type="search" id="search" aria-label="Buscar pedidos" placeholder="${logistics?'Cliente, comercial o código':'Cliente, teléfono o código'}" value="${esc(filters.q)}"></div>
       <select id="category" aria-label="Filtrar por servicio"><option value="">Servicios</option>${optionList(categories,filters.service)}</select>
       <select id="filter" aria-label="Filtrar por estado"><option value="">Estados</option>${optionList(states,filters.state)}</select></div>
       <div id="result-meta"><span role="status"></span><button class="subtle" hidden id="clear">Quitar filtros</button></div>
@@ -635,7 +635,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
         <small>El pedido ya está registrado. Si aún no avisaste a Eli, abre el chat y pulsa Enviar.${seller?' Incluye los datos del cliente y tu comisión.':''}</small>
       </section>`:''}
       ${!local&&!isDirect(row)?`<section class="panel fee-detail">
-        ${heading('receipt',seller?'Tu comisión':'Comisión del gestor')}
+        ${heading('receipt',seller?'Tu comisión':'Comisión del comercial')}
         <p>${feeText(row.rule)}</p>
         ${canShare(row)&&row.rule.type==='percent'?`<p class="predicted-fee">${expectedFee(row)==null?'Por calcular al confirmar el importe.':'Comisión estimada · '+money(expectedFee(row))}</p>`:''}
         ${row.earned?`<strong>${money(row.earned)}</strong>
@@ -702,9 +702,9 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     const copy={
       rates:'Precios en USD. Deja vacías las tarifas opcionales para cotizar cada caso por separado.'+
         (settings?' Al guardar, los precios se aplican a nuevos pedidos.':''),
-      commissions:local?'Guarda las reglas para los gestores. La prueba no calcula comisiones ni modifica saldos.':
+      commissions:local?'Guarda las reglas para los comerciales. La prueba no calcula comisiones ni modifica saldos.':
         'Define un importe fijo por pedido o un porcentaje del precio cobrado. Guarda las reglas y publícalas en Lanzamiento.',
-      launch:'Clientes y gestores podrán solicitar los trabajos con comisión publicada. Solo los pedidos de gestores generan comisión.'
+      launch:'Clientes y comerciales podrán solicitar los trabajos con comisión publicada. Solo los pedidos de comerciales generan comisión.'
     };
     view.innerHTML=mast('Configuración de servicios',copy[page])+
       `<div class="settings-switch" role="group" aria-label="Configuración">
@@ -733,7 +733,7 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
     }).join('');
     view.insertAdjacentHTML('beforeend',`<section class="panel launch">
       ${heading(live.length?'check':'clock',live.length?'Servicios publicados':'Servicios en construcción')}
-      <p>${live.length?'Trabajos habilitados para clientes y gestores · '+live.length:'Las nuevas solicitudes están cerradas.'}</p>
+      <p>${live.length?'Trabajos habilitados para clientes y comerciales · '+live.length:'Las nuevas solicitudes están cerradas.'}</p>
       ${rows||'<p>Para empezar, define al menos una comisión y guarda los cambios.</p>'}
       ${dirty?'<p role="alert">Guarda o deshaz los cambios pendientes antes de publicar.</p>':''}
       <div class="launch-actions">
@@ -742,17 +742,17 @@ export function mount(root,{config={},request,local=false,mode,navigation,active
           '<p>Solo un superadministrador puede publicar o pausar los servicios.</p>'}
         <button class="subtle" id="edit-rules">Configurar comisiones ${icon('arrow')}</button>
       </div>
-      <p class="note">${icon('info')} La comisión se acredita cuando el equipo confirma que el trabajo se realizó y se cobró. El gestor puede solicitar el pago desde Mis pedidos.</p>
+      <p class="note">${icon('info')} La comisión se acredita cuando el equipo confirma que el trabajo se realizó y se cobró. El comercial puede solicitar el pago desde Mis pedidos.</p>
     </section>`);
     $('#edit-rules').onclick=commissionSettings;
     const change=async publish=>{
-      const body=publish?'Se habilitarán para clientes y gestores los trabajos con comisión guardada ('+saved.length+'). Los demás dejarán de aceptar solicitudes.':
+      const body=publish?'Se habilitarán para clientes y comerciales los trabajos con comisión guardada ('+saved.length+'). Los demás dejarán de aceptar solicitudes.':
         'Se cerrarán las nuevas solicitudes. Los pedidos en curso y los cobros seguirán disponibles.';
       if(!await ask(root,publish?'¿Publicar las comisiones guardadas?':'¿Pausar todos los servicios?',body,publish?'Confirmar publicación':'Confirmar pausa'))return;
       void transact(async()=>{
         Object.assign(config,await request({operation:publish?'publish':'pause',revision:config.launchRevision,
           ...(publish?{commissionRevision:config.commissionRevision,rateRevision:config.revision}:{})}));
-        launch();message(publish?'Servicios publicados para clientes y gestores.':'Servicios en pausa.');
+        launch();message(publish?'Servicios publicados para clientes y comerciales.':'Servicios en pausa.');
       });
     };
     if($('#publish'))$('#publish').onclick=()=>change(true);

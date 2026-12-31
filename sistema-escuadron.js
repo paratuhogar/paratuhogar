@@ -347,7 +347,7 @@ async function renderSquadMonitor() {
 
     const { data: soldados } = await supabaseClient.from('gestores').select('*').eq('jefe_id', miNombre).eq('estado', 'activo');
     if (!soldados || soldados.length === 0) {
-        container.innerHTML = `<p class="text-xs text-gray-400 italic text-center p-4">No tienes subgestores activos.</p>`; return;
+        container.innerHTML = `<p class="text-xs text-gray-400 italic text-center p-4">No tienes comerciales activos.</p>`; return;
     }
 
     const { data: ventas } = await supabaseClient.from('pedidos').select('sub_gestor, created_at, total').eq('gestor', miNombre).eq('estado', 'Entregado');

@@ -143,7 +143,7 @@ async function login(db,body,request) {
   const matches=exact.length?exact:(rows||[]).filter(g=>normalized(g.nombre).startsWith(`${identity} `));
   if(matches.length!==1) fail('Usuario o contraseña incorrectos. Intenta con tu teléfono registrado y contraseña; en Cuba puedes usar ocho dígitos o +53.',401);
   const profile=matches[0];
-  if(profile.estado!=='activo'||profile.activo===false) fail('Tu cuenta necesita revisión. Contacta con tu gestor o administrador.',401);
+  if(profile.estado!=='activo'||profile.activo===false) fail('Tu cuenta necesita revisión. Contacta con tu comercial principal o con administración.',401);
   const parent=await parentFor(db,profile);
   const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
   const expiresAt=new Date(Date.now()+(['gestor','subgestor'].includes(actorKind(profile))?SELLER_SESSION_AGE:7*DAY)).toISOString();
@@ -169,7 +169,7 @@ async function canonicalSale(db,table,input,actor,checkoutPrices=false) {
   const lines=input._lineas;
   // Approval preserves the stored financial snapshot; a browser cannot rewrite it.
   if(table==='pedidos'&&input.subgestor_nombre) {
-    if(!actor||actorKind(actor)==='subgestor'||!input.id) fail('Este pedido debe aprobarlo su gestor principal.');
+    if(!actor||actorKind(actor)==='subgestor'||!input.id) fail('Este pedido debe aprobarlo su comercial principal.');
     let query=db.from('pedidos_subgestores').select('*').eq('id',input.id);
     if(actorKind(actor)!=='admin') query=query.eq('parent_gestor_id',actor.id);
     const {data:pending,error}=await query.maybeSingle();
@@ -390,7 +390,7 @@ export function createHandler({db,pushEnv={},pushPilot,checkoutSecret,ciRequired
       if(body.action==='session') {if(!actor) fail('Inicia sesión.',401);result={data:{profile:{...cleanProfile(actor),teamVersion:2},expiresAt:sessionExpiries.get(actor)},error:null};}
       else if(body.action==='team') result=await team(db,body,actor,hash,request);
       else if(body.action==='phone_model'){
-        if(!actor || actor.parent_id || String(actor.rol).toLowerCase()!=='gestor') fail('Solo para gestores.',403);
+        if(!actor || actor.parent_id || String(actor.rol).toLowerCase()!=='gestor') fail('Solo para comerciales.',403);
         const model=typeof body.model==='string'?body.model.trim().replace(/\s+/g,' '):'';
         if(!/^[\p{L}\d .()+_/-]{2,64}$/u.test(model) || !/\p{L}/u.test(model) || /\d{10}/.test(model)
           || !['auto','manual'].includes(body.source)) fail('Revisa el modelo.',400);

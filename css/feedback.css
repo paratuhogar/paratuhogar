@@ -109,3 +109,12 @@ details textarea,details select { margin-top:6px; font-weight:400; }
  .review-embedded article { padding:12px; }
  .review-embedded .history-heading > div { flex-basis:100%; }
 }
+
+#team-help { margin: 0 0 20px; overflow-wrap: anywhere; scroll-margin: 14px; }
+#team-help p { font-size: 15px; line-height: 1.55; }
+#team-help .field-help { margin: 4px 0 16px; font-size: 13px; }
+#team-chat { background: #106748; border-color: #106748; }
+#team-chat:hover { background: #0a5038; }
+#team-status:empty { display: none; }
+#team-status { color: #903b0c; }
+#show-report { margin: 0; }

@@ -25,7 +25,7 @@ test('Limpiar Fechas actualiza la tabla sin perder búsqueda ni estado', () => {
     };
     runInNewContext(readFileSync('js/storefront-extras.min.js', 'utf8'), context);
     context.renderAgentTeamTable();
-    assert.match(table.innerHTML, /No se encontraron gestores/);
+    assert.match(table.innerHTML, /No se encontraron comerciales/);
     runInNewContext(handler, context);
     assert.equal(fields['f-agent-desde'].value, '');
     assert.equal(fields['f-agent-hasta'].value, '');

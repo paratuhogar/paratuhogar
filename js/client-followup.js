@@ -1265,7 +1265,7 @@ function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path '+(k=
     let savedScroll='', controller, generation;
     function open(filter='hoy',name=''){
         if(!storageKey)init();
-        if(!accountOK()||!storageKey)return alert('Entra en la vista de gestor para abrir tu agenda.');
+        if(!accountOK()||!storageKey)return alert('Entra en la vista de comercial para abrir tu agenda.');
         if(!root)buildUI();
         resetView(filter,name);refreshCatalog();themeIcon();
         if(!root.open){

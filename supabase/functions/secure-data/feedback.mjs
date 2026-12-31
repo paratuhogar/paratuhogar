@@ -23,7 +23,7 @@ export function validateSubmission(body,actor){
 }
 const checked=async query=>{const result=await query;if(result.error)deny('No se pudo guardar o consultar. Conserva el formulario e intenta de nuevo.',503);return result.data;};
 export async function feedback(db,body,actor){
- if(!actor?.id||actorKind(actor)==='mensajero')deny('Inicia sesión como gestor.',401);
+ if(!actor?.id||actorKind(actor)==='mensajero')deny('Inicia sesión como comercial.',401);
  const owner=OWNER_IDS.has(actor.id)&&actorKind(actor)==='admin';
  const scoped=query=>owner?query:query.eq('author_id',actor.id);
  if(body.operation==='list'){

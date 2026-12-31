@@ -145,7 +145,7 @@ function calculateDevFee(precioVenta) {
             <button onclick="switchTab('costos')" id="btn-costos" class="tab-btn px-4 py-2 bg-slate-800 rounded-lg text-sm font-bold hover:bg-slate-700">1. Gestión Costos</button>
             <button onclick="switchTab('conciliacion')" id="btn-conciliacion" class="tab-btn px-4 py-2 text-slate-400 text-sm font-bold hover:text-white">2. Conciliación (Viernes)</button>
             <button onclick="switchTab('solicitudes')" id="btn-solicitudes" class="tab-btn px-4 py-2 text-violet-300 text-sm font-bold hover:text-white">3. Solicitudes de cobro</button>
-            <button onclick="switchTab('nomina')" id="btn-nomina" class="tab-btn px-4 py-2 text-slate-400 text-sm font-bold hover:text-white">4. Nómina Gestores</button>
+            <button onclick="switchTab('nomina')" id="btn-nomina" class="tab-btn px-4 py-2 text-slate-400 text-sm font-bold hover:text-white">4. Nómina de comerciales</button>
             <button onclick="switchTab('dashboard')" id="btn-dashboard" class="tab-btn px-4 py-2 text-slate-400 text-sm font-bold hover:text-white">5. Inteligencia (BI)</button>
             <button onclick="window.location.href='estadisticas.html'" class="tab-btn px-4 py-2 text-blue-400 text-sm font-bold hover:text-white border border-blue-500/30 rounded-lg hover:bg-blue-900/30 transition-all">
                 📊 Intel Center
@@ -170,7 +170,7 @@ function calculateDevFee(precioVenta) {
                             <th class="p-4">Proveedor</th>
                             <th class="p-4 text-right text-blue-400">Precio Venta</th>
                             <th class="p-4 text-right text-red-400">Costo Real (Editable)</th>
-                            <th class="p-4 text-right text-orange-400">Comisión Gestor</th>
+                            <th class="p-4 text-right text-orange-400">Comisión del comercial</th>
                             <th class="p-4 text-right text-emerald-400">UTILIDAD BOSS</th>
                             <th class="p-4 text-center">Acción</th>
                         </tr>
@@ -186,7 +186,7 @@ function calculateDevFee(precioVenta) {
         <section id="sec-conciliacion" class="tab-content hidden">
             <div class="bg-amber-900/20 border border-amber-500/30 p-4 rounded-xl mb-6">
                 <h3 class="font-bold text-amber-500 flex items-center gap-2"><span class="material-symbols-outlined">warning</span> ZONA DE CONCILIACIÓN CON PROVEEDORES</h3>
-                <p class="text-xs text-amber-200 mt-1">Aquí marcas los pedidos que <b>el proveedor ya te confirmó/pagó</b>. Solo lo que marques aquí pasará a la lista de pago de los gestores.</p>
+                <p class="text-xs text-amber-200 mt-1">Aquí marcas los pedidos que <b>el proveedor ya te confirmó/pagó</b>. Solo lo que marques aquí pasará a la lista de pago de los comerciales.</p>
             </div>
 
             <div class="glass-panel p-6 rounded-2xl">
@@ -238,7 +238,7 @@ function calculateDevFee(precioVenta) {
             <div class="overflow-hidden rounded-2xl border border-slate-700 bg-slate-900/70 shadow-xl">
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-[980px] text-left text-xs">
-                        <thead class="bg-slate-800 text-[9px] uppercase text-slate-400"><tr><th class="p-4">Gestor</th><th class="p-4">Teléfono</th><th class="p-4">Cantidad</th><th class="p-4">Forma de pago</th><th class="p-4">Solicitud / pago</th><th class="p-4">Estado</th><th class="p-4 text-right">Acciones</th></tr></thead>
+                        <thead class="bg-slate-800 text-[9px] uppercase text-slate-400"><tr><th class="p-4">Comercial</th><th class="p-4">Teléfono</th><th class="p-4">Cantidad</th><th class="p-4">Forma de pago</th><th class="p-4">Solicitud / pago</th><th class="p-4">Estado</th><th class="p-4 text-right">Acciones</th></tr></thead>
                         <tbody id="vault-payout-list"><tr><td colspan="7" class="p-10 text-center text-slate-500">Abre esta sección para cargar las solicitudes.</td></tr></tbody>
                     </table>
                 </div>
@@ -304,7 +304,7 @@ function calculateDevFee(precioVenta) {
                 </h3>
                 <div class="space-y-3">
                     <div>
-                        <label class="text-xs text-slate-400 uppercase font-bold">Gestor</label>
+                        <label class="text-xs text-slate-400 uppercase font-bold">Comercial</label>
                         <select id="wallet-gestor" class="input-dark mt-1">
                             <!-- Se llena con JS -->
                         </select>
@@ -342,7 +342,7 @@ function calculateDevFee(precioVenta) {
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
             <div>
                 <h3 class="font-bold text-xl text-white">Nómina de Pago</h3>
-                <p class="text-xs text-slate-400 mt-1">Dinero pendiente a entregar a los gestores.</p>
+                <p class="text-xs text-slate-400 mt-1">Dinero pendiente a entregar a los comerciales.</p>
             </div>
             
             <div class="flex items-stretch gap-3">
@@ -362,7 +362,7 @@ function calculateDevFee(precioVenta) {
                     <table class="w-full text-left text-sm text-slate-300">
                         <thead class="bg-slate-800 text-xs uppercase font-black">
                             <tr>
-                                <th class="p-3">Gestor</th>
+                                <th class="p-3">Comercial</th>
                                 <th class="p-3 text-right">Ventas Conciliadas</th>
                                 <th class="p-3 text-right text-emerald-400">(+) Comisiones</th>
                                 <th class="p-3 text-right text-red-400">(-) Adelantos</th>
@@ -386,7 +386,7 @@ function calculateDevFee(precioVenta) {
                             <thead class="bg-slate-800 text-[10px] uppercase font-black text-slate-300">
                                 <tr>
                                     <th class="p-3">Pedido</th>
-                                    <th class="p-3">Gestor</th>
+                                    <th class="p-3">Comercial</th>
                                     <th class="p-3 text-right">Comisión</th>
                                     <th class="p-3 text-right">Fecha de pago</th>
                                     <th class="p-3 text-right">Acción</th>
@@ -411,7 +411,7 @@ function calculateDevFee(precioVenta) {
                         </div>
                         <div class="flex gap-2">
                             <select id="paid-payout-history-gestor" onchange="filtrarHistorialSolicitudes()" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] font-bold text-slate-200">
-                                <option value="">Todos los gestores</option>
+                                <option value="">Todos los comerciales</option>
                             </select>
                             <button onclick="loadPaidPayoutHistory()" class="rounded-lg bg-slate-700 px-3 py-2 text-[10px] font-black uppercase text-white">Actualizar</button>
                         </div>
@@ -420,7 +420,7 @@ function calculateDevFee(precioVenta) {
                         <table class="w-full min-w-[980px] text-left text-xs text-slate-300">
                             <thead class="bg-slate-800 text-[9px] uppercase font-black text-slate-300">
                                 <tr>
-                                    <th class="p-3">Gestor</th>
+                                    <th class="p-3">Comercial</th>
                                     <th class="p-3 text-right">Importe</th>
                                     <th class="p-3">Forma de pago</th>
                                     <th class="p-3">Solicitud</th>
@@ -523,7 +523,7 @@ function calculateDevFee(precioVenta) {
     <!-- 4. GRÁFICOS -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="glass-panel p-6 rounded-2xl">
-            <h4 class="font-bold text-slate-300 mb-4 text-xs uppercase">Rendimiento de Gestores (Profit)</h4>
+            <h4 class="font-bold text-slate-300 mb-4 text-xs uppercase">Rendimiento de Comerciales (Profit)</h4>
             <canvas id="chartGestorPerformance"></canvas>
         </div>
         <div class="glass-panel p-6 rounded-2xl">
@@ -533,15 +533,15 @@ function calculateDevFee(precioVenta) {
     </div>
 
     <section class="my-8 rounded-xl border border-slate-700 p-4">
-        <button id="op-report" class="rounded-xl bg-indigo-600 p-3 text-sm font-bold text-white">Oportunidades · Actividad de gestores</button>
+        <button id="op-report" class="rounded-xl bg-indigo-600 p-3 text-sm font-bold text-white">Oportunidades · Actividad de comerciales</button>
         <div id="op-data" class="mt-3 overflow-x-auto text-sm text-slate-300" aria-live="polite"></div>
     </section>
-    <script defer src="js/opportunities-admin.js?v=1"></script>
+    <script defer src="js/opportunities-admin.js?v=20261231-ayuda1"></script>
     <!-- BOTÓN PARA CARGAR ANÁLISIS PROFUNDO -->
     <div class="mt-12 text-center border-t border-slate-800 pt-8">
         <button onclick="loadAdvancedAnalytics()" id="btn-load-advanced" class="bg-indigo-600 hover:bg-indigo-500 text-white px-8 py-4 rounded-xl font-black uppercase tracking-widest shadow-[0_0_20px_rgba(79,70,229,0.4)] transition-all active:scale-95 flex items-center justify-center gap-3 mx-auto">
             <span class="material-symbols-outlined">analytics</span>
-            Generar Análisis Completo de Gestores
+            Generar Análisis Completo de Comerciales
         </button>
         <p class="text-slate-500 text-xs mt-3">Calcula el rendimiento individual cruzando la base de datos completa.</p>
     </div>
@@ -550,7 +550,7 @@ function calculateDevFee(precioVenta) {
     <div id="advanced-bi-container" class="hidden mt-8 bi-advanced shadow-2xl">
         <div class="header">
             <div class="header-tag">Panel de Control · <span id="bi-year">2024</span></div>
-            <h2 class="bi-title">Rendimiento de Gestores</h2>
+            <h2 class="bi-title">Rendimiento de Comerciales</h2>
             <p class="header-sub" id="bi-subtitle">Calculando datos...</p>
         </div>
 
@@ -558,7 +558,7 @@ function calculateDevFee(precioVenta) {
             <div class="main">
             <!-- KPIs -->
             <div class="kpis">
-                <div class="kpi blue"><div class="kpi-icon">📋</div><div class="kpi-val" id="bi-total-gest">0</div><div class="kpi-label">Gestores registrados</div><div class="kpi-sub">Total en plataforma</div></div>
+                <div class="kpi blue"><div class="kpi-icon">📋</div><div class="kpi-val" id="bi-total-gest">0</div><div class="kpi-label">Comerciales registrados</div><div class="kpi-sub">Total en plataforma</div></div>
                 <div class="kpi green"><div class="kpi-icon">💰</div><div class="kpi-val" id="bi-activos">0</div><div class="kpi-label">Vendiendo</div><div class="kpi-sub">Con al menos 1 entrega</div></div>
                 <div class="kpi yellow"><div class="kpi-icon">🔥</div><div class="kpi-val" id="bi-intentando">0</div><div class="kpi-label">Generando Tráfico</div><div class="kpi-sub">0 ventas, pero con clics o accesos</div></div>
                 <div class="kpi red"><div class="kpi-icon">🧟</div><div class="kpi-val" id="bi-zombies">0</div><div class="kpi-label">Zombies (Muertos)</div><div class="kpi-sub">0 ventas, 0 clics, 0 accesos</div></div>
@@ -573,7 +573,7 @@ function calculateDevFee(precioVenta) {
             <!-- FILA 1 -->
             <div class="grid3">
                 <div class="bi-card">
-                    <div class="card-title">Top 15 Gestores — Pedidos Entregados</div>
+                    <div class="card-title">Top 15 Comerciales — Pedidos Entregados</div>
                     <div class="card-sub">Los que más ventas cierran con éxito</div>
                     <div class="chart-wrap"><canvas id="chartEntregados" height="320"></canvas></div>
                 </div>
@@ -587,12 +587,12 @@ function calculateDevFee(precioVenta) {
             <!-- FILA 2 -->
             <div class="grid2">
                 <div class="bi-card">
-                    <div class="card-title">Ventas en USD — Top 12 Gestores</div>
-                    <div class="card-sub">Ingresos totales generados por cada gestor</div>
+                    <div class="card-title">Ventas en USD — Top 12 Comerciales</div>
+                    <div class="card-sub">Ingresos totales generados por cada comercial</div>
                     <div class="chart-wrap"><canvas id="chartVentas" height="260"></canvas></div>
                 </div>
                 <div class="bi-card">
-                    <div class="card-title">Tasa de Éxito por Gestor</div>
+                    <div class="card-title">Tasa de Éxito por Comercial</div>
                     <div class="card-sub">% de entregados sobre el total (mín. 2 pedidos)</div>
                     <div class="chart-wrap"><canvas id="chartTasa" height="260"></canvas></div>
                 </div>
@@ -601,19 +601,19 @@ function calculateDevFee(precioVenta) {
             <!-- FILA 3 -->
             <div class="bi-card" style="margin-bottom:20px;">
                 <div class="card-title">Entregados vs Cancelados vs Pendientes</div>
-                <div class="card-sub">Comparativa de estados por gestor activo (top 15)</div>
+                <div class="card-sub">Comparativa de estados por comercial activo (top 15)</div>
                 <div class="chart-wrap"><canvas id="chartComparativa" height="200"></canvas></div>
             </div>
 
             <!-- TABLA COMPLETA CON TRÁFICO -->
             <div class="bi-card">
-                <div class="card-title">Análisis de Esfuerzo (Todos los gestores)</div>
+                <div class="card-title">Análisis de Esfuerzo (Todos los comerciales)</div>
                 <div class="card-sub">Descubre quién mueve su enlace aunque no venda</div>
                 <div style="overflow-x: auto;">
                     <table id="tablaGestores">
                         <thead>
                             <tr>
-                                <th>#</th><th>Gestor</th>
+                                <th>#</th><th>Comercial</th>
                                 <th style="text-align:right">Entregados</th>
                                 <th style="text-align:right">Clics en Link</th>
                                 <th style="text-align:right">Inicios Sesión</th>
@@ -976,7 +976,7 @@ async function updateCosto(id, nuevoCosto, inputElement) {
         montoTotalVisible += valGanancia;
     });
     
-    if(!confirm(`¿Confirmas que el proveedor YA PAGÓ/COBRÓ estos ${ids.length} pedidos?\n\nMonto total calculado: $${montoTotalVisible.toFixed(2)}\n\nAl aceptar, el dinero de la ganancia pasará a estar DISPONIBLE para pagarle a los gestores.`)) return;
+    if(!confirm(`¿Confirmas que el proveedor YA PAGÓ/COBRÓ estos ${ids.length} pedidos?\n\nMonto total calculado: $${montoTotalVisible.toFixed(2)}\n\nAl aceptar, el dinero de la ganancia pasará a estar DISPONIBLE para pagarle a los comerciales.`)) return;
 
     const { error } = await supabaseClient
         .from('pedidos')
@@ -1263,8 +1263,8 @@ async function loadVaultPayoutRequests() {
         const method = item.metodo_pago === 'transferencia_cup' ? 'Transferencia CUP' : 'Efectivo USD';
         const requested = new Date(item.creado_en).toLocaleString('es-CU',{timeZone:'America/Havana',dateStyle:'short',timeStyle:'short'});
         const role = item.tipo_solicitante === 'subgestor'
-            ? `<span class="block text-[8px] font-black uppercase text-violet-400">Subgestor de ${vaultSafeText(item.parent_nombre || 'gestor')}</span>`
-            : '<span class="block text-[8px] font-black uppercase text-slate-500">Gestor principal</span>';
+            ? `<span class="block text-[8px] font-black uppercase text-violet-400">Equipo de ${vaultSafeText(item.parent_nombre || 'comercial principal')}</span>`
+            : '<span class="block text-[8px] font-black uppercase text-slate-500">Comercial principal</span>';
         const active = ['pendiente','procesando'].includes(String(item.estado || '').toLowerCase());
         const requestedAmount = Number(item.importe_usd) || 0;
         const advancedAmount = getVaultPayoutAdvance(item);
@@ -1438,7 +1438,7 @@ async function loadNomina() {
         
         return `
         <tr class="hover:bg-slate-800/50 transition-all border-b border-slate-700">
-            <td class="p-3 align-top font-bold text-white text-sm whitespace-nowrap">${gestor}</td>
+            <td class="p-3 align-top font-bold text-white text-sm whitespace-nowrap">${gestor === 'Sin Gestor' ? 'Sin comercial' : vaultSafeText(gestor)}</td>
             <td class="p-3 align-top">
                 <div class="text-xs text-slate-400 mb-1 text-right">Total pedidos: <span class="font-black text-white">${datos.ventasCount}</span></div>
                 <div class="flex flex-col w-full bg-slate-900/60 p-2 rounded-lg border border-slate-700/50">
@@ -1508,7 +1508,7 @@ function renderPaidPayoutHistory() {
     const selected = select.value || '';
     const gestores = [...new Set(paidPayoutHistoryRows.map(row => String(row.gestor_nombre || '').trim()).filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, 'es'));
-    select.innerHTML = '<option value="">Todos los gestores</option>' + gestores
+    select.innerHTML = '<option value="">Todos los comerciales</option>' + gestores
         .map(nombre => `<option value="${vaultSafeText(nombre)}">${vaultSafeText(nombre)}</option>`).join('');
     if (gestores.includes(selected)) select.value = selected;
 
@@ -1529,7 +1529,7 @@ function renderPaidPayoutHistory() {
         const status = String(item.estado || '').toLowerCase();
         const statusLabel = status === 'archivado' ? 'Archivada' : 'Pagada';
         return `<tr class="border-t border-slate-800 align-top">
-            <td class="p-3 font-bold text-white">${vaultSafeText(item.gestor_nombre || '—')}<span class="block text-[8px] uppercase text-slate-500">${item.tipo_solicitante === 'subgestor' ? 'Subgestor' : 'Gestor principal'}</span></td>
+            <td class="p-3 font-bold text-white">${vaultSafeText(item.gestor_nombre || '—')}<span class="block text-[8px] uppercase text-slate-500">${item.tipo_solicitante === 'subgestor' ? 'Comercial del equipo' : 'Comercial principal'}</span></td>
             <td class="p-3 text-right font-black text-emerald-400">$${Number(item.neto_pagado_usd ?? item.importe_usd ?? 0).toFixed(2)}<span class="mt-1 block text-[9px] text-slate-400">${item.neto_pagado_usd != null ? `Neto pagado · Solicitado $${Number(item.importe_usd).toFixed(2)} · Descuento nómina −$${Number(item.descuento_nomina_usd || 0).toFixed(2)}` : 'Importe histórico solicitado'}</span>${item.motivo_descuento_nomina ? `<span class="mt-1 block text-[10px] text-amber-300">${vaultSafeText(item.motivo_descuento_nomina)}</span>` : ''}</td>
             <td class="p-3 font-bold text-slate-300">${method}</td>
             <td class="p-3 text-[10px] text-slate-400">${formatVaultPaymentDate(item.creado_en)}</td>
@@ -2084,7 +2084,7 @@ function renderChartGestor(data) {
         type: 'scatter',
         data: {
             datasets: [{
-                label: 'Gestores',
+                label: 'Comerciales',
                 data: puntos,
                 backgroundColor: 'rgba(16, 185, 129, 0.6)', // Verde translúcido
                 borderColor: '#10b981', // Verde sólido
@@ -2247,14 +2247,14 @@ window.loadAdvancedAnalytics = async function() {
         const pctZombies = totalRegistrados > 0 ? ((c_zombies / totalRegistrados) * 100).toFixed(1) : 0;
 
         document.getElementById('bi-year').innerText = new Date().getFullYear();
-        document.getElementById('bi-subtitle').innerText = `Análisis Bi-Dimensional · Últimos 30 días · ${totalRegistrados} gestores`;
+        document.getElementById('bi-subtitle').innerText = `Análisis Bi-Dimensional · Últimos 30 días · ${totalRegistrados} comerciales`;
         
         document.getElementById('bi-total-gest').innerText = totalRegistrados;
         document.getElementById('bi-activos').innerText = c_vendiendo;
         document.getElementById('bi-intentando').innerText = c_intentando;
         document.getElementById('bi-zombies').innerText = c_zombies;
 
-        document.getElementById('bi-alert-text').innerHTML = `<strong>Acción Requerida:</strong> El <strong>${pctZombies}% de tus gestores (${c_zombies} personas)</strong> son ZOMBIES. No venden, no tienen clics y no inician sesión. Elimínalos para limpiar la base de datos.`;
+        document.getElementById('bi-alert-text').innerHTML = `<strong>Acción Requerida:</strong> El <strong>${pctZombies}% de tus comerciales (${c_zombies} personas)</strong> son ZOMBIES. No venden, no tienen clics y no inician sesión. Elimínalos para limpiar la base de datos.`;
 
         container.classList.remove('hidden');
         setTimeout(() => { container.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);

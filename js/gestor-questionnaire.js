@@ -1,7 +1,7 @@
 /* Shared browser/server validation; answers are rendered only as text. */
 (function(root){
  'use strict';
- const labels={source:'cómo conociste ParaTuHogar',referrerGestor:'si tu referente es gestor',experience:'si tienes experiencia vendiendo por redes',clients:'cuántos clientes habituales tienes',channels:'si utilizas grupos o canales',sourceOther:'el otro medio por el que nos conociste',referrer:'el nombre del referente',loyalty:'cómo mantienes la confianza de tus clientes',channelNames:'la descripción de tus grupos o canales',channelSize:'el tamaño aproximado de tus grupos o canales',storeNames:'los nombres de las tiendas'};
+ const labels={source:'cómo conociste ParaTuHogar',referrerGestor:'si tu referente es comercial',experience:'si tienes experiencia vendiendo por redes',clients:'cuántos clientes habituales tienes',channels:'si utilizas grupos o canales',sourceOther:'el otro medio por el que nos conociste',referrer:'el nombre del referente',loyalty:'cómo mantienes la confianza de tus clientes',channelNames:'la descripción de tus grupos o canales',channelSize:'el tamaño aproximado de tus grupos o canales',storeNames:'los nombres de las tiendas'};
  const options={source:['facebook','whatsapp','recomendacion','otro'],referrerGestor:['si','no','no_se'],experience:['si','no'],clients:['0','1-10','11-30','31-100','100+'],channels:['si','no']};
  function validate(input){
   if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Completa el cuestionario.');
@@ -38,7 +38,7 @@
   if(!answers)return box;
   let q;try{q=validate(answers);}catch{const note=document.createElement('p');note.textContent='Cuestionario no disponible. Revisar manualmente.';box.append(note);return box;}
   const label=(key,v)=>({facebook:'Facebook',whatsapp:'WhatsApp',recomendacion:'Recomendación',otro:'Otro',si:'Sí',no:'No',no_se:'No sé'})[v]||v;
-  const groups=[['Cómo conoció ParaTuHogar',label('source',q.source)+(q.sourceOther?' · '+q.sourceOther:'')],['Recomendación',q.source==='recomendacion'?(q.referrer||'Prefiere no identificar al referente')+' · ¿Es gestor? '+label('',q.referrerGestor):'No aplica'],['Experiencia en ventas por redes',q.experience==='si'?q.experienceMonths+' meses':'Sin experiencia'],['Plataformas',q.platforms.join(', ')||'Ninguna indicada'],['Clientes habituales y fidelización',q.clients+' · '+(q.loyalty||'Sin clientes habituales todavía')],['Grupos o canales',q.channels==='si'?q.channelNames+' · Tamaño aproximado: '+q.channelSize:'Ninguno'],['Otras tiendas',q.storesCount+' · '+(q.storeNames||'Ninguna')]];
+  const groups=[['Cómo conoció ParaTuHogar',label('source',q.source)+(q.sourceOther?' · '+q.sourceOther:'')],['Recomendación',q.source==='recomendacion'?(q.referrer||'Prefiere no identificar al referente')+' · ¿Es comercial? '+label('',q.referrerGestor):'No aplica'],['Experiencia en ventas por redes',q.experience==='si'?q.experienceMonths+' meses':'Sin experiencia'],['Plataformas',q.platforms.join(', ')||'Ninguna indicada'],['Clientes habituales y fidelización',q.clients+' · '+(q.loyalty||'Sin clientes habituales todavía')],['Grupos o canales',q.channels==='si'?q.channelNames+' · Tamaño aproximado: '+q.channelSize:'Ninguno'],['Otras tiendas',q.storesCount+' · '+(q.storeNames||'Ninguna')]];
   for(const [title,value] of groups){const p=document.createElement('p'),strong=document.createElement('strong');strong.textContent=title+': ';p.append(strong,document.createTextNode(value));box.append(p);}
   return box;
  }

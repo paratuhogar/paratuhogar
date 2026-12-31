@@ -228,7 +228,7 @@ async function loadInventory() {
 
     if (studioRole.isSubgestor && !studioRole.pricingOwner) {
         allProducts = [];
-        studioToast('No se pudo validar la configuración del subgestor');
+        studioToast('No se pudo validar la configuración del comercial del equipo');
     }
     
     // === NUEVO: FUSIÓN DE PRECIOS PERSONALIZADOS PARA EL STUDIO ===
@@ -569,8 +569,8 @@ function renderStudioCacheStatus() {
     }
     if (role) {
         role.textContent = studioRole.isSubgestor
-            ? '🔒 Vista Subgestor · solo ves tu propia ganancia'
-            : '🔒 Vista privada del gestor';
+            ? '🔒 Vista de equipo · solo ves tu propia ganancia'
+            : '🔒 Vista privada del comercial';
     }
 }
 
@@ -1073,7 +1073,7 @@ async function drawStudioComposition(canvas, products, opt) {
         ctx.fillText(`$${finalPrice} USD`, margin, footerY + (opt.isStory ? 155 : 118));
         if (priceState.savings > 0) {
             ctx.font = `800 ${opt.isStory ? 17 : 13}px Manrope, Arial, sans-serif`;
-            ctx.fillText(`AHORRO APORTADO POR EL GESTOR · $${priceState.savings.toFixed(2)} USD`,
+            ctx.fillText(`AHORRO APORTADO POR EL COMERCIAL · $${priceState.savings.toFixed(2)} USD`,
                 margin, footerY + (opt.isStory ? 190 : 145));
         }
     } else {
@@ -1085,7 +1085,7 @@ async function drawStudioComposition(canvas, products, opt) {
         ctx.font = `800 ${opt.isStory ? 23 : 17}px Manrope, Arial, sans-serif`;
         ctx.fillText(`WHATSAPP · ${studioCleanPhone(opt.gestorPhone)}`, W - margin, footerY + (opt.isStory ? 76 : 57));
         ctx.font = `700 ${opt.isStory ? 17 : 13}px Manrope, Arial, sans-serif`;
-        ctx.fillText(`Atención directa · ${String(opt.gestorName || 'Tu gestor').toUpperCase()}`, W - margin, footerY + (opt.isStory ? 112 : 86));
+        ctx.fillText(`Atención directa · ${String(opt.gestorName || 'Tu comercial').toUpperCase()}`, W - margin, footerY + (opt.isStory ? 112 : 86));
     }
     ctx.fillStyle = p.accent2;
     ctx.fillRect(0, H - (opt.isStory ? 12 : 8), W, opt.isStory ? 12 : 8);
@@ -1572,7 +1572,7 @@ async function drawProductCard(canvas, product, opt) {
         ctx.fillText('PÍDELO POR WHATSAPP', rightX, footerY + (story ? 92 : 70));
         ctx.font = `900 ${story ? 46 : 33}px Manrope, Arial, sans-serif`;
         ctx.fillText(phone, rightX, footerY + (story ? 146 : 111));
-        const seller = String(opt.gestorName || 'Tu gestor').toUpperCase();
+        const seller = String(opt.gestorName || 'Tu comercial').toUpperCase();
         const sellerText = `ATENCIÓN DIRECTA · ${seller}`;
         const sellerSize = studioFitFont(ctx, sellerText, story ? 360 : 270,
             story ? 18 : 14, story ? 14 : 11, 800);

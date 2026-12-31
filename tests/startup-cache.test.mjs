@@ -16,7 +16,7 @@ test('readiness acknowledges only a fully persisted application shell and reject
 });
 test('normal public template and local SDK reopen without private response or product image precaching',async()=>{const f=fixture();let install;f.events.install({waitUntil:p=>install=p});await install;
  for(const resource of ['/offline-catalog.html','/offline.html','/js/low-connectivity.js?v=20261230-offline1','/js/offline-catalog.js?v=20261002-lowdata2','/css/offline-catalog.css?v=20261002-lowdata1','/js/product-images.js?v=20261219-caja1'])assert.ok(f.entries.has(resource));
- for(const resource of ['/index.html','/css/sala.css?v=tvrojo1','/js/storefront-support.min.js?v=20261229-posventa1','/js/vendor/supabase-2.57.4.js','/js/storefront.min.js?v=20261230-offline1','/js/pending-checkout-storefront.min.js?v=20261230-offline1','/css/storefront-support.css?v=20261128-perf2','/js/checkout-form-shared.js?v=20261230-offline1','/js/offline-checkout-copy.js?v=20261230-offline1'])assert.ok(f.entries.has(resource));
+ for(const resource of ['/index.html','/css/sala.css?v=tvrojo1','/js/storefront-support.min.js?v=20261231-ayuda1','/js/vendor/supabase-2.57.4.js','/js/storefront.min.js?v=20261231-ayuda1','/js/pending-checkout-storefront.min.js?v=20261231-ayuda1','/css/storefront-support.css?v=20261128-perf2','/js/checkout-form-shared.js?v=20261230-offline1','/js/offline-checkout-copy.js?v=20261230-offline1'])assert.ok(f.entries.has(resource));
  const core = fs.readFileSync(new URL('js/storefront.min.js',root),'utf8');
  assert.ok(core.includes('PTHSala')&&core.includes('sala-viewer.mjs'),'TV selector is in the offline core with the viewer loaded on demand');
  assert.equal(f.entries.has('/js/sala.js'),false);
@@ -33,14 +33,14 @@ test('cached root remains available offline; private routes get only offline fal
 test('service worker never intercepts protected API or POST responses',()=>{const f=fixture();for(const req of [{method:'POST',url:'https://paratuhogar.org/'},{method:'GET',url:'https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/secure-data'}])f.events.fetch({request:req,respondWith:()=>assert.fail('must not cache protected response')});});
 test('the public wallet display is available offline but its private operations are never cached',async()=>{
  const f=fixture();let install;f.events.install({waitUntil:p=>install=p});await install;
- for(const path of ['/js/points-wallet.js?v=20261224-cabecera1','/css/points-wallet.css?v=20261122-workui1'])assert.ok(f.entries.has(path),'public wallet display in the shell');
+ for(const path of ['/js/points-wallet.js?v=20261231-ayuda1','/css/points-wallet.css?v=20261122-workui1'])assert.ok(f.entries.has(path),'public wallet display in the shell');
  f.events.fetch({request:{method:'POST',url:'https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/secure-data',body:JSON.stringify({action:'points_wallet',operation:'summary'})},respondWith:()=>assert.fail('private wallet must bypass cache')});
 });
 test('catalogue upgrade installs the new reader and removes only previous static caches',async()=>{
  const f=fixture();let p;f.events.install({waitUntil:value=>p=value});await p;
- assert.deepEqual(f.opened,['pth-public-static-2026-12-30-offline1']);
+ assert.deepEqual(f.opened,['pth-public-static-2026-12-31-ayuda1']);
  assert.ok(f.entries.has('/css/storefront-support.css?v=20261128-perf2'));
- assert.ok(source.includes("'/js/gestor-panel.js?v=20261229-tvrojo1'"));
+ assert.ok(source.includes("'/js/gestor-panel.js?v=20261231-ayuda1'"));
  assert.ok(f.entries.has('/js/gestor-ranking.js?v=20261222-academia4'));
  assert.ok(f.entries.has('/js/offline-catalog.js?v=20261002-lowdata2'));
  assert.equal(f.entries.has('/js/offline-catalog.js?v=20261002-lowdata1'),false);
@@ -54,7 +54,7 @@ test('reader, storefront and notification registrars agree on the release worker
  assert.match(read('js/pwa.js'),/SW_VERSION = '20261006-ready1'/);
  assert.match(read('js/admin-push-registration.mjs'),/service-worker\.js\?v=20261006-ready1/);
  assert.match(read('js/admin-push-page.mjs'),/admin-push-registration\.mjs\?v=20261006-ready1/);
- assert.match(read('notifications.html'),/admin-push-page\.mjs\?v=20261006-ready1/);
+ assert.match(read('notifications.html'),/admin-push-page\.mjs\?v=20261231-ayuda1/);
  assert.match(source,/\/js\/pwa\.js\?v=20261230-offline1/);
 });
 test('the storefront accepts the installed complete worker and still rejects an evicted asset',async()=>{

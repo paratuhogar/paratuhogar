@@ -282,7 +282,7 @@
             + option('gestor-services-link',byId('gestor-services-title').textContent,'tools')
             + option('pth-saved-receipts-link','Reenviar por WhatsApp','refs') : '')
             + option('btn-radar-riesgos','Radar de riesgos','shield')
-            + (mobile ? option('work-feedback-link','Problemas y mejoras','msg') : '');
+            + (mobile ? option('work-feedback-link',byId('work-feedback-link')?.textContent.trim() || 'Problemas y mejoras','msg') : '');
         const dark = document.documentElement.classList.contains('dark');
         const account = mobile ? option('pth-theme',dark?'Modo claro':'Modo nocturno',dark?'sun':'moon')
             + option('connection','Conexión y ahorro de datos','wifi')

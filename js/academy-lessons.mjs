@@ -16,7 +16,7 @@ guide('tienda',0,'shop','Comparte tu tienda','mi tienda enlace corto link afilia
  ['Mi dashboard','Abre Inicio en tu panel. En el móvil, entra desde Más.','#tab-dash'],
  ['Mi tienda y ventas','En Mi tienda, revisa la presentación, los productos destacados y tu nombre público. Si editas algo, pulsa Guardar diseño.','#dp-store'],
  ['Ver como cliente','Comprueba el contacto y el catálogo público. El cliente no ve comisiones. Los productos ocultos para tu equipo pueden seguir a la venta aquí.','#dp-links [onclick*="openGestorClientView"]'],
- ['Vende en 3D','En Inicio, pulsa el botón rojo Ver televisores en 3D. Compara tamaños y toca Usar este modelo. La vista del gestor permite colocar el televisor sin tomar fotos ni grabar. También puedes abrir Ver televisor en 3D desde Vende en 3D. Pulsa Preparar enlace y QR. Revisa tu nombre, precio y contacto. Comparte por WhatsApp o descarga un anuncio de Magic Studio. Consulta tus resultados en esa sección. La cámara requiere un móvil compatible. Las medidas son orientativas.'],
+ ['Vende en 3D','En Inicio, pulsa el botón rojo Ver televisores en 3D. Compara tamaños y toca Usar este modelo. La vista del comercial permite colocar el televisor sin tomar fotos ni grabar. También puedes abrir Ver televisor en 3D desde Vende en 3D. Pulsa Preparar enlace y QR. Revisa tu nombre, precio y contacto. Comparte por WhatsApp o descarga un anuncio de Magic Studio. Consulta tus resultados en esa sección. La cámara requiere un móvil compatible. Las medidas son orientativas.'],
  ['Copiar enlace','Envía el enlace de tu cuenta. Puedes acompañarlo con este mensaje. «Entra a mi tienda y elige tu equipo. Te ayudo con la entrega».','#dp-links [onclick*="copyGestorStoreLink"]']
 ],['¿Qué enlace debes enviar a tus clientes?','El que copias desde tu tienda','El que recibiste de otro comercial','Cada tienda tiene su propio enlace. Comprueba el contacto antes de difundirlo. En Posventa puedes preparar una tarjeta con QR y consultar las ventas por recomendación.']);
 guide('buscar',1,'search','Encuentra el equipo adecuado','buscar ordenar filtros precio ganancia favoritos categoría recientes',[
@@ -139,13 +139,13 @@ guide('actividad',4,'star','Revisa tus puntos y reclama faltantes','avisos notif
  ['Actividad','Filtra movimientos, canjes, pedidos por validar o contenido. Busca la referencia y revisa las páginas. Los bonos por venta de contenido requieren revisión.'],
  ['Reclamaciones','Elige el motivo y escribe la referencia y lo ocurrido sin datos del cliente. Revisa la respuesta allí o en Avisos.']
 ],['¿Qué haces si faltan puntos?','Revisar Actividad y enviar la referencia','Registrar otra vez la venta','El equipo revisa el pedido original. La reclamación por sí sola no suma puntos.'],'points');
-guide('equipo',4,'team','Gestiona tus subgestores','invitar crear equipo red enlace registro subgestor solicitudes aprobar nómina pago vale',[
- ['Mi dashboard','Más → Red de Subgestores. Con bono doble, 3 puntos dan 6 al principal y 3 al subgestor.','#btn-dash-mas'],
- ['Subgestores','Ver tienda abre la tienda pública del miembro. Consulta comisiones en Inicio → Ver como mi equipo. Revisa Avisos, Resultados, actividad y notas. Recuperar acceso dura 15 minutos.','#btn-open-subgestores'],
+guide('equipo',4,'team','Gestiona tu equipo','invitar crear equipo red enlace registro comercial del equipo solicitudes aprobar nómina pago vale',[
+ ['Mi dashboard','Más → Mi equipo. Con bono doble, 3 puntos dan 6 al principal y 3 al comercial del equipo.','#btn-dash-mas'],
+ ['Mi equipo','Ver tienda abre la tienda pública del miembro. Consulta comisiones en Inicio → Ver como mi equipo. Revisa Avisos, Resultados, actividad y notas. Recuperar acceso dura 15 minutos.','#btn-open-subgestores'],
  ['Invitar','Enlace o QR para probar la tienda, crear anuncios y simular comisiones. Visitar no es registrarse. Tú apruebas en Solicitudes. Si falta alguien, actualiza, revisa Archivadas y envía el registro directo. Que confirme tu nombre en «Solicitud enviada».'],
  ['Pedidos pendientes','Comprueba entrega y comisión. Edita, aprueba o rechaza con motivo.'],
  ['Nómina por pagar','Transfiere antes de pulsar Marcar como pagado o Liquidar pedidos. Confirma el total y consulta Recibos antes de reintentar.']
-],['¿Qué enlace sirve para incorporar a alguien al equipo?','El de registro de subgestores','El de compra de un producto','Los enlaces de venta y los de registro tienen fines diferentes.'],'network');
+],['¿Qué enlace sirve para incorporar a alguien al equipo?','El de registro de comerciales del equipo','El de compra de un producto','Los enlaces de venta y los de registro tienen fines diferentes.'],'network');
 guide('conexion',4,'wifi','Prepara la tienda sin conexión','modo ahorro de datos copia offline internet desconexión sincronizar',[
  ['Más','Entra con Internet y abre Más desde el catálogo o el panel.','#qo-more'],
  ['Conexión y ahorro de datos','Al actualizar el catálogo con Internet, la tienda guarda los cambios en la copia de tu cuenta. Pulsa Actualizar copia de trabajo para incluir las descripciones y comprobar los archivos.'],
@@ -154,7 +154,7 @@ guide('conexion',4,'wifi','Prepara la tienda sin conexión','modo ahorro de dato
 ],['¿Qué haces antes de salir de una zona con cobertura?','Compruebo mi copia en este dispositivo','Confío en una copia de otro teléfono','La copia local pertenece al dispositivo y la cuenta que la prepararon.']);
 guide('ayuda',4,'help','Reporta fallos y revisa la lista negra','soporte incidencia error sugerencia ayuda problemas y mejoras radar de riesgos bloqueo teléfono reportar número contactos vcf',[
  ['Más','Abre Más desde el panel. Antes de reportar, identifica la sección y la acción que falló.','#btn-dash-mas'],
- ['Problemas y mejoras','Explica los pasos, el resultado que esperabas y lo que ocurrió. Indica el equipo y el navegador que usaste.','#work-feedback-link'],
+ ['Ayuda y reportes','Si formas parte de un equipo, abre Ayuda y reportes y pulsa Consultar por WhatsApp. Escribe y envía tu duda al comercial principal. Para fallos técnicos usa el formulario. Si diriges el equipo, lo encontrarás en Problemas y mejoras.','#work-feedback-link'],
  ['Protege los datos','Si adjuntas una captura, oculta teléfonos, direcciones, importes privados y datos del cliente. Nunca incluyas contraseñas.'],
  ['Radar de riesgos','En Más del catálogo, abre Radar de riesgos. Busca el teléfono en la lista negra y toca el reporte para compartirlo por WhatsApp. Exportar VCF permite guardar los contactos filtrados o todos.'],
  ['Reportar número','Revisa el prefijo, el tipo y el motivo, que verá el comprador. Pulsa Revisar reporte y corrige los errores con Editar. Confirmar bloqueo impide hacer pedidos con ese número.']

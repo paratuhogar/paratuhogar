@@ -4,7 +4,7 @@ const hasAck=record=>Array.isArray(record)?record.length>0:Boolean(record);
 const fail=(message,status=403)=>{throw Object.assign(Error(message),{status});};
 // Fixed, account-scoped announcement. No caller-chosen identity or campaign.
 export async function announcement(db,body,actor){
- if(!actor?.id||actor.rol==='mensajero')fail('Inicia sesión como gestor.',401);
+ if(!actor?.id||actor.rol==='mensajero')fail('Inicia sesión como comercial.',401);
  if(Object.keys(body).some(key=>!['action','operation'].includes(key))||!['status','acknowledge','claim_academy'].includes(body.operation))fail('Operación de aviso no válida.',400);
  if(body.operation==='status'){
   // Both optional one-to-one relations share the existing status request.

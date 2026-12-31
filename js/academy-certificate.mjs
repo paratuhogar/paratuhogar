@@ -25,7 +25,7 @@ export function certificate(name,result){
  text(new Date(result.date).toLocaleDateString('es',{dateStyle:'long'}),875,34);
  c.strokeStyle=gold;c.lineWidth=5;c.beginPath();c.arc(842,971,50,0,Math.PI*2);c.stroke();
  c.strokeStyle=jade;c.lineWidth=10;c.beginPath();c.moveTo(817,969);c.lineTo(835,986);c.lineTo(868,951);c.stroke();
- text('Formación interna de Para Tu Hogar · Emitido en el dispositivo del gestor',1090,25,'#4d647f');
+ text('Formación interna de Para Tu Hogar · Emitido en el dispositivo del comercial',1090,25,'#4d647f');
  return sheet;
 }
 // A single A4 landscape page. All user-provided text is already rendered into the JPEG.

@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="referrer" content="no-referrer">
     <title>Problemas y mejoras · ParaTuHogar</title>
-    <link rel="stylesheet" href="css/feedback.css?v=20261221-zona1">
+    <link rel="stylesheet" href="css/feedback.css?v=20261231-ayuda1">
 </head>
 <body>
     <header class="app-header">
@@ -25,6 +25,15 @@
         </section>
         <p id="message" class="connection-message" role="status" aria-live="polite">Verificando tu sesión…</p>
         <div id="private" hidden>
+            <section id="team-help" class="panel" aria-labelledby="team-heading" hidden>
+                <h2 id="team-heading">¿Tienes dudas sobre cómo usar la tienda?</h2>
+                <p>Consulta a tu comercial principal, <strong id="team-name"></strong>, sobre precios, ganancias, pedidos o cualquier otra función.</p>
+                <button id="team-chat" type="button" class="button-primary" aria-describedby="team-guide">Consultar por WhatsApp</button>
+                <p class="field-help" id="team-guide">Escribe y envía tu duda en el chat. La conversación queda en WhatsApp. Evita compartir contraseñas o datos de clientes.</p>
+                <p id="team-status" role="status"></p>
+                <button type="button" id="show-report" aria-expanded="false" aria-controls="report-area">Reportar un fallo técnico o proponer una mejora</button>
+            </section>
+            <div id="report-area">
             <aside class="privacy-note">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z"/><path d="m8 12 3 3 5-6"/></svg>
                 <p><strong>Solo tú y el equipo de revisión ven tu envío.</strong> Evita datos de clientes y contraseñas.</p>
@@ -65,6 +74,7 @@
                 <button id="submit" class="button-primary" type="submit">Enviar problema</button>
                 <p id="form-result" role="status"></p>
             </form>
+            </div>
             <section id="historial" tabindex="-1" class="panel" aria-labelledby="list-title">
                 <div class="panel-heading history-heading"><span class="step-number" aria-hidden="true">2</span><div><h2 id="list-title">Mis envíos</h2><p id="list-help">Aquí verás el estado de lo que enviaste y las respuestas. Las ideas se revisan antes de decidir si se pueden hacer.</p></div><button id="refresh" class="button-secondary" type="button">Actualizar lista</button></div>
                 <div id="states" role="group" aria-label="Filtrar por estado"></div>
@@ -77,7 +87,7 @@
             </section>
         </div>
     </main>
-    <script src="js/secure-data.js?v=20261218-venta1"></script>
-    <script type="module" src="js/feedback.mjs?v=20261221-zona1"></script>
+    <script src="js/secure-data.js?v=20261231-ayuda1"></script>
+    <script type="module" src="js/feedback.mjs?v=20261231-ayuda1"></script>
 </body>
 </html>

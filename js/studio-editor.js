@@ -24,7 +24,7 @@
    controls.querySelector('fieldset').insertAdjacentHTML('beforeend',toggle('affiliate','Enlace bajo la tienda')+toggle('qr','Código QR')+toggle('badges','Etiquetas verificadas'));
    controls.querySelector('fieldset').insertAdjacentHTML('beforebegin',
     '<section class="ms-brand"><div class="ms-official"><img src="/icons/icon-192.png" crossorigin="anonymous" width="48" height="48" alt=""><div><strong>Para Tu Hogar</strong><span>Nombre y logo fijos en todas las tarjetas</span></div></div>'+
-    '<h3>Mi firma</h3><label>Nombre del gestor o negocio (opcional)<input data-edit="store" maxlength="42" placeholder="Junto al contacto"></label>'+
+    '<h3>Mi firma</h3><label>Nombre del comercial o negocio (opcional)<input data-edit="store" maxlength="42" placeholder="Junto al contacto"></label>'+
     '<label>Mensaje<input data-edit="cta" maxlength="42" placeholder="Escríbeme"></label><p class="pth-studio-hint" data-contact></p>'+
     '<div class="ms-custom"><label>Logo personal · PNG, JPG o WebP<input data-ms="upload" type="file" accept="image/png,image/jpeg,image/webp"></label>'+button('unlogo','Quitar logo personal')+
     '<div class="ms-colors"><label>Franja<input type="color" data-edit="banner"></label><label>Fondo<input type="color" data-edit="paper"></label><label>Categoría<input type="color" data-edit="category"></label></div>'+

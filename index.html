@@ -256,8 +256,8 @@
     <!-- Las librerías pesadas de gestor/administración se cargan únicamente
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
-    <script src="js/storefront-support.min.js?v=20261229-posventa1" defer></script>
-    <script src="js/internal-assets.js?v=20261229-posventa1" defer></script>
+    <script src="js/storefront-support.min.js?v=20261231-ayuda1" defer></script>
+    <script src="js/internal-assets.js?v=20261231-ayuda1" defer></script>
     <script defer src="/js/google-measurement.js?v=20261229-sala"></script>
     <script>
         (function (root) {
@@ -275,7 +275,7 @@
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261225-recibo1" media="print" fetchpriority="low" onload="this.media='all'">
     <link rel="stylesheet" href="/css/sala.css?v=tvrojo1">
-    <script src="js/storefront.min.js?v=20261230-offline1" defer></script>
+    <script src="js/storefront.min.js?v=20261231-ayuda1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -1332,8 +1332,8 @@
                                 <p class="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-700">Protección del comercial</p>
                                 <span class="rounded-full bg-emerald-100 px-2 py-1 text-[8px] font-black uppercase text-emerald-700">La tienda nunca se apropia del cliente</span>
                             </div>
-                            <h2 class="mt-1 text-lg font-black text-slate-900">¿Cuándo cambia de gestor un cliente?</h2>
-                            <p class="mt-1 max-w-3xl text-[11px] font-medium leading-relaxed text-slate-600">Al cerrar una venta, el cliente queda asociado a ti sin fecha de vencimiento. La tienda no lo pasa a venta directa. Solo cambia de gestor si otro asesor lo atiende y completa una venta.</p>
+                            <h2 class="mt-1 text-lg font-black text-slate-900">¿Cuándo cambia de comercial un cliente?</h2>
+                            <p class="mt-1 max-w-3xl text-[11px] font-medium leading-relaxed text-slate-600">Al cerrar una venta, el cliente queda asociado a ti sin fecha de vencimiento. La tienda no lo pasa a venta directa. Solo cambia de comercial si otro asesor lo atiende y completa una venta.</p>
                         </div>
                         <div class="rounded-2xl border border-emerald-200 bg-white px-5 py-4 text-center shadow-sm">
                             <strong id="gestor-protected-customer-count" class="block text-3xl font-black text-emerald-700">—</strong>
@@ -1349,7 +1349,7 @@
                         <div class="grid gap-px border-t border-slate-100 bg-slate-100 sm:grid-cols-3">
                             <div class="bg-white p-4"><strong class="text-xs text-slate-900">1. Captas</strong><p class="mt-1 text-[10px] leading-relaxed text-slate-500">Compartes tu tienda o registras personalmente al nuevo cliente.</p></div>
                             <div class="bg-white p-4"><strong class="text-xs text-slate-900">2. Registras</strong><p class="mt-1 text-[10px] leading-relaxed text-slate-500">Con su primer pedido, el teléfono queda protegido automáticamente.</p></div>
-                            <div class="bg-white p-4"><strong class="text-xs text-slate-900">3. Fidelizas</strong><p class="mt-1 text-[10px] leading-relaxed text-slate-500">La tienda respeta siempre tu cliente. Solo un nuevo cierre completo de otro gestor cambia la atribución.</p></div>
+                            <div class="bg-white p-4"><strong class="text-xs text-slate-900">3. Fidelizas</strong><p class="mt-1 text-[10px] leading-relaxed text-slate-500">La tienda respeta siempre tu cliente. Solo un nuevo cierre completo de otro comercial cambia la atribución.</p></div>
                         </div>
                         <div class="border-t border-slate-100 bg-white p-4 md:px-6">
                             <div class="flex items-center justify-between gap-3"><strong class="text-xs text-slate-900">Clientes que necesitan contacto</strong><span id="gestor-protection-attention-count" class="rounded-full bg-amber-50 px-2 py-1 text-[9px] font-black text-amber-700">0</span></div>
@@ -1501,7 +1501,7 @@
 
             <!-- NUEVO BOTÓN DE ACCESO A SUBGESTORES CON ID -->
             <button id="btn-open-subgestores" onclick="window.location.href='subgestores.html'" class="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-xl text-xs font-black uppercase border border-indigo-200 transition-all flex items-center gap-1 shrink-0">
-                👥 Red de Subgestores
+                👥 Mi equipo
             </button>
             </div>
 
@@ -1523,7 +1523,7 @@
                     </div>
                     <!-- BOTÓN AUTO-ASIGNAR -->
                     <button id="btn-auto-assign-subcommissions" onclick="autoAssignHalfCommissions(event)" class="hidden w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black text-xs uppercase rounded-xl transition-all shadow-md shadow-emerald-500/20 hover:brightness-110 active:scale-95 flex items-center justify-center gap-1.5 shrink-0">
-                        <span class="material-symbols-outlined text-sm">bolt</span> Asignar 50% a subgestores en equipos nuevos
+                        <span class="material-symbols-outlined text-sm">bolt</span> Asignar 50% a mi equipo en productos nuevos
                     </button>
                 </div>
 
@@ -2069,7 +2069,7 @@
     <p id="customer-owner-status" class="hidden mt-2 rounded-xl border px-3 py-2 text-[10px] font-black leading-relaxed"></p>
     <label id="assisted-sale-option" class="hidden mt-2 cursor-pointer items-start gap-2 rounded-xl border border-violet-200 bg-violet-50 p-3">
         <input id="assisted-sale-checkbox" type="checkbox" class="mt-0.5 rounded border-violet-300 text-violet-600 focus:ring-violet-500">
-        <span class="text-[10px] font-bold leading-relaxed text-violet-800"><b>Cierre asistido 70/30:</b> estoy realizando esta nueva venta con autorización. Recibo 70% de la comisión y el gestor que originó el cliente conserva 30%.</span>
+        <span class="text-[10px] font-bold leading-relaxed text-violet-800"><b>Cierre asistido 70/30:</b> estoy realizando esta nueva venta con autorización. Recibo 70% de la comisión y el comercial que originó el cliente conserva 30%.</span>
     </label>
 </div>
         </div>
@@ -2262,7 +2262,7 @@
         <div class="flex items-center gap-4">
             <button id="btn-admin-to-sales" type="button" onclick="PTHWorkView.switchView('gestor')" class="hidden flex items-center justify-center gap-2 rounded-2xl min-h-12 px-4 py-3 bg-primary text-white font-bold text-xs hover:opacity-90 transition-all" title="Abrir el catálogo para hacer pedidos con tu cuenta">
                 <span class="material-symbols-outlined">storefront</span>
-                <span>Vender como gestor</span>
+                <span>Vender como comercial</span>
             </button>
             <button onclick="location.reload()" class="p-4 bg-red-50 text-red-500 rounded-2xl hover:bg-red-500 hover:text-white transition-all">
                 <span class="material-symbols-outlined">power_settings_new</span>
@@ -2279,14 +2279,14 @@
         <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm">
             <p class="text-[10px] font-black text-gray-400 uppercase mb-1 italic">Comisiones por pagar</p>
             <h3 id="m-stat-deuda" class="text-3xl font-black text-orange-500">—</h3>
-            <button type="button" id="admin-commission-toggle" aria-controls="admin-commission-detail" aria-expanded="false" class="text-xs font-bold text-blue-700 dark:text-blue-300 underline py-2" onclick="toggleAdminCommissions()" disabled>Ver por gestor</button>
+            <button type="button" id="admin-commission-toggle" aria-controls="admin-commission-detail" aria-expanded="false" class="text-xs font-bold text-blue-700 dark:text-blue-300 underline py-2" onclick="toggleAdminCommissions()" disabled>Ver por comercial</button>
         </div>
         <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm">
             <p class="text-[10px] font-black text-gray-400 uppercase mb-1 italic">En Logística</p>
             <h3 id="m-stat-pendientes" class="text-3xl font-black text-gray-800 dark:text-white">0</h3>
         </div>
         <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm">
-            <p class="text-[10px] font-black text-gray-400 uppercase mb-1 italic">Gestores Activos</p>
+            <p class="text-[10px] font-black text-gray-400 uppercase mb-1 italic">Comerciales Activos</p>
             <h3 id="m-stat-gestores" class="text-3xl font-black text-blue-500">0</h3>
         </div>
     </div>
@@ -2294,7 +2294,7 @@
     <section id="admin-commission-detail" hidden class="bg-white dark:bg-gray-800 p-4 rounded-3xl border shadow-sm mb-8">
         <h3 class="text-sm font-black">Comisiones pendientes de pago · Todo el historial</h3>
         <p class="mt-1 text-xs">Ventas entregadas, incluidas las que ya tienen una solicitud en curso. Importes antes de adelantos y descuentos.</p>
-        <label class="block mt-3 text-xs font-bold" for="admin-commission-seller">Gestor</label>
+        <label class="block mt-3 text-xs font-bold" for="admin-commission-seller">Comercial</label>
         <select id="admin-commission-seller" onchange="renderAdminCommissionLines()" class="w-full text-sm border-gray-200 rounded-lg p-2 dark:bg-gray-900"></select>
         <p id="admin-commission-summary" role="status" class="py-3 font-bold text-sm"></p>
         <ul id="admin-commission-lines" class="text-xs"></ul>
@@ -2323,16 +2323,16 @@
     <!-- Pestañas del Master Control (LOGÍSTICA, PAGOS, INVENTARIO, ANÁLISIS, TRÁFICO, APROBACIONES) -->
 <nav id="admin-master-nav" aria-label="Herramientas de administración">
     <button type="button" onclick="changeAdminTab('logistica')" id="tab-logistica" class="btn-tab-admin active" aria-pressed="true">Logística</button>
-    <button type="button" onclick="changeAdminTab('subgestores')" id="tab-subgestores" class="btn-tab-admin" aria-pressed="false">Pedidos de subgestores <span id="admin-subgestor-count"></span></button>
+    <button type="button" onclick="changeAdminTab('subgestores')" id="tab-subgestores" class="btn-tab-admin" aria-pressed="false">Pedidos de equipo <span id="admin-subgestor-count"></span></button>
     <button type="button" onclick="changeAdminTab('mensajeria')" id="tab-mensajeria" class="btn-tab-admin" aria-pressed="false">Mensajería</button>
     <button type="button" onclick="changeAdminTab('inventario')" id="tab-inventario" class="btn-tab-admin" aria-pressed="false">Inventario</button>
     <button type="button" onclick="changeAdminTab('trafico')" id="tab-trafico" class="btn-tab-admin" aria-pressed="false">Tráfico</button>
-    <button type="button" onclick="changeAdminTab('aprobaciones')" id="tab-aprobaciones" class="btn-tab-admin" aria-pressed="false">Solicitudes de gestores <span id="admin-pending-count" hidden></span></button>
+    <button type="button" onclick="changeAdminTab('aprobaciones')" id="tab-aprobaciones" class="btn-tab-admin" aria-pressed="false">Solicitudes de comerciales <span id="admin-pending-count" hidden></span></button>
     <button type="button" onclick="changeAdminTab('activacion')" id="tab-activacion" class="btn-tab-admin" aria-pressed="false" style="display:none">Activar cuenta</button>
     <button type="button" onclick="changeAdminTab('ventas-prod')" id="tab-ventas-prod" class="btn-tab-admin" aria-pressed="false">Top productos</button>
     <button type="button" onclick="changeAdminTab('mensajeros-equipo')" id="tab-mensajeros-equipo" class="btn-tab-admin" aria-pressed="false">Mensajeros</button>
     <button type="button" onclick="changeAdminTab('categorias')" id="tab-categorias" class="btn-tab-admin" aria-pressed="false">Categorías</button>
-    <button type="button" onclick="changeAdminTab('buzon')" id="tab-buzon" class="btn-tab-admin" aria-pressed="false">Buzón de gestores</button>
+    <button type="button" onclick="changeAdminTab('buzon')" id="tab-buzon" class="btn-tab-admin" aria-pressed="false">Buzón de comerciales</button>
     <button type="button" onclick="changeAdminTab('feedback')" id="tab-feedback" class="btn-tab-admin" aria-pressed="false">Problemas y mejoras</button>
     <a id="service-settings-link" href="servicios.html#configuracion" style="display:none">Configurar servicios</a>
     <a href="notifications.html">Notificaciones</a>
@@ -2418,7 +2418,7 @@
             </div>
 
             <div class="flex flex-col gap-1">
-                <label class="text-[9px] font-black uppercase text-gray-400">Gestor</label>
+                <label class="text-[9px] font-black uppercase text-gray-400">Comercial</label>
                 <select id="f-gestor" onchange="renderAdminLogistica()" class="text-[10px] border-gray-200 rounded-lg p-2 font-bold dark:bg-gray-900 focus:ring-0">
                     <option value="TODOS">Todos</option>
                 </select>
@@ -2461,7 +2461,7 @@
                     <th class="p-4">Fecha / Cliente</th>
                     <th class="p-4">📍 Entrega (Destino)</th> <!-- NUEVA COLUMNA -->
                     <th class="p-4">🏭 Origen / Equipo</th>   <!-- COLUMNA CORREGIDA -->
-                    <th class="p-4">Gestor</th>
+                    <th class="p-4">Comercial</th>
                     <th class="p-4 text-right">Logística y Pago</th>
                 </tr>
             </thead>
@@ -2601,7 +2601,7 @@
             <h3 id="activation-title">Activar cuenta</h3>
             <button type="button" class="admin-control" id="activation-refresh" onclick="openAdminActivation()">Actualizar</button>
         </div>
-        <label for="activation-search" class="admin-note">Busca a un gestor o subgestor por nombre o teléfono.</label>
+        <label for="activation-search" class="admin-note">Busca a un comercial principal o de equipo por nombre o teléfono.</label>
         <input id="activation-search" type="search" class="admin-control" placeholder="Nombre o teléfono" autocomplete="off" maxlength="120">
         <p id="activation-status" class="admin-note" role="status"></p>
         <ul id="activation-results" aria-label="Cuentas encontradas"></ul>
@@ -2620,11 +2620,11 @@
 <div id="cnt-aprobaciones" class="tab-cnt hidden space-y-8">
 
     <button id="admin-academy" type="button" class="rounded-xl bg-blue-50 px-4 py-3 text-sm font-bold text-blue-800" aria-haspopup="dialog"
-        onclick="import('/js/academy-admin.mjs?v=20261224-cabecera1').then(m=>m.adminPanel(this)).catch(()=>alert('No se pudo abrir la Academia. Revisa tu conexión.'))">Academia · Progreso del equipo</button>
+        onclick="import('/js/academy-admin.mjs?v=20261231-ayuda1').then(m=>m.adminPanel(this)).catch(()=>alert('No se pudo abrir la Academia. Revisa tu conexión.'))">Academia · Progreso del equipo</button>
     <!-- BLOQUE 1: PENDIENTES -->
 <div class="space-y-4">
-    <h4 class="font-bold text-primary">Solicitudes de gestores</h4>
-    <p class="admin-note">Todas las solicitudes pendientes de cuentas principales, incluidas las antiguas. Las más antiguas aparecen primero; puedes cambiar el orden sin ocultar solicitudes. Fecha de registro en horario de Cuba; no indica fecha de cambio de estado ni tiempo pendiente desde una reapertura. Subgestores se revisan por separado. Pulsa «Ver respuestas» para consultar el cuestionario de cada solicitud.</p>
+    <h4 class="font-bold text-primary">Solicitudes de comerciales</h4>
+    <p class="admin-note">Todas las solicitudes pendientes de cuentas principales, incluidas las antiguas. Las más antiguas aparecen primero; puedes cambiar el orden sin ocultar solicitudes. Fecha de registro en horario de Cuba; no indica fecha de cambio de estado ni tiempo pendiente desde una reapertura. Las solicitudes de equipos se revisan por separado. Pulsa «Ver respuestas» para consultar el cuestionario de cada solicitud.</p>
     <div class="admin-toolbar">
         <label for="admin-pending-order" class="admin-note">Ordenar</label>
         <select id="admin-pending-order" class="admin-control" onchange="setPendingGestorOrder(this.value)">
@@ -2654,7 +2654,7 @@
     <!-- BLOQUE 2: ACTIVOS -->
     <div class="space-y-4">
         <h4 class="text-xs font-black uppercase text-emerald-500 flex items-center gap-2">
-            <span class="material-symbols-outlined text-sm">verified_user</span> Gestores Activos (Equipo)
+            <span class="material-symbols-outlined text-sm">verified_user</span> Comerciales Activos (Equipo)
         </h4>
 
         <!-- FILTROS DE EQUIPO (ACTUALIZADO CON FECHAS) -->
@@ -2784,8 +2784,8 @@
 <!-- === NUEVA SECCIÓN: BUZÓN DE REPORTES === -->
 <section id="cnt-feedback" class="tab-cnt hidden space-y-4" aria-labelledby="admin-feedback-title">
     <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm">
-        <h3 id="admin-feedback-title" class="text-lg font-black text-primary">Problemas y mejoras de los gestores</h3>
-        <p class="mt-2 text-sm text-gray-500">Cada gestor ve tu respuesta en su historial. Las notas privadas solo aparecen en esta vista.</p>
+        <h3 id="admin-feedback-title" class="text-lg font-black text-primary">Problemas y mejoras de los comerciales</h3>
+        <p class="mt-2 text-sm text-gray-500">Cada comercial ve tu respuesta en su historial. Las notas privadas solo aparecen en esta vista.</p>
     </div>
     <div id="admin-feedback-content"></div>
 </section>
@@ -2816,7 +2816,7 @@
     <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm flex justify-between items-center">
         <div>
             <h3 class="text-lg font-black uppercase text-indigo-600 flex items-center gap-2">
-                <span class="material-symbols-outlined">category</span> Gestor de Categorías
+                <span class="material-symbols-outlined">category</span> Administrar categorías
             </h3>
             <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">Crea, edita, elimina y ordena el menú de la tienda</p>
         </div>
@@ -3001,7 +3001,7 @@
                 <input type="number" id="p-precio" placeholder="0.00" class="w-full rounded-xl border-gray-100 font-bold" required>
             </div>
             <div>
-                <label class="text-[10px] font-black uppercase text-gray-400 ml-1">Comisión Gestor</label>
+                <label class="text-[10px] font-black uppercase text-gray-400 ml-1">Comisión del comercial</label>
                 <input type="number" id="p-comision" placeholder="0.00" class="w-full rounded-xl border-gray-100 font-bold" required>
             </div>
 
@@ -3027,7 +3027,7 @@
             <label class="text-[10px] font-black uppercase text-gray-400 ml-1">¿Precio Subible?</label>
             <select id="p-flexible" class="w-full rounded-xl border-gray-100 font-bold text-gray-700">
                 <option value="NO">🔒 Precio Fijo (No subir)</option>
-                <option value="SI">📈 Flexible (Gestor puede subir)</option>
+                <option value="SI">📈 Flexible (Comercial puede subir)</option>
             </select>
         </div>
     </div>
@@ -3227,7 +3227,7 @@
                 <label class="block text-sm font-bold">¿Quién te recomendó? (opcional)<input id="q-referrer" type="text" maxlength="100" class="w-full rounded-xl border-gray-200 dark:bg-gray-900 text-sm p-3 min-h-12">
                 </label>
                 <p class="text-xs">Puedes dejarlo vacío si prefieres no identificarle. Eso no impide entrar.</p>
-                <label class="block text-sm font-bold">¿Es gestor de ParaTuHogar?<select id="q-referrerGestor" class="w-full rounded-xl border-gray-200 dark:bg-gray-900 text-sm p-3 min-h-12" onchange="PTHQuestionnaire.sync(document)">
+                <label class="block text-sm font-bold">¿Es comercial de ParaTuHogar?<select id="q-referrerGestor" class="w-full rounded-xl border-gray-200 dark:bg-gray-900 text-sm p-3 min-h-12" onchange="PTHQuestionnaire.sync(document)">
                 <option value="">Selecciona</option>
                 <option value="si">Sí</option>
                 <option value="no">No</option>
@@ -3334,7 +3334,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.min.js?v=20261230-offline1" defer></script>
+    <script src="js/pending-checkout-storefront.min.js?v=20261231-ayuda1" defer></script>
 
 
 
@@ -3480,7 +3480,7 @@
     <p class="pth-welcome-hint">Entra en Más y abre la Academia Para Tu Hogar para practicar a tu ritmo.</p>
 </dialog>
 
-<script src="js/storefront-extras.min.js?v=20261225-perf5" defer></script>
+<script src="js/storefront-extras.min.js?v=20261231-ayuda1" defer></script>
 
 <!-- === MODAL DE EDICIÓN FINANCIERA RÁPIDA === -->
 <!-- === MODAL DE EDICIÓN MAESTRA TOTAL (LOGÍSTICA) === -->
@@ -3569,7 +3569,7 @@
                         <input type="number" id="edit-mensajeria" class="w-full rounded-lg border-blue-300 text-sm font-bold text-blue-700 h-8">
                     </div>
                     <div>
-                        <label class="text-[9px] font-bold uppercase text-gray-500">Comisión Gestor ($)</label>
+                        <label class="text-[9px] font-bold uppercase text-gray-500">Comisión del comercial ($)</label>
                         <input type="number" id="edit-comision" class="w-full rounded-lg border-orange-300 text-sm font-bold text-orange-700 h-8">
                     </div>
                 </div>
@@ -3728,7 +3728,7 @@
                     <div>
                         <p class="text-xs font-black uppercase text-slate-200">Protección Colaborativa</p>
                         <p class="text-[11px] text-slate-400 leading-relaxed mt-1">
-                            Si un gestor reporta a un cliente conflictivo, <b>todo el equipo queda protegido</b> automáticamente de esa persona.
+                            Si un comercial reporta a un cliente conflictivo, <b>todo el equipo queda protegido</b> automáticamente de esa persona.
                         </p>
                     </div>
                 </div>
@@ -3823,7 +3823,7 @@
                     <input id="warranty-expected-solution" maxlength="400" placeholder="Revisión, reparación, orientación…" class="mt-1 w-full rounded-xl border-slate-200 text-xs font-bold">
                 </label>
                 <label class="block">
-                    <span class="text-[9px] font-black uppercase text-slate-500">Notas internas del gestor</span>
+                    <span class="text-[9px] font-black uppercase text-slate-500">Notas internas del comercial</span>
                     <textarea id="warranty-manager-notes" maxlength="700" rows="2" placeholder="Información útil para Ángel o el proveedor." class="mt-1 w-full rounded-xl border-slate-200 text-xs font-bold"></textarea>
                 </label>
 
