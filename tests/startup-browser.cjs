@@ -93,10 +93,13 @@ const sdk=`window.supabase={createClient(){return {from(table){let single=false,
  assert.equal(await page.evaluate(()=>Number(productosRaw[0].comision)),role==='visitor'?0:role==='subgestor'?15:50);
  if(role!=='visitor'){
   assert.equal(await page.locator('#work-feedback-link').getAttribute('href'),'feedback.html');
+  const helpLabel=role==='subgestor'?'Ayuda y reportes':'Problemas y mejoras';
+  assert.equal((await page.locator('#work-feedback-link').textContent()).trim(),helpLabel);
   if(await page.locator('body.qo-mobile').count()){
    await page.evaluate(()=>toggleCartModal(false));
    await page.locator('#qo-more').click({timeout:3500});
    const feedback=page.locator('#qo-sheet [data-target="work-feedback-link"]');
+   assert.ok((await feedback.textContent()).includes(helpLabel));
    assert.ok(await feedback.isVisible()&&await feedback.isEnabled(),'mobile feedback is accessible from Más');
    await page.keyboard.press('Escape');
   }else assert.equal(await page.locator('#work-feedback-link').isVisible(),true,'desktop feedback remains accessible');
@@ -155,6 +158,14 @@ const sdk=`window.supabase={createClient(){return {from(table){let single=false,
   for(const width of [320,390,820]){await page.setViewportSize({width,height:844});assert.ok(await page.locator('#gestor-ranking').evaluate(node=>node.scrollWidth<=node.clientWidth),'ranking card fits '+width);}
   await page.setViewportSize({width:390,height:844});
   assert.equal(secureRequests.some(body=>body.table==='pedidos'&&body.columns==='gestor, comision_total, producto, fecha, estado'),false,'old attempted cross-account ranking query is gone');
+  if(role==='gestor'||role==='subgestor'){
+   await page.waitForFunction(()=>window.PTHDashboard);
+   assert.equal(await page.locator('#dp-feedback').textContent(),role==='subgestor'?'Ayuda y reportes':'Problemas y mejoras');
+   await page.evaluate(()=>PTHDashboard.enter('precios'));
+   const chatLink=page.locator('#msg-instrucciones-seguro a[href="feedback.html#team-help"]');
+   assert.equal(await chatLink.isVisible(),role==='subgestor');
+   await page.evaluate(()=>PTHDashboard.enter('resumen'));
+  }
   const beforeOfflineRanking=secureRequests.filter(body=>body.action==='ranking').length;
   await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{value:false,configurable:true});return PTHRanking.load(true);});
   assert.match(await page.locator('#gestor-ranking').textContent(),/Estás sin conexión/);

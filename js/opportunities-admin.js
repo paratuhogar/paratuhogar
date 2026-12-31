@@ -23,7 +23,7 @@
             }
             const teams = new Map();
             row([
-                'Gestor',
+                'Comercial',
                 'Aperturas',
                 'Pendientes ahora',
                 'Clientes atendidos',
@@ -72,7 +72,7 @@
                 data.filter((x) => x.opens).length +
                 ' de ' +
                 data.length +
-                ' gestores activos abrieron la agenda. Reto por equipo de 10 recompras.';
+                ' comerciales activos abrieron la agenda. Reto por equipo de 10 recompras.';
             container.replaceChildren(intro, table);
         } catch {
             container.textContent =

@@ -99,7 +99,7 @@
       root.setTimeout(() => { if (!dialog?.open && ownerKey(profile()) === key) open(false); }, 0);
     }
     mountEntry('pth-points-open', 'Mis puntos', doc.getElementById('btn-dash-resumen')?.parentElement, !!next, () => open(false));
-    mountEntry('pth-points-admin-open', 'Puntos de gestores', doc.getElementById('admin-master-nav'), isAdmin(next), () => open(true));
+    mountEntry('pth-points-admin-open', 'Puntos de comerciales', doc.getElementById('admin-master-nav'), isAdmin(next), () => open(true));
     prepareEntries();
     void refreshBadge();
     if (expiryTimer !== null) root.clearTimeout(expiryTimer);
@@ -258,7 +258,7 @@
     ensureDialog(); generation++; opener = doc.activeElement;
     if (requestedOpener?.isConnected) opener = requestedOpener;
     dialog.dataset.view = admin ? 'admin' : 'own';
-    title.textContent = admin ? 'Puntos de gestores' : 'Mis puntos';
+    title.textContent = admin ? 'Puntos de comerciales' : 'Mis puntos';
     detachCash();
     content.replaceChildren(); setStatus(''); networkNote.hidden = true;
     if (!dialog.open) dialog.showModal();

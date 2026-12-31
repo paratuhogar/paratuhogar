@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#103b77">
-<title>Subgestores · Para Tu Hogar</title>
+<title>Mi equipo · Para Tu Hogar</title>
 <link rel="icon" href="assets/icon-logo-96.webp">
 <link rel="stylesheet" href="css/home-fonts.css">
 <link rel="stylesheet" href="css/subgestores.css?v=2612-solicitudes">
@@ -41,8 +41,8 @@
  <section id="access" role="status">
   <p id="loading">Comprobando tu sesión…</p>
   <div id="alert-access-denied" class="hidden">
-   <h1>Subgestores</h1>
-   <p id="access-message">Entra con una cuenta activa de gestor principal para gestionar tu equipo.</p>
+   <h1>Mi equipo</h1>
+   <p id="access-message">Entra con una cuenta activa de comercial principal para gestionar tu equipo.</p>
    <a href="index.html" class="btn primary">Ir a la tienda</a>
    <button onclick="location.reload()">Reintentar</button>
   </div>
@@ -53,10 +53,10 @@
    <div class="tools">
     <span id="stamp"></span>
     <button id="refresh" aria-label="Actualizar datos" title="Actualizar datos" onclick="loadData()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></button>
-    <button id="invite" class="invite" aria-pressed="false" onclick="switchTab('invitar')"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg> Invitar<span> subgestor</span></button>
+    <button id="invite" class="invite" aria-pressed="false" onclick="switchTab('invitar')"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg> Invitar<span> comercial</span></button>
    </div>
   </div>
-  <nav aria-label="Panel de subgestores" id="sections">
+  <nav aria-label="Panel de comerciales" id="sections">
    <button id="tab-aprobaciones" aria-pressed="true" onclick="switchTab('aprobaciones')"><svg class="ico" aria-hidden="true"><use href="#i-order"/></svg> <span>Pedidos pendientes<strong id="counter-pedidos">—</strong></span></button>
    <button id="tab-solicitudes" aria-pressed="false" onclick="switchTab('solicitudes')"><svg class="ico" aria-hidden="true"><use href="#i-requests"/></svg> <span>Solicitudes<strong id="counter-solicitudes">—</strong></span></button>
    <button id="tab-equipo" aria-pressed="false" onclick="switchTab('equipo')"><svg class="ico" aria-hidden="true"><use href="#i-team"/></svg> <span>Mi equipo<strong id="counter-equipo">—</strong></span></button>
@@ -74,7 +74,7 @@
    <div id="inbox">
     <div class="list-head">
      <h2 id="panel-title" tabindex="-1">Pedidos por aprobar</h2>
-     <label class="search"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="query" maxlength="100" aria-label="Buscar en la lista" placeholder="Buscar pedido, cliente o subgestor"></label>
+     <label class="search"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="query" maxlength="100" aria-label="Buscar en la lista" placeholder="Buscar pedido, cliente o comercial"></label>
      <div class="list-tools"><span id="count" role="status"></span><select id="filter" aria-label="Filtrar lista" hidden></select></div>
     </div>
     <div id="items"></div>
@@ -152,14 +152,14 @@
  </form>
 </dialog>
 <div id="notice" role="status"></div>
-<aside id="tour" aria-label="Recorrido de Subgestores" hidden>
+<aside id="tour" aria-label="Recorrido de Mi equipo" hidden>
  <div class="topline"><b id="tour-title"></b><button class="plain" aria-label="Cerrar guía" onclick="finishTour()"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
  <p id="tour-description"></p>
  <div class="topline"><span id="step"></span><button class="primary" id="advance"></button></div>
 </aside>
 <script src="js/vendor/supabase-2.57.4.js"></script>
 <script src="js/secure-data.js?v=20261226-team"></script>
-<script src="js/subgestor-review.js?v=20261027-subreview1"></script>
+<script src="js/subgestor-review.js?v=20261231-ayuda1"></script>
 <script>
 'use strict';
 
@@ -196,7 +196,7 @@ window.addEventListener('load', async () => {
             return;
         }
         currentParent = g;
-        document.getElementById('label-parent-name').innerText = 'Gestor Principal: ' + g.nombre.toUpperCase();
+        document.getElementById('label-parent-name').innerText = 'Comercial principal: ' + g.nombre.toUpperCase();
         document.getElementById('parent-dashboard-content').classList.remove('hidden');
         await loadData();
     } catch {
@@ -237,10 +237,10 @@ window.addEventListener('pth:session-changed', ()=>{ if (currentParent) sameSess
 window.addEventListener('pageshow', event=>{ if (event.persisted && currentParent) sameSession(); });
 
 const views = {
-    aprobaciones: {title:'Pedidos por aprobar', placeholder:'Pedido, cliente o subgestor', options:[['','Orden original'],['old','Más antiguos'],['today','Hoy'],['week','Últimos 7 días'],['seller','Subgestor'],['zone','Municipio'],['repeat','Posibles duplicados']], empty:'No hay pedidos por aprobar', help:'Cuando alguien de tu equipo envíe un pedido, podrás revisar los datos y la comisión aquí.'},
+    aprobaciones: {title:'Pedidos por aprobar', placeholder:'Pedido, cliente o comercial', options:[['','Orden original'],['old','Más antiguos'],['today','Hoy'],['week','Últimos 7 días'],['seller','Comercial'],['zone','Municipio'],['repeat','Posibles duplicados']], empty:'No hay pedidos por aprobar', help:'Cuando alguien de tu equipo envíe un pedido, podrás revisar los datos y la comisión aquí.'},
     solicitudes: {title:'Solicitudes de ingreso',options:[['','Pendientes'],['Nueva','Nuevas'],['Contactado','Contactadas'],['Pospuesta','Pospuestas'],['Archivada','Archivadas']], placeholder:'Nombre o teléfono', empty:'Sin solicitudes pendientes', help:'Tú apruebas el ingreso aquí, sin esperar a administración. Abrir tu enlace no basta. La persona debe enviar el formulario y ver «Solicitud enviada» con tu nombre.'},
-    equipo: {title:'Mi equipo', placeholder:'Nombre o teléfono', empty:'Aún no tienes subgestores', help:'Invita a tus primeros vendedores. Revisa sus solicitudes antes de activar las cuentas.', options:[['','Todos'],['activo','Activos'],['bloqueado','Suspendidos'],['new','Nuevos (7 días)'],['none','Sin entregas'],['7','Sin pedidos en 7 días'],['30','Sin pedidos en 30 días'],['due','Con saldo'],['best','Más entregas']]},
-    nominas: {title:'Nómina', placeholder:'Subgestor, cliente o pedido', empty:'Sin entregas del equipo', help:'Aquí aparecerán las comisiones de los pedidos entregados y podrás registrar los pagos.', options:[['','Todos'],['pendiente','Por pagar'],['pagado','Pagados']]}
+    equipo: {title:'Mi equipo', placeholder:'Nombre o teléfono', empty:'Aún no tienes comerciales', help:'Invita a tus primeros vendedores. Revisa sus solicitudes antes de activar las cuentas.', options:[['','Todos'],['activo','Activos'],['bloqueado','Suspendidos'],['new','Nuevos (7 días)'],['none','Sin entregas'],['7','Sin pedidos en 7 días'],['30','Sin pedidos en 30 días'],['due','Con saldo'],['best','Más entregas']]},
+    nominas: {title:'Nómina', placeholder:'Comercial, cliente o pedido', empty:'Sin entregas del equipo', help:'Aquí aparecerán las comisiones de los pedidos entregados y podrás registrar los pagos.', options:[['','Todos'],['pendiente','Por pagar'],['pagado','Pagados']]}
 };
 const mobile = window.matchMedia('(max-width: 760px)');
 const pageSize = 15;
@@ -448,11 +448,11 @@ function emptyView(filtered) {
         next = activity + `<div class="actions">
             <button class="primary" data-action="refresh-team">Actualizar solicitudes</button>
             <button data-action="direct">Ver registro directo</button>
-            <button data-action="invite">Invitar subgestor</button>
+            <button data-action="invite">Invitar comercial</button>
         </div>`;
     }
     else if (tab==='aprobaciones' && !failed.has('solicitudes') && (lists.solicitudes.length || !lists.equipo.length)) next = '<button class="primary" onclick="switchTab(\'solicitudes\')">Revisar solicitudes</button>';
-    if (!error && !filtered && tab!=='solicitudes' && !lists.equipo.length && !failed.has('equipo')) next += ' <button class="primary" data-action="invite">Invitar subgestor</button>';
+    if (!error && !filtered && tab!=='solicitudes' && !lists.equipo.length && !failed.has('equipo')) next += ' <button class="primary" data-action="invite">Invitar comercial</button>';
     else if (!error && !next && tab==='aprobaciones' && (snapshot.due>0||lists.nominas.some(r=>r.pago_subgestor!=='Pagado'))) next = '<button onclick="switchTab(\'nominas\')">Revisar pagos</button>';
     return `<div class="empty${tab==='solicitudes'?' applications':''}">
         <svg viewBox="0 0 190 132" width="174" aria-hidden="true">
@@ -526,7 +526,7 @@ function detail(r) {
     const state = payroll ? paid ? badge('Pagado','ok') : badge('Por pagar','warn') : badge('Por aprobar','warn');
     return back + `<div class="topline">
         <h2>Pedido ${r.orden_dia ? '#'+escapeText(r.orden_dia) : ''}</h2>${state}</div>
-        <p class="byline">${date(r.created_at || r.fecha)} · Subgestor <strong>${escapeText(r.subgestor_nombre)}</strong></p>
+        <p class="byline">${date(r.created_at || r.fecha)} · Comercial <strong>${escapeText(r.subgestor_nombre)}</strong></p>
         ${payroll?'':reviewHints(r)}
         <div class="product">${icon('order')}<span>${escapeText(r.producto || 'Producto sin especificar')}</span><b>${usd(r.total)} <small>USD</small></b></div>
         <div class="customer">
@@ -538,11 +538,11 @@ function detail(r) {
          <div class="topline"><h3>Reparto de comisión</h3><span>Total <b>${usd(total)}</b></span></div>
          <div class="meter" ${total<=0?'hidden':''} aria-hidden="true"><span style="width:${ratio}%"></span></div>
          <div class="parts">
-          <div>Subgestor <b>${usd(cut)}</b></div>
+          <div>Comercial <b>${usd(cut)}</b></div>
           <div>Tu parte <b>${usd(r.comision_parent??(total-cut))}</b></div>
          </div>
         </section>
-        ${payroll?`<p class="hint">${paid?'Esta comisión ya figura como pagada.':'Transfiere la comisión al subgestor antes de marcarla como pagada. El registro solo actualiza tu control de pagos.'}</p>`:''}
+        ${payroll?`<p class="hint">${paid?'Esta comisión ya figura como pagada.':'Transfiere la comisión al comercial antes de marcarla como pagada. El registro solo actualiza tu control de pagos.'}</p>`:''}
         <div class="actions order-actions">${payroll
             ? action('voucher','ENVIAR VALE','chat') + (unresolved?'<p>Sin vendedor único. Consulta a administración antes de pagar.</p>':paid?'':action('pay','Marcar como pagado','check','primary'))
             : action('edit','Editar','edit') + action('reject','Rechazar',null,'danger') + action('approve','Aprobar pedido','check','primary')}</div>`;
@@ -560,11 +560,11 @@ function memberDetail(g) {
         ${action('status',active?'Suspender':'Activar',null,active?'danger':'')}
         </div>
         ${memberExtras(g,false)}
-        <div class="history"><h3>Pedidos del subgestor</h3>
+        <div class="history"><h3>Pedidos del comercial</h3>
         ${failed.has('nominas')||failed.has('aprobaciones')?'<p>Faltan pedidos por cargar. Pulsa Reintentar para consultar el historial completo.</p>':`
          <p>${record.delivered} entregados · ${record.pending} pendientes · ${orderCount(record)} en total</p>
          <div id="history"></div>
-         ${orderCount(record)?action('history','Ver pedidos ('+orderCount(record)+')','order'):'<p>Aún no hay pedidos de este subgestor.</p>'}`}</div>`;
+         ${orderCount(record)?action('history','Ver pedidos ('+orderCount(record)+')','order'):'<p>Aún no hay pedidos de este comercial.</p>'}`}</div>`;
 }
 async function showHistory(g,button) {
     const box = $('history'), orders = sales.get(g.id).orders;
@@ -577,7 +577,7 @@ async function showHistory(g,button) {
         box.insertAdjacentHTML('beforeend',`<div class="sale">
           <div class="topline"><strong>#${escapeText(row.orden_dia || '—')} · ${escapeText(row.cliente)}</strong>${badge(state,state==='Entregado'?'ok':'')}</div>
           <p>${date(row.fecha||row.created_at)} · ${escapeText(row.producto)}</p>
-          <small>Subgestor ${usd(cut)} · Tu parte ${usd(gain)}</small></div>`);
+          <small>Comercial ${usd(cut)} · Tu parte ${usd(gain)}</small></div>`);
     }
     button.hidden = box.childElementCount>=orderCount(sales.get(g.id))||remoteRows?.length===0;
     button.textContent = 'Ver más pedidos';
@@ -618,7 +618,7 @@ function buildSubgestorApprovalVoucher(pedido, commercialName) {
     const ci = String(pedido?.ci || '').trim();
     const identityLine = ci && ci !== 'No especificado' ? `CI: ${ci}\n` : '';
 
-    return `🧾 *NUEVO PEDIDO #${orderCode}*\n📅 Fecha: ${date}\n\n👤 *CLIENTE*\nNombre: ${customer}\nTel: ${phone}\nDirección: ${address}${location}\n${identityLine}\n🛒 *DETALLE*\n📦 ${product}\n💰 *TOTAL A PAGAR: $${formatAmount(total)} USD*\n(Equipos: $${formatAmount(equipmentTotal)} + Envío: $${formatAmount(shipping)})\n\n💳 *MÉTODO PAGO:* Por confirmar\n\n------------------------------------\n👮‍♂️ *DATOS INTERNOS*\nComercial: ${String(commercialName || 'No asignado').trim()}\nSubgestor: ${String(pedido?.subgestor_nombre || 'No asignado').trim()}\nComisión asignada al subgestor: $${formatAmount(commission)}\n------------------------------------`;
+    return `🧾 *NUEVO PEDIDO #${orderCode}*\n📅 Fecha: ${date}\n\n👤 *CLIENTE*\nNombre: ${customer}\nTel: ${phone}\nDirección: ${address}${location}\n${identityLine}\n🛒 *DETALLE*\n📦 ${product}\n💰 *TOTAL A PAGAR: $${formatAmount(total)} USD*\n(Equipos: $${formatAmount(equipmentTotal)} + Envío: $${formatAmount(shipping)})\n\n💳 *MÉTODO PAGO:* Por confirmar\n\n------------------------------------\n👮‍♂️ *DATOS INTERNOS*\nComercial: ${String(commercialName || 'No asignado').trim()}\nComercial del equipo: ${String(pedido?.subgestor_nombre || 'No asignado').trim()}\nComisión asignada al comercial del equipo: $${formatAmount(commission)}\n------------------------------------`;
 }
 async function aprobarPedido(pedidoId) {
     const p = pedidosPendientes.find(item => item.id === pedidoId);
@@ -773,11 +773,11 @@ $('detail').onclick = async event=>{
 };
 
 const tourSteps = [
-    {target:'#tab-aprobaciones',title:'Revisa cada pedido',text:'Busca por cliente, pedido o subgestor. Comprueba los importes guardados. Puedes corregir la entrega, aprobar el pedido o rechazarlo con un motivo.'},
+    {target:'#tab-aprobaciones',title:'Revisa cada pedido',text:'Busca por cliente, pedido o comercial. Comprueba los importes guardados. Puedes corregir la entrega, aprobar el pedido o rechazarlo con un motivo.'},
     {target:'#tab-solicitudes',title:'Autoriza el ingreso',text:'Comprueba quién quiere unirse a tu red. Al aprobar la solicitud podrás darle la bienvenida por WhatsApp.'},
-    {target:'#tab-equipo',title:'Consulta tu equipo',text:'Elige un subgestor para ver pedidos y comisiones, escribirle o gestionar su acceso. El total incluye las cuentas suspendidas.'},
+    {target:'#tab-equipo',title:'Consulta tu equipo',text:'Elige un comercial para ver pedidos y comisiones, escribirle o gestionar su acceso. El total incluye las cuentas suspendidas.'},
     {target:'#tab-nominas',title:'Controla los pagos',text:'La cifra suma comisiones de entregas sin liquidar. Transfiere el dinero y después marca cada pedido como pagado.'},
-    {target:'#invite',title:'Invita a un subgestor',text:'Comparte tu página de invitación o el enlace de registro directo. Aquí también tienes anuncios y grupos de WhatsApp.'}
+    {target:'#invite',title:'Invita a un comercial',text:'Comparte tu página de invitación o el enlace de registro directo. Aquí también tienes anuncios y grupos de WhatsApp.'}
 ];
 let step = 0;
 function startTour() {
@@ -819,7 +819,7 @@ document.addEventListener('keydown',event=>{
     else if ($('desk')?.classList.contains('reading')) backToList();
 });
 </script>
-<script src="js/team-panel.js?v=20261227-cliente1"></script>
+<script src="js/team-panel.js?v=20261231-ayuda1"></script>
 
 </body>
 </html>

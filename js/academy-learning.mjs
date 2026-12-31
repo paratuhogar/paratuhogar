@@ -50,7 +50,7 @@ export function grade(questions,answers){
 }
 // Only the current account's guides can supply a deep link into a walkthrough.
 const problems=[
- ['tienda',3,'El enlace muestra a otro gestor','Abre Mi tienda y ventas desde tu sesión. Comprueba el contacto en Ver como cliente y vuelve a copiar tu enlace. Sustituye el enlace anterior antes de difundirlo.'],
+ ['tienda',3,'El enlace muestra a otro comercial','Abre Mi tienda y ventas desde tu sesión. Comprueba el contacto en Ver como cliente y vuelve a copiar tu enlace. Sustituye el enlace anterior antes de difundirlo.'],
  ['buscar',2,'No encuentro un producto','Borra la búsqueda, elige todas las categorías y limpia los filtros. Sal de Favoritos o Recientes. Si sigue sin aparecer, confirma la disponibilidad antes de ofrecerlo.'],
  ['oferta',2,'Compartí la foto y el cliente no sabe dónde comprar','Vuelve a la ficha y copia el enlace de afiliado desde las opciones. Envíalo junto a la imagen para que el cliente abra la ficha de tu tienda.'],
  ['entrega',2,'La mensajería aparece sin calcular','Selecciona municipio y localidad. Si la tarifa sigue por confirmar, comprueba la cobertura o la recogida. Evita prometer envío gratuito.'],
@@ -67,7 +67,7 @@ const problems=[
  ['puntos',2,'No veo el bono de mi publicación','En Contenido comprueba si está en revisión. Una aprobación puede darte 10 puntos si ese es el valor publicado. El bono por venta exige una compra referida verificada.'],
  ['puntos',4,'No puedo reservar mi premio','Revisa saldo disponible, fechas, existencias y canjes previos. Si ya reservaste o solicitaste un cobro, esos puntos quedan apartados.'],
  ['puntos',1,'Una venta todavía no suma puntos','Abre Mis puntos y revisa Por validar e Historial. Según la regla del pedido, puede faltar entrega o conciliación. Comprueba si cuenta una venta manual. Una devolución revierte los puntos.'],
- ['equipo',2,'Envié un enlace de compra para registrar un subgestor','En Subgestores, pulsa Invitar y abre Mostrar registro directo. Copia el enlace y revisa el alta en Solicitudes.'],
+ ['equipo',2,'Envié un enlace de compra para registrar un comercial','En «Mi equipo», pulsa Invitar y abre Mostrar registro directo. Copia el enlace y revisa el alta en Solicitudes.'],
  ['resultados',3,'Las comisiones por producto no suman el total','Revisa los pedidos con varios productos. Sus unidades cuentan para cada equipo y la comisión completa se suma una vez al balance. El importe por unidad de la ficha se aplica a nuevas ventas.'],
  ['ranking',2,'Una entrega no aparece en el ranking','Revisa la fecha de creación y el estado actual. La clasificación cuenta pedidos creados dentro de los últimos 30 días que ya figuran como entregados.'],
  ['conexion',2,'No puedo consultar la tienda sin Internet','Con conexión, abre la sección de ahorro de datos en el dispositivo que vas a usar. Comprueba la cuenta y la fecha de la copia, y espera a que termine la actualización.'],

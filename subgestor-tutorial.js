@@ -11,7 +11,7 @@ const tutorialSlides = [
         icon: "group_add",
         html: `
             <p class="text-sm leading-relaxed text-slate-300">
-                Ahora puedes reclutar a tus propios subgestores para multiplicar tus ventas. Para evitar que tus clientes normales se confundan y se registren como vendedores por error, la pestaña de registro está oculta en tus enlaces de venta convencionales.
+                Ahora puedes incorporar comerciales a tu equipo para multiplicar tus ventas. Para evitar que tus clientes normales se confundan y se registren como vendedores por error, la pestaña de registro está oculta en tus enlaces de venta convencionales.
             </p>
             <div class="bg-blue-950/40 border border-blue-900/50 p-4 rounded-xl space-y-2 mt-2 text-xs">
                 <p class="font-bold text-blue-300">Aprobación de Vendedores:</p>
@@ -41,8 +41,8 @@ const tutorialSlides = [
             </p>
             <ul class="space-y-3 mt-2 text-xs text-slate-400 list-none">
                 <li class="flex gap-2"><span class="text-indigo-400 font-bold">▪️</span> <b>Precios Libres:</b> Configura el precio público y determina el reparto manual en dólares.</li>
-                <li class="flex gap-2"><span class="text-indigo-400 font-bold">▪️</span> <b>Precios Fijos:</b> No puedes alterar el precio final, pero sí escribir exactamente qué monto de la comisión base le otorgas al subgestor.</li>
-                <li class="flex gap-2"><span class="text-emerald-400 font-bold">💡</span> Tus subgestores verán su ganancia asignada (ej: <b>"GANAS $25"</b>) directamente en su tienda antes de vender.</li>
+                <li class="flex gap-2"><span class="text-indigo-400 font-bold">▪️</span> <b>Precios Fijos:</b> No puedes alterar el precio final, pero sí escribir exactamente qué monto de la comisión base le otorgas al comercial.</li>
+                <li class="flex gap-2"><span class="text-emerald-400 font-bold">💡</span> Los comerciales de tu equipo verán su ganancia asignada (ej: <b>"GANAS $25"</b>) directamente en su tienda antes de vender.</li>
             </ul>
         `
     },
@@ -51,7 +51,7 @@ const tutorialSlides = [
         icon: "verified",
         html: `
             <p class="text-sm leading-relaxed text-slate-300">
-                Cuando tus subgestores o sus clientes hagan un pedido, el WhatsApp te llegará a ti, no a la tienda principal. Los verás en tu cola de <b>"Pedidos por Aprobar"</b>.
+                Cuando los comerciales de tu equipo o sus clientes hagan un pedido, el WhatsApp te llegará a ti, no a la tienda principal. Los verás en tu cola de <b>"Pedidos por Aprobar"</b>.
             </p>
             <ul class="space-y-3 mt-2 text-xs text-slate-400 list-none">
                 <li class="flex gap-2"><span class="text-blue-400 font-bold">1.</span> Revisa los datos de envío, corrígelos si es necesario y aprueba el pedido para que viaje a la tienda central.</li>
@@ -166,7 +166,7 @@ function renderOnboardingSlide() {
     // Modificar el botón final para ir a la sección
     const btnNext = document.getElementById('btn-onboarding-next');
     if (currentSlideIndex === tutorialSlides.length - 1) {
-        btnNext.innerText = "Ir a mi Red de Subgestores"; 
+        btnNext.innerText = "Ir a mi equipo";
         btnNext.className = "flex-1 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl text-xs font-black uppercase transition-all hover:brightness-110 shadow-lg shadow-emerald-500/20 animate-pulse";
     } else {
         btnNext.innerText = "Siguiente";

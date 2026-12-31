@@ -69,7 +69,7 @@
   list.replaceChildren();
   if(!state.rows.length&&!state.loading)list.append(node('p',state.error?'No se pudo actualizar. Pulsa Actualizar para reintentar.':'No hay registros que coincidan con esta búsqueda.'));
   for(const row of state.rows){const card=node('article',undefined,'sr-card');
-   card.append(node('strong','#'+(row.orden_dia||row.reference||'Sin referencia')),node('h3',row.cliente),node('p','Subgestor: '+(row.subgestor_nombre||'—')),node('p','Gestor principal: '+(row.parent_gestor_nombre||'—')));
+   card.append(node('strong','#'+(row.orden_dia||row.reference||'Sin referencia')),node('h3',row.cliente),node('p','Comercial del equipo: '+(row.subgestor_nombre||'—')),node('p','Comercial principal: '+(row.parent_gestor_nombre||'—')));
    if(state.history){card.append(node('p',({approve:'Aprobado',reject:'Rechazado',edit:'Editado'})[row.decision]+' por '+row.actor_name),node('p',new Date(row.created_at).toLocaleString('es-CU',{timeZone:'America/Havana'})),node('p',row.reason||''));}
    else{
     card.append(node('p',row.producto),node('p',row.direccion),node('p','Teléfono: '+row.telefono),node('p','Total: $'+Number(row.total).toFixed(2)+' USD'));
@@ -84,7 +84,7 @@
  async function open(){
   if(!account())return;host=document.getElementById('admin-subgestor-review');if(!host)return;
   if(!controller){controller=createController({account,api:body=>root.PTHSecureData.reviewSubgestor(body),onChange:render});
-   const heading=node('h2','Pedidos de subgestores'),intro=node('p','Revisa la entrega antes de enviarla a logística. Se conservan la referencia y las comisiones.'),bar=node('form',undefined,'sr-search'),search=node('input');search.placeholder='Referencia, cliente o comercial';search.setAttribute('aria-label','Buscar pedidos de subgestores');search.maxLength=120;
+   const heading=node('h2','Pedidos de equipo'),intro=node('p','Revisa la entrega antes de enviarla a logística. Se conservan la referencia y las comisiones.'),bar=node('form',undefined,'sr-search'),search=node('input');search.placeholder='Referencia, cliente o comercial';search.setAttribute('aria-label','Buscar pedidos de equipo');search.maxLength=120;
    const submit=node('button','Buscar');submit.type='submit';bar.append(search,submit);bar.addEventListener('submit',e=>{e.preventDefault();void controller.load(search.value.trim());});
    const mode=button('Historial de decisiones',()=>controller.load(search.value.trim(),0,!controller.state.history));mode.dataset.reviewMode='';
    const refresh=button('Actualizar',()=>controller.load(search.value.trim(),0)),status=node('p');status.dataset.reviewStatus='';status.setAttribute('role','status');status.setAttribute('aria-live','polite');

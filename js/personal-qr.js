@@ -124,7 +124,7 @@
     generation++; searchVersion++; context = null; content.replaceChildren(); status.textContent = 'Verificando la cuenta…';
     if (!dialog.open) opener = target === doc.body ? null : target;
     if (!dialog.open) dialog.showModal();
-    title.textContent = mode === 'admin' ? 'QR de gestores' : 'Mi QR'; title.focus({ preventScroll:true });
+    title.textContent = mode === 'admin' ? 'QR de comerciales' : 'Mi QR'; title.focus({ preventScroll:true });
     if (watchTimer === null) watchTimer = root.setInterval(sync, 500);
     return { version:generation, key:key(), mode };
   }
@@ -136,7 +136,7 @@
     if (!current(request) || token !== security.token()) return null;
     if (!commercial(actor)) throw Error('La cuenta no está activa para generar un QR.');
     if (actor.id !== saved()?.profile.id) throw Error('La sesión cambió. Vuelve a abrir el QR.');
-    if (request.mode === 'admin' && !administrator(actor)) throw Error('Esta cuenta no tiene acceso a los QR de otros gestores.');
+    if (request.mode === 'admin' && !administrator(actor)) throw Error('Esta cuenta no tiene acceso a los QR de otros comerciales.');
     return actor;
   }
   function client() {
@@ -292,7 +292,7 @@
           for (const account of rows.slice(0, 25)) {
             const row = node('div', 'pth-qr-account');
             const choice = button(name(account), () => selectAccount(account.id, 'admin')); choice.disabled = !active(account);
-            row.append(choice, node('span', 'pth-qr-account-state', active(account) ? account.parent_id ? 'Subgestor' : 'Gestor' : 'Cuenta inactiva'));
+            row.append(choice, node('span', 'pth-qr-account-state', active(account) ? account.parent_id ? 'Comercial del equipo' : 'Comercial' : 'Cuenta inactiva'));
             list.append(row);
           }
           offset += 25; more.hidden = rows.length < 26;
@@ -320,7 +320,7 @@
     if (identity !== nextKey) { erase(); identity = nextKey; }
     const personalLinkButton = doc.querySelector('[data-personal-link], [onclick*="copyGestorStoreLink"]');
     mountEntry('pth-personal-qr-open', personalLinkButton?.parentElement, 'Mi QR', !!next, () => selectAccount(null), personalLinkButton);
-    mountEntry('pth-personal-qr-admin-open', doc.getElementById('admin-master-nav'), 'QR de gestores', administrator(next?.profile), openAdmin);
+    mountEntry('pth-personal-qr-admin-open', doc.getElementById('admin-master-nav'), 'QR de comerciales', administrator(next?.profile), openAdmin);
     prepareEntries();
     if (expiryTimer !== null) root.clearTimeout(expiryTimer);
     expiryTimer = next ? root.setTimeout(sync, Math.min(2147483647, Math.max(1, next.expires - Date.now()))) : null;

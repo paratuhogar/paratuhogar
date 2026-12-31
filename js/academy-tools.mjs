@@ -57,7 +57,7 @@ export function answer(question,guides){
 export const clipNames={
  inicio:'Encontrar la Academia',cliente:'De la tienda al pedido',cotizar:'Preparar una cotización',seguimiento:'Programar un recordatorio',
  historial:'Descargar una factura',garantia:'Reportar una garantía',precios:'Filtrar precios',ranking:'Entender la clasificación',resultados:'Elegir qué vender',
- puntos:'Ganar puntos y elegir un premio',actividad:'Consultar actividad y reclamar puntos',equipo:'Invitar a un subgestor',conexion:'Preparar el trabajo sin conexión',ayuda:'Explicar una incidencia',
+ puntos:'Ganar puntos y elegir un premio',actividad:'Consultar actividad y reclamar puntos',equipo:'Invitar a un comercial',conexion:'Preparar el trabajo sin conexión',ayuda:'Explicar una incidencia',
  buscar:'Ordenar por precio',favoritos:'Guardar favoritos',oferta:'Copiar el enlace de afiliado',pedido:'Ajustar las unidades',
  comparar:'Comparar dos equipos',entrega:'Consultar tarifas',difusion:'Crear un mensaje',tienda:'Compartir tu tienda',
  comisiones:'Revisar movimientos',studio:'Diseñar una tarjeta',servicios:'Montaje de split',solar:'Instalación solar'
@@ -133,7 +133,7 @@ export function showVideo({box,screen,exit,clip,key}){
  video.src='/assets/academia/'+key+'.mp4?v='+clip.hash;video.load();
 }
 export function reportFile(available,done,name){
- const label=String(name||'Gestor').trim().slice(0,72);
+ const label=String(name||'Comercial').trim().slice(0,72);
  const report={format:'pth-academia-1',label,date:new Date().toISOString(),guides:available.map(g=>[g.id,!!done(g)])};
  return new Blob([JSON.stringify(report)],{type:'application/json'});
 }

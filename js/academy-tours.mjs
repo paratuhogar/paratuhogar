@@ -32,7 +32,7 @@ const sections={
  entrega:'Calcular mensajería',comparar:'Comparar equipos',studio:'Magic Studio',cotizar:'Cotizar y compartir',
  difusion:'Más • Difusión',seguimiento:'Mis oportunidades',pedido:'Ver pedido',historial:'Pedidos • Opciones',
  servicios:'Servicios',garantia:'Pedidos entregados',comisiones:'Mis comisiones',precios:'Precios',ranking:'Inicio • Clasificación',resultados:'Mi dashboard • Resultados',
- puntos:'Mis puntos',actividad:'Actividad de puntos',equipo:'Subgestores',conexion:'Conexión y ahorro de datos',ayuda:'Problemas y mejoras'
+ puntos:'Mis puntos',actividad:'Actividad de puntos',equipo:'Mi equipo',conexion:'Conexión y ahorro de datos',ayuda:'Problemas y mejoras'
 };
 // Synthetic examples for controls that require prior input, another role or a separate page.
 const examples={

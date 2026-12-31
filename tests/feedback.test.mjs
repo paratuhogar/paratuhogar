@@ -17,7 +17,7 @@ function mock(initial=[]){
  return {data:single?result[0]||null:result,error:null};}).then(resolve,reject);}};return q;}};
 }
 test('anonymous and messenger cannot access feedback, including through real handler',async()=>{
- for(const a of [null,{id:'driver',rol:'mensajero'}])await assert.rejects(feedback(mock(),{operation:'list'},a),/gestor/);
+ for(const a of [null,{id:'driver',rol:'mensajero'}])await assert.rejects(feedback(mock(),{operation:'list'},a),/Inicia sesión como comercial/);
  const response=await createHandler({db:mock()})(new Request('https://paratuhogar.org',{method:'POST',body:JSON.stringify({action:'feedback',operation:'list'})}));assert.equal(response.status,401);
 });
 test('gestor, parent, sibling, other team and general administrator see only their own submissions',async()=>{

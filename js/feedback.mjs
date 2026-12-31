@@ -12,8 +12,60 @@ let page='/feedback.html';
 try{const ref=new URL(document.referrer);if(ref.origin===location.origin&&knownPages.has(ref.pathname))page=ref.pathname;}catch{}
 $('page-label').textContent='La fecha y la página se añaden automáticamente.';
 const message=text=>{$('message').textContent=text;};
-function clearPrivate(){generation++;rows=[];cards=new WeakMap();owner=false;next=null;filter='';
+function clearPrivate(){
+ $('team-help').hidden=true;$('team-chat').onclick=null;$('team-name').textContent='';$('team-status').textContent='';
+ generation++;rows=[];cards=new WeakMap();owner=false;next=null;filter='';
  $('search').value='';$('states').replaceChildren();$('summary').textContent='';$('form-result').textContent='';$('list-result').textContent='';screenshot=null;form.reset();$('preview').removeAttribute('src');$('reports').replaceChildren();$('private').hidden=true;dirty=false;}
+function teamPhone(value){
+ const phone=String(value??'').trim().replace(/[ ()-]/g,'');
+ if(/^0?[1-9]\d{7}$/.test(phone))return '53'+phone.slice(-8);
+ if(/^(?:\+|0)?53[1-9]\d{7}$/.test(phone))return phone.slice(-10);
+ return /^\+[1-9]\d{8,14}$/.test(phone)&&!phone.startsWith('+53')?phone.slice(1):'';
+}
+function showTeamHelp(profile){
+ const chat=$('team-chat'),status=$('team-status'),toggle=$('show-report');
+ const name=profile.parent_nombre?.trim(),phone=teamPhone(profile.parent_telefono);
+ $('team-name').textContent=name||'responsable de tu equipo';
+ $('team-help').hidden=false;
+ $('page-title').textContent='Ayuda y reportes';
+ const link=document.querySelector('a[href="#feedback-form"]');
+ link.href='#team-help';link.textContent='Consultar a mi comercial principal';
+ $('report-area').hidden=true;
+ $('kind').options[0].textContent='Reportar un fallo técnico';
+ toggle.onclick=()=>{
+  const area=$('report-area');
+  area.hidden=!area.hidden;
+  toggle.setAttribute('aria-expanded',String(!area.hidden));
+  toggle.textContent=area.hidden?'Reportar un fallo técnico o proponer una mejora':'Cerrar el formulario de reportes';
+  if(!area.hidden)$('kind').focus();
+ };
+ if(!phone||!name||!profile.id||profile.parent_id===profile.id){
+  chat.hidden=true;
+  $('team-guide').textContent='No pudimos verificar el contacto de tu comercial principal. Pídele que revise el teléfono de su cuenta.';
+  return;
+ }
+ // Only the verified session determines the chat. Never forward a report or attachment.
+ chat.onclick=async()=>{
+  if(chat.disabled)return;
+  chat.disabled=true;status.textContent='Verificando el contacto…';
+  try{
+   if(sessionToken!==PTHSecureData.token())throw Error();
+   const current=await PTHSecureData.refresh();
+   if($('private').hidden)return;
+   if(!current||sessionToken!==PTHSecureData.token()||current.id!==profile.id||
+      current.parent_id!==profile.parent_id||current.parent_nombre?.trim()!==name||
+      teamPhone(current.parent_telefono)!==phone){
+    clearPrivate();message('Cambió la cuenta o el contacto de tu comercial principal. Vuelve a abrir esta página.');
+    return;
+   }
+   status.textContent='';
+   location.assign('https://wa.me/'+phone);
+  }catch{
+   if(sessionToken!==PTHSecureData.token()){clearPrivate();message('La sesión cambió. Vuelve a entrar.');}
+   else status.textContent='No pudimos confirmar el contacto. Comprueba tu conexión e inténtalo de nuevo.';
+  }finally{chat.disabled=false;}
+ };
+}
 async function api(body){
  if(sessionToken!==PTHSecureData.token()){clearPrivate();throw Error('La sesión cambió. Vuelve a entrar.');}
  const result=await PTHSecureData.feedback(body);
@@ -34,7 +86,7 @@ function review(row){
  const details=element('details','');
  details.append(element('summary','Responder y cambiar estado'));
  const state=field('Estado',row.status,statuses),priority=field('Prioridad',row.priority,['baja','normal','alta']);
- const response=field('Respuesta que verá el gestor',row.response),note=field('Nota privada · solo para revisión',row.owner_note);
+ const response=field('Respuesta que verá el comercial',row.response),note=field('Nota privada · solo para revisión',row.owner_note);
  const duplicate=field('Referencia del reporte original',row.duplicate_of);
  response.input.maxLength=2000;note.input.maxLength=4000;duplicate.input.maxLength=36;
  response.input.placeholder='Explica qué cambió o qué información necesitas.';
@@ -86,7 +138,7 @@ function report(row){
  }
  if(row.response){
   const reply=element('div','');reply.className='reply';
-  reply.append(element('strong',owner?'Respuesta para el gestor':'Respuesta del equipo'),element('p',row.response));article.append(reply);
+  reply.append(element('strong',owner?'Respuesta para el comercial':'Respuesta del equipo'),element('p',row.response));article.append(reply);
  }
  const tools=element('div','');tools.className='report-tools';
  if(!brief){
@@ -189,8 +241,10 @@ form.onsubmit=async event=>{event.preventDefault();if(busy||imageBusy||!form.rep
  message(error);$('form-result').textContent=error;
 }finally{busy=false;controls.forEach(c=>c.disabled=false);$('submit').removeAttribute('aria-busy');form.elements.kind.onchange();}};
 window.addEventListener('beforeunload',event=>{if(dirty||busy){event.preventDefault();event.returnValue='';}});
-window.addEventListener('storage',event=>{if(event.key==='pth_secure_token'&&sessionToken!==PTHSecureData.token()){clearPrivate();message('La sesión cambió. Vuelve a entrar.');}});
-try{const profile=await PTHSecureData.restore();if(!profile||profile.rol==='mensajero')throw Error('Entra como gestor desde ParaTuHogar para consultar esta sección.');$('private').hidden=false;await load();message('Sección privada.');if(location.hash==='#historial'){$('historial').focus();$('historial').scrollIntoView();}}catch(e){message(e.message);}
+window.addEventListener('storage',event=>{if((!event.key||event.key==='pth_secure_token')&&sessionToken!==PTHSecureData.token()){clearPrivate();message('La sesión cambió. Vuelve a entrar.');}});
+try{const profile=await PTHSecureData.restore();if(!profile||!sessionToken||sessionToken!==PTHSecureData.token()||profile.rol==='mensajero')throw Error('Entra como comercial desde ParaTuHogar para consultar esta sección.');
+ if(profile.parent_id&&!reviewOnly)showTeamHelp(profile);
+ $('private').hidden=false;await load();message('Sección privada.');if(location.hash==='#historial'){$('historial').focus();$('historial').scrollIntoView();}}catch(e){message(e.message);}
 
 window.addEventListener('pagehide',clearPrivate);
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});

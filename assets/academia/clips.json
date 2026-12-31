@@ -401,7 +401,7 @@
   "equipo": {
     "steps": [
       {
-        "caption": "Pulsa Invitar en Subgestores",
+        "caption": "Pulsa Invitar en Mi equipo",
         "rect": [
           287,
           74,
@@ -419,7 +419,7 @@
         ]
       },
       {
-        "caption": "Copia el enlace para tu subgestor",
+        "caption": "Copia el enlace para tu comercial",
         "rect": [
           264,
           345,
@@ -428,8 +428,8 @@
         ]
       }
     ],
-    "bytes": 72949,
-    "hash": "ed34a757cad1b328"
+    "bytes": 74691,
+    "hash": "f5d0924b797de957"
   },
   "conexion": {
     "steps": [
@@ -494,8 +494,8 @@
         ]
       }
     ],
-    "bytes": 67344,
-    "hash": "3e880b21d12c45c1"
+    "bytes": 66384,
+    "hash": "fb90717e5f622776"
   },
   "buscar": {
     "steps": [

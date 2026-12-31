@@ -92,7 +92,7 @@ export function calculateOrderProfit(order = {}, products = []) {
   if (!hasValue(order.total) || revenue < deliveryCost || commission < 0 || deliveryCost < 0) issues.push('Importes de venta o costos inválidos');
   const split = number(order.comision_parent) + number(order.comision_subgestor);
   if (number(order.comision_parent) < 0 || number(order.comision_subgestor) < 0) issues.push('Reparto comercial negativo');
-  if (split > 0 && Math.abs(split - commission) > 0.01) issues.push('El reparto gestor/subgestor no coincide con la bolsa comercial');
+  if (split > 0 && Math.abs(split - commission) > 0.01) issues.push('El reparto entre el comercial principal y su equipo no coincide con la bolsa comercial');
   const averageUnitPrice = (revenue - deliveryCost) / (quantity || 1);
   const ledgerPresent = number(order.tarifa_lineas) > 0;
   const systemFee = ledgerPresent

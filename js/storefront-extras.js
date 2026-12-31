@@ -88,7 +88,7 @@ async function deleteOrderMaster() {
     if (!id) return;
 
     // Confirmación de seguridad
-    const confirmacion = confirm("⚠️ ¡ADVERTENCIA DE SEGURIDAD! ⚠️\n\nEstás a punto de ELIMINAR este pedido permanentemente de la base de datos.\n\n- Desaparecerá del historial.\n- Desaparecerá de la nómina del gestor.\n- No se puede deshacer.\n\n¿Estás seguro de borrarlo?");
+    const confirmacion = confirm("⚠️ ¡ADVERTENCIA DE SEGURIDAD! ⚠️\n\nEstás a punto de ELIMINAR este pedido permanentemente de la base de datos.\n\n- Desaparecerá del historial.\n- Desaparecerá de la nómina del comercial.\n- No se puede deshacer.\n\n¿Estás seguro de borrarlo?");
 
     if (!confirmacion) return;
 
@@ -397,7 +397,7 @@ function renderAgentTeamTable() {
     }
 
     if (listaFiltrada.length === 0) {
-        container.innerHTML = `<tr><td colspan="5" class="p-10 text-center text-gray-400 text-xs font-bold uppercase italic">No se encontraron gestores.</td></tr>`;
+        container.innerHTML = `<tr><td colspan="5" class="p-10 text-center text-gray-400 text-xs font-bold uppercase italic">No se encontraron comerciales.</td></tr>`;
         return;
     }
 
@@ -514,7 +514,7 @@ async function sendWelcomeBackMsg(id, nombre, telefono, password) {
 
     const mensaje = `¡Hola *${nombre}*! 👋 Te escribo del equipo de *ParaTuHogar*.
 
-Vimos que tienes tu cuenta de gestor activa, pero hace un tiempito no nos visitas. Queríamos recordarte que estamos aquí para apoyarte. Si tienes alguna duda sobre cómo vender, cómo hacer los pedidos o sobre los equipos, *¡pregúntanos sin pena ninguna!* Estamos para ayudarte a hacer dinero. 🤝
+Vimos que tienes tu cuenta de comercial activa, pero hace un tiempito no nos visitas. Queríamos recordarte que estamos aquí para apoyarte. Si tienes alguna duda sobre cómo vender, cómo hacer los pedidos o sobre los equipos, *¡pregúntanos sin pena ninguna!* Estamos para ayudarte a hacer dinero. 🤝
 
 📌 *TUS DATOS DE ACCESO:*
 👤 *Usuario:* ${nombre}
@@ -549,7 +549,7 @@ function sendCredentialsWA(agentId) {
     const gestor = globalAgentsList.find(g => g.id === agentId);
 
     if (!gestor) {
-        alert("❌ No se encontró la información del gestor.");
+        alert("❌ No se encontró la información del comercial.");
         return;
     }
 

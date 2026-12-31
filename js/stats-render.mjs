@@ -1,6 +1,6 @@
-import { aggregateByProduct, aggregatePeriod, calculateOrderProfit, statusKind } from './stats-finance.mjs?v=20260928-finance-3';
+import { aggregateByProduct, aggregatePeriod, calculateOrderProfit, statusKind } from './stats-finance.mjs?v=20261231-ayuda1';
 import { distinctValues, filterOrders } from './stats-data.mjs?v=20260928-finance-3';
-import { buildChartModels, explainMetric, filterSourceRows } from './stats-charts.mjs?v=20260928-finance-3';
+import { buildChartModels, explainMetric, filterSourceRows } from './stats-charts.mjs?v=20261231-ayuda1';
 import {renderGoogleReports,sourceLabel} from './stats-google.mjs?v=20260928-google-1';
 
 const money = value => value == null ? '—' : `$${Number(value).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -66,7 +66,7 @@ export function renderFinance(args) {
   const auditRows = details.map(({ order, result }) => [escapeHtml(order.orden_dia || order.id), escapeHtml(order.producto), money(result.revenue), money(result.providerCost), money(result.deliveryCost), `${money(result.commission)}<small class="kpi-foot"> Bolsa completa; incluye sobreprecio y reparto</small>`, `${money(result.systemFee)}<small class="kpi-foot"> ${result.feeSource === 'ledger' ? 'Libro contable' : 'Reconstruida'}</small>`, `<span class="${tone(result.profit)}">${money(result.profit)}</span>`, escapeHtml(result.issues.length ? result.issues.join('; ') : 'Provisional: costo actual del catálogo')]);
   return `${heading('Ganancia de Ángel', 'Venta − proveedor − mensajería − bolsa comercial completa − tarifa del sistema.')}${qualityNotice(finance)}
     <div class="kpi-grid">${profitCard(finance)}${kpi('Margen calculable', finance.margin === null ? '—' : `${finance.margin}%`, 'margin', 'Solo ventas de pedidos calculables', tone(finance.margin))}${kpi('Bolsa comercial descontada', money(finance.commission), 'commission', 'Pedidos incluidos en el subtotal', 'amber')}${kpi('Tarifa del sistema descontada', money(finance.systemFee), 'systemFee', 'Pagada o pendiente · mismo gasto', 'cyan')}</div>
-    <div class="chart-grid" style="margin-top:14px">${chart('daily', 'Resultado diario', 'Los huecos indican que no hay ganancia calculable.')}<section class="stats-card"><h3>Conciliación del subtotal calculable</h3>${table(['Concepto', 'USD'], [['Ventas incluidas', money(finance.calculableRevenue)], ['Proveedor', money(-finance.providerCost)], ['Mensajería', money(-finance.deliveryCost)], ['Bolsa comercial (gestor y subgestor)', money(-finance.commission)], ['Tarifa del sistema', money(-finance.systemFee)], ['Ganancia provisional', money(finance.profit)]])}${help('commission')}</section></div>
+    <div class="chart-grid" style="margin-top:14px">${chart('daily', 'Resultado diario', 'Los huecos indican que no hay ganancia calculable.')}<section class="stats-card"><h3>Conciliación del subtotal calculable</h3>${table(['Concepto', 'USD'], [['Ventas incluidas', money(finance.calculableRevenue)], ['Proveedor', money(-finance.providerCost)], ['Mensajería', money(-finance.deliveryCost)], ['Bolsa comercial (principal y equipo)', money(-finance.commission)], ['Tarifa del sistema', money(-finance.systemFee)], ['Ganancia provisional', money(finance.profit)]])}${help('commission')}</section></div>
     <section class="stats-card" style="margin-top:14px"><h3>Pendientes de comprobar · ${pending.length}</h3>${table(['Pedido', 'Producto', 'Motivo'], pending.map(({order,result}) => [escapeHtml(order.orden_dia || order.id), escapeHtml(order.producto), escapeHtml(result.issues.join('; '))]))}</section>
     <details class="stats-card" style="margin-top:14px"><summary>Ver cálculo pedido por pedido · ${details.length}</summary>${table(['Pedido','Producto','Venta','Proveedor','Mensajería','Bolsa comercial','Sistema','Ganancia','Calidad'], auditRows)}</details>`;
 }
@@ -81,7 +81,7 @@ export function renderOrders({ orders = [], filters = {} }) {
   });
   return `${heading('Pedidos y entrega', 'Pendientes dentro del periodo y filtros seleccionados.')}<div class="source-grid">${Object.entries(buckets).map(([title,rows]) => `<section class="stats-card"><h3>${title}</h3><strong class="kpi-value amber">${rows.length}</strong>${rows.slice(0,5).map(order => `<p>${escapeHtml(order.orden_dia || order.id)} · ${escapeHtml(order.producto)} · ${money(order.total)}</p>`).join('')}${help('pending')}</section>`).join('')}</div>
     <div class="chart-grid" style="margin:14px 0">${chart('statuses','Estado de los pedidos','Entregados, pendientes y cancelados.','pending')}${chart('hourly','Hora de llegada','Hora de creación del pedido en La Habana.','pending')}</div>
-    <details class="stats-card"><summary>Ver todos los pedidos · ${visible.length}</summary>${table(['Fecha','Pedido','Estado','Gestor','Entrega','Total'], visible.map(order => [escapeHtml(new Date(order.fecha).toLocaleString('es-ES',{timeZone:'America/Havana'})), escapeHtml(order.orden_dia || order.id), escapeHtml(order.estado), escapeHtml(order.gestor), escapeHtml(order.tipo_entrega), money(order.total)]))}</details>`;
+    <details class="stats-card"><summary>Ver todos los pedidos · ${visible.length}</summary>${table(['Fecha','Pedido','Estado','Comercial','Entrega','Total'], visible.map(order => [escapeHtml(new Date(order.fecha).toLocaleString('es-ES',{timeZone:'America/Havana'})), escapeHtml(order.orden_dia || order.id), escapeHtml(order.estado), escapeHtml(order.gestor), escapeHtml(order.tipo_entrega), money(order.total)]))}</details>`;
 }
 
 export function renderProducts({ orders = [], products = [], filters = {} }) {
@@ -99,8 +99,8 @@ export function renderManagers({ orders = [], filters = {} }) {
     row.sales += Number(order.total || 0); row.orders++; row.commission += Number(order.comision_total || 0); map.set(key,row);
   }
   const rows = [...map.values()].sort((a,b) => b.sales-a.sales);
-  return `${heading('Quién vende más', 'Las ventas de subgestores se atribuyen al gestor principal registrado en el pedido.')}<div class="notice">La bolsa comercial incluye el sobreprecio del gestor y su reparto con el subgestor. La ganancia de Ángel usa costos actuales y excluye pedidos con incidencias.</div>${chart('managers','Ranking de vendedores','Ventas entregadas y ganancia calculable de Ángel.')}
-    <section class="stats-card" style="margin-top:14px">${table(['Gestor','Pedidos entregados','Ventas','Ticket medio','Bolsa comercial'], rows.map(row => [escapeHtml(row.name),number(row.orders),money(row.sales),money(row.sales/row.orders),money(row.commission)]))}${help('commission')}</section>`;
+  return `${heading('Quién vende más', 'Las ventas de comerciales del equipo se atribuyen al comercial principal registrado en el pedido.')}<div class="notice">La bolsa comercial incluye el sobreprecio del comercial y su reparto con el comercial del equipo. La ganancia de Ángel usa costos actuales y excluye pedidos con incidencias.</div>${chart('managers','Ranking de vendedores','Ventas entregadas y ganancia calculable de Ángel.')}
+    <section class="stats-card" style="margin-top:14px">${table(['Comercial','Pedidos entregados','Ventas','Ticket medio','Bolsa comercial'], rows.map(row => [escapeHtml(row.name),number(row.orders),money(row.sales),money(row.sales/row.orders),money(row.commission)]))}${help('commission')}</section>`;
 }
 
 export function renderMarketing({ snapshot, filters = {} }) {

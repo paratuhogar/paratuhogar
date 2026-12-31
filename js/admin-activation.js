@@ -43,7 +43,7 @@
         const box = document.createElement('div');
         box.className = 'activation-info';
         box.append(node('strong', row.nombre || 'Sin nombre'), node('span', row.telefono || 'Sin teléfono'));
-        const team = row.parent_id ? 'Subgestor · Equipo de ' + (parent?.nombre || 'gestor no disponible') : 'Gestor principal';
+        const team = row.parent_id ? 'Equipo de ' + (parent?.nombre || 'comercial no disponible') : 'Comercial principal';
         box.append(node('p', team, 'admin-note'));
         return box;
     }
@@ -68,9 +68,9 @@
             const label = row.estado === 'activo' && !active(row) ? 'Inactiva' : labels[row.estado];
             item.append(node('span', label, active(row) ? 'activation-state is-active' : 'activation-state'));
             if (row.parent_id && !principal(parent)) {
-                box.append(node('p', parent ? 'El gestor principal debe estar activo.' : 'Revisa el vínculo con el gestor principal.', 'activation-warning'));
+                box.append(node('p', parent ? 'El comercial principal debe estar activo.' : 'Revisa el vínculo con el comercial principal.', 'activation-warning'));
             } else if (!row.parent_id && row.estado === 'pendiente_subgestor') {
-                box.append(node('p', 'Falta el vínculo con el gestor principal.', 'activation-warning'));
+                box.append(node('p', 'Falta el vínculo con el comercial principal.', 'activation-warning'));
             } else if (!active(row)) {
                 const action = row.estado.startsWith('pendiente') ? 'Activar' : 'Reactivar';
                 const button = node('button', action, 'admin-control activation-primary');
@@ -118,8 +118,8 @@
     function review(state, row, parent, action) {
         if (!current(state) || state.saving || dialog.open) return;
         get('question').textContent = '¿' + action + ' esta cuenta?';
-        const message = parent ? 'Conservará su gestor principal y podrá entrar con su contraseña.'
-            : 'Podrá entrar con su contraseña de gestor.';
+        const message = parent ? 'Conservará su comercial principal y podrá entrar con su contraseña.'
+            : 'Podrá entrar con su contraseña de comercial.';
         get('details').replaceChildren(info(row, parent), node('p', message, 'admin-note'));
         save.textContent = 'Confirmar activación';
         save.onclick = () => commit(state, row, parent);
@@ -143,7 +143,7 @@
                 const check = await table().select('id,estado,activo,parent_id').eq('id', parent.id).maybeSingle();
                 if (check.error) throw check.error;
                 if (check.data?.id !== parent.id || !principal(check.data)) {
-                    message = 'El gestor principal ya no está disponible. Actualiza las cuentas antes de continuar.';
+                    message = 'El comercial principal ya no está disponible. Actualiza las cuentas antes de continuar.';
                     return;
                 }
             }

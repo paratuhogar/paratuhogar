@@ -1,5 +1,5 @@
 // Only requested by Mi perfil → Avisos, never on a normal catalogue visit.
-import {capability} from './admin-push.mjs?v=20261002-reminders1';
+import {capability} from './admin-push.mjs?v=20261231-ayuda1';
 import {adminPushRegistration} from './admin-push-registration.mjs?v=20261006-ready1';
 const url='https://ljqwaovevfatkiigirhf.supabase.co/functions/v1/seller-push';
 const groups=[

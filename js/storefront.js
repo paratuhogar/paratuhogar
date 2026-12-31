@@ -50,7 +50,7 @@
             }
             if (!activeSession) return;
 
-            const reportedBy = payload.new?.reportado_por || 'Otro gestor';
+            const reportedBy = payload.new?.reportado_por || 'Otro comercial';
             if (reportedBy === activeSession.name) return;
 
             const phoneDigits = String(payload.new?.telefono || '').replace(/\D/g, '');
@@ -827,6 +827,8 @@ async function processRegister() {
             const button = document.getElementById(id);
             if (button) button.style.display = isSubgestor || localDisplay ? 'none' : 'flex';
         }
+        const helpLabel = document.querySelector('#work-feedback-link span');
+        if (helpLabel) helpLabel.textContent = isSubgestor ? 'Ayuda y reportes' : 'Problemas y mejoras';
         const btnSub = document.getElementById('btn-open-subgestores');
         const btnPrices = document.getElementById('btn-dash-precios');
         const btnAutoAssign = document.getElementById('btn-auto-assign-subcommissions');
@@ -2822,7 +2824,7 @@ function loadGestorOrder() {
     css.fetchPriority = script.fetchPriority = 'low';
     css.rel = 'stylesheet';
     css.href = '/css/gestor-order.css?v=20261222-academia4';
-    script.src = '/js/gestor-order.js?v=20261223-puntos2';
+    script.src = '/js/gestor-order.js?v=20261231-ayuda1';
     let loaded = 0;
     css.onerror = script.onerror = fallback;
     css.onload = script.onload = () => {
@@ -5238,7 +5240,7 @@ function requestCommissionSettlement() {
         const contact = getCommissionSettlementContact();
         const phone = String(contact.phone || '').replace(/\D/g, '');
         if (!phone) return alert('No está registrado el teléfono de tu comercial. Contacta con él directamente.');
-        const message = `Hola ${contact.name}, deseo solicitar el cobro de mis comisiones disponibles por $${data.pendingTotal.toFixed(2)} USD. Por favor, revisa mi nómina de subgestor.`;
+        const message = `Hola ${contact.name}, deseo solicitar el cobro de mis comisiones disponibles por $${data.pendingTotal.toFixed(2)} USD. Por favor, revisa mi nómina del equipo.`;
         window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
         return;
     }
@@ -5398,7 +5400,7 @@ async function loadBeatrizPayoutRequests() {
         const requested = new Date(item.creado_en).toLocaleString('es-CU', { timeZone:'America/Havana', dateStyle:'short', timeStyle:'short' });
         const net = getPayoutRequestNet(item);
         const amounts = `<span class="block">${['pendiente','procesando'].includes(item.estado) ? 'Neto a pagar' : item.neto_pagado_usd != null ? 'Neto pagado' : 'Importe registrado'} $${net.toFixed(2)}</span><span class="mt-1 block text-[10px] font-bold text-slate-500">Solicitado $${Number(item.importe_usd).toFixed(2)} · Adelantado $${Number(item.adelantado_usd || 0).toFixed(2)} · Descuento nómina −$${Number(item.descuento_nomina_usd || 0).toFixed(2)}</span>${item.motivo_descuento_nomina ? `<span class="mt-2 block text-[10px] text-amber-800">${gestorSafeText(item.motivo_descuento_nomina)}</span>` : ''}`;
-        const role = item.tipo_solicitante === 'subgestor' ? `<span class="block text-[8px] font-black uppercase text-violet-600">Subgestor de ${gestorSafeText(item.parent_nombre || 'gestor')}</span>` : '<span class="block text-[8px] font-black uppercase text-slate-400">Gestor principal</span>';
+        const role = item.tipo_solicitante === 'subgestor' ? `<span class="block text-[8px] font-black uppercase text-violet-600">Equipo de ${gestorSafeText(item.parent_nombre || 'comercial principal')}</span>` : '<span class="block text-[8px] font-black uppercase text-slate-400">Comercial principal</span>';
         const actions = item.estado === 'pendiente'
             ? `<button onclick="managePayoutRequest('${item.id}','procesando')" class="rounded-lg bg-blue-50 px-2 py-2 text-[8px] font-black uppercase text-blue-700">Procesar</button> <button onclick="managePayoutRequest('${item.id}','pagado',${net})" class="rounded-lg bg-emerald-600 px-2 py-2 text-[8px] font-black uppercase text-white">Pagado</button>`
             : item.estado === 'procesando' ? `<button onclick="managePayoutRequest('${item.id}','pagado',${net})" class="rounded-lg bg-emerald-600 px-2 py-2 text-[8px] font-black uppercase text-white">Marcar pagado</button>` : '—';
@@ -5455,7 +5457,7 @@ function downloadCommissionStatement() {
     const csvEscape = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
     const summary = [
         ['RESUMEN DE COMISIONES'],
-        ['Gestor', window.gestorName || ''],
+        ['Comercial', window.gestorName || ''],
         ['Generado', new Date().toLocaleString('es-CU',{timeZone:'America/Havana'})],
         ['Saldo disponible USD', data.pendingTotal.toFixed(2)],
         ['Liquidado USD', data.paidTotal.toFixed(2)],
@@ -5473,7 +5475,7 @@ function downloadCommissionStatement() {
     const blobUrl = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = blobUrl;
-    link.download = `Resumen_pagos_comisiones_${String(window.gestorName || 'gestor').replace(/[^a-z0-9]+/gi, '_')}.csv`;
+    link.download = `Resumen_pagos_comisiones_${String(window.gestorName || 'comercial').replace(/[^a-z0-9]+/gi, '_')}.csv`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -5952,7 +5954,7 @@ function openProtectionFollowups() {
 function renderGestorHome({ ventas = [], pendientes = [] }) {
     prepareGestorDashboardLayout();
 
-    const firstName = (window.gestorName || 'gestor').trim().split(/\s+/)[0];
+    const firstName = (window.gestorName || 'comercial').trim().split(/\s+/)[0];
     const now = new Date();
     const dateLabel = now.toLocaleDateString('es-CU', {
         weekday: 'long',
@@ -6163,7 +6165,7 @@ function buildWarrantyWhatsAppMessage(order, warranty, formData, caseId) {
 
 *Caso:* ${caseId ? String(caseId).slice(0, 8).toUpperCase() : 'Recién creado'}
 *Pedido:* ${order.orden_dia || order.id}
-*Gestor:* ${window.gestorName || order.gestor || 'Gestor'}
+*Comercial:* ${window.gestorName || order.gestor || 'Comercial'}
 *Cliente:* ${order.cliente || 'No informado'}
 *Teléfono:* ${order.telefono || 'No informado'}
 *Producto:* ${order.producto || 'No informado'}
@@ -6183,7 +6185,7 @@ ${formData.problema}
 *Instalación:* ${formData.instalacion_tecnica}
 *Factura/certificado:* ${formData.tiene_factura}
 *Solución esperada:* ${formData.solucion_esperada || 'No informada'}
-*Notas del gestor:* ${formData.notas_gestor || 'Sin notas'}
+*Notas del comercial:* ${formData.notas_gestor || 'Sin notas'}
 
 Solicito indicaciones para coordinar el caso con el proveedor.
 
@@ -6947,7 +6949,7 @@ async function approveAndWelcomeGestor(id, nombre, telefono, password) {
         // 4. Construir el mensaje exacto que pediste (Con Grupo de WA)
         const mensaje = `¡Hola *${nombre}*! 👋 Te escribo del equipo de *ParaTuHogar*.
 
-Vimos que solicitaste unirte como gestor y tu cuenta ya está activa. Queríamos darte la bienvenida y recordarte que estamos aquí para apoyarte. Si tienes alguna duda sobre cómo vender, cómo hacer los pedidos o sobre los equipos, *¡pregúntanos sin pena ninguna!* Estamos para ayudarte a hacer dinero. 🤝
+Vimos que solicitaste unirte como comercial y tu cuenta ya está activa. Queríamos darte la bienvenida y recordarte que estamos aquí para apoyarte. Si tienes alguna duda sobre cómo vender, cómo hacer los pedidos o sobre los equipos, *¡pregúntanos sin pena ninguna!* Estamos para ayudarte a hacer dinero. 🤝
 
 📌 *TUS DATOS DE ACCESO:*
 👤 *Usuario:* ${nombre}
@@ -6968,7 +6970,7 @@ Aquí enviamos información importante, nuevas ofertas y material de ventas:
 ¡Anímate a probarlo hoy! Quedo al pendiente por si necesitas ayuda. 😉`;
 
         // 5. Refrescar la tabla y abrir WhatsApp
-        alert(`✅ Gestor activado. Se abrirá WhatsApp para enviar el mensaje.`);
+        alert(`✅ Comercial activado. Se abrirá WhatsApp para enviar el mensaje.`);
         loadPendingGestores(); // Recarga la lista para que desaparezca de "Pendientes"
 
         // --- LÓGICA INTELIGENTE PARA ABRIR WHATSAPP DIRECTO ---
@@ -6984,13 +6986,13 @@ if (isMobile) {
 
     } catch (e) {
         console.error("Error al aprobar gestor:", e);
-        alert("Ocurrió un error al intentar aprobar al gestor.");
+        alert("Ocurrió un error al intentar aprobar al comercial.");
     }
 }
 
 // --- FUNCIÓN PARA ELIMINAR GESTORES ---
 async function removeGestor(id, nombre) {
-    if (!confirm(`¿Vas a dar de baja a ${nombre}?\n\nSi el gestor tiene ventas, no se borrará para proteger los datos, pero pasará a estado BLOQUEADO y desaparecerá de esta lista.`)) return;
+    if (!confirm(`¿Vas a dar de baja a ${nombre}?\n\nSi el comercial tiene ventas, no se borrará para proteger los datos, pero pasará a estado BLOQUEADO y desaparecerá de esta lista.`)) return;
 
     try {
         // --- INTENTO 1: BORRADO FÍSICO ---
@@ -7003,7 +7005,7 @@ async function removeGestor(id, nombre) {
 
         // Verificamos si 'data' tiene contenido. Si data.length > 0, es que SÍ se borró.
         if (data && data.length > 0) {
-            alert("✅ Gestor eliminado permanentemente (Cuenta limpia sin ventas).");
+            alert("✅ Comercial eliminado permanentemente (Cuenta limpia sin ventas).");
             loadPendingGestores(); // Recargamos la tabla
             return;
         }
@@ -7020,7 +7022,7 @@ async function removeGestor(id, nombre) {
 
         if (updateError) throw updateError;
 
-        alert(`⚠️ Este gestor tiene historial de ventas y no se puede borrar.\n✅ ACCIÓN ALTERNATIVA: Se ha cambiado su estado a 'BLOQUEADO' y ya no tendrá acceso ni aparecerá aquí.`);
+        alert(`⚠️ Este comercial tiene historial de ventas y no se puede borrar.\n✅ ACCIÓN ALTERNATIVA: Se ha cambiado su estado a 'BLOQUEADO' y ya no tendrá acceso ni aparecerá aquí.`);
 
         loadPendingGestores(); // Recargamos la tabla
 
@@ -7040,7 +7042,7 @@ function clearAdminCommissions() {
     const button = document.getElementById('admin-commission-toggle');
     if (!button) return;
     button.disabled = true;
-    button.textContent = 'Ver por gestor';
+    button.textContent = 'Ver por comercial';
     button.setAttribute('aria-expanded', 'false');
     document.getElementById('admin-commission-detail').hidden = true;
     document.getElementById('admin-commission-seller').replaceChildren();
@@ -7066,7 +7068,7 @@ async function loadAdminCommissions(recent, isCurrent) {
         let total = 0;
         for (const order of rows) {
             if (order.estado !== 'Entregado' || isCommissionPaid(order) || !(Number(order.comision_total) > 0)) continue;
-            const name = order.gestor || 'Sin gestor';
+            const name = order.gestor || 'Sin comercial';
             if (!adminCommissions.has(name)) adminCommissions.set(name, {amount:0, lines:[]});
             const group = adminCommissions.get(name);
             const cents = Math.round(Number(order.comision_total) * 100);
@@ -7075,7 +7077,7 @@ async function loadAdminCommissions(recent, isCurrent) {
             total += cents;
         }
         document.getElementById('m-stat-deuda').textContent = commissionDollars(total);
-        select.add(new Option('Elige un gestor', ''));
+        select.add(new Option('Elige un comercial', ''));
         for (const name of [...adminCommissions.keys()].sort((a,b) => a.localeCompare(b,'es'))) {
             select.add(new Option(name + ' · ' + commissionDollars(adminCommissions.get(name).amount), name));
         }
@@ -7096,7 +7098,7 @@ function toggleAdminCommissions() {
     const button = document.getElementById('admin-commission-toggle');
     detail.hidden = !detail.hidden;
     button.setAttribute('aria-expanded', String(!detail.hidden));
-    button.textContent = detail.hidden ? 'Ver por gestor' : 'Ocultar desglose';
+    button.textContent = detail.hidden ? 'Ver por comercial' : 'Ocultar desglose';
     if (!detail.hidden) renderAdminCommissionLines();
 }
 
@@ -7396,7 +7398,7 @@ function renderAdminLogistica(page = 0) {
                         ? `<span class="text-xs font-bold">Comisión ${isCommissionPaid(p) ? 'pagada' : 'por pagar'} · $${Number(p.comision_total).toFixed(2)}</span>` : ''}
 
                     <!-- Botón Contactar Gestor -->
-                    <button data-gestor="${escapeDetailText(p.gestor ?? '')}" onclick="alert('Gestor: ' + this.dataset.gestor)" class="text-[9px] text-gray-400 hover:text-green-500 flex items-center gap-1 font-bold transition-colors">
+                    <button data-gestor="${escapeDetailText(p.gestor ?? '')}" onclick="alert('Comercial: ' + this.dataset.gestor)" class="text-[9px] text-gray-400 hover:text-green-500 flex items-center gap-1 font-bold transition-colors">
                         <i class="fab fa-whatsapp"></i> Contactar
                     </button>
 
@@ -7487,7 +7489,7 @@ function populateLogisticaFilters() {
     selectProv.innerHTML = '<option value="TODOS">Todos los Proveedores</option>' +
                           proveedores.map(p => `<option value="${escapeDetailText(p)}">${escapeDetailText(p)}</option>`).join('');
 
-    selectGest.innerHTML = '<option value="TODOS">Todos los Gestores</option>' +
+    selectGest.innerHTML = '<option value="TODOS">Todos los Comerciales</option>' +
                           gestores.map(g => `<option value="${escapeDetailText(g)}">${escapeDetailText(g)}</option>`).join('');
 
     // 4. RESTAURAR: Volver a seleccionar lo que el usuario tenía puesto
@@ -9361,13 +9363,13 @@ async function exportLogisticaExcel() {
         "Dirección": p.direccion,   // ¡Muy importante para logística!
         "Proveedor": p.proveedor || 'General',
         "Producto": p.producto,
-        "Gestor": p.gestor,
+        "Comercial": p.gestor,
         "Total Venta": p.total,
         "Productos (antes del descuento)": p.subtotal_productos ?? '',
         "Descuento productos": p.descuento_productos ?? '',
         "Cupón": p.cupon_codigo || '',
         "Mensajería": p.costo_mensajeria,
-        "Comisión Gestor": p.comision_total,
+        "Comisión del comercial": p.comision_total,
         "Estado Actual": p.estado,  // Saldrá el texto limpio (ej: "Pendiente")
         "Mensajero asignado": p.mensajero_id ? (courierNames.get(p.mensajero_id) || 'Nombre no disponible') : 'Sin asignar',
         "Pago Comisión": p.pago_gestor || 'Pendiente'
@@ -9965,7 +9967,7 @@ async function openSellerAcademy(trigger,focus,contextStep) {
     if (!id || trigger.disabled) return;
     trigger.setAttribute('aria-busy','true');
     try {
-        const academy=await import('./academy.mjs?v=20261229-posventa3');
+        const academy=await import('./academy.mjs?v=20261231-ayuda1');
         if (sellerAcademyAccount()===id) await academy.open({id,trigger,current:sellerAcademyAccount,focus,contextStep});
     } catch {
         if (sellerAcademyAccount()===id) alert('No pudimos abrir la Academia. Comprueba tu conexión e inténtalo de nuevo.');
@@ -9974,7 +9976,7 @@ async function openSellerAcademy(trigger,focus,contextStep) {
 function loadShopFeature(name) {
     if (!shopFeatures.has(name)) shopFeatures.set(name,new Promise((resolve,reject)=>{
         const script = document.createElement('script');
-        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261229-tvrojo1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
+        script.src = '/js/' + name + '.js?v=' + (name==='gestor-panel'?'20261231-ayuda1':name==='shop-options'?'20261221-diseno1':'20261219-entrega1');
         script.onload = resolve;
         script.onerror = () => {shopFeatures.delete(name);script.remove();reject(Error('Feature unavailable'));};
         document.head.append(script);
@@ -10112,7 +10114,7 @@ function applyLockedFeatures() {
             btnPdf.onclick = function() { downloadCatalogPDF(); };
         }
     } else {
-        lockButton(btnPdf, "Catálogo PDF", 0, "Inicia sesión como gestor para acceder.");
+        lockButton(btnPdf, "Catálogo PDF", 0, "Inicia sesión como comercial para acceder.");
     }
 
     // MAGIC STUDIO: disponible para todos los gestores y administradores
@@ -10123,11 +10125,11 @@ function applyLockedFeatures() {
         if(btnStudio) {
             btnStudio.className = "flex-1 xl:flex-none py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white border border-purple-400 flex items-center justify-center gap-2 shadow-lg shadow-purple-500/30 transition-all hover:scale-105 active:scale-95 cursor-pointer";
             btnStudio.innerHTML = `<span class="material-symbols-outlined text-xl">auto_fix</span><span class="hidden md:inline text-xs font-black">Magic Studio</span>`;
-            btnStudio.title = "Magic Studio - Activo para todos los gestores";
+            btnStudio.title = "Magic Studio - Activo para todos los comerciales";
             btnStudio.onclick = function() { goToStudio(); };
         }
     } else {
-        lockButton(btnStudio, "Magic Studio", 0, "Inicia sesión como gestor para acceder.");
+        lockButton(btnStudio, "Magic Studio", 0, "Inicia sesión como comercial para acceder.");
     }
 }
 
@@ -10943,7 +10945,7 @@ function showDashSection(section) {
         const esSubgestor = Boolean(window.currentUserData?.parent_id);
         const textoSecreto = esSubgestor
             ? `Estos son los precios, productos visibles y comisiones asignados por tu comercial.
-               <br><b>No puedes modificarlos.</b> Cualquier ajuste debes coordinarlo directamente con tu comercial.`
+               <br><b>No puedes modificarlos.</b> Si necesitas un ajuste o tienes dudas, <a class="underline font-bold" href="feedback.html#team-help">consulta a tu comercial principal</a>.`
             : `Puedes aumentar el precio de los equipos flexibles. La diferencia se suma a tu comisión. Guarda cada cambio para que se vea en tu tienda.`;
 
         const pricingTitle = document.querySelector('#sub-dash-precios h3');
@@ -11044,7 +11046,7 @@ async function renderGestorPricing() {
             : `<div>
                     <!-- INTERRUPTOR VISIBILIDAD PARA EL SUBGESTOR (AUTO-GUARDADO AL CAMBIAR) -->
                     <div class="flex justify-between items-center mb-2 border-b border-gray-150 pb-2">
-                        <label for="input-visible-${p.id}" class="text-[9px] font-black uppercase text-indigo-400">Mostrar a mis subgestores</label>
+                        <label for="input-visible-${p.id}" class="text-[9px] font-black uppercase text-indigo-400">Mostrar a mi equipo</label>
                         <label class="relative inline-flex items-center cursor-pointer select-none">
                             <input type="checkbox" id="input-visible-${p.id}" ${visibleSubgestor ? 'checked' : ''} onchange="saveMyPrice('${p.id}', ${p.precio}, ${p.comision}, event)" class="sr-only peer">
                             <div class="w-7 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-emerald-500"></div>
@@ -11052,7 +11054,7 @@ async function renderGestorPricing() {
                     </div>
 
                     <div class="flex justify-between items-center mb-1">
-                        <label for="input-sub-com-${p.id}" class="text-[9px] font-black uppercase text-purple-400">Para el subgestor (USD)</label>
+                        <label for="input-sub-com-${p.id}" class="text-[9px] font-black uppercase text-purple-400">Para el comercial del equipo (USD)</label>
                         <span id="gain-label-${p.id}" class="text-[9px] font-bold text-emerald-500">
                             Para ti $${(gananciaTotal - comisionSubgestor).toFixed(2)}
                         </span>
@@ -11218,7 +11220,7 @@ window.saveMyPrice = async function(prodId, basePrice, baseComm, event) {
         if(expected.length>1){
             if(!choice?.value)return priceStatus(editor,'Selecciona una configuración antes de guardar.','#92400e');
             if(!window.confirm('¿Conservar esta configuración? Precio $'+payload.price+', comisión $'+payload.share+
-                ', '+(payload.visible?'visible':'oculto')+' para subgestores. Se archivarán las anteriores.'))return;
+                ', '+(payload.visible?'visible':'oculto')+' para comerciales del equipo. Se archivarán las anteriores.'))return;
             payload.confirm=true;
         }
     }
@@ -11443,7 +11445,7 @@ async function verificarDuenioAlEscribir(telefono) {
             const hasOtherOwner = Boolean(binding?.agent_name && !isCurrentOwner);
             status.className = `mt-2 rounded-xl border px-3 py-2 text-[10px] font-black leading-relaxed ${isCurrentOwner ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : hasOtherOwner ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-blue-200 bg-blue-50 text-blue-700'}`;
             if (isInternal && isCurrentOwner) {
-                status.textContent = '🔐 Este cliente es tuyo sin fecha de vencimiento. Mantén el seguimiento para que otro gestor no tenga la oportunidad de recuperarlo con un nuevo cierre.';
+                status.textContent = '🔐 Este cliente es tuyo sin fecha de vencimiento. Mantén el seguimiento para que otro comercial no tenga la oportunidad de recuperarlo con un nuevo cierre.';
             } else if (isInternal && hasOtherOwner) {
                 status.textContent = `ℹ️ Cliente atendido anteriormente por ${binding.agent_name}. Si tú realizas el cierre completo, esta venta, la comisión y la nueva protección serán tuyas.`;
             } else {

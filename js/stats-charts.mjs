@@ -1,4 +1,4 @@
-import { aggregateByProduct, calculateOrderProfit, statusKind } from './stats-finance.mjs?v=20260928-finance-3';
+import { aggregateByProduct, calculateOrderProfit, statusKind } from './stats-finance.mjs?v=20261231-ayuda1';
 
 const LABELS = {
   revenue: {
@@ -7,7 +7,7 @@ const LABELS = {
   },
   profit: {
     title: 'Ganancia neta de Ángel',
-    body: 'Ventas entregadas menos mensajería, costo del proveedor, bolsa comercial completa (comisión base y sobreprecio del gestor) y tarifa del sistema. El reparto con el subgestor no se descuenta de nuevo. Los pedidos con incidencias se excluyen del subtotal de ganancia. Se usa el costo actual del catálogo, no un costo histórico confirmado.'
+    body: 'Ventas entregadas menos mensajería, costo del proveedor, bolsa comercial completa (comisión base y sobreprecio del comercial) y tarifa del sistema. El reparto con el comercial del equipo no se descuenta de nuevo. Los pedidos con incidencias se excluyen del subtotal de ganancia. Se usa el costo actual del catálogo, no un costo histórico confirmado.'
   },
   margin: {
     title: 'Margen neto',
@@ -31,7 +31,7 @@ const LABELS = {
   },
   commission: {
     title: 'Comisiones',
-    body: 'Bolsa comercial registrada en el pedido: comisión base más todo el sobreprecio del gestor. Incluye la parte que este paga al subgestor. Se descuenta una sola vez, independientemente de si ya fue pagada.'
+    body: 'Bolsa comercial registrada en el pedido: comisión base más todo el sobreprecio del comercial. Incluye la parte que este paga al comercial del equipo. Se descuenta una sola vez, independientemente de si ya fue pagada.'
   },
   systemFee: {
     title: 'Tarifa del sistema',

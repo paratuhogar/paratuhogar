@@ -148,7 +148,7 @@ test('subgestor QR uses the child UUID, never parent contact or attribution',asy
 });
 test('closing the admin selector directly restores focus to its entry',async t=>{
   const {page}=await fixture(t,admin);
-  await page.getByRole('button',{name:'QR de gestores',exact:true}).click();
+  await page.getByRole('button',{name:'QR de comerciales',exact:true}).click();
   await page.getByRole('button',{name:'Ana',exact:true}).waitFor();
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'pth-personal-qr-admin-open');
@@ -156,7 +156,7 @@ test('closing the admin selector directly restores focus to its entry',async t=>
 
 test('admin selects a verified child account and inactive accounts cannot generate',async t=>{
   const {page,state}=await fixture(t,admin,{width:1280});
-  await page.getByRole('button',{name:'QR de gestores',exact:true}).click();
+  await page.getByRole('button',{name:'QR de comerciales',exact:true}).click();
   await page.getByRole('button',{name:'Ana',exact:true}).click();
   await page.waitForFunction(()=>!document.querySelector('#pth-personal-qr-download')?.disabled);
   assert.equal((await downloadedPNG(page)).decoded.data,'https://paratuhogar.org/?s=qrchild');
@@ -172,7 +172,7 @@ test('untrusted openAccount cannot select another account or override a verified
   const {page,state}=await fixture(t,owner);
   await page.evaluate(profile=>PTHPersonalQR.openAccount({...profile,nombre_publico:'Forged'}),child);
   assert.equal(await page.locator('#pth-personal-qr-link').count(),0);
-  assert.equal(state.vendorRequests,0);assert.equal(await page.getByRole('button',{name:'QR de gestores',exact:true}).count(),0);
+  assert.equal(state.vendorRequests,0);assert.equal(await page.getByRole('button',{name:'QR de comerciales',exact:true}).count(),0);
   await page.keyboard.press('Escape');
   await page.evaluate(profile=>PTHPersonalQR.openAccount({...profile,nombre_publico:'Forged'}),owner);
   await page.waitForFunction(()=>!document.querySelector('#pth-personal-qr-download')?.disabled);
@@ -181,7 +181,7 @@ test('untrusted openAccount cannot select another account or override a verified
 test('only principal admin roles see the selector and inactive own accounts have no QR',async t=>{
   for(const profile of [{...admin,rol:'logistica'},{...admin,parent_id:owner.id},inactive]){
     const {page}=await fixture(t,profile);
-    assert.equal(await page.getByRole('button',{name:'QR de gestores',exact:true}).count(),0);
+    assert.equal(await page.getByRole('button',{name:'QR de comerciales',exact:true}).count(),0);
     if(profile===inactive)assert.equal(await page.getByRole('button',{name:'Mi QR',exact:true}).count(),0);
   }
 });
@@ -207,10 +207,10 @@ test('same-tab account and admin permission changes erase an open QR',async t=>{
   const {page}=await fixture(t,admin);await openOwn(page);
   await page.evaluate(profile=>{currentUserData=profile;localStorage.setItem('pth_session',JSON.stringify({data:profile}));window.dispatchEvent(new Event('pth:session-changed'));},child);
   assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await page.locator('#pth-personal-qr-link').count(),0);
-  assert.equal(await page.getByRole('button',{name:'QR de gestores',exact:true}).count(),0);
+  assert.equal(await page.getByRole('button',{name:'QR de comerciales',exact:true}).count(),0);
 });
 test('late admin searches cannot replace newer results or a selected account',async t=>{
-  const {page,state}=await fixture(t,admin);await page.getByRole('button',{name:'QR de gestores',exact:true}).click();
+  const {page,state}=await fixture(t,admin);await page.getByRole('button',{name:'QR de comerciales',exact:true}).click();
   await page.getByRole('button',{name:'Ana',exact:true}).waitFor();
   state.delay=body=>body.filters?.some(f=>f.method==='or'&&f.value.includes('Laura'));
   await page.getByRole('searchbox',{name:'Buscar cuenta'}).fill('Laura');await page.getByRole('button',{name:'Buscar',exact:true}).click();
@@ -239,7 +239,7 @@ test('cancelled native share reports no completion and keeps manual download',as
 });
 
 test('an account deactivated after listing is verified again and cannot generate',async t=>{
-  const {page,state}=await fixture(t,admin);await page.getByRole('button',{name:'QR de gestores',exact:true}).click();
+  const {page,state}=await fixture(t,admin);await page.getByRole('button',{name:'QR de comerciales',exact:true}).click();
   await page.getByRole('button',{name:'Ana',exact:true}).waitFor();
   state.rows=state.rows.map(row=>row.id===child.id?{...row,estado:'inactivo',activo:false}:row);
   await page.getByRole('button',{name:'Ana',exact:true}).click();
@@ -248,13 +248,13 @@ test('an account deactivated after listing is verified again and cannot generate
 });
 test('verified server demotion defeats a forged local administrator and clears prior permission',async t=>{
   const {page,state}=await fixture(t,admin);state.profile={...admin,rol:'gestor'};
-  await page.getByRole('button',{name:'QR de gestores',exact:true}).click();
+  await page.getByRole('button',{name:'QR de comerciales',exact:true}).click();
   await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
-  assert.equal(await page.getByRole('button',{name:'QR de gestores',exact:true}).count(),0);
+  assert.equal(await page.getByRole('button',{name:'QR de comerciales',exact:true}).count(),0);
   assert.equal(await page.locator('#pth-personal-qr-link').count(),0);assert.equal(state.vendorRequests,0);
 });
 test('late target response cannot replace another account QR',async t=>{
-  const {page,state}=await fixture(t,admin);await page.getByRole('button',{name:'QR de gestores',exact:true}).click();
+  const {page,state}=await fixture(t,admin);await page.getByRole('button',{name:'QR de comerciales',exact:true}).click();
   await page.getByRole('button',{name:'Ana',exact:true}).waitFor();
   state.delay=body=>body.filters?.some(filter=>filter.column==='id'&&filter.value===child.id);
   await page.getByRole('button',{name:'Ana',exact:true}).click();

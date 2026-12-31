@@ -30,11 +30,11 @@ test('el vale de un pedido aprobado contiene el pedido, total y comercial sin re
   assert.match(context.result, /NUEVO PEDIDO #CA-1370/);
   assert.match(context.result, /TOTAL A PAGAR: \$37 USD/);
   assert.match(context.result, /Comercial: Beatriz Barrero/);
-  assert.match(context.result, /Subgestor: Raiselys/);
-  assert.match(context.result, /Comisión asignada al subgestor: \$3/);
+  assert.match(context.result, /Comercial del equipo: Raiselys/);
+  assert.match(context.result, /Comisión asignada al comercial del equipo: \$3/);
   assert.doesNotMatch(context.result, /\$25/);
   assert.doesNotMatch(context.result, /Comisión subgestor:/);
-  assert.doesNotMatch(context.result, /Comisión gestor principal:/);
+  assert.doesNotMatch(context.result, /Comisión (?:gestor|comercial) principal:/);
 });
 
 test('la nómina de subgestores ofrece reenviar el vale por WhatsApp', async () => {

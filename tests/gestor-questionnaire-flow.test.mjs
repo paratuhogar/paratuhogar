@@ -47,7 +47,7 @@ test('administrative renderer labels old requests and treats every answer as unt
  const old=c.PTHQuestionnaire.render(document,null);assert.equal(old.children[0].textContent,'Solicitud anterior al cuestionario');
  const answers=c.PTHQuestionnaire.render(document,{...valid,referrer:'<img src=x onerror=alert(1)>'});
  assert.equal(answers.children[0].textContent,'Respuestas del cuestionario');assert.equal(answers.children.length,8);
- assert.equal(answers.children[2].children[1].textContent,'<img src=x onerror=alert(1)> · ¿Es gestor? No sé');
+ assert.equal(answers.children[2].children[1].textContent,'<img src=x onerror=alert(1)> · ¿Es comercial? No sé');
 });
 test('browser and edge validator copies stay identical',()=>{
  assert.equal(fs.readFileSync(new URL('../js/gestor-questionnaire.js',import.meta.url),'utf8'),fs.readFileSync(new URL('../supabase/functions/secure-data/questionnaire-validation.js',import.meta.url),'utf8'));

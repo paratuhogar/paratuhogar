@@ -7,7 +7,7 @@
  const pts=n=>Number(n).toLocaleString('es')+(+n===1?' pt':' pts');
  const usd=cents=>new Intl.NumberFormat('es',{style:'currency',currency:'USD'}).format(cents/100);
  const date=value=>new Date(value.length===10?value+'T12:00:00Z':value).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric',timeZone:'America/Havana'});
- const metric={sales:'Ventas validadas',first:'Primera venta del programa',team:'Ventas de subgestores',product:'Ventas de un producto',creative:'Contenidos aprobados',contest:'Publicaciones destacadas',growth:'Ventas extra frente al período anterior',conversion:'% de pedidos referidos validados (mínimo 5 pedidos)'};
+ const metric={sales:'Ventas validadas',first:'Primera venta del programa',team:'Ventas de comerciales del equipo',product:'Ventas de un producto',creative:'Contenidos aprobados',contest:'Publicaciones destacadas',growth:'Ventas extra frente al período anterior',conversion:'% de pedidos referidos validados (mínimo 5 pedidos)'};
  const states={pending:'En revisión',approved:'Aprobado',rejected:'Rechazado',reserved:'Reservado',ready:'Listo para entregar',cancelled:'Cancelado',delivered:'Entregado'};
  const actions={answer:'Enviar respuesta',dispute:'Enviar reclamación',seen:'Marcar como leído',stock:'Ajustar inventario',settings:'Guardar reglas',prize:'Añadir premio',challenge:'Crear reto',pause_prize:'Disponibilidad del premio',pause_challenge:'Disponibilidad del reto',exchange:'Cambiar reserva',reserve:'Reservar',review:'Revisar contenido',feature:'Galería',conversion:'Bonificar venta',submit:'Enviar a revisión',claim:'Reclamar premio',goal:'Elegir meta'};
  const cache=new Map();
@@ -97,7 +97,7 @@
    <p>${cfg.enabled?'Cada equipo pequeño suma 1 punto, el mediano 2 y el grande 3. Las fichas con estrella tienen una regla especial.':'El programa está en pausa para nuevas ventas.'}</p>
    <p>${cfg.manual?'Cuentan las ventas por enlace, las manuales y las directas asociadas a tu cuenta.':'Solo cuentan los pedidos del cliente desde tu enlace. Los pedidos manuales no suman.'}
    ${cfg.settlement?'Los puntos se confirman tras la entrega y conciliación.':'Se confirman al entregar el pedido.'}
-   ${cfg.team?'El subgestor conserva sus puntos y el principal suma el doble.':''}</p>
+   ${cfg.team?'El comercial del equipo conserva sus puntos y el principal suma el doble.':''}</p>
    <p>Se conserva la regla de cada pedido. Una devolución revierte los puntos y puede cancelar reservas. Las comisiones se mantienen aparte.</p></details>`;
  }
 
@@ -281,7 +281,7 @@
    tile(usd(d.cash_paid*100),'Efectivo neto')+tile(d.pending+' contenidos · '+d.reserved+' canjes','Pendientes de gestión'))}
    ${forecast(d.forecast)}<h3>Reglas para nuevas operaciones</h3><p>Los pedidos previos conservan sus reglas. Un cero en los bonos o límites pausa esa opción. El cobro en efectivo ${c.cash?'está activo':'está en pausa'} y se gestiona por separado.</p>
    ${form('settings',check('manual','Incluir pedidos manuales y directos asociados',c.manual)+check('settlement','Exigir conciliación tras entregar',c.settlement)+
-    check('team','Dar el doble al principal por ventas del subgestor',c.team)+number('visit_bonus','Puntos por 200 visitas válidas',c.visit_bonus,0)+
+    check('team','Dar el doble al principal por ventas del comercial del equipo',c.team)+number('visit_bonus','Puntos por 200 visitas válidas',c.visit_bonus,0)+
     number('creative_bonus','Puntos por contenido',c.creative_bonus,0)+number('creative_cap','Aprobaciones por cuenta al mes',c.creative_cap,0)+
     number('conversion_bonus','Bono por venta atribuida',c.conversion_bonus,0)+number('prize_budget','Presupuesto trimestral en USD',c.prize_budget/100,0,0.01))}`;
  }

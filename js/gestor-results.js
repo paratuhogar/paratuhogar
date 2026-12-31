@@ -405,7 +405,7 @@
         report = summarize(own ? index.filter(item => !fromTeam(item)) : index,state.days,dayOf(new Date()),context.catalog,context);
         const selector = team ? `<div id="gr-team" class="gr-line"><div class="gr-group" role="group" aria-label="Ventas incluidas">
             ${group('scope',own?'own':'all',[['all','Con mi equipo'],['own','Solo mis ventas']])}</div>
-            <p>${own?'Sin pedidos de subgestores.':'La comisión incluye la parte de tus subgestores.'}</p></div>` : '';
+            <p>${own?'Sin pedidos de equipo.':'La comisión incluye la parte de los comerciales de tu equipo.'}</p></div>` : '';
         root.innerHTML = heading()+selector+highlight()+products()+pointsInfo(own)+summary()+'<details class="gr-card" id="gr-orders"></details>';
         get('orders').open = !!expanded;
         get('method').open = !!method;
