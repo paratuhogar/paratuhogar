@@ -35,16 +35,21 @@ test('PostgreSQL directory, quote ownership, agenda, warranties, repeat, settlem
  try{
   await db.query('alter table pedidos add column fecha_entrega timestamptz; create table public.short_links(slug text primary key,gestor text,original_url text);create table public.precios_personalizados(gestor text,producto_id uuid,visible_subgestor boolean)');
   await db.query(readFileSync(__dirname+'/fixtures/desk-dependencies.sql','utf8').split('create function public.pth_op_phone')[1].split('create table public.pedidos_subgestores')[0].replace(/^\(t text\)/,'create function public.pth_op_phone(t text)'));
-  for(const name of ['20261219105555_studio_insights','20261220121623_commercial_store','20270101120000_sales_campaigns','20270101133000_sales_desk'])await db.query(migration(name));
+  for(const name of ['20261219105555_studio_insights','20261220121623_commercial_store','20270101120000_sales_campaigns','20270101133000_sales_desk','20270101175249_sales_client_search'])await db.query(migration(name));
   const {normalize}=await api;
   const call=async(actor,op,payload={})=>(await db.service('select public.pth_sales_desk($1,$2) result',[actor,normalize({op:'desk-'+op,...payload})])).rows[0].result;
   for(const role of ['anon','authenticated'])assert.deepEqual((await db.query("select has_function_privilege($1,'public.pth_sales_desk(uuid,jsonb)','execute') rpc,has_table_privilege($1,'private.client_book','select') book,has_table_privilege($1,'private.order_changes','select') events",[role])).rows[0],{rpc:false,book:false,events:false});
   await db.query("insert into gestores(id,nombre,rol,parent_id) values($1,'Eva','gestor',null),($2,'Otra','gestor',null),($3,'Boss','admin',null),($4,'Ali','subgestor',$1)",[a,b,admin,member]);
   await db.query("insert into productos(id,nombre) values($1,'Equipo')",[product]);
-  await db.query("insert into pedidos(id,gestor,cliente,telefono,producto,estado,fecha,total,ci,direccion,submission_token,proveedor,comision_total) values ($1,'Eva','Lola','50000000','1x Equipo [USD]','Entregado',now()-interval '2 years',20,'PRIVATE_ID','Sol [NOTA: PRIVATE_NOTE]','sale','A',10),($2,'Eva','Lola',$3,'2x Equipo [USD]','Entregado',now()-interval '2 years',40,'PRIVATE_ID','Sol','sale','B',7)",[order,other,phone]);
+  await db.query("insert into pedidos(id,gestor,cliente,telefono,producto,estado,fecha,total,ci,direccion,submission_token,proveedor,comision_total) values ($1,'Eva','Lola María Núñez','50000000','1x Equipo [USD]','Entregado',now()-interval '2 years',20,'PRIVATE_ID','Sol [NOTA: PRIVATE_NOTE]','sale','A',10),($2,'Eva','Lola',$3,'2x Equipo [USD]','Entregado',now()-interval '2 years',40,'PRIVATE_ID','Sol','sale','B',7)",[order,other,phone]);
   await db.query("insert into pedidos(id,cliente,gestor,telefono,estado) select gen_random_uuid(),'Client','Eva','54'||lpad(n::text,8,'0'),'Pendiente' from generate_series(1,305)n");
   assert.equal((await call(a,'clients')).rows[0].matches,306);
-  assert.equal((await call(a,'clients',{query:'Lola'})).rows[0].orders,2);
+  for(const query of ['Lola','maria','María','MARÍA','nunez','NÚÑEZ']){
+   const {rows}=await call(a,'clients',{query});
+   assert.equal(rows.length,1,query);
+   assert.equal(rows[0].orders,2);
+   assert.deepEqual((await call(member,'clients',{query})).rows,[]);
+  }
   assert.equal((await call(a,'clients',{query:'+53 5000-0000'})).rows[0].amount,60);
   assert.deepEqual((await call(b,'clients')).rows,[]);
   for(const op of ['history','commission','repeat'])await assert.rejects(call(b,op,{order}),/private/);

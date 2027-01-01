@@ -15,7 +15,7 @@
   function clean(input){
     if(!input||!Array.isArray(input.products)||!input.products.length||input.products.length>5000||!Array.isArray(input.clients)||input.clients.length>300||!Array.isArray(input.tariffs)||!input.tariffs.length||input.tariffs.length>5000)fail('INVALID');
     const ids=new Set(),products=input.products.map(row=>{const id=text(row.id,100),nombre=text(row.nombre,500),precio=amount(row.precio);if(!id||!nombre||ids.has(id))fail('INVALID');ids.add(id);const product={id,nombre,precio,slug:text(row.slug),disponible:text(row.disponible),categoria:text(row.categoria),proveedor:text(row.proveedor),tamaño_envio:text(row.tamaño_envio),garantia:text(row.garantia,2000),mensajeria:text(row.mensajeria),created_at:text(row.created_at),updated_at:text(row.updated_at)};if(Object.prototype.hasOwnProperty.call(row,'descripcion'))product.descripcion=text(row.descripcion,DESCRIPTION_LIMIT);if(typeof row.precio_flexible==='string'||typeof row.precio_flexible==='boolean'||typeof row.precio_flexible==='number'&&Number.isFinite(row.precio_flexible))product.precio_flexible=typeof row.precio_flexible==='string'?text(row.precio_flexible):row.precio_flexible;for(const field of ['thumbnail','image1','image2','image3'])product[field]=publicReference(row[field]);return product;});
-    const seen=new Set(),clients=[];for(const row of input.clients){const phone=text(row.telefono);if(!phone||seen.has(phone))continue;seen.add(phone);clients.push({cliente:text(row.cliente),ci:text(row.ci),telefono:phone,direccion:text(row.direccion,4000)});}
+    const seen=new Set(),clients=[];for(const row of input.clients){const phone=text(row.telefono);if(!phone||seen.has(phone))continue;seen.add(phone);clients.push({cliente:text(row.cliente),telefono:phone,direccion:text(row.direccion,4000)});}
     const tariffs=input.tariffs.map(row=>{
       const municipio=text(row.municipio),localidad=text(row.localidad);
       if(!municipio||!localidad)fail('INVALID');
@@ -114,7 +114,7 @@
       let names=client.from('gestores').select('id, nombre').eq('nombre',profile.nombre).limit(2);if(names.forSession)names=names.forSession(token);const result=await names;if(!stable())fail('ACCOUNT');if(result.error)fail(result.error.code||'NETWORK_ERROR');if(!Array.isArray(result.data)||result.data.length!==1||result.data[0].id!==profile.id)fail('CLIENT_SCOPE_AMBIGUOUS');
     }
     // Even an administrator's device copy includes only their own sales.
-    let query=client.from('pedidos').select('cliente, ci, telefono, direccion').eq(profile.parent_id?'subgestor_nombre':'gestor',profile.nombre).order('fecha',{ascending:false}).limit(300);
+    let query=client.from('pedidos').select('cliente, telefono, direccion').eq(profile.parent_id?'subgestor_nombre':'gestor',profile.nombre).order('fecha',{ascending:false}).limit(300);
     if(query.forSession)query=query.forSession(token);
     const result=await query;if(!stable())fail('ACCOUNT');if(result.error)fail(result.error.code||'NETWORK_ERROR');
     if(!Array.isArray(products))fail('INVALID');

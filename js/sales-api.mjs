@@ -27,7 +27,7 @@ export async function api(op,payload={},actor=null){
  if(op==='image'&&response.ok)return URL.createObjectURL(await response.blob());
  const data=await response.json();
  check();
- if(!response.ok||data.error)throw Error(data.error||'No se pudo completar la operación.');
+ if(!response.ok||data.error)throw Object.assign(Error(data.error||'No se pudo completar la operación.'),{httpStatus:response.status});
  return data.data;
 }
 export function panel(label){

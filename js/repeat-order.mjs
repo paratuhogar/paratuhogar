@@ -76,7 +76,12 @@ export function fill(person,delivery,lines=null){
  el('recogida').checked=pickup;toggleRecogidaEnAlmacen();
  el('tel').value=person.phone;el('nombre').value=person.name;
  if(!pickup){
-  el('municipio').value=delivery.municipio;actualizarLocalidades();
+  let area=delivery.municipio;
+  if(!area&&delivery.localidad){
+   const matches=Object.keys(tarifasMensajeria).filter(zone=>Object.hasOwn(tarifasMensajeria[zone],delivery.localidad));
+   if(matches.length===1)area=matches[0];
+  }
+  el('municipio').value=area;actualizarLocalidades();
   el('localidad').value=delivery.localidad;
   el('dir').value=delivery.address;el('houseNumber').value=delivery.number;
  }

@@ -3,10 +3,10 @@
   "status": "final",
   "path": "/guias/guia-gestores.pdf",
   "updatedAt": "2027-01-01",
-  "revision": "2027-01-01.4",
-  "bytes": 83946,
-  "sha256": "0d9e7a73ac2cfeafbfa1dbbf15a949230cc4abcf4cc9ef34e779c9716fe1562f",
-  "lessonsSha256": "c81c0c9760c0757e8a5c1ed8d3aa539a11609f36ee49c29e8f4616e1064138cd",
+  "revision": "2027-01-01.5",
+  "bytes": 84109,
+  "sha256": "4baf1155619919054b2b11c5a15dd1b8bd2c27225c85574a25d6002a3c4964f3",
+  "lessonsSha256": "94952b7279acb12c324055ed9c95ed0d034e3f7ac5c5e3cf4c904c4bdbbba751",
   "generatorSha256": "b9d3532e8b613460803400fb688def7afe771ceced2e100b6420f55d8f648b19",
   "clips": {
     "inicio": {
@@ -78,11 +78,11 @@
     "cartera": {
       "steps": [
         {
-          "caption": "Busca por nombre o teléfono",
+          "caption": "Busca por teléfono o por nombre sin tildes",
           "rect": [
             23,
-            292,
-            145,
+            302,
+            225,
             44
           ]
         },
@@ -90,14 +90,14 @@
           "caption": "Comprueba el contacto y abre su ficha",
           "rect": [
             283,
-            525,
+            535,
             84,
             43
           ]
         }
       ],
-      "bytes": 30713,
-      "hash": "5929e6371dfc52c5"
+      "bytes": 33592,
+      "hash": "89ece93680467e38"
     },
     "gestion": {
       "steps": [
@@ -986,15 +986,15 @@
       "date": "2027-01-01"
     },
     "cartera": {
-      "signature": "e5075b6e533c9399",
+      "signature": "ef57f38ca65f7086",
       "date": "2027-01-01"
     },
     "gestion": {
-      "signature": "886abc610f4fc9da",
+      "signature": "1d0832456d7d4e2f",
       "date": "2027-01-01"
     },
     "pedido": {
-      "signature": "d14c19dacda2d8d3",
+      "signature": "01c48d90175ead7a",
       "date": "2027-01-01"
     },
     "historial": {

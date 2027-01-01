@@ -218,8 +218,8 @@
     <script src="js/pwa.js?v=20261230-offline1" defer></script>
 
     <script src="js/pending-checkout.js?v=20261230-offline1" defer></script>
-    <script src="js/checkout-form-shared.js?v=20261230-offline1" defer></script>
-    <script src="js/offline-checkout-copy.js?v=20261230-offline1" defer></script>
+    <script src="js/checkout-form-shared.js?v=20270101-ventas2" defer></script>
+    <script src="js/offline-checkout-copy.js?v=20270101-ventas2" defer></script>
 
     <!-- 3. Dependencia pública esencial -->
     <!-- Supabase -->
@@ -257,7 +257,7 @@
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
     <script src="js/storefront-support.min.js?v=20261231-ayuda1" defer></script>
-    <script src="js/internal-assets.js?v=20270101-campanas1" defer></script>
+    <script src="js/internal-assets.js?v=20270101-ventas2" defer></script>
     <script defer src="/js/google-measurement.js?v=20261229-sala"></script>
     <script>
         (function (root) {
@@ -275,7 +275,7 @@
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261225-recibo1" media="print" fetchpriority="low" onload="this.media='all'">
     <link rel="stylesheet" href="/css/sala.css?v=tvrojo1">
-    <script src="js/storefront.min.js?v=20270101-campanas1" defer></script>
+    <script src="js/storefront.min.js?v=20270101-ventas2" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -2034,8 +2034,9 @@
         </button>
 
         <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-100">
-            <button type="button" onclick="openSalesDesk('clients')" class="text-sm font-bold text-blue-700 underline py-2">Mis clientes · Buscar en todo el historial</button>
-            <label for="crm-search" class="block text-xs font-black text-indigo-500 uppercase mb-2 ml-1">Buscar Cliente Recurrente</label>
+            <button type="button" id="crm-book" hidden aria-haspopup="dialog" onclick="openSalesDesk('clients')" class="text-sm font-bold text-blue-700 underline py-3">Buscar cliente en Mis clientes</button>
+            <div id="crm-recent">
+            <label for="crm-search" class="block text-xs font-black text-indigo-500 uppercase mb-2 ml-1">Buscar en clientes recientes</label>
             <div class="relative">
                 <span class="material-symbols-outlined absolute left-4 top-3.5 text-indigo-400 text-xl">person_search</span>
                 <input type="text" id="crm-search" list="crm-datalist"
@@ -2043,6 +2044,7 @@
                     class="w-full pl-12 pr-4 py-3.5 bg-white border-0 rounded-xl text-base font-bold text-indigo-900 shadow-sm ring-1 ring-indigo-200 focus:ring-2 focus:ring-indigo-500 placeholder:text-indigo-300">
             </div>
             <datalist id="crm-datalist"></datalist>
+            </div>
         </div>
     </div>
 
@@ -3336,7 +3338,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.min.js?v=20270101-campanas1" defer></script>
+    <script src="js/pending-checkout-storefront.min.js?v=20270101-ventas2" defer></script>
 
 
 

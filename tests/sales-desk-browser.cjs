@@ -12,13 +12,34 @@ async function run(browser,child){
  page.on('dialog',async d=>{if(d.type()==='alert')errors.push(d.message());await d.accept()});
  const click=key=>page.click('.sd [data-desk="'+key+'"]');
  const shot=async label=>{if(process.env.PTH_REVIEW_SHOTS)await page.locator('.sd').screenshot({path:process.env.PTH_REVIEW_SHOTS+'/'+label+(child?'-movil':'')+'.png'})};
+ let failOnce='desk-clients';
+ await page.route('**/functions/v1/sales-hub',async r=>{
+  if(child&&r.request().postDataJSON().op==='desk-status'){
+   const response=await r.fetch();
+   assert.equal(response.status(),200);
+   failOnce='desk-history';
+   return r.abort('failed');
+  }
+  if(failOnce&&r.request().postDataJSON().op===failOnce){
+   failOnce='';return r.fulfill({status:503,json:{error:'Prueba sin conexión'}});
+  }
+  return r.fallback();
+ });
  const view=async()=>{
   await page.click('#dp-clients');await page.fill('.sd [name=query]','50000000');
   await page.click('.sd [data-form=find] button');await page.waitForSelector('.sd article:has-text("Laura")');
   await click('view:0');await page.waitForSelector('.sd .sd-metrics');
  };
  try{
-  await page.goto(origin+'/?demo=gestor&tab=inicio');await view();
+  await page.goto(origin+'/?demo=gestor&tab=inicio');await page.click('#dp-clients');
+  await page.waitForSelector('.sd footer.warn');
+  assert.equal(await page.innerText('.sd h2'),'Mis clientes');
+  await click('retry');await page.waitForSelector('.sd article');
+  failOnce='desk-clients';await page.fill('.sd [name=query]','50000000');
+  await page.click('.sd [data-form=find] button');await page.waitForSelector('.sd footer.warn');
+  await click('retry');await page.waitForSelector('.sd article:has-text("Laura")');
+  assert.equal(await page.inputValue('.sd [name=query]'),'50000000');
+  await click('view:0');await page.waitForSelector('.sd .sd-metrics');
   assert.match(await page.innerText('.sd'),/320.00 USD/);
   await shot('ficha');
   await page.click('.sd summary:has-text("Direcciones")');await click('addAddress');
@@ -35,8 +56,14 @@ async function run(browser,child){
   await click('cancel:0');await page.click('.sd [data-form=cancel] button.sd-danger');
   assert.equal(calls.filter(r=>r.op==='desk-status').length,0);
   await page.selectOption('.sd [name=reason]','Sin existencias');await shot('motivo');
+  if(!child)failOnce='desk-card';
   await page.click('.sd [data-form=cancel] button.sd-danger');
-  await page.waitForSelector('.sd footer:has-text("cancelado")');await click('history:0');
+  await page.waitForSelector('.sd footer.warn');
+  assert.equal(await page.innerText('.sd h2'),child?'Comprobar pedido':'Pedido cancelado');
+  assert.equal(await page.locator('.sd [data-form=cancel]').count(),0);
+  await click(child?'verify':'refresh');
+  await page.waitForSelector('.sd footer:has-text("cancelado")');
+  assert.equal(calls.filter(r=>r.op==='desk-status').length,1);await click('history:0');
   await page.waitForSelector('.sd section:has-text("Sin existencias")');await shot('historial');
   await click('report');await page.waitForSelector('.sd .sd-line:has-text("Evitables")');await click('close');
   await page.click('#btn-dash-comisiones');await page.click('[data-commission-filter=all]');

@@ -41,7 +41,7 @@ const examples={
  entrega:[,,['Dirección de entrega','Municipio · Reparto','Mensajería ordinaria'],['Equipo · 55 USD','Total · 63 USD','Mensajería · 8 USD']],
  comparar:[,['Ventilador B','Comparar','1 año de garantía'],['2 equipos elegidos','Comparar y enviar','Quitar selección'],['Modelo A   |   Modelo B','Compartir','Misma zona de entrega']],
  cartera:[,['Nombre y teléfono','Guardar cliente','Ver ficha'],['Registrar contacto','Equipo consultado','Guardar contacto'],['Cotizaciones enviadas','Vincular cotización','Programar seguimiento'],['Dirección de entrega','Preparar otro pedido','Repetir pedido']],
- gestion:[,['Entregado','Opciones','Repetir pedido'],['Mensajería ordinaria','Nuevo total','Revisar en el carrito'],['Pendiente','Cancelar pedido','Sin existencias'],['Historial de cambios','Cancelaciones','Evitables']],
+ gestion:[,['Entregado','Opciones','Repetir pedido'],['Mensajería ordinaria','Nuevo total','Revisar en el carrito'],['Cancelar pedido','Sin existencias','Comprobar estado'],['Historial de cambios','Cancelaciones','Evitables']],
  campanas:[,['Mi tienda completa','Elegir un producto','Pegar un enlace de producto'],['Estados de WhatsApp','Freidoras de enero','Crear enlace de campaña'],['Campaña de venta','Revolico','Freidoras de enero'],['Ejemplo · 30 días','6 visitas · 2 pedidos','1 entregado · 5 USD']],
  studio:[,['Buscar por modelo','Ventilador · Seleccionar','1 equipo seleccionado'],['1 equipo seleccionado','Diseñar tarjeta','Formato y plantilla'],['Imagen y precio','Vista previa','Descargar · Compartir']],
  cotizar:[,['Cotizar y compartir','Cotización','Colección'],['Mi selección','Añadir equipos','2 unidades'],['Total estimado','Crear enlace','Mis enlaces']],

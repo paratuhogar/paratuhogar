@@ -55,6 +55,7 @@ async function saveCopy(page) {
   await page.waitForFunction(()=>!document.getElementById('pth-save-offline-copy').disabled&&/Copia guardada|No se pudo guardar|Renueva tu sesión/.test(document.getElementById('pth-pending-message')?.textContent||''));
   assert.match(await page.locator('#pth-pending-message').innerText(),/Copia guardada/,'actual save-copy button must save private account-scoped data');
   const copies=await privateCopies(page);
+  assert.ok(copies.every(copy=>copy.clients.every(client=>!Object.hasOwn(client,'ci'))));
   assert.ok(copies.every(copy=>copy.products.every(product=>!Object.hasOwn(product,'comision')&&!Object.hasOwn(product,'password'))));
   await page.evaluate(()=>showSection('catalogo'));
 }
@@ -170,8 +171,9 @@ async function accountPrivacy(browser,fixture) {
   assert.equal((await page.locator('body').innerText()).includes('SYNTHETIC_A_QUEUED_PRIVATE'),false);
   assert.equal(fixture.f.writes,baseline);
   await deviceOffline(context,page,false);await ready(page,fixture);await openCart(page);
-  await page.waitForFunction(()=>document.querySelectorAll('#crm-datalist option').length===1);
-  assert.deepEqual(await page.locator('#crm-datalist option').evaluateAll(nodes=>nodes.map(n=>n.value)),[fixture.markers.b+' | 5352222222']);
+  assert.equal(await page.locator('#crm-datalist option').count(),0);
+  assert.equal(await page.locator('#crm-recent').isVisible(),false);
+  assert.equal(await page.evaluate(()=>useClientBook()),true);
   assert.equal((await rows(page,'actor-b')).length,0);
   // Quota refusal preserves the existing valid copy and editable draft.
   await saveCopy(page);await openCart(page);
@@ -185,6 +187,8 @@ async function accountPrivacy(browser,fixture) {
   await page.evaluate(()=>{IDBObjectStore.prototype.put=window.fixturePut;delete window.fixturePut;});
   assert.deepEqual((await privateCopies(page)).find(copy=>copy.owner==='actor-b'),beforeQuotaCopy);
   await saveCopy(page);await deviceOffline(context,page,true);await page.reload({waitUntil:'domcontentloaded'});await deviceOffline(context,page,true);await page.waitForFunction(()=>PTHOfflineStorefront.usingCopy());
+  await page.waitForFunction(()=>document.querySelectorAll('#crm-datalist option').length===1);
+  assert.deepEqual(await page.locator('#crm-datalist option').evaluateAll(nodes=>nodes.map(n=>n.value)),[fixture.markers.b+' | 5352222222']);
   await fillOrder(page,'SYNTHETIC_B_LOGOUT_PRIVATE');
   await page.evaluate(()=>PTHSecureData.clearSession());
   const retainedB=await rows(page,'actor-b');assert.equal(retainedB.length,1);assert.equal(retainedB[0].form.nombre,'SYNTHETIC_B_LOGOUT_PRIVATE');
@@ -334,7 +338,7 @@ async function refreshAndReopen(browser) {
     assert.deepEqual(await page.locator('#crm-datalist option').allTextContents(),[fixture.markers.address]);
     if(await page.isVisible('#sf-find'))await page.click('#sf-find');
     await page.locator('#crm-search').fill(fixture.markers.a+' | 5351111111');await page.locator('#crm-search').dispatchEvent('change');
-    assert.equal(await page.locator('#check-nombre').inputValue(),fixture.markers.a);assert.equal(await page.locator('#check-dir').inputValue(),fixture.markers.address);
+    assert.equal(await page.locator('#check-nombre').inputValue(),fixture.markers.a);assert.equal(await page.locator('#check-dir').inputValue(),fixture.markers.address);assert.equal(await page.locator('#check-ci').inputValue(),'');
     await page.evaluate(()=>{cart=[];renderCart();toggleCartModal(false);});
     await fillOrder(page,'SYNTHETIC_ORDER_ONE');await fillOrder(page,'SYNTHETIC_ORDER_TWO');console.log('Two normal offline forms saved');
     let pending=await rows(page);assert.equal(pending.length,2);assert.equal(new Set(pending.map(row=>row.id)).size,2);assert.equal(fixture.f.writes,0);

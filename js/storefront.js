@@ -7594,7 +7594,7 @@ async function liquidarComisiones(idsStr) {
 function openSalesDesk(kind,order){
     const actor=window.PTHSecureData.accountId(),token=window.PTHSecureData.token();
     if(!actor||!token){alert('Vuelve a iniciar sesión.');return}
-    return import('./sales-desk.mjs').then(m=>m.open(kind,order,actor,token)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba tu conexión.'));
+    return import('./sales-desk.mjs?v=20270101-ventas2').then(m=>m.open(kind,order,actor,token)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba tu conexión.'));
 }
 
 async function updatePedidoStatus(id,nuevoEstado,select){
@@ -7613,7 +7613,7 @@ async function updatePedidoStatus(id,nuevoEstado,select){
 
 function openSalesHub(page,order){
     if(page==='store' && commissionAccount?.presentationOnly) return openAftercare();
-    import('./sales-hub.mjs?v=20270101-campanas1').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
+    import('./sales-hub.mjs?v=20270101-ventas2').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
 }
 
 // PEGA ESTA FUNCIÓN CORREGIDA
@@ -9841,7 +9841,19 @@ window.addEventListener('pth:session-changed', () => {
     if (search) search.value = '';
 });
 
+function useClientBook() {
+    const user = window.currentUserData;
+    return !!window.gestorName && !offlineStorefront.current() && !window.isAdmin &&
+        (Boolean(user?.parent_id) || !['admin','superadmin','administrador','logistica'].includes(user?.rol));
+}
+
 async function loadClientCRM() {
+    const book = useClientBook();
+    const shortcut = document.getElementById('crm-book');
+    if (shortcut) {
+        shortcut.hidden = !book;
+        document.getElementById('crm-recent').hidden = book;
+    }
     const loadVersion = ++crmLoadVersion;
     const scopeId = window.PTHSecureData.accountId(), scopeToken = window.PTHSecureData.token();
     crmClients = [];
@@ -9863,12 +9875,14 @@ async function loadClientCRM() {
         return;
     }
 
-    // Preparamos la consulta
+    if (book) return;
+
+    // Solo para las vistas administrativas sin cartera comercial.
     let query = supabaseClient
         .from('pedidos')
-        .select('cliente, ci, telefono, direccion')
+        .select('cliente, telefono, direccion')
         .order('fecha', { ascending: false })
-        .limit(300); // Revisamos los últimos 1000
+        .limit(300);
 
     // The protected gateway applies the validated actor's mandatory scope.
     // Keep the narrower seller view for administrators browsing as a gestor.
@@ -9994,7 +10008,7 @@ async function openSellerAcademy(trigger,focus,contextStep) {
     if (!id || trigger.disabled) return;
     trigger.setAttribute('aria-busy','true');
     try {
-        const academy=await import('./academy.mjs?v=20270101-campanas1');
+        const academy=await import('./academy.mjs?v=20270101-ventas2');
         if (sellerAcademyAccount()===id) await academy.open({id,trigger,current:sellerAcademyAccount,focus,contextStep});
     } catch {
         if (sellerAcademyAccount()===id) alert('No pudimos abrir la Academia. Comprueba tu conexión e inténtalo de nuevo.');

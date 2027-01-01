@@ -16,12 +16,12 @@ const clients=[{cliente:'María Pérez',telefono:'50000001',ci:'synthetic-1',dir
  await context.setOffline(offline);
  // Name/accent matching exposes explicit choices, never guesses a homonym.
  await page.locator('#crm-search').fill('maria');assert.equal(await page.locator('#check-tel').inputValue(),'');assert.equal(await page.locator('#pth-crm-choices button').count(),2);
- if(width===390)await page.getByRole('button',{name:/50000002/}).tap();else await page.getByRole('button',{name:/50000002/}).click();assert.equal(await page.locator('#check-tel').inputValue(),'50000002');assert.equal(await page.locator('#check-ci').inputValue(),'synthetic-2');
+ if(width===390)await page.getByRole('button',{name:/50000002/}).tap();else await page.getByRole('button',{name:/50000002/}).click();assert.equal(await page.locator('#check-tel').inputValue(),'50000002');assert.equal(await page.locator('#check-ci').inputValue(),'');
  // Cancel and then explicitly approve replacing manually edited fields.
  await page.locator('#check-dir').fill('Edición manual');await page.locator('#crm-search').fill('Ana');await page.getByRole('button',{name:/50000003/}).click();assert.equal(await page.locator('#check-dir').inputValue(),'Edición manual');assert.equal(await page.locator('#check-tel').inputValue(),'50000002');
  await page.evaluate(()=>confirmAnswer=true);await page.getByRole('button',{name:/50000003/}).click();assert.equal(await page.locator('#check-tel').inputValue(),'50000003');assert.equal(await page.locator('#check-dir').inputValue(),'Calle C');
  // Clearing a filled field is an edit too and must not be silently undone.
- await page.locator('#check-ci').fill('');await page.evaluate(()=>confirmAnswer=false);await page.locator('#crm-search').fill('María');await page.getByRole('button',{name:/50000001/}).click();assert.equal(await page.locator('#check-ci').inputValue(),'');assert.equal(await page.locator('#check-tel').inputValue(),'50000003');await page.evaluate(()=>confirmAnswer=true);
+ await page.locator('#check-dir').fill('');await page.evaluate(()=>confirmAnswer=false);await page.locator('#crm-search').fill('María');await page.getByRole('button',{name:/50000001/}).click();assert.equal(await page.locator('#check-ci').inputValue(),'');assert.equal(await page.locator('#check-tel').inputValue(),'50000003');await page.evaluate(()=>confirmAnswer=true);
  // Keyboard activation; exact saved datalist value also uses guarded selection.
  await page.locator('#crm-search').fill('María');await page.getByRole('button',{name:/50000001/}).focus();await page.keyboard.press('Enter');assert.equal(await page.locator('#check-tel').inputValue(),'50000001');
  await page.locator('#crm-search').fill('María Pérez | 50000002');assert.equal(await page.locator('#check-tel').inputValue(),'50000002');
@@ -33,7 +33,7 @@ const clients=[{cliente:'María Pérez',telefono:'50000001',ci:'synthetic-1',dir
  await page.locator('#check-dir').fill('Manual late edit');await page.evaluate(()=>{confirmAnswer=false;confirmations=0;});await page.locator('#crm-search').fill('Ana | 50000003');await page.locator('#crm-search').dispatchEvent('change');assert.equal(await page.evaluate(()=>confirmations),1);assert.equal(await page.locator('#check-dir').inputValue(),'Manual late edit');await page.evaluate(()=>confirmAnswer=true);
  // Two different records with identical name+phone must be explicitly distinguished.
  await page.evaluate(clients=>updateChoices([clients[0],{...clients[0],direccion:'Otra dirección',ci:'other-ci'}]),clients);await page.locator('#crm-search').fill('María Pérez | 50000001');await page.locator('#crm-search').dispatchEvent('change');assert.equal(await page.locator('#check-tel').inputValue(),'50000002');assert.equal(await page.locator('#pth-crm-choices button').count(),2);
- await page.getByRole('button',{name:/Otra dirección/}).click();assert.equal(await page.locator('#check-ci').inputValue(),'other-ci');
+ await page.getByRole('button',{name:/Otra dirección/}).click();assert.equal(await page.locator('#check-ci').inputValue(),'');assert.equal(await page.locator('#check-dir').inputValue(),'Otra dirección');
  assert.equal(await page.locator('#pth-crm-choices [type="submit"]').count(),0);
  if(entry==='normal')await page.evaluate(()=>window.dispatchEvent(new Event('pth:session-changed')));else await page.evaluate(()=>binding.destroy());assert.equal(await page.locator('#pth-crm-choices button').count(),0);assert.equal(await page.locator('#crm-datalist option').count(),0);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  console.log('PASS CRM',entry,width,offline?'offline':'online','homonyms, accents, guarded edits, keyboard, exact choice, late/stale options');await context.close();

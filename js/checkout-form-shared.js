@@ -177,7 +177,7 @@
   function readForm(doc){const result={};for(const [field,id]of Object.entries(fieldIds))result[field]=doc.getElementById(id)?.value||'';result.pickup=doc.getElementById('check-recogida')?.checked===true;result.assisted=doc.getElementById('assisted-sale-checkbox')?.checked===true;return result;}
   function clientForm(client){
     const {number,address}=splitHouseNumber(client.direccion);
-    return {nombre:String(client.cliente||''),ci:String(client.ci||''),tel:String(client.telefono||''),dir:address,houseNumber:number};
+    return {nombre:String(client.cliente||''),ci:'',tel:String(client.telefono||''),dir:address,houseNumber:number};
   }
   function fillClient(doc,client){if(!client)return;for(const [field,value]of Object.entries(clientForm(client)))if(doc.getElementById(fieldIds[field]))doc.getElementById(fieldIds[field]).value=value;refreshValidationFeedback(doc);}
   function option(doc,value,label){const node=doc.createElement('option');node.value=value;node.textContent=label;return node;}
