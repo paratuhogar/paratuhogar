@@ -131,6 +131,8 @@ test('rejected cancellation preserves the status and retries only after confirma
   assert.deepEqual(sales,[]);
   await confirm.click();
   await dialog.getByText('Pedido cancelado. El motivo quedó registrado.').waitFor();
+  // Confirmation is visible while the dashboard and history are still loading.
+  await dialog.getByText('Demora',{exact:true}).waitFor();
   assert.equal(orders[0].estado,'Cancelado');
   assert.deepEqual(sales.map(s=>s.op),['desk-status','desk-history']);
 });
