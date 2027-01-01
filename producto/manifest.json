@@ -427,9 +427,9 @@
     "slug": "bicimoto-electrica-fenix-e-wich-500w",
     "nombre": "Bicimoto eléctrica FENIX E-WICH 500W",
     "categoria": "TRANSPORTE",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/bicimoto-electrica-fenix-e-wich-500w/",
-    "updated_at": "2026-12-16T17:06:17.021067+00:00"
+    "updated_at": "2027-01-01T17:58:45.019002+00:00"
   },
   {
     "id": "484b4ba2-6d3b-4103-b592-b09406c257ce",
@@ -445,9 +445,9 @@
     "slug": "moto-electrica-yoazaky-707-galactica",
     "nombre": "Bicimoto eléctrica Yoazaky 707 Galactica",
     "categoria": "TRANSPORTE",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/moto-electrica-yoazaky-707-galactica/",
-    "updated_at": "2026-12-01T19:10:51.528172+00:00"
+    "updated_at": "2027-01-01T17:58:58.03091+00:00"
   },
   {
     "id": "05dc9e81-fb10-4df6-8d6b-a1dc8f429806",
@@ -463,9 +463,9 @@
     "slug": "bicimoto-topmaq-evolution-2026",
     "nombre": "Bicimoto Topmaq Evolution 2026",
     "categoria": "TRANSPORTE ",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/bicimoto-topmaq-evolution-2026/",
-    "updated_at": "2026-12-25T16:53:00.397572+00:00"
+    "updated_at": "2027-01-01T17:59:05.413147+00:00"
   },
   {
     "id": "a45013d2-7a92-4388-857e-17f79de69059",
@@ -2308,9 +2308,9 @@
     "slug": "lavadora-automatica-10kg-chiq",
     "nombre": "Lavadora automática 10kg CHIQ",
     "categoria": "LAVADORAS",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/lavadora-automatica-10kg-chiq/",
-    "updated_at": "2026-12-19T22:41:58.542537+00:00"
+    "updated_at": "2027-01-01T17:51:20.344482+00:00"
   },
   {
     "id": "7024c540-57dd-4569-b767-eebf3aa63bb6",
@@ -2410,6 +2410,15 @@
     "disponible": false,
     "url": "https://paratuhogar.org/producto/lavadora-semiautomatica-daytron-6kgs/",
     "updated_at": "2026-11-07T14:28:15.863855+00:00"
+  },
+  {
+    "id": "be6dc9a0-7f00-4e40-b709-00e26964f09a",
+    "slug": "lavadora-semiautomatica-11-5-kg-wealco",
+    "nombre": "Lavadora semiautomática 11.5 Kg Wealco",
+    "categoria": "LAVADORAS",
+    "disponible": true,
+    "url": "https://paratuhogar.org/producto/lavadora-semiautomatica-11-5-kg-wealco/",
+    "updated_at": "2027-01-01T20:56:09.458892+00:00"
   },
   {
     "id": "0bd35f2f-c981-4ef8-b051-330139b8ea01",
@@ -2695,9 +2704,9 @@
     "slug": "microondas-20l-milexus",
     "nombre": "Microondas 20L Milexus",
     "categoria": "COCINA",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/microondas-20l-milexus/",
-    "updated_at": "2026-12-10T01:31:25.828661+00:00"
+    "updated_at": "2027-01-01T17:55:46.016508+00:00"
   },
   {
     "id": "0187dacd-d620-40fa-8d5f-9bb295482f50",
@@ -3010,9 +3019,9 @@
     "slug": "nevera-23-4-pies-godline-doble-puerta",
     "nombre": "Nevera 23.4 pies Godline Doble puerta",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-23-4-pies-godline-doble-puerta/",
-    "updated_at": "2026-12-29T03:53:58.944987+00:00"
+    "updated_at": "2027-01-01T17:54:15.731477+00:00"
   },
   {
     "id": "4a61034a-dbba-45f8-b466-11f63e3dd00b",
@@ -3163,9 +3172,9 @@
     "slug": "nevera-7-pies-haitech",
     "nombre": "Nevera 5.6 pies Haitech",
     "categoria": "MUNDO FRIO",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/nevera-7-pies-haitech/",
-    "updated_at": "2026-12-27T22:28:32.183989+00:00"
+    "updated_at": "2027-01-01T17:55:02.882699+00:00"
   },
   {
     "id": "2b4a3b2c-cd2c-4d97-8691-9e15e0ab7155",
@@ -3370,9 +3379,9 @@
     "slug": "nevera-exhibidora-vertical-royal-doble-puerta-20-pies",
     "nombre": "Nevera exhibidora vertical doble puerta 20 pies Royal",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/nevera-exhibidora-vertical-royal-doble-puerta-20-pies/",
-    "updated_at": "2026-12-03T19:40:41.400418+00:00"
+    "updated_at": "2027-01-01T17:51:41.509885+00:00"
   },
   {
     "id": "4ff6d9d7-dbe8-403b-8dcc-f0dd339032ef",
@@ -3948,7 +3957,7 @@
     "categoria": "MUNDO FRIO",
     "disponible": true,
     "url": "https://paratuhogar.org/producto/refrigerador-14-8-pies-aucma/",
-    "updated_at": "2026-12-16T17:17:55.559924+00:00"
+    "updated_at": "2027-01-01T17:53:03.577684+00:00"
   },
   {
     "id": "7a5e1c33-af12-467f-90b3-0fa4d0eac9f7",
@@ -4585,9 +4594,9 @@
     "slug": "soporte-metalico-para-4-paneles",
     "nombre": "Soporte metálico para 4 paneles",
     "categoria": "MISCELANEA",
-    "disponible": false,
+    "disponible": true,
     "url": "https://paratuhogar.org/producto/soporte-metalico-para-4-paneles/",
-    "updated_at": "2026-12-24T04:00:39.296366+00:00"
+    "updated_at": "2027-01-01T18:55:04.817981+00:00"
   },
   {
     "id": "6f7f4046-f8d4-4bf8-91b2-5d9127a41a65",
@@ -4657,9 +4666,9 @@
     "slug": "split-1t-milexus",
     "nombre": "Split 1T MILEXUS",
     "categoria": "MUNDO FRIO",
-    "disponible": true,
+    "disponible": false,
     "url": "https://paratuhogar.org/producto/split-1t-milexus/",
-    "updated_at": "2026-12-10T00:30:15.556863+00:00"
+    "updated_at": "2027-01-01T17:51:51.952145+00:00"
   },
   {
     "id": "1f71a083-a501-45e5-b9ca-0bfa8e11e56b",
