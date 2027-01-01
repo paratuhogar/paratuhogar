@@ -152,3 +152,45 @@ test('a failed reason can be retried without cancelling the order again', async 
   assert.deepEqual(sales,[{op:'reason',order:orders[1].id,reason:'Duplicado'}]);
   assert.equal(fixture.f.trace.filter(r => r.table === 'pedidos' && r.op === 'update').length,0);
 });
+
+test('mobile master editor asks for a reason and cancels only the selected order', async t => {
+  const {page,rows,orders,sales,fixture,errors}=await logistics(t,'admin');
+  await page.setViewportSize({width:360,height:740});
+  await rows.last().locator('button[onclick^="openFinanceModal"]').click();
+  const editor=page.locator('#modal-edit-finance'), state=editor.locator('#edit-estado');
+  await editor.locator('#edit-cliente').fill('Cambio sin guardar');
+  await state.selectOption('Cancelado');
+  const dialog=page.locator('dialog.sd[open]');
+  await dialog.getByRole('button',{name:'Conservar pedido'}).click();
+  assert.equal(await state.inputValue(),'Pendiente');
+  assert.equal(await editor.locator('#edit-cliente').inputValue(),'Cambio sin guardar');
+  assert.deepEqual(sales,[]);
+  const {confirm}=await cancel(page,state);
+  assert.deepEqual(sales,[]);
+  assert.equal(orders[1].estado,'Pendiente');
+  await confirm.click();
+  await dialog.getByText('Demora',{exact:true}).waitFor();
+  await dialog.getByRole('button',{name:'Cerrar'}).click();
+  assert.equal(await editor.isVisible(),false);
+  assert.equal(orders[0].estado,'Pendiente');
+  assert.equal(orders[1].estado,'Cancelado');
+  assert.deepEqual(sales,[{op:'desk-status',order:orders[1].id,expected:'Pendiente',status:'Cancelado',reason:'Demora',queue:false},
+    {op:'desk-history',order:orders[1].id,queue:false}]);
+  assert.equal(fixture.f.trace.some(r=>r.table==='pedidos'&&r.op==='update'),false);
+  assert.deepEqual(errors,[]);
+});
+
+test('master editor keeps a cancelled order final when correcting other fields',async t=>{
+  const {page,rows,orders,sales,errors}=await logistics(t,'admin',true);
+  await rows.last().locator('button[onclick^="openFinanceModal"]').click();
+  const state=page.locator('#edit-estado');
+  assert.equal(await state.inputValue(),'Cancelado');
+  assert.equal(await state.locator('option[value="Cancelado"]').isDisabled(),true);
+  await page.locator('#edit-direccion').fill('Dirección corregida');
+  await page.locator('#btn-save-finance').click();
+  await page.locator('#modal-edit-finance').waitFor({state:'hidden'});
+  assert.equal(orders[1].estado,'Cancelado');
+  assert.equal(orders[1].direccion,'Dirección corregida');
+  assert.deepEqual(sales,[]);
+  assert.deepEqual(errors,[]);
+});

@@ -6823,7 +6823,21 @@ function openFinanceModal(id) {
 
     // Identificación
     document.getElementById('edit-orden-dia').value = p.orden_dia || '';
-    document.getElementById('edit-estado').value = p.estado || 'Pendiente';
+    const state = document.getElementById('edit-estado');
+    state.dataset.initial = p.estado || 'Pendiente';
+    state.value = state.dataset.initial;
+    const cancelOption = state.querySelector('[value="Cancelado"]');
+    cancelOption.disabled = ['Entregado','Cancelado','Rechazado'].includes(p.estado);
+    state.onchange = () => {
+        if (state.value !== 'Cancelado') return;
+        state.value = state.dataset.initial;
+        if (cancelOption.disabled) return;
+        openSalesDesk('cancel', p, () => {
+            if (document.getElementById('edit-order-id').value === String(id)) {
+                document.getElementById('modal-edit-finance').classList.add('hidden');
+            }
+        });
+    };
     document.getElementById('edit-proveedor').value = p.proveedor || '';
 
     // Cliente
@@ -6842,58 +6856,6 @@ function openFinanceModal(id) {
     // 3. Mostrar Modal
     document.getElementById('modal-edit-finance').classList.remove('hidden');
 }
-
-async function saveFinancialChanges() {
-    const btn = document.getElementById('btn-save-finance');
-    const originalText = btn.innerHTML;
-    const id = document.getElementById('edit-order-id').value;
-
-    btn.innerHTML = "GUARDANDO CAMBIOS...";
-    btn.disabled = true;
-
-    try {
-        // 1. Recoger TODOS los datos del formulario
-        const updates = {
-            orden_dia: document.getElementById('edit-orden-dia').value, // El consecutivo
-            estado: document.getElementById('edit-estado').value,
-            proveedor: document.getElementById('edit-proveedor').value,
-
-            cliente: document.getElementById('edit-cliente').value,
-            telefono: document.getElementById('edit-telefono').value,
-            ci: document.getElementById('edit-ci').value,
-            municipio: document.getElementById('edit-municipio').value,
-            direccion: document.getElementById('edit-direccion').value,
-
-            producto: document.getElementById('edit-producto').value,
-            total: parseFloat(document.getElementById('edit-total').value) || 0,
-            costo_mensajeria: parseFloat(document.getElementById('edit-mensajeria').value) || 0,
-            comision_total: parseFloat(document.getElementById('edit-comision').value) || 0
-        };
-
-        // 2. Enviar a Supabase
-        const { error } = await supabaseClient
-            .from('pedidos')
-            .update(updates)
-            .eq('id', id);
-
-        if(error) throw error;
-
-        // 3. Éxito
-        alert("✅ Pedido actualizado correctamente.");
-        document.getElementById('modal-edit-finance').classList.add('hidden');
-
-        // Recargar la tabla maestra para ver los cambios
-        loadAdminData();
-
-    } catch(e) {
-        console.error(e);
-        alert("❌ Error al guardar: " + e.message);
-    } finally {
-        btn.innerHTML = originalText;
-        btn.disabled = false;
-    }
-}
-
 
 // Both entry points use the same confirmation and guarded write.
 async function openAdminActivation(pending = null) {
@@ -7591,10 +7553,10 @@ async function liquidarComisiones(idsStr) {
     loadAdminData();
 }
 
-function openSalesDesk(kind,order){
+function openSalesDesk(kind,order,onCancelSubmit){
     const actor=window.PTHSecureData.accountId(),token=window.PTHSecureData.token();
     if(!actor||!token){alert('Vuelve a iniciar sesión.');return}
-    return import('./sales-desk.mjs?v=20270101-ventas2').then(m=>m.open(kind,order,actor,token)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba tu conexión.'));
+    return import('./sales-desk.mjs?v=20270101-cancel1').then(m=>m.open(kind,order,actor,token,onCancelSubmit)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba tu conexión.'));
 }
 
 async function updatePedidoStatus(id,nuevoEstado,select){
