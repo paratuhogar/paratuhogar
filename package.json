@@ -3,6 +3,8 @@
   "private": true,
   "scripts": {
     "preview:shop": "node scripts/preview-shop.cjs",
+    "test:desk": "node --test tests/sales-desk-db.cjs && node tests/sales-desk-browser.cjs",
+    "test:campaigns": "node --test tests/campaigns-db.cjs && node tests/campaigns-browser.cjs",
     "test:shop": "node --test tests/sales-hub.test.mjs && node tests/sales-hub-browser.cjs",
     "preview:services": "node scripts/service-preview.mjs",
     "test:services": "node --test tests/service-climate.test.mjs tests/service-pilot.test.mjs tests/service-launch.test.mjs tests/service-whatsapp.test.mjs tests/service-pilot-browser.mjs tests/admin-sales-view.test.mjs tests/startup-cache.test.mjs",

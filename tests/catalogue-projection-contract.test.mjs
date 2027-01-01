@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {validateQuery} from '../supabase/functions/secure-data/handler.mjs';
 const source=fs.readFileSync(new URL('../js/storefront.js',import.meta.url),'utf8');
 test('catalogue and checkout projections use only supported fields and syntax',()=>{
- const load=source.slice(source.indexOf('async function loadProducts()'));
+ const load=source.slice(source.indexOf('async function loadProducts('));
  assert.match(load,/readCatalogueRows\(catalogueRequestToken\)/);
  const reader=fs.readFileSync(new URL('../js/catalogue-start.js',import.meta.url),'utf8');
  assert.match(reader,/\.select\(initialCatalogueColumns\(\)\)/);

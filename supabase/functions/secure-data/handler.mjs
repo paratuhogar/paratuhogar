@@ -279,6 +279,8 @@ async function dataQuery(db,body,actor,houseNumberRequiredFrom) {
   validateQuery(body,actor);
   const {table,op='select'}=body;
   const inputs=Array.isArray(body.values)?body.values:[body.values];
+  if(table==='pedidos'&&op!=='select'&&inputs.some(row=>row?.estado==='Cancelado'))
+    fail('Abre Cancelar pedido y elige el motivo para continuar.',409);
   if((table==='pedidos_subgestores'&&['update','delete','upsert'].includes(op)) ||
      (table==='pedidos'&&['insert','upsert'].includes(op)&&inputs.some(row=>row?.subgestor_nombre))) {
     fail('Actualiza la página y usa la revisión de pedidos para guardar, aprobar o rechazar.',409);

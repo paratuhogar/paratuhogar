@@ -10,7 +10,10 @@ async function session(authorization:string){
  return res.ok?(await res.json()).data?.profile?.id:null;
 }
 async function call(p_actor:string|null,args:{op:string,campaign?:string}){
- const {data,error}=await service.rpc(args.campaign==='posventa'?'pth_aftercare_visit':['ticket','status','daily','goals','follow'].includes(args.op)?'pth_shop_plus':'pth_shop_action',{p_actor,args});
+ const rpc=args.op.startsWith('desk-')||args.op==='reason'?'pth_sales_desk':
+  args.op.startsWith('campaign-')?'pth_campaign':args.campaign==='posventa'?'pth_aftercare_visit':
+  ['ticket','status','daily','goals','follow'].includes(args.op)?'pth_shop_plus':'pth_shop_action';
+ const {data,error}=await service.rpc(rpc,{p_actor,args});
  if(error)throw error;
  return data;
 }

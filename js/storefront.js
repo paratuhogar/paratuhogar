@@ -965,6 +965,7 @@ async function readGestorOrders(nombreGestor) {
         const listaPendientes = (pendientes || []).map(p => ({
             ...p,
             fecha: p.created_at,
+            awaitingReview: true,
             estado: p.estado === 'Rechazado' ? 'Rechazado' : 'Pendiente',
             comision_total: p.comision_subgestor,
             pago_gestor: 'Pendiente',
@@ -1356,7 +1357,8 @@ function renderMyOrdersList(lista) {
         const message=encodeURIComponent('Hola '+name.split(' ')[0]+', te escribo desde Para Tu Hogar sobre tu pedido.');
         const source=byLink(p)?'Enlace':p.origen==='Manual (Panel)'?'Manual':'Web';
         const delivered=p.estado==='Entregado';
-        const paid=delivered?(p.pago_gestor==='Pagado'?'Pagada':'Por cobrar'):'';
+        const paid=delivered?(p.pago_gestor==='Pagado'?'Pagada':!commissionPayoutDetailsLoaded?'Por verificar':commissionReservedOrderIds.has(String(p.id))?'Solicitada':'Por cobrar'):'';
+        const own=window.currentUserData?.parent_id||!p.subgestor_nombre;
         return `<article class="dp-order p-4 bg-white text-slate-900" data-order-row="${i}">
           <div class="dp-row"><small>${p.orden_dia ? text(getCommissionOrderReference(p)) + ' · ' : ''}${text(when)} · ${source}</small><b class="dp-state" data-state="${text(p.estado)}">${text(p.estado||'Sin estado')}</b></div>
           <h4>${text(name||'Cliente sin nombre')}</h4><p>${text(p.producto||'Equipo sin especificar')}</p>
@@ -1370,7 +1372,10 @@ function renderMyOrdersList(lista) {
             ${button('download','Descargar PDF')}${button('share','Compartir PDF')}
             ${button('resend','Reenviar por WhatsApp')}
             ${delivered?button('review','Testimonio')+button('warranty','Reportar garantía'):''}
-            ${p.estado==='Pendiente'?button('delete','Eliminar pedido'):''}
+            ${!p.awaitingReview||p.estado==='Pendiente'?button('commission','Detalle de comisión'):''}
+            ${button('history','Historial de cambios')}
+            ${delivered&&own?button('repeat','Repetir pedido'):''}
+            ${p.estado==='Pendiente'&&own?button('cancel','Cancelar pedido'):''}
           </div></article>`;
     }).join(''):'<p class="p-5 text-center text-sm">'+(query?'No hay coincidencias en este estado.':'No hay pedidos en esta sección.')+'</p>');
     container.onclick=event=>{
@@ -1385,7 +1390,7 @@ function renderMyOrdersList(lista) {
                 options.hidden=!options.hidden;el.setAttribute('aria-expanded',String(!options.hidden));break;
             }
             case 'edit':if(order.estado==='Pendiente')openGestorEdit(order.id);break;
-            case 'delete':if(order.estado==='Pendiente')deleteMyOrder(order.id);break;
+            case 'commission':case 'history':case 'repeat':case 'cancel':openSalesDesk(el.dataset.orderAction,order);break;
             case 'warranty':if(order.estado==='Entregado')openWarrantyCaseModal(order.id);break;
             case 'download':prepararPDFDesdeHistorial(order.id,'descargar',el);break;
             case 'share':prepararPDFDesdeHistorial(order.id,'compartir',el);break;
@@ -1687,7 +1692,7 @@ async function displaySavedStorefront(error, current = () => true) {
     return true;
 }
 
-async function loadProducts() {
+async function loadProducts(refreshForOrder = false) {
     const urlParams = new URLSearchParams(window.location.search);
     const slug = urlParams.get('s');
     let urlGestor = urlParams.get('ref') || urlParams.get('gestor');
@@ -1804,7 +1809,7 @@ async function loadProducts() {
         const cacheExpirada = !cacheTime || !Number.isFinite(cacheAge) || cacheAge < 0 || cacheAge > CACHE_EXPIRATION_MS;
 
         // Personalized prices and assigned shares can change independently of inventory.
-        const necesitaDescargar = window.PTHSalesStart?.hasItems() || Boolean(window.currentUserData?.parent_id) || !catalogoCacheado || hayNuevaVersion || cacheExpirada;
+        const necesitaDescargar = refreshForOrder === true || window.PTHSalesStart?.hasItems() || Boolean(window.currentUserData?.parent_id) || !catalogoCacheado || hayNuevaVersion || cacheExpirada;
 
         // Only a direct anonymous visit can reuse the read tied to this revision.
         // Seller reads still wait for the hierarchy and both pricing checks.
@@ -1937,6 +1942,7 @@ async function loadProducts() {
             }
         }
 
+        return true;
     } catch (e) {
         if (activeCatalogueLoad !== request) return;
         if (!current() && e?.status !== 401) return;
@@ -5204,13 +5210,18 @@ function renderCommissionCenter() {
         return;
     }
 
-    list.innerHTML = displayed.map(order => {
+    list.onclick=event=>{
+        const trigger=event.target.closest('[data-commission-detail]');
+        if(trigger&&displayed[trigger.dataset.commissionDetail])openSalesDesk('commission',displayed[trigger.dataset.commissionDetail]);
+    };
+    list.innerHTML = displayed.map((order,index) => {
         const paid = order.estado === 'Entregado' && isCommissionPaid(order);
         const available = order.estado === 'Entregado' && !paid;
+        const reserved=commissionReservedOrderIds.has(String(order.id));
         const status = paid
             ? { label: 'Liquidada', icon: 'check_circle', className: 'bg-emerald-50 text-emerald-700' }
             : available
-                ? { label: 'Por cobrar', icon: 'payments', className: 'bg-amber-50 text-amber-700' }
+                ? { label: !ready?'Por verificar':reserved?'Solicitada':'Por cobrar', icon: 'payments', className: 'bg-amber-50 text-amber-700' }
                 : { label: 'En proceso', icon: 'hourglass_top', className: 'bg-blue-50 text-blue-700' };
         return `
             <article class="grid grid-cols-[44px_minmax(0,1fr)] gap-3 p-4 md:grid-cols-[46px_minmax(0,1fr)_auto] md:items-center md:px-6">
@@ -5220,6 +5231,7 @@ function renderCommissionCenter() {
                 <div class="min-w-0">
                     <p class="truncate text-xs font-black text-slate-800">${gestorSafeText(order.producto || 'Pedido')}</p>
                     <p class="mt-1 text-xs font-bold text-slate-600">${gestorSafeText(getCommissionOrderReference(order))} · ${getCommissionOrderDate(order)}</p>
+                    <button type="button" data-commission-detail="${index}" class="text-sm font-bold text-blue-700 underline py-2">Detalle de comisión</button>
                 </div>
                 <div class="col-start-2 flex items-center justify-between gap-3 md:col-start-auto md:block md:text-right">
                     <span class="inline-flex rounded-full px-2 py-1 text-[8px] font-black uppercase ${status.className}">${status.label}</span>
@@ -7427,7 +7439,7 @@ function renderAdminLogistica(page = 0) {
                 <div class="flex flex-col items-end gap-2">
                     ${esFinal ?
                         `<span class="px-3 py-1.5 rounded-lg font-black text-[9px] uppercase ${colorClass} shadow-sm">${escapeDetailText(p.estado ?? '')}</span>` :
-                        `<select onchange="updatePedidoStatus('${p.id}', this.value)" class="text-[10px] font-black uppercase rounded-lg border-none ${colorClass} py-1.5 cursor-pointer focus:ring-0 text-center w-32 shadow-sm">
+                        `<select onchange="updatePedidoStatus('${p.id}', this.value, this)" class="text-[10px] font-black uppercase rounded-lg border-none ${colorClass} py-1.5 cursor-pointer focus:ring-0 text-center w-32 shadow-sm">
                             <option value="Pendiente" ${p.estado === 'Pendiente' ? 'selected' : ''}>⏳ Pendiente</option>
                             <option value="Recogida Almacén" ${p.estado === 'Recogida Almacén' ? 'selected' : ''}>🏭 En Almacén</option>
                             <option value="Asignado Mensajero" ${p.estado === 'Asignado Mensajero' ? 'selected' : ''}>🏍️ Mensajero</option>
@@ -7435,6 +7447,7 @@ function renderAdminLogistica(page = 0) {
                             <option value="Cancelado">❌ Cancelado</option>
                         </select>`
                     }
+                    <button type="button" class="text-xs font-bold text-primary underline py-1" data-history="${escapeDetailText(p.id)}" onclick="openSalesDesk('history',pedidosRawAdmin.find(o=>String(o.id)===this.dataset.history))">Historial de cambios</button>
                     ${canRecordReason && p.estado === 'Cancelado' ? `
                         <button type="button" class="text-xs font-bold text-primary dark:text-blue-300 hover:underline py-1"
                             data-order-reason="${escapeDetailText(String(p.id))}" onclick="openSalesHub('reason', this.dataset.orderReason)">
@@ -7578,15 +7591,29 @@ async function liquidarComisiones(idsStr) {
     loadAdminData();
 }
 
-async function updatePedidoStatus(id, nuevoEstado) {
-    const {error}=await supabaseClient.from('pedidos').update({ estado: nuevoEstado }).eq('id', id);
-    if(error){alert('No se pudo cambiar el estado. Revisa el pedido.');return;}
-    loadAdminData();
+function openSalesDesk(kind,order){
+    const actor=window.PTHSecureData.accountId(),token=window.PTHSecureData.token();
+    if(!actor||!token){alert('Vuelve a iniciar sesión.');return}
+    return import('./sales-desk.mjs').then(m=>m.open(kind,order,actor,token)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba tu conexión.'));
+}
+
+async function updatePedidoStatus(id,nuevoEstado,select){
+    const order=pedidosRawAdmin.find(o=>String(o.id)===String(id));
+    if(!order)return;
+    if(select)select.value=order.estado;
+    if(nuevoEstado==='Cancelado')return openSalesDesk('cancel',order);
+    const actor=window.PTHSecureData.accountId();
+    if(!actor||!window.isAdmin)return;
+    try{
+        const {api}=await import('./sales-api.mjs');
+        await api('desk-status',{order:String(id),expected:order.estado,status:nuevoEstado},actor);
+        loadAdminData();
+    }catch{alert('No se pudo cambiar el estado. Actualiza el pedido y revisa su estado actual.')}
 }
 
 function openSalesHub(page,order){
     if(page==='store' && commissionAccount?.presentationOnly) return openAftercare();
-    import('./sales-hub.mjs?v=20261229-tvrojo1').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
+    import('./sales-hub.mjs?v=20270101-campanas1').then(m=>m.open(page,order)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba la conexión.'));
 }
 
 // PEGA ESTA FUNCIÓN CORREGIDA
@@ -9967,7 +9994,7 @@ async function openSellerAcademy(trigger,focus,contextStep) {
     if (!id || trigger.disabled) return;
     trigger.setAttribute('aria-busy','true');
     try {
-        const academy=await import('./academy.mjs?v=20261231-ayuda1');
+        const academy=await import('./academy.mjs?v=20270101-campanas1');
         if (sellerAcademyAccount()===id) await academy.open({id,trigger,current:sellerAcademyAccount,focus,contextStep});
     } catch {
         if (sellerAcademyAccount()===id) alert('No pudimos abrir la Academia. Comprueba tu conexión e inténtalo de nuevo.');
@@ -11787,48 +11814,6 @@ function consultarMensajeria(nombreProd) {
     window.open(`https://wa.me/${telefonoDestino}?text=${encodeURIComponent(texto)}`, '_blank');
 }
 
-// --- FUNCIÓN PARA ELIMINAR PEDIDO (GESTOR) ---
-// --- FUNCIÓN PARA CANCELAR PEDIDO (ANTES ELIMINAR) ---
-// MODIFICADO: Ahora cambia el estado a "Cancelado" en lugar de borrar el registro
-async function deleteMyOrder(id) {
-    // 1. Confirmación clara para el gestor
-    if (!confirm("⚠️ ¿Estás seguro de CANCELAR este pedido?\n\nEl pedido NO se borrará de la base de datos, pero pasará a estado 'Cancelado' y saldrá de tu lista de pendientes.")) return;
-
-    try {
-        // 2. CAMBIO CLAVE: Usamos .update() en lugar de .delete()
-        const { error } = await supabaseClient
-            .from('pedidos')
-            .update({ estado: 'Cancelado' }) // <--- Aquí está la magia
-            .eq('id', id);
-
-        if (error) throw error;
-
-        // 3. Éxito visual
-        alert("🗑️ Pedido marcado como Cancelado.");
-
-        // 4. Actualizar la memoria local para que la interfaz reaccione al instante
-        if (typeof myOrdersData !== 'undefined') {
-            // Buscamos el pedido en la lista local y le cambiamos el estado
-            const index = myOrdersData.findIndex(p => p.id === id);
-            if (index !== -1) {
-                myOrdersData[index].estado = 'Cancelado';
-            }
-
-            // Re-renderizamos la lista.
-            // Como el filtro actual seguramente es 'Pendiente', el pedido desaparecerá de la vista automáticamente.
-            renderMyOrdersList(myOrdersData);
-        } else {
-            // Si por alguna razón falla la memoria local, recargamos todo el dashboard
-            const gestor = window.gestorName;
-            if(gestor) loadProDashboard(gestor);
-        }
-
-    } catch (e) {
-        console.error(e);
-        alert("❌ Error al cancelar: " + e.message);
-    }
-}
-
 // --- REENVIAR PEDIDO MANUAL (UNIFICADA - GESTORES Y SUBGESTORES) ---
 async function reenviarPedidoAdmin(id) {
     const p = myOrdersData.find(item => item.id === id);
@@ -12329,6 +12314,7 @@ async function loadTarifasMensajeria() {
         document.getElementById('mensajeria-list-status').textContent = '';
     }
     applyTariffRows(data, !local);
+    return !local;
 }
 
 function applyTariffRows(data, live) {
@@ -13121,8 +13107,8 @@ function acceptSolarWarning() {
 // ORDENAMIENTO POR DEFECTO (CLIENTES VS GESTORES)
 // ==========================================
 const loadProductsOriginal = loadProducts;
-loadProducts = async function() {
-    await loadProductsOriginal(); // Carga todos los productos
+loadProducts = async function(refreshForOrder = false) {
+    const loaded=await loadProductsOriginal(refreshForOrder);
 
     if (!window.gestorName) {
         // Si es CLIENTE: Forzar que vea "Lo Más Nuevo" por defecto
@@ -13134,6 +13120,7 @@ loadProducts = async function() {
     if (typeof applySort === "function") {
         applySort();
     }
+    return loaded;
 };
 
 

@@ -51,7 +51,7 @@ guide('comparar',1,'compare','Compara dos productos','comparar enviar garantía 
 ],['¿Qué hace que los totales sean comparables?','Usar la misma zona de entrega','Elegir repartos distintos','El reparto puede cambiar el costo de mensajería.']);
 guide('studio',2,'spark','Crea una tarjeta en Magic Studio','publicidad diseño foto publicación historias estado tarjeta estilo marca ParaTuHogar QR fondos firma',[
  ['Magic Studio','Entra desde el catálogo. Para televisores compatibles, abre Anuncio 3D con QR y pulsa Ver televisor en 3D para comparar tamaños. También puedes partir de los tres puntos de un equipo.','#btn-magic-studio'],
- ['Selecciona los equipos','Busca los productos, confirma su disponibilidad y revisa el orden de tu selección.'],
+ ['Selecciona los equipos','Confirma la disponibilidad y el orden. Para medir ventas, abre Campaña de venta, elige el canal y escribe el nombre antes de preparar.'],
  ['Diseñar tarjeta','En diseños clásicos, activa Quitar fondo en fotos compatibles con encuadre automático. En ParaTuHogar elige fondo, firma, QR y enlace.'],
  ['Vista previa','Si el recorte oculta detalles, elige Foto completa. Prepara la tarjeta y revisa el QR, el precio y el contacto. En estadísticas, usa Enviar a recompensas y pega el enlace de la publicación. Destacarla requiere tu permiso.']
 ],['¿Qué revisas antes de publicar?','Precio, disponibilidad y contacto','Solo el color del fondo','La tarjeta debe permitir reconocer el producto y contactar al comercial correcto.']);
@@ -74,6 +74,20 @@ guide('seguimiento',2,'clock','Retoma una oportunidad','mis oportunidades client
  ['Hoy','Marca tus recordatorios en Hoy. En Posventa usa Recordar mañana o Solo atención si hay dudas.'],
  ['Una venta, mil oportunidades','Mi tienda y ventas → Posventa → Ver presentación. Solo quien vendió escribe. Revisa el enlace, registra la respuesta y respeta las exclusiones. Pide permiso y oculta datos privados al publicar opiniones o fotos.']
 ],['¿Qué haces si el precio cambió?','Actualizo la oferta antes de contactar','Reenvío la cotización antigua','Comprueba los cambios antes de volver a ofrecer el equipo.']);
+guide('cartera',2,'team','Organiza Mis clientes','agenda ficha cliente cartera dirección teléfono cotización consultas seguimiento',[
+ ['Buscar al cliente','En Inicio pulsa Mis clientes. Busca por teléfono o nombre. La ficha agrupa tus pedidos y oportunidades por teléfono. Si lo comparten, comprueba el nombre.','#dp-clients'],
+ ['Guardar con permiso','En Nuevo cliente guarda nombre y teléfono con permiso. Evita anotar documentos. En Ver ficha encontrarás las direcciones usadas, las compras y las garantías.'],
+ ['Registrar contacto','Después de hablar con el cliente, pulsa Registrar contacto y elige el equipo consultado. Abrir WhatsApp no registra una conversación.'],
+ ['Cotizaciones y seguimiento','Vincula la oferta solo después de enviarla. En Programar seguimiento indica fecha y hora. La cita se verá en Mis oportunidades. Respeta las exclusiones.'],
+ ['Preparar otro pedido','Elige la dirección y añade los equipos. Para recuperar una compra entregada pulsa Repetir pedido. Verifica los datos con el cliente.']
+],['¿Qué dato debes volver a pedir al confirmar?','El carnet','La comisión','La ficha no guarda el carnet. Pídelo al confirmar la nueva venta.']);
+guide('gestion',3,'cart','Repite o cancela un pedido','repetir pedido entregado cancelar motivo inventario error historial cambios evitables',[
+ ['Abre Pedidos','En Mi dashboard entra en Pedidos. Comprueba el número de pedido y el estado. Pulsa Opciones.','#btn-dash-pedidos'],
+ ['Repetir pedido','En una entrega, pulsa Repetir pedido. Revisa las cantidades y el precio actual de las partes entregadas. Si falta un equipo, prepara la nueva compra manualmente.'],
+ ['Confirmar con el cliente','Pulsa Revisar en el carrito. Verifica dirección, mensajería y total. Completa el carnet. Envía solo cuando el cliente confirme.'],
+ ['Cancelar pedido','En un pendiente, elige el motivo real. Si falta inventario, marca Sin existencias. Confirma la cancelación solo si es definitiva. El pedido seguirá en el historial.'],
+ ['Historial de cambios','Consulta autor, fecha y motivo. En Mis clientes → Cancelaciones, los errores comerciales y duplicados cuentan como evitables. Separa las decisiones del cliente y los problemas de inventario.']
+],['¿Qué haces si el almacén se quedó sin equipos?','Elijo Sin existencias','Marco Error comercial','La falta de inventario no cuenta como error comercial.']);
 guide('pedido',3,'cart','Crea tu primer pedido','comprar carrito venta enviar pedido dirección confirmar cliente',[
  ['Añadir al pedido','Busca el equipo solicitado. Para practicar, imagina que el cliente eligió un ventilador. Comprueba precio y existencia.','.qo-card [data-qa=add]'],
  ['Ver pedido','Aparece al añadir un equipo. Comprueba el artículo y usa los botones de suma y resta para ajustar la cantidad.','#qo-summary [data-review]'],
@@ -104,7 +118,7 @@ guide('comisiones',4,'wallet','Consulta y cobra tus comisiones','saldo disponibl
  ['Saldo','Usa el saldo de la cabecera o entra en Mi dashboard y abre Comisiones.','#gestor-balance'],
  ['Mis comisiones','Disponible es lo que puedes solicitar. Liquidado es lo pagado. Potencial incluye ventas pendientes de entrega. Venta exitosa avisa de una comisión generada, aunque todavía no se haya pagado. Si ocultas el saldo, se oculta el importe del aviso.','#commission-overview'],
  ['Solicitar liquidación','Revisa el importe disponible. Si la opción está habilitada, verifica los datos de cobro antes de confirmar.','#commission-request-button'],
- ['Comprueba los movimientos','En Por cobrar, compara el número, la fecha y el importe de cada pedido, incluidos los antiguos. Revisa Liquidadas y En proceso antes de solicitar un cobro. Para trabajos a domicilio entra en Servicios.','#commission-filters']
+ ['Comprueba los movimientos','En Todas pulsa Detalle de comisión. Revisa el pedido, tu parte, el reparto del equipo y el registro de cobro. Solicitada significa que el importe está reservado. Para trabajos a domicilio entra en Servicios.','#commission-filters']
 ],['¿Qué importe está listo para solicitar?','Disponible','Potencial','Potencial corresponde a ventas que aún tienen condiciones pendientes.']);
 guide('precios',4,'tag','Revisa precios y ganancias','margen ajustar precio flexible asignado fijo beneficio comisión',[
  ['Precios','En Mi dashboard entra en Precios. Si te uniste por invitación, busca Asignados. En otro teléfono, inicia sesión con tu cuenta. El enlace público no muestra tus ganancias. En el catálogo, pulsa Actualizar para ver los cambios de tu equipo.','#btn-dash-precios'],
@@ -112,6 +126,13 @@ guide('precios',4,'tag','Revisa precios y ganancias','margen ajustar precio flex
  ['Revisar condiciones','Comprueba si el importe es fijo o admite cambios. Si puedes editarlo, respeta el rango que se muestra y verifica tu ganancia.'],
  ['Comprobar el catálogo','Espera a ver Guardado. Si diriges un equipo, pulsa Ver como mi equipo y busca el producto en Visibles u Ocultos. La ganancia es de quien vende.']
 ],['¿Qué haces si el precio es fijo?','Respeto el importe mostrado','Prometo un descuento por mi cuenta','Solo se deben ofrecer precios admitidos por la ficha.']);
+guide('campanas',2,'send','Compara tus campañas de venta','canal estados grupos whatsapp revolico telegram campaña enlace producto visitas entregados ganancia magic studio',[
+ ['Abre Campañas','En Inicio, entra en Mi tienda y ventas → Campañas. Puedes comparar dónde te conviene publicar.','#dp-store'],
+ ['Elige el destino','Elige la tienda, selecciona un equipo o pega un enlace de producto de paratuhogar.org. El nuevo enlace lleva tu cuenta.'],
+ ['Crea un enlace por canal','Escribe «Freidoras de enero», elige Estados de WhatsApp y crea el enlace. Cópialo para tu estado. Conserva el nombre y crea otro enlace para Revolico.'],
+ ['Desde Magic Studio','Abre Campaña de venta antes de preparar las imágenes. Elige el canal y escribe el nombre. Comparte también el enlace del anuncio.'],
+ ['Compara las ganancias','Filtra por nombre y período. Verás visitas con permiso, pedidos verificados y cuántos tienen alguna entrega. La ganancia suma tu comisión por las partes entregadas. Si faltan visitas, tu comisión no cambia.']
+],['¿Qué necesitas para comparar la misma oferta en dos canales?','Un enlace distinto para cada canal','El mismo enlace para los dos','Usa el mismo nombre de campaña y cambia el canal antes de crear cada enlace.']);
 guide('resultados',4,'tag','Decide qué vender con tus resultados','estadísticas qué vender productos comisión por unidad entregas ventas resultados disponibilidad pedidos activos',[
  ['Elige el período','En Mi dashboard abre Resultados. Elige 7, 30 o 90 días, o Todo. Se usa la fecha de creación en Cuba y el estado actual.','#gr-dates'],
  ['Qué vender','Compara las entregas con el período anterior y la comisión por unidad. Se sugieren productos disponibles con más entregas que bajas. Una entrega es poca evidencia.','#gr-pick .gr-label, #gr-pick h3'],

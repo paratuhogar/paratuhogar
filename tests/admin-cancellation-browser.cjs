@@ -4,7 +4,7 @@ const {test} = require('node:test');
 const {chromium, webkit} = require('playwright');
 const {startFixture} = require('./fixtures/offline-normal-http.cjs');
 
-async function logistics(t, role) {
+async function logistics(t, role, historical=false) {
   const fixture = await startFixture();
   t.after(() => fixture.close());
   const actor = fixture.actors.a;
@@ -15,6 +15,7 @@ async function logistics(t, role) {
     gestor:actor.nombre, fecha:new Date().toISOString(), estado:'Pendiente', proveedor:'A',
     municipio:'Playa', direccion:'Dirección de prueba', producto:'1x Demo', total:20
   })));
+  if(historical)orders[1].estado="Cancelado";
   const browser = process.env.PTH_WEBKIT ? await webkit.launch() : await chromium.launch({executablePath:process.env.PTH_CHROMIUM});
   t.after(() => browser.close());
   const page = await browser.newPage({serviceWorkers:'block'});
@@ -27,6 +28,17 @@ async function logistics(t, role) {
     if (url.pathname === '/functions/v1/sales-hub') {
       const body = request.postDataJSON();
       sales.push(body);
+      const order=orders.find(item=>item.id===body.order);
+      if(body.op==='desk-status' && order && order.estado===body.expected &&
+         (body.status!=='Cancelado'||body.reason)){
+        order.estado=body.status;
+        return route.fulfill({json:{data:{status:order.estado}}});
+      }
+      if(body.op==='desk-history'&&order){
+        const change=sales.find(s=>s.op==='desk-status'&&s.order===order.id);
+        return route.fulfill({json:{data:{created:order.fecha,status:order.estado,events:change?[{
+          from:change.expected,to:change.status,reason:change.reason,by:actor.nombre,at:order.fecha}]:[]}}});
+      }
       if (body.op !== 'reason') return route.fulfill({status:403,json:{error:'Sin acceso a la tienda'}});
       return route.fulfill({json:{data:true}});
     }
@@ -51,69 +63,80 @@ async function logistics(t, role) {
   return {page,rows,status,sales,orders,errors,fixture};
 }
 
+async function cancel(page,select) {
+  await select.selectOption('Cancelado');
+  const dialog=page.locator('dialog.sd[open]');
+  const confirm=dialog.getByRole('button',{name:'Confirmar cancelación'});
+  await confirm.click();
+  assert.equal(await dialog.locator('[name=reason]:invalid').count(),1);
+  await dialog.locator('[name=reason]').selectOption('Demora');
+  return {dialog,confirm};
+}
+
 for (const role of ['logistica','administrador','admin','superadmin']) {
-  test(`${role} stays in Logistics after cancelling an order`, async t => {
-    const {page,rows,status,sales,orders,errors,fixture} = await logistics(t,role);
+  test(role+' confirms the reason before cancellation and stays in Logistics', async t => {
+    const {page,rows,status,sales,orders,errors,fixture}=await logistics(t,role);
     await page.locator('#search-logistica').fill('Prueba');
-    await status.first().selectOption('Cancelado');
-    await rows.first().getByText('Cancelado',{exact:true}).waitFor();
-    assert.equal(orders[0].estado,'Cancelado');
-    assert.equal(orders[1].estado,'Pendiente');
-    assert.deepEqual(await page.evaluate(() => window.salesOpened),[]);
-    assert.equal(await page.locator('dialog.sh[open]').count(),0);
-    assert.equal(await page.locator('#search-logistica').inputValue(),'Prueba');
-    assert.equal(await page.locator('#cnt-logistica').isVisible(),true);
-    assert.deepEqual(sales,[]);
-    const reason = rows.getByRole('button',{name:'Registrar motivo'});
+    const expected=[];
+    for(const [index,order] of orders.entries()){
+      const deliver=index===1 && ['admin','superadmin'].includes(role);
+      if(deliver) {
+        await status.first().selectOption('Entregado');
+        expected.push({op:'desk-status',order:order.id,expected:'Pendiente',status:'Entregado'});
+      }else{
+        const {dialog,confirm}=await cancel(page,status.first());
+        assert.equal(order.estado,'Pendiente');
+        assert.deepEqual(sales,expected);
+        await confirm.click();
+        await dialog.getByText('Pedido cancelado. El motivo quedó registrado.').waitFor();
+        await dialog.getByText('Demora',{exact:true}).waitFor();
+        await dialog.getByRole('button',{name:'Cerrar'}).click();
+        expected.push({op:'desk-status',order:order.id,expected:'Pendiente',status:'Cancelado',reason:'Demora',queue:false},
+          {op:'desk-history',order:order.id,queue:false});
+      }
+      await rows.nth(index).getByText(deliver?'Entregado':'Cancelado',{exact:true}).waitFor();
+      assert.equal(order.estado,deliver?'Entregado':'Cancelado');
+      if(!index)assert.equal(orders[1].estado,'Pendiente');
+      assert.deepEqual(sales,expected);
+      assert.deepEqual(await page.evaluate(()=>window.salesOpened),[]);
+      assert.equal(await page.locator('dialog.sh[open]').count(),0);
+      assert.equal(await page.locator('#search-logistica').inputValue(),'Prueba');
+      assert.equal(await page.locator('#cnt-logistica').isVisible(),true);
+    }
+    const reason=rows.getByRole('button',{name:'Registrar motivo'});
     if (role === 'logistica' || role === 'administrador') {
-      await status.first().selectOption('Cancelado');
-      await rows.last().getByText('Cancelado',{exact:true}).waitFor();
-      assert.equal(orders[1].estado,'Cancelado');
       assert.equal(await reason.count(),0);
-      assert.deepEqual(await page.evaluate(() => window.salesOpened),[]);
-      assert.deepEqual(sales,[]);
-    } else {
-      await status.first().selectOption('Entregado');
-      await rows.last().getByText('Entregado',{exact:true}).waitFor();
+    }else{
       await page.locator('#cnt-logistica').getByRole('button',{name:/Histórico/}).click();
       assert.equal(await reason.count(),1);
       await reason.click();
-      const dialog = page.getByRole('dialog',{name:'Motivo de cancelación'});
+      const dialog=page.getByRole('dialog',{name:'Motivo de cancelación'});
       await dialog.getByRole('button',{name:'Demora'}).waitFor();
-      assert.deepEqual(sales,[]);
       await dialog.getByRole('button',{name:'Cerrar'}).click();
-      assert.deepEqual(sales,[]);
-      await reason.click();
-      await dialog.getByRole('button',{name:'Demora'}).click();
-      await dialog.waitFor({state:'hidden'});
-      assert.deepEqual(sales,[{op:'reason',order:orders[0].id,reason:'Demora'}]);
-      assert.equal(await rows.first().getByText('Cancelado',{exact:true}).isVisible(),true);
+      assert.deepEqual(sales,expected);
     }
-    assert.equal(fixture.f.trace.filter(r => r.table === 'pedidos' && r.op === 'update').length,2);
+    assert.equal(fixture.f.trace.filter(r=>r.table==='pedidos'&&r.op==='update').length,0);
     assert.deepEqual(errors,[]);
   });
 }
 
-test('a rejected cancellation never prompts for a reason', async t => {
-  const {page,status,sales,orders} = await logistics(t,'admin');
-  await page.route('**/functions/v1/secure-data', route => {
-    const body = route.request().postDataJSON();
-    if (body.table === 'pedidos' && body.op === 'update') {
-      return route.fulfill({status:403,json:{error:{message:'Prueba de error'}}});
-    }
-    return route.fallback();
-  });
-  const alert = page.waitForEvent('dialog').then(async d => {await d.dismiss();return d.message()});
-  await status.first().selectOption('Cancelado');
-  assert.match(await alert,/No se pudo cambiar el estado/);
+test('rejected cancellation preserves the status and retries only after confirmation',async t=>{
+  const {page,status,sales,orders}=await logistics(t,'admin');
+  const {dialog,confirm}=await cancel(page,status.first());
+  await page.route('**/functions/v1/sales-hub',route=>route.fulfill({status:403,json:{error:'Prueba de error'}}),{times:1});
+  await confirm.click();
+  await dialog.getByText('Prueba de error').waitFor();
   assert.equal(orders[0].estado,'Pendiente');
-  assert.deepEqual(await page.evaluate(() => window.salesOpened),[]);
+  assert.deepEqual(await page.evaluate(()=>window.salesOpened),[]);
   assert.deepEqual(sales,[]);
+  await confirm.click();
+  await dialog.getByText('Pedido cancelado. El motivo quedó registrado.').waitFor();
+  assert.equal(orders[0].estado,'Cancelado');
+  assert.deepEqual(sales.map(s=>s.op),['desk-status','desk-history']);
 });
 
 test('a failed reason can be retried without cancelling the order again', async t => {
-  const {page,rows,status,sales,orders,fixture} = await logistics(t,'admin');
-  await status.last().selectOption('Cancelado');
+  const {page,rows,status,sales,orders,fixture} = await logistics(t,'admin',true);
   await rows.last().getByRole('button',{name:'Registrar motivo'}).click();
   const dialog = page.getByRole('dialog',{name:'Motivo de cancelación'});
   await page.route('**/functions/v1/sales-hub', route =>
@@ -125,5 +148,5 @@ test('a failed reason can be retried without cancelling the order again', async 
   await option.click();
   await dialog.waitFor({state:'hidden'});
   assert.deepEqual(sales,[{op:'reason',order:orders[1].id,reason:'Duplicado'}]);
-  assert.equal(fixture.f.trace.filter(r => r.table === 'pedidos' && r.op === 'update').length,1);
+  assert.equal(fixture.f.trace.filter(r => r.table === 'pedidos' && r.op === 'update').length,0);
 });

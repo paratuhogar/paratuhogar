@@ -17,6 +17,9 @@ const config={published:{'climate.install':{type:'fixed',value:5},'solar.install
 const tasks={
  inicio:[['#qo-more','Abre Más'],['#qo-sheet [data-target=tab-dash]','Entra en Mi dashboard'],['#dp-academy','Vuelve a la Academia']],
  cliente:[['#sort-selector-public','Ordena por menor precio'],['.sf-card [data-shop=add]','Añade un producto disponible'],['#sf-cart .sf-primary','Revisa la solicitud de compra']],
+ cartera:[['.sd input[name=query]','Busca por nombre o teléfono'],['.sd [data-desk="view:0"]','Comprueba el contacto y abre su ficha']],
+ gestion:[['.dp-order [data-order-action=options]','Abre Opciones en un pedido entregado'],['.dp-order [data-order-action=repeat]','Revisa antes de repetir el pedido']],
+ campanas:[['.cp-fields select','Elige dónde vas a publicar'],['.cp-fields input','Ponle un nombre a la campaña'],['.cp-create button[type=submit]','Crea el enlace para ese canal']],
  cotizar:[['#dp-store','Entra en Mi tienda y ventas'],['.sh [data-do=tab-offers]','Abre Cotizar y compartir'],['.sh [data-do^="pick:"]','Selecciona un equipo para la cotización'],['.sh button[type=submit]','Revisa el total antes de crear el enlace']],
  seguimiento:[['.sh [data-do=tab-offers]','Entra en Cotizar y compartir'],['.sh [data-do^="remind:"]','En Mis enlaces pulsa Recordar'],['.sh input[name=due]','Elige cuándo retomar la oferta']],
  historial:[['#btn-dash-pedidos','Entra en Pedidos'],['.dp-order [data-order-action=options]','Abre las opciones del pedido'],['.dp-order [data-order-action=download]','Descarga la factura en PDF']],
@@ -66,6 +69,8 @@ async function tab(browser,f,key){
    if(key!=='equipo')html=html.replace('</head>','<link rel="stylesheet" href="/css/home-fonts.css"></head>');
    return route.fulfill({body:html,contentType:'text/html'});
   }
+  if(file.endsWith('/sales-hub')&&req.postDataJSON().op==='desk-clients')return route.fulfill({json:{data:{rows:[{name:'Ana · Ejemplo',phone:'53 •••• ••••',orders:3,delivered:2,amount:110,matches:1}]}}});
+  if(file.endsWith('/sales-hub')&&req.postDataJSON().op==='campaign-stats')return route.fulfill({json:{data:{rows:[]}}});
   if(file.endsWith('/sales-hub'))return route.fulfill({json:{data:{sets:[{id:'ejemplo',title:'Oferta de ventilador',kind:'quote',items:[{id:'pA',qty:1}]}],orders:[],requests:[],reviews:[],today:new Date().toISOString().slice(0,10),due:{}}}});
   if(req.method()==='POST'&&file.endsWith('/secure-data')){
    const body=req.postDataJSON();
@@ -130,7 +135,7 @@ async function tab(browser,f,key){
  await page.goto(external?'https://academia.invalid/'+(studio?'studio.html':'servicios.html#gestion'):f.origin+'/');
  if(client){await page.locator('.sf-card').first().waitFor();return page}
  await page.locator(external?(studio?'.pth-studio-product-choice':'#directory'):'.qo-card').first().waitFor();
- if(['cotizar','seguimiento','historial','garantia','precios','ranking','resultados','puntos','actividad','conexion'].includes(key)){
+ if(['cartera','gestion','campanas','cotizar','seguimiento','historial','garantia','precios','ranking','resultados','puntos','actividad','conexion'].includes(key)){
   await page.evaluate(()=>showSection('dashboard'));
   await page.waitForSelector('#dp-store');
   if(key==='resultados'){
@@ -143,9 +148,15 @@ async function tab(browser,f,key){
     }));
    });
   }
+  if(key==='cartera'){await page.click('#dp-clients');await page.waitForSelector('.sd article')}
+  if(key==='gestion')await page.click('#btn-dash-pedidos');
+  if(key==='campanas'){
+   await page.click('#dp-store');await page.click('.sh [data-do=tab-campaigns]');
+   await page.waitForSelector('.cp-empty');
+  }
   if(key==='seguimiento')await page.click('#dp-store');
   if(key==='garantia')await page.click('#btn-dash-pedidos');
-  if(['garantia','historial'].includes(key))await page.evaluate(orders=>{myOrdersData=orders;renderMyOrdersList(orders)},f.f.rows.pedidos);
+  if(['gestion','garantia','historial'].includes(key))await page.evaluate(orders=>{myOrdersData=orders;renderMyOrdersList(orders)},f.f.rows.pedidos);
  }
  await page.evaluate(()=>document.fonts.ready);
  return page;
@@ -214,7 +225,10 @@ async function record(page,id,steps,check){
   if(!check)for(const n of [0,0,0,0,0,0,0,1,2,0,0,0])all.push(shots[n]);
   await page.evaluate(()=>document.querySelector('.capture-overlay')?.remove());
   if(index<steps.length-1){
-   if(selector==='#sort-selector-public')await locator.selectOption('precio_asc');
+   if(selector==='.sd input[name=query]')await locator.fill('Ana');
+   else if(selector==='.cp-fields select')await locator.selectOption('estado');
+   else if(selector==='.cp-fields input')await locator.fill('Freidoras de enero');
+   else if(selector==='#sort-selector-public')await locator.selectOption('precio_asc');
    else if(selector==='#qr-areas')await locator.selectOption({index:1});
    else await locator.click();
    if(selector==='.ms-next')await page.waitForFunction(()=>document.querySelector('[data-preview] canvas')?.regions?.length);
@@ -222,7 +236,7 @@ async function record(page,id,steps,check){
  }
  const file=id+'.mp4';
  if(!check&&!process.env.PTH_FRAMES_ONLY){
-  execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','5','-f','image2pipe','-vcodec','png','-i','pipe:0','-an','-vf','scale=390:734:flags=lanczos','-c:v','libx264','-preset','slow','-crf',['puntos','actividad'].includes(id)?'31':'28','-g','12','-pix_fmt','yuv420p','-movflags','+faststart',path.join(work,file)],{input:Buffer.concat(all)});
+  execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','5','-f','image2pipe','-vcodec','png','-i','pipe:0','-an','-vf','scale=390:734:flags=lanczos','-c:v','libx264','-preset','slow','-crf',['campanas','cartera','gestion'].includes(id)?'32':['puntos','actividad','cotizar','resultados','inicio','tienda','garantia','historial','comisiones','pedido','cliente','comparar','entrega'].includes(id)?'31':'28','-g','12','-pix_fmt','yuv420p','-movflags','+faststart',path.join(work,file)],{input:Buffer.concat(all)});
  }
  return frames;
 }

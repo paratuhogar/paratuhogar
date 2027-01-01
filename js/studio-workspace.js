@@ -20,6 +20,28 @@
    this.mobile=this.media.matches;this.anchors=[];this.page=0;this.step=0;this.tool=-1;
    this.mode=$('[data-mode]');this.actions=$('.pth-studio-actions');
    this.controls=$('.pth-studio-controls-body');
+   this.campaign=el('details',null,'ms-campaign');
+   this.campaign.innerHTML='<summary>Campaña de venta · Opcional</summary><div></div>';
+   this.controls.prepend(this.campaign);
+   this.campaign.ontoggle=async()=>{
+    if(!this.campaign.open||this.campaignFields)return;
+    const host=this.campaign.lastElementChild;
+    host.textContent='Cargando canales…';
+    try{
+     const module=await import('./campaigns.mjs');
+     if(this.app.expired)return;
+     host.innerHTML=module.fields(true)+'<small>Cada tarjeta individual lleva al producto. Una tarjeta con varios equipos lleva a tu tienda. Comparte la imagen junto con el enlace que se crea al preparar. Consulta los resultados en Mi tienda y ventas → Campañas.</small>';
+     this.campaignFields=host;
+     host.querySelector('input').disabled=true;
+     const update=()=>{
+      const channel=host.querySelector('select').value;
+      host.querySelector('input').disabled=!channel;
+      this.campaign.firstElementChild.textContent='Campaña de venta · '+(module.channels[channel]||'Opcional');
+      this.app.changed();this.app.preview();
+     };
+     host.querySelector('select').onchange=host.querySelector('input').oninput=update;
+    }catch{host.textContent='Comprueba tu conexión. Cierra y vuelve a abrir esta sección.'}
+   };
    this.heading=$('.pth-studio-heading');this.layout=$('.pth-studio-layout');
    this.heading.insertAdjacentHTML('afterend','<div class="ms-bar"><nav aria-label="Magic Studio"></nav><button data-ms="cloud" type="button" aria-live="polite" title="Volver a sincronizar">Comprobando la cuenta…</button></div><section class="ms-history" hidden><h2>Mis publicaciones</h2><p>Enlaces de tus tarjetas preparadas. Copia el enlace para volver a compartirlo.</p><div></div></section>');
    this.nav=tabs($('.ms-bar nav'),['Crear','Mis diseños','Publicaciones','Estadísticas'],i=>this.section(i));
@@ -87,7 +109,7 @@
      const current=()=>this.app.profile&&!this.app.expired&&window.PTHSecureData.token()&&window.PTHSecureData.accountId()===this.app.profile.id?this.app.profile.id:null;
      const id=current();
      if(!id)return this.app.message('Espera a que cargue tu cuenta para abrir la guía.');
-     try{await (await import('./academy.mjs?v=20261231-ayuda1')).open({id,current,trigger:help,scope:'studio',focus:'studio',contextStep})}
+     try{await (await import('./academy.mjs?v=20270101-campanas1')).open({id,current,trigger:help,scope:'studio',focus:'studio',contextStep})}
      catch{this.app.message('No pudimos abrir la guía. Revisa tu conexión.')}
     },'ms-academy');
     help.setAttribute('aria-label','Ayuda de Magic Studio');help.setAttribute('aria-haspopup','dialog');
@@ -284,6 +306,7 @@
    ms('all').textContent='Generar mi catálogo';
    const move=(n,to)=>this.move(n,typeof to==='string'?$(to):to);
    const panels=$('.ms-panels').children;
+   move(this.campaign,'.ms-looks');$('.ms-looks').prepend(this.campaign);
    move($('.ms-bar'),this.menu);
    this.menu.prepend($('.ms-bar'));
    move($('[data-search]').closest('label'),'.ms-search');

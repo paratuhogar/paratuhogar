@@ -101,6 +101,8 @@ function syncInteractive(build){
 
 // Sources are checked independently of PDF generation. A rebuild never signs off on a changed flow.
 const rules = [
+  [/sales-desk|repeat-order/, 'cartera gestion historial pedido comisiones seguimiento'],
+  [/campaigns|sales-hub|studio-(collection|workspace|editor)/, 'campanas studio resultados'],
   [/^(index\.html|js\/storefront\.js|(js|css)\/gestor-order\.(js|css))$/, 'inicio buscar tienda oferta entrega comparar difusion pedido servicios conexion'],
   [/gestor-panel|gestor-guide|work-welcome|work-navigation|work-support|admin-work-view/, 'inicio tienda historial garantia comisiones precios puntos equipo ranking ayuda'],
   [/ranking/, 'ranking'],

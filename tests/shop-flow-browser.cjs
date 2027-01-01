@@ -84,7 +84,7 @@ const {startFixture}=require('./fixtures/offline-normal-http.cjs');
     await p.getByRole('button',{name:'Pendientes',exact:true}).click();
     assert.equal(await p.locator('.dp-order').count(),1);
     await click('[data-order-action=options]');assert.ok(await p.isVisible('[data-order-action=share]'));
-    await click('[data-order-action=options]');assert.ok(!await p.isVisible('[data-order-action=delete]'));
+    await click('[data-order-action=options]');assert.ok(!await p.isVisible('[data-order-action=cancel]'));
     await click('[data-order-action=edit]');await p.waitForSelector('#modal-gestor-edit');
     await click('#modal-gestor-edit button');
     await p.fill('#search-mi-historial','');await click('#my-orders-tabs button:first-child');

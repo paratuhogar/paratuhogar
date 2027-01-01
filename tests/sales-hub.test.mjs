@@ -67,7 +67,9 @@ test('private seller settings, delivered ownership, independent scopes, changes,
  assert.equal((await shop(null)).reviews.length,0);
  assert.deepEqual(Object.keys((await shop(a)).reviews[0]).sort(),['alias','id','photo','product','quote']);
  await assert.rejects(call(b,{op:'withdraw',id}));
- await db.exec("update pedidos set estado='Cancelado' where id='orden-0'");
+ await assert.rejects(db.exec("update pedidos set estado='Cancelado' where id='orden-0'"),/reason_required/);
+ await db.exec("update pedidos set estado='Pendiente' where id='orden-0'");
+ await call(admin,{op:'desk-status',order:'orden-0',expected:'Pendiente',status:'Cancelado',reason:'Sin existencias'});
  assert.equal((await call(a,{op:'mine'})).reviews[0].share,false);
  assert.equal((await shop(a)).reviews.length,0);
  await call(a,{op:'withdraw',id});

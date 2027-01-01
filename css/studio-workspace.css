@@ -252,3 +252,7 @@
  #studio-app .ms-mobile .ms-tools {top:35px}
  #studio-app.ms-narrow .pth-studio-actions>div button {min-height:44px}
 }
+#studio-app .ms-campaign{display:block;width:100%;margin:0 0 10px;padding:0 12px;border-radius:12px;border:1px solid #c9c4ed;background:#f4f2ff;color:#332576}
+#studio-app .ms-campaign summary{font-size:13px;font-weight:800;cursor:pointer;padding:12px 0}
+#studio-app .ms-campaign :is(label,small){display:block;color:#38345e;font-size:13px;line-height:1.45;margin:6px 0 10px}
+#studio-app .ms-campaign :is(select,input){display:block;width:100%;border:1px solid #bdb8db;color:#241e47;background:white;border-radius:9px;padding:8px;font-size:16px;min-height:44px}
