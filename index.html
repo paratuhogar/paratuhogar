@@ -275,7 +275,7 @@
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261225-recibo1" media="print" fetchpriority="low" onload="this.media='all'">
     <link rel="stylesheet" href="/css/sala.css?v=tvrojo1">
-    <script src="js/storefront.min.js?v=20270101-cancel1" defer></script>
+    <script src="js/storefront.min.js?v=20270101-entrega1" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -3338,7 +3338,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.min.js?v=20270101-cancel1" defer></script>
+    <script src="js/pending-checkout-storefront.min.js?v=20270101-entrega1" defer></script>
 
 
 
@@ -3528,6 +3528,7 @@
                         <input type="text" id="edit-proveedor" class="w-full rounded-lg border-gray-300 dark:bg-gray-900 dark:border-gray-600 text-xs h-8">
                     </div>
                 </div>
+                <p id="edit-delivery-note" class="mt-2 text-xs font-bold" hidden></p>
             </div>
 
             <!-- 2. DATOS DEL CLIENTE (CORRECCIÓN DIRECCIONES) -->
