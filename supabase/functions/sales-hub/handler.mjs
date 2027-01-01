@@ -33,6 +33,17 @@ export function normalize(input){
  const {op}=input,a={op};
  if(publicOps.has(op)&&input.owner)a.owner=uid(input.owner);
  switch(op){
+  case 'campaign-stats':a.days=option(input.days,[7,30,90]);break;
+  case 'campaign-create':
+   a.title=publicText(input.title,54);
+   a.channel=option(input.channel,['estado','grupo','chat','revolico','telegram','facebook','instagram','otro']);
+   assert(Array.isArray(input.items)&&input.items.length>=1&&input.items.length<=100);
+   a.items=input.items.map(item=>{
+    if(item===null&&input.items.length===1)return {};
+    assert(item&&typeof item.name==='string'&&item.name.trim()&&item.name.length<=512);
+    return {id:id(item.id),name:item.name,encoded:new URLSearchParams({search:item.name}).toString().slice(7)};
+   });
+   break;
   case 'shop': if(input.id)a.id=uid(input.id);if(input.product)a.product=id(input.product);break;
   case 'ticket':
    assert(typeof input.proof==='string'&&/^pthn[12]\.\d{13}\.p\.\d{1,2}(?:\.[a-f0-9]{64}){5}$/.test(input.proof));
@@ -77,9 +88,43 @@ export function normalize(input){
    assert(Array.isArray(input.items)&&input.items.length>0&&input.items.length<=24);
    a.items=input.items.map(v=>{assert(Number.isInteger(v.qty)&&v.qty>=1&&v.qty<=20);return {id:id(v.id),qty:a.kind==='quote'?v.qty:1}});
    assert(new Set(a.items.map(v=>v.id)).size===a.items.length);break;
-  case 'reason':
+  case 'desk-report':break;
+  case 'desk-clients':case 'desk-quotes':
+   a.query=word(input.query??'',90,0);
+   if(op==='desk-clients'&&/^[+\d ().-]+$/.test(a.query))a.query=a.query.replace(/\D/g,'');
+   a.offset=input.offset??0;assert(Number.isSafeInteger(a.offset)&&a.offset>=0);break;
+  case 'desk-address':case 'desk-remove-address':case 'desk-card':case 'desk-save':case 'desk-follow':case 'desk-quote':case 'desk-contact':{
+   const phone=word(input.phone,32);
+   assert(/^[+\d ().-]+$/.test(phone),'Comprueba el teléfono.');
+   a.phone=phone.replace(/\D/g,'');
+   assert(/^\d{8,15}$/.test(a.phone),'Escribe de 8 a 15 dígitos.');
+   if(a.phone.length===8)a.phone='53'+a.phone;
+   if(op==='desk-save'){assert(input.permission===true,'Confirma el permiso del cliente.');a.name=publicText(input.name,90)}
+   if(op==='desk-address'){
+    assert(input.permission===true,'Confirma el permiso para guardar la dirección.');
+    a.municipality=word(input.municipality,120);a.locality=word(input.locality,120);
+    a.address=publicText(input.address,230);a.house=word(input.house,32);
+    assert(/^(?:[0-9][0-9A-Za-z]*(?:[ /-][0-9A-Za-z]+)*|S\/N)$/i.test(a.house)&&!/(?:\d[ /-]*){7}/.test(a.house),'Escribe el número de la vivienda o S/N.');
+   }
+   if(op==='desk-remove-address')a.id=uid(input.id);
+   if(op==='desk-contact'&&input.product)a.product=id(input.product);
+   if(op==='desk-quote'){assert(input.sent===true,'Confirma el envío.');a.quote=uid(input.quote)}
+   if(op==='desk-follow'){
+    assert(typeof input.due==='string'&&input.due.length<=32&&Number.isFinite(Date.parse(input.due))&&Date.parse(input.due)>Date.now(),'Elige una fecha futura.');
+    a.due=new Date(input.due).toISOString();
+   }
+   break;
+  }
+  case 'desk-commission':case 'desk-repeat':case 'desk-history':a.order=id(input.order);if(op==='desk-history'&&input.queue===true)a.queue=true;break;
+  case 'desk-status':case 'reason':
    a.order=id(input.order);
-   a.reason=option(input.reason,['Precio','Mensajería','Demora','Sin existencias','Sin respuesta','Otra oferta','Duplicado','Otro']);break;
+   if(op==='desk-status'){
+    if(input.queue===true)a.queue=true;
+    a.expected=word(input.expected,60);
+    a.status=option(input.status,['Pendiente','Recogida Almacén','Asignado Mensajero','Entregado','Cancelado']);
+   }
+   if(op==='reason'||a.status==='Cancelado')a.reason=option(input.reason,['Error comercial','Decisión del cliente','Precio','Mensajería','Demora','Sin existencias','Sin respuesta','Otra oferta','Duplicado','Otro']);
+   break;
   default:assert(false);
  }
  return a;
@@ -113,7 +158,8 @@ export function createHandler({session,call,images,localOrigin,rateKey}){
    let result;
    try{result=await call(actor,args)}catch(e){
     if(upload)await images.remove(upload).catch(()=>{});
-    const message=({limit:'Demasiados intentos. Prueba más tarde.',delivery:'El producto debe coincidir con tu pedido entregado.',product:'Revisa la disponibilidad de los equipos.',moderation:'La revisión requiere otra cuenta autorizada.',private:'Acceso restringido.'})[e.message];
+    const message=({zone:'Selecciona una zona de entrega vigente.',optout:'Esta persona pidió que no la contacten.',due:'Elige una fecha futura.',stale:'El pedido ya cambió o tiene un motivo registrado. Actualiza el historial.',reason_required:'Elige un motivo para cancelar.',campaign_limit:'Alcanzaste el límite de enlaces de campaña de las últimas 24 horas. Inténtalo más tarde.',limit:'Demasiados intentos. Prueba más tarde.',delivery:'El producto debe coincidir con tu pedido entregado.',product:'Revisa la disponibilidad de los equipos.',moderation:'La revisión requiere otra cuenta autorizada.',private:'Acceso restringido.'})[e.message];
+    if(e.code==='23505'&&args.op==='desk-quote')return reply({error:'Esta cotización ya está en la ficha.'},409);
     if(e.code==='23505')return reply({error:'Ya existe una publicación para esta selección. Retírala antes de sustituirla.'},409);
     if(message)return reply({error:message},e.message==='private'?403:400);
     throw e;

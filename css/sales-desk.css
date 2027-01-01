@@ -1,0 +1,21 @@
+dialog.sh.sd{width:min(670px,96vw)}
+.sh.sd header button{width:auto;font-size:14px;white-space:nowrap;background:transparent;color:white;border:1px solid #bfdbfe;flex:none}
+.sh.sd .tools{flex-wrap:wrap;margin:12px 0}
+.sh.sd .tools input{flex:1;min-width:145px}
+.sh.sd :is(label,summary){display:block;font-weight:800;font-size:15px;margin:12px 0}
+.sh.sd summary{cursor:pointer;color:var(--action);display:list-item;padding:8px 0}
+.sh.sd label :is(input:not([type=checkbox]),select){width:100%;margin-top:5px;font-size:16px;min-height:44px;background:var(--paper);color:var(--ink)}
+.sh.sd .sd-check{display:flex;align-items:center;gap:12px}
+.sh.sd .sd-check input{width:20px;height:20px;flex:none}
+.sh.sd .sd-line{display:flex;justify-content:space-between;align-items:baseline;gap:18px;padding:8px 0;font-size:14px}
+.sh.sd .sd-line span{color:var(--grey)}
+.sh.sd .sd-line b{text-align:right;min-width:30%}
+.sh.sd .sd-metrics,.sh.sd section{background:var(--wash);padding:12px 16px;border-radius:14px;margin:14px 0}
+.sh.sd .sd-metrics b{color:var(--mint)}
+.sh.sd details{border-top:1px solid var(--line);margin-top:12px}
+.sh.sd .sd-danger{color:var(--pink);border:1px solid currentColor}
+.sh.sd article{justify-content:space-between}
+.sh.sd article button{flex:none}
+.sh.sd main{font-size:15px}
+.sh.sd form{margin:12px 0}
+.sh.sd footer{max-height:24vh;overflow:auto}

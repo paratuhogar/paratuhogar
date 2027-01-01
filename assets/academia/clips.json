@@ -29,8 +29,8 @@
         ]
       }
     ],
-    "bytes": 67752,
-    "hash": "9ad15334d628e59c"
+    "bytes": 56087,
+    "hash": "bb8cba07cb737bc8"
   },
   "cliente": {
     "steps": [
@@ -62,8 +62,89 @@
         ]
       }
     ],
-    "bytes": 96805,
-    "hash": "9dd0ed03d98ffa29"
+    "bytes": 76035,
+    "hash": "2ce1b10b278a02e1"
+  },
+  "cartera": {
+    "steps": [
+      {
+        "caption": "Busca por nombre o teléfono",
+        "rect": [
+          23,
+          292,
+          145,
+          44
+        ]
+      },
+      {
+        "caption": "Comprueba el contacto y abre su ficha",
+        "rect": [
+          283,
+          525,
+          84,
+          43
+        ]
+      }
+    ],
+    "bytes": 30713,
+    "hash": "5929e6371dfc52c5"
+  },
+  "gestion": {
+    "steps": [
+      {
+        "caption": "Abre Opciones en un pedido entregado",
+        "rect": [
+          29,
+          345,
+          332,
+          44
+        ]
+      },
+      {
+        "caption": "Revisa antes de repetir el pedido",
+        "rect": [
+          199,
+          550,
+          163,
+          44
+        ]
+      }
+    ],
+    "bytes": 30746,
+    "hash": "e4b72cdd3e111dd4"
+  },
+  "campanas": {
+    "steps": [
+      {
+        "caption": "Elige dónde vas a publicar",
+        "rect": [
+          32,
+          516,
+          326,
+          44
+        ]
+      },
+      {
+        "caption": "Ponle un nombre a la campaña",
+        "rect": [
+          32,
+          590,
+          326,
+          44
+        ]
+      },
+      {
+        "caption": "Crea el enlace para ese canal",
+        "rect": [
+          32,
+          453,
+          189,
+          43
+        ]
+      }
+    ],
+    "bytes": 64761,
+    "hash": "7a6fa208e2592e00"
   },
   "cotizar": {
     "steps": [
@@ -79,8 +160,8 @@
       {
         "caption": "Abre Cotizar y compartir",
         "rect": [
-          259,
-          93,
+          10,
+          139,
           121,
           38
         ]
@@ -89,7 +170,7 @@
         "caption": "Selecciona un equipo para la cotización",
         "rect": [
           15,
-          476,
+          522,
           360,
           60
         ]
@@ -98,22 +179,22 @@
         "caption": "Revisa el total antes de crear el enlace",
         "rect": [
           15,
-          430,
+          453,
           139,
           43
         ]
       }
     ],
-    "bytes": 106569,
-    "hash": "bed28ddb5fa83e7f"
+    "bytes": 87658,
+    "hash": "307c810cd3d1f687"
   },
   "seguimiento": {
     "steps": [
       {
         "caption": "Entra en Cotizar y compartir",
         "rect": [
-          259,
-          93,
+          10,
+          139,
           121,
           38
         ]
@@ -131,14 +212,14 @@
         "caption": "Elige cuándo retomar la oferta",
         "rect": [
           15,
-          442,
+          465,
           360,
           44
         ]
       }
     ],
-    "bytes": 67089,
-    "hash": "4a2ae1b538b5e8ef"
+    "bytes": 67835,
+    "hash": "ed99950b8da40109"
   },
   "historial": {
     "steps": [
@@ -170,8 +251,8 @@
         ]
       }
     ],
-    "bytes": 63204,
-    "hash": "92a050da09c2eadb"
+    "bytes": 54048,
+    "hash": "1630a5f548ed950f"
   },
   "garantia": {
     "steps": [
@@ -194,8 +275,8 @@
         ]
       }
     ],
-    "bytes": 37411,
-    "hash": "41f5edb7487ae11f"
+    "bytes": 32800,
+    "hash": "bac905607821604a"
   },
   "precios": {
     "steps": [
@@ -278,8 +359,8 @@
         ]
       }
     ],
-    "bytes": 135873,
-    "hash": "69f0fa2e193952c3"
+    "bytes": 111778,
+    "hash": "2a5c7fbd75f528f4"
   },
   "ranking": {
     "steps": [
@@ -608,8 +689,8 @@
         ]
       }
     ],
-    "bytes": 103348,
-    "hash": "aee969aee574351a"
+    "bytes": 71661,
+    "hash": "85d10fa3fd0175d7"
   },
   "comparar": {
     "steps": [
@@ -641,8 +722,8 @@
         ]
       }
     ],
-    "bytes": 97243,
-    "hash": "2b2eddcbaf551abc"
+    "bytes": 66963,
+    "hash": "78853a60f6a49c86"
   },
   "entrega": {
     "steps": [
@@ -674,8 +755,8 @@
         ]
       }
     ],
-    "bytes": 89634,
-    "hash": "2a893c6f42d881a6"
+    "bytes": 61268,
+    "hash": "e7aab55642fbe8af"
   },
   "difusion": {
     "steps": [
@@ -724,15 +805,15 @@
       {
         "caption": "Copia el enlace de tu tienda",
         "rect": [
-          200,
+          12,
           345,
           178,
           44
         ]
       }
     ],
-    "bytes": 69610,
-    "hash": "1de2428ce9fb6333"
+    "bytes": 55385,
+    "hash": "423384079db67bed"
   },
   "comisiones": {
     "steps": [
@@ -764,8 +845,8 @@
         ]
       }
     ],
-    "bytes": 82988,
-    "hash": "e8df5eb0d3f1c3c8"
+    "bytes": 71158,
+    "hash": "7603a45adeb9c215"
   },
   "studio": {
     "steps": [
@@ -797,8 +878,8 @@
         ]
       }
     ],
-    "bytes": 61529,
-    "hash": "e8eef7eae99efff7"
+    "bytes": 61544,
+    "hash": "02df707cd187a0e5"
   },
   "servicios": {
     "steps": [

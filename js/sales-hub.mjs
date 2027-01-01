@@ -1,10 +1,10 @@
 import {$,esc,money,api,photo,panel,css,copy,whatsapp,shortStore,shortInvite,thumb,valid} from './sales-api.mjs';
 import {quoteEstimate} from './quote-estimate.mjs';
 import {offerMessages} from './sales-messages.mjs';
-const sellerTabs={store:'Mi tienda',reviews:'Testimonios',offers:'Cotizar y compartir',today:'Hoy',stats:'Resultados',invite:'Invitar'};
+const sellerTabs={store:'Mi tienda',campaigns:'Campañas',reviews:'Testimonios',offers:'Cotizar y compartir',today:'Hoy',stats:'Resultados',invite:'Invitar'};
 const layouts={vitrina:'Vitrina',lista:'Lista rápida',destacado:'Destacado',ofertas:'Ofertas',premium:'Premium'};
 const tones={azul:'#164883',verde:'#096b56',violeta:'#6142a1',vino:'#983154',grafito:'#324256'};
-const reasons=['Precio','Mensajería','Demora','Sin existencias','Sin respuesta','Otra oferta','Duplicado','Otro'];
+const reasons=['Error comercial','Decisión del cliente','Precio','Mensajería','Demora','Sin existencias','Sin respuesta','Otra oferta','Duplicado','Otro'];
 const people={product:'Testimonio',story:'Historia comercial',portrait:'Foto de perfil'};
 const states={approved:'Aprobado',rejected:'Requiere cambios',pending:'En revisión'};
 const product=id=>productosRaw.find(p=>String(p.id)===id)||(typeof inventoryRawAdmin!=='undefined'&&inventoryRawAdmin?.find(p=>String(p.id)===id));
@@ -99,6 +99,13 @@ export async function open(initial='store',orderId){
   body.replaceChildren();body.onsubmit=body.onclick=body.onchange=body.oninput=null;
   $('header .tv-tools',box)?.setAttribute('aria-pressed',String(page==='sala'));
   const ticket=++revision;
+  if(page==='campaigns'){
+   body.scrollTop=0;
+   const {mount}=await import('./campaigns.mjs');
+   const active=()=>context()&&revision===ticket;
+   if(active())mount(body,{account,products:available(),active,message});
+   return;
+  }
   if(page==='sala'){
    body.scrollTop=0;
    const {mount}=await import('./sala-sales.mjs?v=gestor1');
@@ -503,7 +510,7 @@ export async function open(initial='store',orderId){
   use({wa:()=>whatsapp($('textarea',body).value),link:()=>copy(url),design:()=>cards('invite'),write:()=>editor('story')});
  }
  function reason(){
-  body.innerHTML=bold('El pedido ya se canceló','Elige un motivo para guardarlo o cierra esta ventana para omitirlo.')+reasons.map((r,i)=>button('reason:'+i,r)).join(' ');
+  body.innerHTML=bold('El pedido ya se canceló','Para pedidos antiguos sin clasificar, elige el motivo una sola vez. Consulta los demás en Historial de cambios.')+reasons.map((r,i)=>button('reason:'+i,r)).join(' ');
   use({reason:async i=>{await send('reason',{order:orderId,reason:reasons[i]});if(context())box.close()}});
  }
  async function admin(){
@@ -514,7 +521,7 @@ export async function open(initial='store',orderId){
     (r.photo?'<div class="proof">'+button('image:'+r.id,'Ver imagen')+'</div>':'')+
     (r.own?'<p>Otra cuenta debe revisar tu publicación.</p>':'<div class="tools">'+(r.status!=='approved'?button('approve:'+r.id,'Aprobar','primary'):'')+button('reject:'+r.id,'Rechazar o retirar')+'</div>')+'</section>').join('')||'<p>Nada pendiente.</p>')+
    bold('Solicitudes a la tienda principal')+(requests(adminData.requests)||'<p>No hay consultas pendientes.</p>')+
-   bold('Cancelaciones · Últimos 30 días')+Object.entries(adminData.reasons).map(([reason,n])=>line(reason,n+' pedidos')).join('');
+   bold('Cancelaciones · Últimos 30 días')+button('report','Ver por comercial')+Object.entries(adminData.reasons).map(([reason,n])=>line(reason,n+' pedidos')).join('');
   const seen=new Set();
   async function moderate(id,approved){
    const row=adminData.reviews.find(x=>x.id===id);
@@ -524,7 +531,7 @@ export async function open(initial='store',orderId){
    if(approved&&!confirm('¿Confirmas que revisaste el permiso y los datos visibles?'))return;
    await send('moderate',{id,status:approved?'approved':'rejected',note});await admin();message(approved?'Publicación aprobada.':'Publicación retirada.');
   }
-  use({...replies(adminData.requests),image:async(id,b)=>{photo(b.parentElement,await send('image',{id}));seen.add(id)},approve:id=>moderate(id,true),reject:id=>moderate(id,false)});
+  use({report:()=>openSalesDesk('report'),...replies(adminData.requests),image:async(id,b)=>{photo(b.parentElement,await send('image',{id}));seen.add(id)},approve:id=>moderate(id,true),reject:id=>moderate(id,false)});
  }
  // La lista de motivos no necesita cargar la tienda ni los informes de ventas.
  if(recordingReason){reason();return}

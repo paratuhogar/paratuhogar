@@ -154,6 +154,17 @@
     await this.cleanup; J.assertScope(token, signal);
     if (!this.job) { await this.cache.sweep(); J.assertScope(token, signal); this.job = { id: root.crypto.randomUUID(), fingerprint, entries: [], publications: [], bytes: 0 }; }
     const job = this.job, series = ['single', 'individual', 'series', 'carousel'].includes(options.mode), count = series ? products.length : 1;
+    if(options.campaign){
+     if(!options.campaign.title)throw Error('Escribe un nombre en Campaña de venta o elige Sin campaña.');
+     const {register}=await import('./campaigns.mjs');
+     job.slugs??=[];
+     while(job.slugs.length<count){
+      J.assertScope(token,signal);
+      const group=series||products.length===1?products.slice(job.slugs.length,job.slugs.length+100):[null];
+      const links=await J.wait(register(options.gestorId,options.campaign,group),signal);
+      job.slugs.push(...links);
+     }
+    }
     // Overlap just one upcoming photo with the current render. Links stay in order.
     const pending=new Map();
     for (let index = job.entries.length; index < count; index++) {
@@ -174,7 +185,7 @@
         pending.set(i,read().then(img=>({img}),error=>({error})));
        }
       }
-      const publication = options.style ? job.publications[index] ||= await J.wait(root.PTHStudioArt.publish(safe, options, index, count), signal) : null;
+      const publication = options.style ? job.publications[index] ||= await J.wait(root.PTHStudioArt.publish(safe, job.slugs?{...options,slug:job.slugs[index]}:options, index, count), signal) : null;
       J.assertScope(token, signal);
       const settings = publication ? { ...options, publication } : options;
       if(pending.has(index)){

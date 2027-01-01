@@ -1,0 +1,32 @@
+.sh .campaigns{max-width:850px;margin:auto}
+.sh .campaigns summary{cursor:pointer;color:var(--action);font-size:15px;font-weight:800;padding:12px 0}
+.sh .cp-create,.sh .cp-ready,.sh .cp-empty{background:var(--wash);padding:4px 16px;border:1px solid var(--line);border-radius:16px}
+.sh .cp-create form{padding-bottom:10px}
+.sh .cp-ready{background:var(--paper);margin:2px 0 12px;padding:14px}
+.sh .cp-fields,.sh .cp-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:6px 0 14px}
+.sh .cp-fields small{grid-column:1/-1}
+.sh .cp-compare{grid-template-columns:1fr 1fr 1fr}
+.sh .campaigns label{display:block;color:var(--ink);font-weight:750;font-size:13px;margin:5px 0}
+.sh .campaigns :is(select,input){width:100%;margin-top:5px;height:44px;background-color:var(--paper);color:var(--ink);font-size:16px}
+.sh .campaigns small{line-height:1.55;font-size:13px}
+.sh .cp-head{display:flex;align-items:center;justify-content:space-between;margin-top:24px;gap:10px}
+.sh .cp-head h3{margin:0}
+.sh .cp-report table{width:100%;min-width:0!important;white-space:normal;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.sh .cp-report :is(td,th){padding:12px 7px;border-bottom:1px solid var(--line);text-align:right}
+.sh .cp-report th:first-child{text-align:left}
+.sh .cp-report thead{background:var(--wash);color:var(--grey)}
+.sh .cp-report td:last-child{font-weight:850;color:var(--mint)}
+.sh .cp-help{margin:14px 0;border-block:1px solid var(--line)}
+.sh .cp-empty{padding:16px}
+@media(max-width:680px){
+ .sh .cp-fields{display:block}.sh .cp-fields small{margin:8px 0 12px}
+ .sh .cp-compare{grid-template-columns:1fr 1fr;gap:6px}
+ .sh .cp-compare label:last-child{grid-column:1/-1}
+ .sh .cp-report :is(table,tbody){display:block}
+ .sh .cp-report thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .sh .cp-report tr{min-width:0;display:grid;grid-template-columns:repeat(3,1fr);padding:12px 0;border-bottom:1px solid var(--line)}
+ .sh .cp-report :is(th,td){border:0;text-align:left;padding:4px 0;font-weight:750}
+ .sh .cp-report th{grid-column:1/-1;font-size:16px}
+ .sh .cp-report td:before{content:attr(data-label);font-size:12px;display:block;font-weight:600;color:var(--grey)}
+ .sh .cp-report td:last-child{grid-column:1/-1;display:flex;gap:8px;align-items:center;background:var(--wash);border-radius:8px;padding:8px}
+}

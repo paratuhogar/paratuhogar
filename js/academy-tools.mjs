@@ -27,7 +27,14 @@ const intents=[
  [/simul.*puntos/,'actividad',2], [/actividad.*puntos|filtrar.*puntos/,'actividad',3],
  [/comparar|comparacion/,'comparar',0], [/crear.*pedido|armar.*pedido|primer pedido/,'pedido',0],
  [/que (puedo |debo |me conviene )?(vender|ofrecer|promocionar)|mis (productos|equipos) mas vendidos|resultados|estadisticas de (mis )?ventas/,'resultados',1],
- [/comision (por (producto|unidad)|parcial)|entrega(s)? mixta(s)?|que (equipo|producto).*comision/,'resultados',3]
+ [/comision (por (producto|unidad)|parcial)|entrega(s)? mixta(s)?|que (equipo|producto).*comision/,'resultados',3],
+ [/campana|revolico|comparar canales/,'campanas',2],
+ [/campana.*(studio|imagen)|(studio|imagen).*campana/,'campanas',3],
+ [/(resultado|visita|ganancia|clic|pedido).*campana|campana.*(resultado|visita|ganancia|clic|pedido)|comparar canales/,'campanas',4],
+ [/mis clientes|cartera|ficha (del?|de un) cliente/,'cartera',0],
+ [/registrar contacto|producto consultado/,'cartera',2], [/vincular cotiza|programar seguimiento/,'cartera',3],
+ [/repetir (un |el )?pedido|recompra/,'gestion',1], [/cancelar (un |el )?pedido|motivo de cancelacion/,'gestion',3],
+ [/evitables|historial de cambios/,'gestion',4], [/detalle.*comision/,'comisiones',3]
 ];
 export function answer(question,guides){
  const q=normalized(question);
@@ -55,7 +62,7 @@ export function answer(question,guides){
  return best;
 }
 export const clipNames={
- inicio:'Encontrar la Academia',cliente:'De la tienda al pedido',cotizar:'Preparar una cotización',seguimiento:'Programar un recordatorio',
+ cartera:'Busca en Mis clientes',gestion:'Repetir un pedido entregado',inicio:'Encontrar la Academia',cliente:'De la tienda al pedido',cotizar:'Preparar una cotización',campanas:'Crea un enlace por canal',seguimiento:'Programar un recordatorio',
  historial:'Descargar una factura',garantia:'Reportar una garantía',precios:'Filtrar precios',ranking:'Entender la clasificación',resultados:'Elegir qué vender',
  puntos:'Ganar puntos y elegir un premio',actividad:'Consultar actividad y reclamar puntos',equipo:'Invitar a un comercial',conexion:'Preparar el trabajo sin conexión',ayuda:'Explicar una incidencia',
  buscar:'Ordenar por precio',favoritos:'Guardar favoritos',oferta:'Copiar el enlace de afiliado',pedido:'Ajustar las unidades',

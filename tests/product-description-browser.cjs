@@ -4,9 +4,9 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js/storefront.js'), 'utf8');
-const hydration = source.slice(source.indexOf('// Description hydration'), source.indexOf('async function loadProducts()'));
+const hydration = source.slice(source.indexOf('// Description hydration'), source.indexOf('async function loadProducts('));
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', headless: true, args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ executablePath: process.env.PTH_CHROMIUM || (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined), headless: true, args: ['--no-sandbox'] });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.route('**/*', route => route.abort());

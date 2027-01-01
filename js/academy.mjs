@@ -1,6 +1,6 @@
-import {preview,tourNavigation} from './academy-tours.mjs?v=20261231-ayuda1';
-import {answer,clipNames,videoIds,showVideo,reportFile} from './academy-tools.mjs?v=20261231-ayuda1';
-import {pathway,recommend,passMark,examQuestions,grade,solutions} from './academy-learning.mjs?v=20261231-ayuda1';
+import {preview,tourNavigation} from './academy-tours.mjs?v=20270101-campanas1';
+import {answer,clipNames,videoIds,showVideo,reportFile} from './academy-tools.mjs?v=20270101-campanas1';
+import {pathway,recommend,passMark,examQuestions,grade,solutions} from './academy-learning.mjs?v=20270101-campanas1';
 let groups,lessons;
 
 const icons={
@@ -44,7 +44,7 @@ const surfaces=[
  ['#admin-nav, .pth-sales-shortcuts, .qo-tabs, .qo-search-line','Catálogo'],
  ['#dp-nav, #dp-links','Mi dashboard'],['#dp-extras','Mi dashboard → Más']
 ];
-const known=new Set(('tab-cat tab-dash gestor-services-link work-feedback-link btn-magic-studio btn-client-followup qo-more qo-help qo-rates-open dp-store dp-services dp-learn dp-academy dp-connection dp-feedback pth-welcome-reopen btn-open-subgestores pth-points-open btn-dash-resumen btn-dash-pedidos btn-dash-precios btn-dash-comisiones btn-dash-mas btn-dash-rendimiento btn-copy-bulk flash btn-zip-bulk btn-pdf-bulk connection').split(' '));
+const known=new Set(('tab-cat tab-dash gestor-services-link work-feedback-link btn-magic-studio btn-client-followup qo-more qo-help qo-rates-open dp-store dp-clients dp-services dp-learn dp-academy dp-connection dp-feedback pth-welcome-reopen btn-open-subgestores pth-points-open btn-dash-resumen btn-dash-pedidos btn-dash-precios btn-dash-comisiones btn-dash-mas btn-dash-rendimiento btn-copy-bulk flash btn-zip-bulk btn-pdf-bulk connection').split(' '));
 const topics={'btn-radar-riesgos':'Consulta las alertas disponibles antes de continuar con la operación.','pth-saved-receipts-link':'Busca un pedido registrado y revisa el destinatario antes de reenviar el comprobante.','pth-theme':'Cambia el aspecto de la pantalla con el selector de tema.','btn-open-gen':'Revisa tus preferencias de cuenta y confirma únicamente los cambios que necesites.'};
 
 export function availableGuides(){
@@ -76,7 +76,7 @@ export function availableGuides(){
 function label([name,,selector]){
  const node=find(selector);
  // Dynamic counts, addresses, and product names never become lesson copy.
- if(!node||!selector.match(/^#btn-dash-|^#dp-store$|^#qo-(toolbar|menu)|^#tab-cat$|^#btn-magic-studio$|^#btn-client-followup$/))return name;
+ if(!node||!selector.match(/^#btn-dash-|^#dp-(store|clients)$|^#qo-(toolbar|menu)|^#tab-cat$|^#btn-magic-studio$|^#btn-client-followup$/))return name;
  return textOf(node)||name;
 }
 const versionOf=g=>{let h=0;for(const ch of JSON.stringify(g))h=(Math.imul(h,31)+ch.charCodeAt(0))|0;return String(h)};
@@ -143,7 +143,7 @@ export async function open({id,current,trigger,focus,scope,contextStep}){
      return /^[a-f0-9]{64}$/.test(info.lessonsSha256)?{version:info.lessonsSha256.slice(0,16),clips:info.clips}:null;
     })).catch(()=>null),ready
   ]);
-  const version=release?.version||'20261231-ayuda1';
+  const version=release?.version||'20270101-campanas1';
   const clips=release?.clips||{};
   const videoList=g=>videoIds(clips,g.id);
   const recent=g=>{
@@ -267,7 +267,7 @@ export async function open({id,current,trigger,focus,scope,contextStep}){
     <p role="status"></p><button class="soft" data-action="exam">Volver al examen</button>`);
    const holder=$('.diploma'),note=$('.study [role=status]'),button=$('[data-action=save-certificate]');
    try{
-    const {certificate,certificatePDF}=await import('./academy-certificate.mjs?v=20261231-ayuda1');
+    const {certificate,certificatePDF}=await import('./academy-certificate.mjs?v=20270101-campanas1');
     if(!active()||!holder.isConnected)return;
     const sheet=certificate(name,best);
     sheet.setAttribute('aria-label','Certificado de '+name+', '+best.score+' por ciento');

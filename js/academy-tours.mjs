@@ -3,7 +3,7 @@ const pages={
  inicio:['catalogo','','catalogo','resumen'],tienda:['resumen','resumen','resumen','resumen'],
  buscar:Array(4).fill('catalogo'),oferta:Array(4).fill('catalogo'),cliente:['resumen','catalogo','catalogo','catalogo'],
  entrega:Array(4).fill('catalogo'),comparar:Array(4).fill('catalogo'),
- studio:['catalogo'],cotizar:Array(4).fill('resumen'),difusion:Array(4).fill('catalogo'),seguimiento:['catalogo','','','resumen'],
+ cartera:['resumen'],gestion:['pedidos'],campanas:['resumen'],studio:['catalogo'],cotizar:Array(4).fill('resumen'),difusion:Array(4).fill('catalogo'),seguimiento:['catalogo','','','resumen'],
  pedido:Array(5).fill('catalogo'),historial:Array(4).fill('pedidos'),servicios:['catalogo'],
  garantia:['catalogo','pedidos','pedidos','pedidos'],comisiones:['','comisiones','comisiones','comisiones'],
  precios:['precios','precios','precios','catalogo'],ranking:['resumen','resumen','resumen','rendimiento'],resultados:Array(5).fill('rendimiento'),
@@ -29,7 +29,7 @@ const targets={
 };
 const sections={
  inicio:'Catálogo',tienda:'Inicio • Mi tienda',buscar:'Catálogo',cliente:'Tienda del cliente',oferta:'Opciones del equipo',
- entrega:'Calcular mensajería',comparar:'Comparar equipos',studio:'Magic Studio',cotizar:'Cotizar y compartir',
+ entrega:'Calcular mensajería',comparar:'Comparar equipos',studio:'Magic Studio',cartera:'Mis clientes',gestion:'Pedidos • Opciones',campanas:'Mi tienda y ventas • Campañas',cotizar:'Cotizar y compartir',
  difusion:'Más • Difusión',seguimiento:'Mis oportunidades',pedido:'Ver pedido',historial:'Pedidos • Opciones',
  servicios:'Servicios',garantia:'Pedidos entregados',comisiones:'Mis comisiones',precios:'Precios',ranking:'Inicio • Clasificación',resultados:'Mi dashboard • Resultados',
  puntos:'Mis puntos',actividad:'Actividad de puntos',equipo:'Mi equipo',conexion:'Conexión y ahorro de datos',ayuda:'Problemas y mejoras'
@@ -40,6 +40,9 @@ const examples={
  cliente:[['Mi tienda','Ver como cliente','Copiar enlace'],['Más recientes','Más vistos · Más vendidos','Menor precio · Mayor precio'],['Ventilador · 55 USD','Añadir','Ver pedido'],['Datos · Entrega','Revisar pedido','Total con entrega · 63 USD']],
  entrega:[,,['Dirección de entrega','Municipio · Reparto','Mensajería ordinaria'],['Equipo · 55 USD','Total · 63 USD','Mensajería · 8 USD']],
  comparar:[,['Ventilador B','Comparar','1 año de garantía'],['2 equipos elegidos','Comparar y enviar','Quitar selección'],['Modelo A   |   Modelo B','Compartir','Misma zona de entrega']],
+ cartera:[,['Nombre y teléfono','Guardar cliente','Ver ficha'],['Registrar contacto','Equipo consultado','Guardar contacto'],['Cotizaciones enviadas','Vincular cotización','Programar seguimiento'],['Dirección de entrega','Preparar otro pedido','Repetir pedido']],
+ gestion:[,['Entregado','Opciones','Repetir pedido'],['Mensajería ordinaria','Nuevo total','Revisar en el carrito'],['Pendiente','Cancelar pedido','Sin existencias'],['Historial de cambios','Cancelaciones','Evitables']],
+ campanas:[,['Mi tienda completa','Elegir un producto','Pegar un enlace de producto'],['Estados de WhatsApp','Freidoras de enero','Crear enlace de campaña'],['Campaña de venta','Revolico','Freidoras de enero'],['Ejemplo · 30 días','6 visitas · 2 pedidos','1 entregado · 5 USD']],
  studio:[,['Buscar por modelo','Ventilador · Seleccionar','1 equipo seleccionado'],['1 equipo seleccionado','Diseñar tarjeta','Formato y plantilla'],['Imagen y precio','Vista previa','Descargar · Compartir']],
  cotizar:[,['Cotizar y compartir','Cotización','Colección'],['Mi selección','Añadir equipos','2 unidades'],['Total estimado','Crear enlace','Mis enlaces']],
  difusion:[,,['Difusión','Crear mensaje','Pack de fotos · Catálogo PDF'],['Vista previa','Comprobar precio y enlace','Compartir']],

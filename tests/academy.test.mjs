@@ -57,6 +57,7 @@ test('Cada paso tiene una demostración y el asistente respeta los permisos',()=
   assert.ok(place&&rows.length===3&&rows.every(item=>typeof item==='string'&&item.length));
  });
  assert.equal(answer('¿Cómo cobro mis comisiones?',lessons).guide.id,'comisiones');
+ assert.equal(answer('¿Cómo comparar canales en Revolico?',lessons).guide.id,'campanas');
  assert.equal(answer('¿Cómo comparto mi tienda?',lessons).guide.id,'tienda');
  assert.equal(answer('Quiero instalar un split',lessons.filter(g=>!g.requires)),null);
  assert.equal(answer('¿Cómo solicito un servicio solar?',lessons).guide.id,'servicios');

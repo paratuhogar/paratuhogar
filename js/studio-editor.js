@@ -145,7 +145,10 @@
   snapshot(){this.previous=copy(this.style);this.ms('undo').disabled=false;}
   extend(o){
    const style=this.original?defaults(o.theme,this.format.value):this.style;
-   return {...o,...Object.fromEntries(['showPrice','showPhone','showWarranty','showDelivery'].map(k=>[k,style[k]])),
+   const host=this.workspace?.campaignFields;
+   const channel=host?.querySelector('select').value;
+   const campaign=channel?{channel,title:host.querySelector('input').value.trim()}:null;
+   return {...o,campaign,...Object.fromEntries(['showPrice','showPhone','showWarranty','showDelivery'].map(k=>[k,style[k]])),
     format:this.format.value,frames:this.original?{}:root.PTHStudioFrame.read(o.gestorId),preferences:this.preferences,style:{...style,store:D.clean(style.store),cta:D.clean(style.cta)||'Consulta este equipo'},photos:{...this.data.photos}};
   }
   focus(products,o){
