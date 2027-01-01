@@ -15,7 +15,7 @@ const tools=html=>'<div class="tools">'+html+'</div>';
 const block=(heading,body,open=false)=>'<details '+(open?'open':'')+'><summary>'+esc(heading)+'</summary>'+body+'</details>';
 const nameFields=name=>'<label>Nombre<input name="name" required maxlength="90" value="'+esc(name)+'"></label><label class="sd-check"><input type="checkbox" required> Tengo permiso para guardar este contacto.</label>';
 let live;
-export async function open(kind,order,actor,token){
+export async function open(kind,order,actor,token,onCancelSubmit){
  const account=window.currentUserData;
  const same=()=>actor&&token&&actor===account?.id&&actor===PTHSecureData.accountId()&&token===PTHSecureData.token();
  if(!same()||live?.open)return;
@@ -218,10 +218,12 @@ export async function open(kind,order,actor,token){
    throw Error('El pedido sigue pendiente. Revisa el motivo antes de volver a confirmar.');
   };
   show('Cancelar pedido',back()+(o.awaitingReview?note('Al retirarlo antes de la aprobación aparecerá como Rechazado en la cola del equipo.'):'' )+line(ref(o),o.estado)+note(o.cliente+' · '+o.producto)+note('El pedido quedará en el historial junto con el motivo, tu nombre y la fecha. Esta acción es definitiva.')+
+   (onCancelSubmit?note('Al confirmar, se descartarán los demás cambios sin guardar de la edición.'):'')+
    '<form data-form="cancel"><label>Motivo obligatorio<select name="reason" required><option value="">Elige el motivo</option>'+options(reasons.map(r=>[r,r]))+'</select></label>'+
    note('Elige Sin existencias si faltó inventario. Usa Error comercial si hubo una equivocación al registrar la venta. Solo el error comercial y el duplicado cuentan como evitables.')+
    tools(button('close','Conservar pedido')+'<button class="sd-danger">Confirmar cancelación</button>')+'</form>',{
     back:goBack,cancel:async f=>{
+     onCancelSubmit?.();
      try{await request('status',{order:o.id,status:'Cancelado',expected:o.estado,reason:f.reason,queue})}
      catch(e){
       if(!current()||e.httpStatus<500)throw e;

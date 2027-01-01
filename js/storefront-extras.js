@@ -112,12 +112,16 @@ async function deleteOrderMaster() {
     }
 }
 
-// --- FUNCIÓN 2: EDICIÓN SIN RESTRICCIONES ---
+// La cancelación requiere motivo y se confirma por separado.
 async function saveFinancialChanges() {
     const btn = document.getElementById('btn-save-finance');
     const originalText = btn.innerHTML;
     const id = document.getElementById('edit-order-id').value;
 
+    const state = document.getElementById('edit-estado');
+    if (state.value === 'Cancelado' && state.dataset.initial !== 'Cancelado') {
+        return state.onchange();
+    }
     btn.innerHTML = "GUARDANDO...";
     btn.disabled = true;
 
@@ -126,7 +130,7 @@ async function saveFinancialChanges() {
         const updates = {
             // Identificación
             orden_dia: document.getElementById('edit-orden-dia').value,
-            estado: document.getElementById('edit-estado').value, // Aquí cambias el estado a lo que quieras
+            ...(state.value !== state.dataset.initial ? {estado: state.value} : {}),
             proveedor: document.getElementById('edit-proveedor').value,
 
             // Cliente
