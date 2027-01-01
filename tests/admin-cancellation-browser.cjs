@@ -15,7 +15,7 @@ async function logistics(t, role, historical=false) {
     gestor:actor.nombre, fecha:new Date().toISOString(), estado:'Pendiente', proveedor:'A',
     municipio:'Playa', direccion:'Dirección de prueba', producto:'1x Demo', total:20
   })));
-  if(historical)orders[1].estado="Cancelado";
+  if(historical)Object.assign(orders[1],historical===true?{estado:'Cancelado'}:historical);
   const browser = process.env.PTH_WEBKIT ? await webkit.launch() : await chromium.launch({executablePath:process.env.PTH_CHROMIUM});
   t.after(() => browser.close());
   const page = await browser.newPage({serviceWorkers:'block'});
@@ -194,3 +194,47 @@ test('master editor keeps a cancelled order final when correcting other fields',
   assert.deepEqual(sales,[]);
   assert.deepEqual(errors,[]);
 });
+
+test('mobile administrator corrects a mistaken delivery with a reason and explicit confirmation',async t=>{
+  const {page,rows,sales,orders,fixture,errors}=await logistics(t,'superadmin',{estado:'Entregado',estado_financiero:'Pendiente'});
+  await page.setViewportSize({width:360,height:740});
+  await rows.last().locator('button[onclick^="openFinanceModal"]').click();
+  const state=page.locator('#edit-estado');
+  assert.equal(await state.locator('option[value="Cancelado"]').isDisabled(),false);
+  assert.equal(await state.locator('option[value="Pendiente"]').isDisabled(),true);
+  await state.selectOption('Cancelado');
+  const dialog=page.locator('dialog.sd[open]');
+  const confirm=dialog.getByRole('button',{name:'Confirmar cancelación'});
+  await confirm.click();
+  assert.equal(await dialog.locator('[name=reason]:invalid').count(),1);
+  await dialog.locator('[name=reason]').selectOption('Decisión del cliente');
+  await confirm.click();
+  assert.deepEqual(sales,[]);
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button',{name:'Conservar pedido'}).click();
+  assert.equal(await state.inputValue(),'Entregado');
+  await state.selectOption('Cancelado');
+  assert.equal(await dialog.getByRole('checkbox').isChecked(),false);
+  await dialog.locator('[name=reason]').selectOption('Decisión del cliente');
+  await dialog.getByRole('checkbox').check();
+  await confirm.click();
+  await dialog.getByText('Decisión del cliente',{exact:true}).waitFor();
+  assert.deepEqual(sales,[{op:'desk-status',order:orders[1].id,expected:'Entregado',status:'Cancelado',reason:'Decisión del cliente',queue:false},
+    {op:'desk-history',order:orders[1].id,queue:false}]);
+  assert.equal(orders[1].estado,'Cancelado');
+  assert.equal(fixture.f.trace.some(r=>r.table==='pedidos'&&r.op==='update'),false);
+  assert.deepEqual(errors,[]);
+});
+for(const [role,fields] of [['logistica',{}],['admin',{pago_gestor:'Pagado'}],['administrador',{estado_financiero:'Conciliado_Prov'}]]){
+  test('delivery stays protected for '+role+' '+JSON.stringify(fields),async t=>{
+    const {page,rows,sales}=await logistics(t,role,{estado:'Entregado',...fields});
+    await rows.last().locator('button[onclick^="openFinanceModal"]').click();
+    assert.equal(await page.locator('#edit-estado option[value="Cancelado"]').isDisabled(),true);
+    await page.locator('#edit-delivery-note').waitFor();
+    await page.locator('#modal-edit-finance button').first().click();
+    await rows.first().locator('button[onclick^="openFinanceModal"]').click();
+    assert.equal(await page.locator('#edit-estado option[value="Cancelado"]').isDisabled(),false);
+    assert.equal(await page.locator('#edit-delivery-note').isVisible(),false);
+    assert.deepEqual(sales,[]);
+  });
+}

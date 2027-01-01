@@ -95,6 +95,46 @@ test('PostgreSQL directory, quote ownership, agenda, warranties, repeat, settlem
   await call(member,'status',{...cancel,queue:true,order:waiting,reason:'Error comercial'});
   assert.equal((await call(member,'history',{queue:true,order:waiting})).events[0].reason,'Error comercial');
   assert.equal((await call(member,'report')).rows[0].avoidable,1);
+  // The earlier migration is still tested above. Exercise the upgrade on populated tables.
+  await db.query(`alter table pedidos add column pago_sistema text default 'Pendiente',add column pago_gestor_en timestamptz;
+    create table deuda_sistema_detalle(pedido_id uuid,estado text,liquidacion_id uuid,liquidado_en timestamptz);
+    create table liquidaciones_sistema_detalle(pedido_id uuid);`);
+  await db.query(migration('20270101191814_admin_delivery_correction'));
+  const correction={order:other,status:'Cancelado',expected:'Entregado',reason:'Decisión del cliente'};
+  const logistics=randomUUID();
+  await db.query("insert into gestores(id,nombre,rol) values($1,'Ruta','logistica')",[logistics]);
+  for(const person of [a,member,logistics])await assert.rejects(call(person,'status',correction),/private|stale/);
+  await assert.rejects(call(admin,'status',{...correction,order}),/stale/); // reserved payment
+  await assert.rejects(call(admin,'status',{...correction,expected:'Pendiente'}),/stale/);
+  await assert.rejects(call(admin,'status',{...correction,status:'Pendiente'}),/stale/);
+  await assert.rejects(db.service('select public.pth_sales_desk($1,$2)',[admin,{...correction,op:'desk-status',reason:''}]),/reason_required/);
+  await assert.rejects(db.query("update pedidos set estado='Pendiente' where id=$1",[other]),/motivo/);
+  await assert.rejects(db.query("update pedidos set estado='Cancelado' where id=$1",[other]),/reason_required/);
+  for(const [field,value] of [['estado_financiero','Conciliado_Prov'],['estado_financiero','Liquidado_Gestor'],
+    ['pago_gestor','Pagado'],['pago_subgestor','Pagado'],['pago_sistema','Pagado'],['pago_gestor_en','2026-01-01']]){
+    await db.query('update pedidos set '+field+'=$2 where id=$1',[other,value]);
+    await assert.rejects(call(admin,'status',correction),/stale/);
+    await db.query('update pedidos set '+field+'=$2 where id=$1',[other,field==='pago_gestor_en'?null:'Pendiente']);
+  }
+  await db.query("insert into deuda_sistema_detalle(pedido_id,estado) values($1,'liquidado')",[other]);
+  await assert.rejects(call(admin,'status',correction),/stale/);
+  await db.query("update deuda_sistema_detalle set estado='pendiente'");
+  await db.query("insert into liquidaciones_sistema_detalle values($1)",[other]);
+  await assert.rejects(call(admin,'status',correction),/stale/);
+  await db.query("delete from liquidaciones_sistema_detalle where pedido_id=$1",[other]);
+  const receipt=randomUUID();
+  await db.query("insert into pth_team_receipts(id,items) values($1,$2)",[receipt,JSON.stringify([{id:other}])]);
+  await assert.rejects(call(admin,'status',correction),/stale/);
+  await db.query("insert into pth_team_reversals values($1)",[receipt]);
+  assert.equal((await call(admin,'history',{order:other})).status,'Entregado');
+  const results=await Promise.allSettled([call(admin,'status',correction),call(admin,'status',correction)]);
+  assert.equal(results.filter(x=>x.status==='fulfilled').length,1);
+  const corrected=await call(admin,'history',{order:other});
+  assert.equal(corrected.status,'Cancelado');
+  assert.equal(corrected.events.length,1);
+  const event=corrected.events[0];
+  assert.deepEqual([event.from,event.to,event.by,event.reason],['Entregado','Cancelado','Boss',correction.reason]);
+  for(const role of ['anon','authenticated'])assert.equal((await db.query("select has_function_privilege($1,'public.pth_sales_desk(uuid,jsonb)','execute') rpc",[role])).rows[0].rpc,false);
   await db.query("update gestores set activo=false where id=$1",[a]);await assert.rejects(call(member,'clients'),/private/);
  }finally{await db.stop()}
 });

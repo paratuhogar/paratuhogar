@@ -6827,7 +6827,18 @@ function openFinanceModal(id) {
     state.dataset.initial = p.estado || 'Pendiente';
     state.value = state.dataset.initial;
     const cancelOption = state.querySelector('[value="Cancelado"]');
-    cancelOption.disabled = ['Entregado','Cancelado','Rechazado'].includes(p.estado);
+    const delivered = p.estado === 'Entregado';
+    const account = window.currentUserData;
+    const canCorrect = !account?.parent_id && ['admin','superadmin','administrador'].includes(account?.rol);
+    const settled = p.pago_gestor_en || [p.estado_financiero, p.pago_gestor, p.pago_subgestor, p.pago_sistema]
+        .some(value => value != null && value !== 'Pendiente');
+    for (const option of state.options) option.disabled = delivered && option.value !== 'Entregado';
+    cancelOption.disabled = ['Cancelado','Rechazado'].includes(p.estado) || (delivered && (!canCorrect || settled));
+    const note = document.getElementById('edit-delivery-note');
+    note.hidden = !delivered;
+    note.textContent = !canCorrect ? 'Solo administración puede corregir una entrega.' :
+        settled ? 'No se puede cancelar una entrega con pagos o conciliación.' :
+        'Si marcaste la venta por error y no se concretó, elige Cancelado y confirma el motivo.';
     state.onchange = () => {
         if (state.value !== 'Cancelado') return;
         state.value = state.dataset.initial;
@@ -7556,7 +7567,7 @@ async function liquidarComisiones(idsStr) {
 function openSalesDesk(kind,order,onCancelSubmit){
     const actor=window.PTHSecureData.accountId(),token=window.PTHSecureData.token();
     if(!actor||!token){alert('Vuelve a iniciar sesión.');return}
-    return import('./sales-desk.mjs?v=20270101-cancel1').then(m=>m.open(kind,order,actor,token,onCancelSubmit)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba tu conexión.'));
+    return import('./sales-desk.mjs?v=20270101-entrega1').then(m=>m.open(kind,order,actor,token,onCancelSubmit)).catch(()=>alert('No se pudieron abrir las herramientas. Comprueba tu conexión.'));
 }
 
 async function updatePedidoStatus(id,nuevoEstado,select){

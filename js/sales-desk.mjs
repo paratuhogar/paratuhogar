@@ -189,6 +189,7 @@ export async function open(kind,order,actor,token,onCancelSubmit){
    (rows.map(r=>'<section><b>'+esc(r.seller)+(r.principal?' · Equipo de '+esc(r.principal):'')+'</b>'+line('Cancelados',ratio(r.cancelled,r.total))+line('Evitables',ratio(r.avoidable,r.total))+line('Sin existencias',r.stock)+line('Decisión del cliente',r.customer)+line('Otros motivos',r.cancelled-r.avoidable-r.stock-r.customer-r.unknown)+line('Sin clasificar',r.unknown)+'</section>').join('')||note('Sin pedidos en este período.')),{list:clients});
  }
  function cancel(o){
+  const correction=o.estado==='Entregado'&&!o.awaitingReview;
   const queue=!!o.awaitingReview;
   const refresh=async message=>{
    const phone=card?.phone;
@@ -215,17 +216,19 @@ export async function open(kind,order,actor,token,onCancelSubmit){
    }
    cancel(o);
    $('[name=reason]').value=reason;
-   throw Error('El pedido sigue pendiente. Revisa el motivo antes de volver a confirmar.');
+   throw Error(correction?'El pedido sigue entregado. Revisa el motivo antes de volver a confirmar.':'El pedido sigue pendiente. Revisa el motivo antes de volver a confirmar.');
   };
-  show('Cancelar pedido',back()+(o.awaitingReview?note('Al retirarlo antes de la aprobación aparecerá como Rechazado en la cola del equipo.'):'' )+line(ref(o),o.estado)+note(o.cliente+' · '+o.producto)+note('El pedido quedará en el historial junto con el motivo, tu nombre y la fecha. Esta acción es definitiva.')+
+  show(correction?'Corregir entrega':'Cancelar pedido',back()+(o.awaitingReview?note('Al retirarlo antes de la aprobación aparecerá como Rechazado en la cola del equipo.'):'' )+line(ref(o),o.estado)+note(o.cliente+' · '+o.producto)+note('El pedido quedará en el historial junto con el motivo, tu nombre y la fecha. Esta acción es definitiva.')+
    (onCancelSubmit?note('Al confirmar, se descartarán los demás cambios sin guardar de la edición.'):'')+
    '<form data-form="cancel"><label>Motivo obligatorio<select name="reason" required><option value="">Elige el motivo</option>'+options(reasons.map(r=>[r,r]))+'</select></label>'+
-   note('Elige Sin existencias si faltó inventario. Usa Error comercial si hubo una equivocación al registrar la venta. Solo el error comercial y el duplicado cuentan como evitables.')+
+   (correction?'<label class="sd-check"><input type="checkbox" required> Confirmo que la venta se marcó por error y no se concretó. El pedido quedará cancelado.</label>':
+   note('Elige Sin existencias si faltó inventario. Usa Error comercial si hubo una equivocación al registrar la venta. Solo el error comercial y el duplicado cuentan como evitables.'))+
    tools(button('close','Conservar pedido')+'<button class="sd-danger">Confirmar cancelación</button>')+'</form>',{
     back:goBack,cancel:async f=>{
      onCancelSubmit?.();
      try{await request('status',{order:o.id,status:'Cancelado',expected:o.estado,reason:f.reason,queue})}
      catch(e){
+      if(correction&&e.httpStatus===400)throw Error('No se corrigió la entrega. Actualiza el historial y revisa si hay cobros, pagos o conciliación.');
       if(!current()||e.httpStatus<500)throw e;
       return verify(f.reason);
      }
