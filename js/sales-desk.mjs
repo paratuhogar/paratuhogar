@@ -1,6 +1,6 @@
-import {api,panel,css,esc,whatsapp} from './sales-api.mjs';
+import {api,panel,css,esc,whatsapp} from './sales-api.mjs?v=20270101-ventas2';
 import {channels} from './campaigns.mjs';
-import {addressOf,fill,plan} from './repeat-order.mjs';
+import {addressOf,fill,plan} from './repeat-order.mjs?v=20270101-ventas2';
 
 const reasons=['Sin existencias','Error comercial','Decisión del cliente','Duplicado','Precio','Mensajería','Demora','Sin respuesta','Otra oferta','Otro'];
 const usd=n=>n==null||!Number.isFinite(+n)?'Por confirmar':Number(n).toFixed(2)+' USD';
@@ -62,9 +62,18 @@ export async function open(kind,order,actor,token){
  const goBack=()=>profile(card);
  const jump=page=>{offset=Math.max(0,offset+Number(page));return clients()};
  async function clients(){
-  const {rows}=await request('clients',{query,offset});
   card=null;
-  show('Mis clientes',note('Busca por nombre o teléfono en tus pedidos, oportunidades y contactos guardados. Se agrupan por teléfono. Si varias personas usan el mismo número, comprueba el nombre y la dirección.')+
+  show('Mis clientes',note('Cargando contactos…'),{});
+  let rows;
+  try{({rows}=await request('clients',{query,offset}))}
+  catch(e){
+   show('Mis clientes',note('No se pudieron cargar los contactos. Comprueba tu conexión y vuelve a intentarlo.')+
+    (query?line('Búsqueda',query):'')+button('retry','Reintentar','primary')+(query||offset?button('all','Ver todos'):''),{
+     retry:clients,all:()=>{query='';offset=0;return clients()}
+    });
+   throw e;
+  }
+  show('Mis clientes',note('Busca por nombre, con o sin tildes, o por teléfono en tus pedidos, oportunidades y contactos guardados. Se agrupan por teléfono. Si varias personas usan el mismo número, comprueba el nombre y la dirección.')+
    '<form data-form="find" class="tools"><input type="search" aria-label="Nombre o teléfono" name="query" placeholder="Nombre o teléfono" maxlength="90" value="'+esc(query)+'"><button class="primary">Buscar</button></form>'+
    tools(button('all','Ver todos')+button('add','Nuevo cliente')+button('report','Cancelaciones'))+
    note(rows.length?(offset+1)+'–'+(offset+rows.length)+' de '+rows[0].matches+' contactos':'No hay coincidencias.')+
@@ -180,16 +189,45 @@ export async function open(kind,order,actor,token){
    (rows.map(r=>'<section><b>'+esc(r.seller)+(r.principal?' · Equipo de '+esc(r.principal):'')+'</b>'+line('Cancelados',ratio(r.cancelled,r.total))+line('Evitables',ratio(r.avoidable,r.total))+line('Sin existencias',r.stock)+line('Decisión del cliente',r.customer)+line('Otros motivos',r.cancelled-r.avoidable-r.stock-r.customer-r.unknown)+line('Sin clasificar',r.unknown)+'</section>').join('')||note('Sin pedidos en este período.')),{list:clients});
  }
  function cancel(o){
+  const queue=!!o.awaitingReview;
+  const refresh=async message=>{
+   const phone=card?.phone;
+   show('Pedido cancelado',line(ref(o),queue?'Rechazado':'Cancelado')+note(message)+
+    button('refresh',phone?'Actualizar ficha':'Actualizar historial','primary'),{refresh:()=>refresh(message)});
+   try{
+    if(window.isAdmin)await loadAdminData();
+    else {await loadProDashboard(account.nombre);if(current())void loadMyPayoutRequests()}
+    if(!current())return;
+    if(phone)profile(await request('card',{phone}));else await history(o);
+    status.textContent=message;
+   }catch{
+    if(current())throw Error('No se pudo actualizar la vista. Reintenta la consulta sin volver a cancelar.');
+   }
+  };
+  const verify=async reason=>{
+   show('Comprobar pedido',note('Se perdió la respuesta. Comprueba el estado antes de volver a cancelar.')+
+    button('verify','Comprobar estado','primary'),{verify:()=>verify(reason)});
+   const h=await request('history',{order:o.id,queue});
+   if(h.status===(queue?'Rechazado':'Cancelado'))return refresh(queue?'El pedido figura como rechazado.':'El pedido figura como cancelado.');
+   if(h.status!==(queue?'Pendiente Aprobacion':o.estado)){
+    card=null;
+    return history(o);
+   }
+   cancel(o);
+   $('[name=reason]').value=reason;
+   throw Error('El pedido sigue pendiente. Revisa el motivo antes de volver a confirmar.');
+  };
   show('Cancelar pedido',back()+(o.awaitingReview?note('Al retirarlo antes de la aprobación aparecerá como Rechazado en la cola del equipo.'):'' )+line(ref(o),o.estado)+note(o.cliente+' · '+o.producto)+note('El pedido quedará en el historial junto con el motivo, tu nombre y la fecha. Esta acción es definitiva.')+
    '<form data-form="cancel"><label>Motivo obligatorio<select name="reason" required><option value="">Elige el motivo</option>'+options(reasons.map(r=>[r,r]))+'</select></label>'+
    note('Elige Sin existencias si faltó inventario. Usa Error comercial si hubo una equivocación al registrar la venta. Solo el error comercial y el duplicado cuentan como evitables.')+
    tools(button('close','Conservar pedido')+'<button class="sd-danger">Confirmar cancelación</button>')+'</form>',{
     back:goBack,cancel:async f=>{
-     await request('status',{order:o.id,status:'Cancelado',expected:o.estado,reason:f.reason,queue:!!o.awaitingReview});
-     if(window.isAdmin)void loadAdminData();else {await loadProDashboard(account.nombre);if(current())void loadMyPayoutRequests()}
-     if(!current())return;
-     if(card)profile(await request('card',{phone:card.phone}));else await history(o);
-     status.textContent='Pedido cancelado. El motivo quedó registrado.';
+     try{await request('status',{order:o.id,status:'Cancelado',expected:o.estado,reason:f.reason,queue})}
+     catch(e){
+      if(!current()||e.httpStatus<500)throw e;
+      return verify(f.reason);
+     }
+     return refresh('Pedido cancelado. El motivo quedó registrado.');
     }
    });
  }

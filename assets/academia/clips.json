@@ -68,11 +68,11 @@
   "cartera": {
     "steps": [
       {
-        "caption": "Busca por nombre o teléfono",
+        "caption": "Busca por teléfono o por nombre sin tildes",
         "rect": [
           23,
-          292,
-          145,
+          302,
+          225,
           44
         ]
       },
@@ -80,14 +80,14 @@
         "caption": "Comprueba el contacto y abre su ficha",
         "rect": [
           283,
-          525,
+          535,
           84,
           43
         ]
       }
     ],
-    "bytes": 30713,
-    "hash": "5929e6371dfc52c5"
+    "bytes": 33592,
+    "hash": "89ece93680467e38"
   },
   "gestion": {
     "steps": [

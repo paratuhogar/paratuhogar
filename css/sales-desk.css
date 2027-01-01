@@ -2,6 +2,8 @@ dialog.sh.sd{width:min(670px,96vw)}
 .sh.sd header button{width:auto;font-size:14px;white-space:nowrap;background:transparent;color:white;border:1px solid #bfdbfe;flex:none}
 .sh.sd .tools{flex-wrap:wrap;margin:12px 0}
 .sh.sd .tools input{flex:1;min-width:145px}
+.sh.sd form.tools input[type=search]{flex:1 1 190px;font-size:16px}
+.sh.sd form.tools button{flex:1 1 76px;min-height:44px}
 .sh.sd :is(label,summary){display:block;font-weight:800;font-size:15px;margin:12px 0}
 .sh.sd summary{cursor:pointer;color:var(--action);display:list-item;padding:8px 0}
 .sh.sd label :is(input:not([type=checkbox]),select){width:100%;margin-top:5px;font-size:16px;min-height:44px;background:var(--paper);color:var(--ink)}

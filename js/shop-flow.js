@@ -659,7 +659,7 @@
     byId('sf-share').onclick=share;
     byId('sf-full').onclick=()=>{full=!full;go(stage);};
     byId('sf-edit').onclick=()=>{editing=!editing;refreshCheckout();};
-    byId('sf-find').onclick=()=>searchClients(byId('sf-clients').hidden);
+    byId('sf-find').onclick=()=>useClientBook()?openSalesDesk('clients'):searchClients(byId('sf-clients').hidden);
     byId('sf-new').onclick=newCustomer;
     modal.addEventListener('click',event=>{
       const button=event.target.closest('[data-step],[data-pick]');
@@ -726,7 +726,16 @@
 
   function searchClients(open) {
     byId('sf-clients').hidden=!open;
-    byId('sf-find').setAttribute('aria-expanded',String(open));
+    const find=byId('sf-find');
+    if(useClientBook()){
+      find.setAttribute('aria-haspopup','dialog');
+      find.removeAttribute('aria-expanded');
+      find.removeAttribute('aria-controls');
+      return;
+    }
+    find.removeAttribute('aria-haspopup');
+    find.setAttribute('aria-controls','sf-clients');
+    find.setAttribute('aria-expanded',String(open));
     if(open && !full) byId('crm-search').focus();
   }
   function clearPrivate(){

@@ -31,7 +31,7 @@ const intents=[
  [/campana|revolico|comparar canales/,'campanas',2],
  [/campana.*(studio|imagen)|(studio|imagen).*campana/,'campanas',3],
  [/(resultado|visita|ganancia|clic|pedido).*campana|campana.*(resultado|visita|ganancia|clic|pedido)|comparar canales/,'campanas',4],
- [/mis clientes|cartera|ficha (del?|de un) cliente/,'cartera',0],
+ [/mis clientes|buscar cliente|buscar al cliente|cartera|ficha (del?|de un) cliente/,'cartera',0],
  [/registrar contacto|producto consultado/,'cartera',2], [/vincular cotiza|programar seguimiento/,'cartera',3],
  [/repetir (un |el )?pedido|recompra/,'gestion',1], [/cancelar (un |el )?pedido|motivo de cancelacion/,'gestion',3],
  [/evitables|historial de cambios/,'gestion',4], [/detalle.*comision/,'comisiones',3]

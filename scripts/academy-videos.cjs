@@ -17,7 +17,7 @@ const config={published:{'climate.install':{type:'fixed',value:5},'solar.install
 const tasks={
  inicio:[['#qo-more','Abre Más'],['#qo-sheet [data-target=tab-dash]','Entra en Mi dashboard'],['#dp-academy','Vuelve a la Academia']],
  cliente:[['#sort-selector-public','Ordena por menor precio'],['.sf-card [data-shop=add]','Añade un producto disponible'],['#sf-cart .sf-primary','Revisa la solicitud de compra']],
- cartera:[['.sd input[name=query]','Busca por nombre o teléfono'],['.sd [data-desk="view:0"]','Comprueba el contacto y abre su ficha']],
+ cartera:[['.sd input[name=query]','Busca por teléfono o por nombre sin tildes'],['.sd [data-desk="view:0"]','Comprueba el contacto y abre su ficha']],
  gestion:[['.dp-order [data-order-action=options]','Abre Opciones en un pedido entregado'],['.dp-order [data-order-action=repeat]','Revisa antes de repetir el pedido']],
  campanas:[['.cp-fields select','Elige dónde vas a publicar'],['.cp-fields input','Ponle un nombre a la campaña'],['.cp-create button[type=submit]','Crea el enlace para ese canal']],
  cotizar:[['#dp-store','Entra en Mi tienda y ventas'],['.sh [data-do=tab-offers]','Abre Cotizar y compartir'],['.sh [data-do^="pick:"]','Selecciona un equipo para la cotización'],['.sh button[type=submit]','Revisa el total antes de crear el enlace']],

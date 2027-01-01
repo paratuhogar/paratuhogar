@@ -75,23 +75,23 @@ guide('seguimiento',2,'clock','Retoma una oportunidad','mis oportunidades client
  ['Una venta, mil oportunidades','Mi tienda y ventas → Posventa → Ver presentación. Solo quien vendió escribe. Revisa el enlace, registra la respuesta y respeta las exclusiones. Pide permiso y oculta datos privados al publicar opiniones o fotos.']
 ],['¿Qué haces si el precio cambió?','Actualizo la oferta antes de contactar','Reenvío la cotización antigua','Comprueba los cambios antes de volver a ofrecer el equipo.']);
 guide('cartera',2,'team','Organiza Mis clientes','agenda ficha cliente cartera dirección teléfono cotización consultas seguimiento',[
- ['Buscar al cliente','En Inicio pulsa Mis clientes. Busca por teléfono o nombre. La ficha agrupa tus pedidos y oportunidades por teléfono. Si lo comparten, comprueba el nombre.','#dp-clients'],
+ ['Buscar al cliente','En Inicio pulsa Mis clientes o en el carrito, Buscar cliente. Busca por teléfono o por nombre con o sin tildes. Si la lista no carga, pulsa Reintentar. Comprueba el nombre si comparten el número.','#dp-clients'],
  ['Guardar con permiso','En Nuevo cliente guarda nombre y teléfono con permiso. Evita anotar documentos. En Ver ficha encontrarás las direcciones usadas, las compras y las garantías.'],
  ['Registrar contacto','Después de hablar con el cliente, pulsa Registrar contacto y elige el equipo consultado. Abrir WhatsApp no registra una conversación.'],
  ['Cotizaciones y seguimiento','Vincula la oferta solo después de enviarla. En Programar seguimiento indica fecha y hora. La cita se verá en Mis oportunidades. Respeta las exclusiones.'],
- ['Preparar otro pedido','Elige la dirección y añade los equipos. Para recuperar una compra entregada pulsa Repetir pedido. Verifica los datos con el cliente.']
+ ['Preparar otro pedido','En Ver ficha elige la dirección y pulsa Preparar otro pedido. Conservas los equipos del carrito. Para recuperar una compra entregada, pulsa Repetir pedido. Pide el carnet de nuevo.']
 ],['¿Qué dato debes volver a pedir al confirmar?','El carnet','La comisión','La ficha no guarda el carnet. Pídelo al confirmar la nueva venta.']);
 guide('gestion',3,'cart','Repite o cancela un pedido','repetir pedido entregado cancelar motivo inventario error historial cambios evitables',[
  ['Abre Pedidos','En Mi dashboard entra en Pedidos. Comprueba el número de pedido y el estado. Pulsa Opciones.','#btn-dash-pedidos'],
  ['Repetir pedido','En una entrega, pulsa Repetir pedido. Revisa las cantidades y el precio actual de las partes entregadas. Si falta un equipo, prepara la nueva compra manualmente.'],
  ['Confirmar con el cliente','Pulsa Revisar en el carrito. Verifica dirección, mensajería y total. Completa el carnet. Envía solo cuando el cliente confirme.'],
- ['Cancelar pedido','En un pendiente, elige el motivo real. Si falta inventario, marca Sin existencias. Confirma la cancelación solo si es definitiva. El pedido seguirá en el historial.'],
+ ['Cancelar pedido','En un pendiente, elige el motivo real. Si falta inventario, marca Sin existencias. Confirma una sola vez. Si se corta la conexión, pulsa Comprobar estado. Si ya dice Pedido cancelado, actualiza la ficha o el historial.'],
  ['Historial de cambios','Consulta autor, fecha y motivo. En Mis clientes → Cancelaciones, los errores comerciales y duplicados cuentan como evitables. Separa las decisiones del cliente y los problemas de inventario.']
 ],['¿Qué haces si el almacén se quedó sin equipos?','Elijo Sin existencias','Marco Error comercial','La falta de inventario no cuenta como error comercial.']);
 guide('pedido',3,'cart','Crea tu primer pedido','comprar carrito venta enviar pedido dirección confirmar cliente',[
  ['Añadir al pedido','Busca el equipo solicitado. Para practicar, imagina que el cliente eligió un ventilador. Comprueba precio y existencia.','.qo-card [data-qa=add]'],
  ['Ver pedido','Aparece al añadir un equipo. Comprueba el artículo y usa los botones de suma y resta para ajustar la cantidad.','#qo-summary [data-review]'],
- ['Datos','Con permiso del cliente, comprueba su nombre, teléfono de 8 a 15 dígitos y carnet de 11 dígitos. Corrige el campo señalado.'],
+ ['Datos','Buscar cliente abre tu cartera completa. Sin conexión solo verás los contactos recientes de la copia. Con permiso, verifica nombre y teléfono de 8 a 15 dígitos. Escribe el carnet de 11 dígitos en cada pedido.'],
  ['Entrega','Elige domicilio o almacén. Para la entrega, revisa municipio, localidad, dirección y costo. Escribe el número de vivienda o S/N si no tiene.'],
  ['Revisar pedido','Revisa los datos y la entrega. Lee el total al cliente. Solo después de su confirmación, envía una vez y espera el comprobante. Si la sesión venció, vuelve a entrar con la misma cuenta. Si se corta la conexión, comprueba el estado antes de reintentar.']
 ],['Se perdió la conexión después de enviar. ¿Qué haces primero?','Compruebo si el pedido quedó registrado','Creo de inmediato otro pedido','Revisa Pedidos y los avisos de envío pendiente para evitar duplicados.']);

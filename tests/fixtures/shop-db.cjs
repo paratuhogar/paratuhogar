@@ -38,6 +38,7 @@ async function shopDb(){
   await db.exec(fs.readFileSync(path.join(__dirname,'../../supabase/migrations',file),'utf8'));
  await db.exec(fs.readFileSync(path.join(__dirname,'desk-dependencies.sql'),'utf8'));
  await db.exec(fs.readFileSync(path.join(__dirname,'../../supabase/migrations/20270101133000_sales_desk.sql'),'utf8'));
+ await db.exec(fs.readFileSync(path.join(__dirname,'../../supabase/migrations/20270101175249_sales_client_search.sql'),'utf8'));
  for(const o of orders)await db.query("update pedidos set cliente=$2,telefono=$3,orden_dia=$4,total=$5,comision_total=$6,direccion='N.º 12, Calle Sol (Centro)',municipio='Centro Habana',garantia_venta='1 mes',costo_mensajeria=0 where id=$1",[o.id,o.cliente,o.telefono,o.orden_dia,o.total,o.comision_total]);
  const call=async(actor,args)=>(await db.query('select public.'+((args.op.startsWith('desk-')||args.op==='reason')?'pth_sales_desk':args.op.startsWith('campaign-')?'pth_campaign':['ticket','status','daily','goals','follow'].includes(args.op)?'pth_shop_plus':'pth_shop_action')+'($1,$2) result',[actor,JSON.stringify(args)])).rows[0].result;
  return {db,call,close:()=>db.close()};
