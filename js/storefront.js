@@ -407,6 +407,14 @@ async function checkShortLinks() {
 
     // ... aquí sigue tu código original (await checkShortLinks(); etc...)
     // 1. Procesar identificación (Link corto y Referral) primero
+    if (window.PTHCatalogueRecovery) {
+        const ready = await window.PTHCatalogueRecovery;
+        if (!ready && urlParamsInvite.has('s')) {
+            showCatalogueStartupFailure();
+            window.PTHStartupView?.finish();
+            return;
+        }
+    }
     if (await checkShortLinks()) { window.PTHStartupView?.finish(); return; }
     if (navigator.onLine !== false) await initSmartReferral();
 
@@ -727,9 +735,15 @@ async function processRegister() {
     const presentationToken = window.PTHSecureData?.token?.();
     try { await window.PTHAssets?.load('workStyles'); }
     catch (error) { console.warn('Los estilos de trabajo se pueden reintentar:', error.message); }
+    if (window.PTHCatalogueRecovery) await window.PTHCatalogueRecovery;
     if (!window.PTHWorkView.isCurrentSetup(setupVersion) || presentationOwner !== window.currentUserData?.id || presentationToken !== window.PTHSecureData?.token?.()) return;
     const localDisplay = offlineStorefront.usingCopy();
-    window.syncSellerAlerts?.();
+    if (!localDisplay && window.PTHCatalogueRecovery && !supabaseClient) {
+        showCatalogueStartupFailure();
+        return;
+    }
+    try { window.syncSellerAlerts?.(); }
+    catch (_) { console.warn('Las alertas del Radar no están disponibles.'); }
     let welcomeNotice = Promise.resolve();
     adminMode = !localDisplay && window.PTHWorkView.isAdminView(window.currentUserData);
     let requestedAdminTab = null;
@@ -1542,6 +1556,14 @@ async function refreshTeamCatalogue(button) {
 }
 let catalogLoadError = null;
 
+function showCatalogueStartupFailure() {
+    const error = Error('No se pudo cargar un componente de la tienda. Comprueba tu conexión y pulsa «Reintentar catálogo». Tus pedidos guardados se conservan.');
+    error.code = 'SERVICE_UNAVAILABLE';
+    catalogLoadError = { error, reload: true };
+    showCatalogLoadError(error, true);
+    window.PTHSecureData?.reportCheckoutError?.(error, 'Carga de Supabase en el catálogo');
+}
+
 function showCatalogLoadError(error, reload = false) {
     window.PTHStoreReady = true;
     window.PTHQuick?.close();
@@ -1718,6 +1740,10 @@ async function loadProducts(refreshForOrder = false) {
             throw Object.assign(Error('Conecta una vez para guardar el catálogo de esta cuenta. Si ya lo guardaste, comprueba que tu sesión sigue vigente.'), {code:'OFFLINE_COPY_MISSING'});
         }
 
+        if (window.PTHCatalogueRecovery && !await window.PTHCatalogueRecovery) {
+            if (current()) showCatalogueStartupFailure();
+            return;
+        }
         try {
             const stored = window.PTHAffiliate.read();
             if (stored && stored.nombre) {

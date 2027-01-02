@@ -3,8 +3,35 @@
 // Only a cold direct visit can also start a public read after this revision.
 const SUPABASE_URL = 'https://ljqwaovevfatkiigirhf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_DAuFcu0JjUo15yLDAev3MQ_9x5GIVXt';
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-window.PTHShortLinks?.configure(supabaseClient);
+let supabaseClient = null;
+function startCatalogueClient(retry = false) {
+    try {
+        const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        // The deferred gateway tag ran before a replacement SDK arrived.
+        // Install the same protected query adapter before exposing that client.
+        supabaseClient = retry ? window.PTHSecureData.install(client) : client;
+    } catch (_) { return false; }
+    window.PTHShortLinks?.configure(supabaseClient);
+    return true;
+}
+if (!startCatalogueClient()) {
+    // All entry points share one attempt. A timeout never reloads a live cart.
+    window.PTHCatalogueRecovery = new Promise(resolve => {
+        if (window.navigator.onLine === false || !window.PTHSecureData?.install) return resolve(false);
+        const script = document.createElement('script');
+        const timer = setTimeout(() => finish(false), 8000);
+        function finish(loaded) {
+            clearTimeout(timer);
+            script.onload = script.onerror = null;
+            script.remove();
+            resolve(loaded && startCatalogueClient(true));
+        }
+        script.src = '/js/vendor/supabase-2.57.4.js';
+        script.onload = () => finish(true);
+        script.onerror = () => finish(false);
+        document.head.append(script);
+    });
+}
 // Both sales and public browsing use the same fields. The signed gateway
 // scopes prices and commissions, and details load their own rich HTML.
 function initialCatalogueColumns() {
@@ -31,7 +58,7 @@ function readCatalogueRows(token) {
     }
 
     const query = new URLSearchParams(root.location.search);
-    if (root.navigator.onLine === false || query.has('s') || query.has('limpiar')) return;
+    if (!supabaseClient || root.navigator.onLine === false || query.has('s') || query.has('limpiar')) return;
     const start = Date.now();
     let pending = Promise.resolve(supabaseClient.from('control_sistema').select('valor')
         .eq('clave','ultimo_cambio_productos').maybeSingle()).then(result => {
