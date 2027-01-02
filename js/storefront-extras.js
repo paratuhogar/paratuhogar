@@ -223,8 +223,30 @@ function openPendingGestorReview() {
     setPendingGestorOrder('oldest');
     const order = document.getElementById('admin-pending-order');
     changeAdminTab('aprobaciones');
-    order?.focus();
-    order?.scrollIntoView({ block: 'nearest' });
+    order?.focus({ preventScroll: true });
+    scrollToAdminControl(order);
+}
+function scrollToAdminControl(target) {
+    // Use the final banner height before computing the scroll destination.
+    if (pendingHeaderObserver) document.getElementById('admin-pending-review').classList.add('pinned');
+    target?.scrollIntoView({ block: 'start' });
+}
+let pendingHeaderObserver;
+function pinPendingReview(card) {
+    const header = document.getElementById('store-header');
+    const anchor = document.getElementById('pending-anchor');
+    if (!header || !anchor || !window.ResizeObserver || !window.IntersectionObserver) return;
+    let observer;
+    pendingHeaderObserver = new ResizeObserver(() => {
+        const top = header.offsetHeight + 6;
+        card.parentElement.style.setProperty('--pending-top', top + 'px');
+        observer?.disconnect();
+        observer = new IntersectionObserver(([entry]) => {
+            card.classList.toggle('pinned', !entry.isIntersecting && entry.boundingClientRect.top < top);
+        }, {rootMargin: `-${top}px 0px 0px`});
+        observer.observe(anchor);
+    });
+    pendingHeaderObserver.observe(header);
 }
 function setPendingGestorReviewState(message) {
     const status = document.getElementById('admin-pending-review-state');
@@ -287,6 +309,7 @@ function renderPendingGestores(fresh = false) {
     const card = document.getElementById('admin-pending-review');
     if (card) {
         card.hidden = !review.total || pendingGestoresRefreshFailed;
+        if (!card.hidden && !pendingHeaderObserver) pinPendingReview(card);
         const total = document.getElementById('admin-pending-review-total');
         total.textContent = String(review.total);
         total.toggleAttribute?.('data-long', review.total > 99);

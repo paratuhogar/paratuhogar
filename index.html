@@ -257,7 +257,7 @@
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
     <script src="js/storefront-support.min.js?v=20270102-consulta1" defer></script>
-    <script src="js/internal-assets.js?v=20270102-aviso3" defer></script>
+    <script src="js/internal-assets.js?v=20270102-aviso4" defer></script>
     <script defer src="/js/google-measurement.js?v=20261229-sala"></script>
     <script>
         (function (root) {
@@ -275,7 +275,7 @@
     </script>
     <link id="shop-style" rel="stylesheet" href="css/shop-flow.css?v=20261225-recibo1" media="print" fetchpriority="low" onload="this.media='all'">
     <link rel="stylesheet" href="/css/sala.css?v=tvrojo1">
-    <script src="js/storefront.min.js?v=20270102-aviso1" defer></script>
+    <script src="js/storefront.min.js?v=20270102-aviso4" defer></script>
     <script>
         let quill = null;
         function loadInternalAssets() { window.PTHAssets?.scheduleSession(); }
@@ -782,20 +782,14 @@
 <body class="bg-background-light dark:bg-background-dark text-[#121717] dark:text-gray-100">
 
     <!-- === PANTALLA DE CARGA (SPLASH SCREEN) === -->
-    <!-- Header / Navbar -->
-    <!-- Header con Diseño Wave -->
 <header id="store-header" class="pth-public-header sticky top-0 z-50 w-full wave-bg px-4 md:px-10 lg:px-20 py-3 shadow-lg">
-    <!-- Agregamos flex-wrap para que permita saltos de línea en móvil -->
     <div class="flex flex-wrap md:flex-nowrap items-center justify-between gap-4 max-w-[1200px] mx-auto">
-        <!-- Logo -->
         <div class="store-brand-search flex items-center gap-8">
             <div class="flex items-center gap-2">
                 <img src="assets/icon-logo-96.webp" width="32" height="32" alt="Logo Paratuhogar" class="h-8 w-8 rounded-full border border-white/20 shadow-sm object-cover">
                 <p class="text-white text-xl font-extrabold tracking-tight">para<span class="text-slate-200">tuhogar</span></p>
             </div>
 
-            <!-- Barra de Búsqueda (Estilo Transparente) -->
-            <!-- Barra de Búsqueda (Visible en móvil, orden último) -->
             <div class="w-full md:w-auto order-last md:order-none mt-2 md:mt-0">
                 <label class="flex flex-col w-full md:min-w-64 !h-10">
                     <div class="pth-home-search flex w-full flex-1 items-stretch rounded-lg h-full overflow-hidden border border-white/20 bg-white/10 backdrop-blur-sm">
@@ -809,12 +803,9 @@
         </div>
 
         <button type="button" onclick="showSection('dashboard', 'conexion')" class="text-white p-2" aria-label="Trabajo sin conexión y ahorro de datos">Conexión</button>
-        <!-- Botones de Acción (Carrito, Login, Moneda) -->
         <div class="store-actions flex items-center gap-2 md:gap-4">
-            <!-- Selector Moneda -->
 
 
-            <!-- Carrito -->
             <button onclick="toggleCartModal(true)" class="relative flex items-center justify-center rounded-lg h-10 w-10 bg-white/20 text-white hover:bg-white/30 transition-all">
                 <span class="material-symbols-outlined">shopping_cart</span>
                 <span id="cart-count" class="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white">0</span>
@@ -827,14 +818,12 @@
                 </svg>
             </button>
 
-            <!-- BOTÓN DE LOGIN (LA PERSONITA) -->
             <button onclick="openLoginModal()" id="btn-login-open" aria-label="Entrar como Agente" class="flex items-center justify-center rounded-lg h-10 w-10 bg-white/10 text-white hover:bg-white/20 transition-all" title="Entrar como Agente">
                 <span class="material-symbols-outlined">person</span>
             </button>
 
 
 
-            <!-- Configuración / Gestor -->
             <button id="btn-open-gen" onclick="openGestorGen()" class="hidden flex items-center justify-center rounded-lg h-10 w-10 bg-white/10 text-white hover:bg-white/20 transition-all">
                 <span class="material-symbols-outlined">settings</span>
             </button>
@@ -844,12 +833,10 @@
                 <span class="leading-tight text-left" style="max-width:72px">Volver al panel</span>
             </button>
 
-            <!-- Botón Salir (Logout) -->
             <button onclick="doLogout()" id="btn-logout" class="hidden flex items-center justify-center rounded-lg h-10 w-10 bg-red-500/80 text-white hover:bg-red-500 transition-all" title="Cerrar Sesión">
                 <span class="material-symbols-outlined">logout</span>
             </button>
 
-            <!-- Nombre Agente -->
             <p id="gestor-label" class="hidden lg:block text-[10px] font-bold text-white uppercase tracking-widest border-l pl-3 ml-1 border-white/20"></p>
         </div>
         <div id="gestor-account" hidden>
@@ -2273,6 +2260,7 @@
         </div>
     </div>
 
+    <div id="pending-anchor" aria-hidden="true"></div>
     <aside id="admin-pending-review" class="admin-pending-review" aria-labelledby="admin-pending-review-title" hidden>
         <div class="pending-total">
             <strong id="admin-pending-review-total"></strong>
@@ -3320,7 +3308,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.min.js?v=20270102-consulta1" defer></script>
+    <script src="js/pending-checkout-storefront.min.js?v=20270102-aviso4" defer></script>
 
 
 
@@ -3466,7 +3454,7 @@
     <p class="pth-welcome-hint">Entra en Más y abre la Academia Para Tu Hogar para practicar a tu ritmo.</p>
 </dialog>
 
-<script src="js/storefront-extras.min.js?v=20270102-aviso3" defer></script>
+<script src="js/storefront-extras.min.js?v=20270102-aviso4" defer></script>
 
 <!-- === MODAL DE EDICIÓN FINANCIERA RÁPIDA === -->
 <!-- === MODAL DE EDICIÓN MAESTRA TOTAL (LOGÍSTICA) === -->
