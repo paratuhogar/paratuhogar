@@ -32,10 +32,10 @@
     <meta name="twitter:image" content="https://paratuhogar.org/assets/social/comerciales-v1.jpg">
     <meta name="twitter:image:alt" content="Para Tu Hogar · Vende con tu propio catálogo">
 <link rel="stylesheet" href="css/home-fonts.css">
-<link rel="stylesheet" href="css/gestores.css?v=5">
-<script type="module" src="js/sales-trial.mjs?v=gestores4"></script>
+<link rel="stylesheet" href="css/gestores.css?v=7">
+<script type="module" src="js/sales-trial.mjs?v=gestores6"></script>
 </head>
-<body>
+<body id="inicio">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z M8 12l3 3 5-6"/></symbol>
 <symbol id="chat" viewBox="0 0 24 24"><path d="M5 18 3 22l6-2a9 9 0 1 0-4-2Z M8 10h8m-8 4h5"/></symbol>
@@ -44,7 +44,7 @@
 <nav><div class="wrap row">
 <a href="index.html" class="brand"><img src="assets/icon-logo-96.webp" width="42" height="42" alt="">Para Tu Hogar</a>
 <button id="menu" aria-expanded="false" aria-controls="links">Menú ☰</button>
-<div class="links" id="links"><a href="#clientes">Tus clientes</a><a href="#como-funciona">Prueba una venta</a><a href="#ganancias">Comisiones</a><a href="#prueba">Herramientas</a><a href="#preguntas">Preguntas</a></div>
+<div class="links" id="links"><a href="#clientes">Tus clientes</a><a href="#ganancias">Ganancias</a><a href="#como-funciona">Simulador</a><a href="#premios">Premios</a><a href="#prueba">Herramientas</a><a href="#preguntas">Preguntas</a></div>
 </div></nav>
 <main>
 <header><div class="wrap split hero">
@@ -52,9 +52,9 @@
 <span class="tag"><i></i> Comerciales de Para Tu Hogar</span>
 <h1>Menos vueltas.<br><em>Más ventas.<svg viewBox="0 0 420 22" preserveAspectRatio="none"><path d="M5 18 Q172 -5 412 12 Q245 7 46 21" fill="#ffca46"/></svg></em></h1>
 
-<p class="lead">Vende por WhatsApp con tu propia tienda. Prepara la oferta con entrega incluida y conoce tu comisión.</p>
+<p class="lead"><strong>Gana dinero vendiendo desde tu teléfono.</strong> Comparte tu tienda por WhatsApp y cobra una comisión por cada venta entregada.</p>
 <a class="pledge" href="#clientes"><svg><use href="#shield"/></svg><span><b>Tus clientes siempre serán tuyos.</b>La tienda nunca se quedará con tus clientes.</span></a>
-<div class="actions"><a class="btn register-link" href="index.html?registro=comercial">Quiero mi tienda gratis →</a><a href="#como-funciona" class="btn outline">Probar una venta</a></div>
+<div class="actions"><a class="btn register-link" href="index.html?registro=comercial">Quiero mi tienda gratis →</a><a href="#ganancias" class="btn outline">Calcular mi comisión</a></div>
 <button class="watch" data-video="demo">▶ &nbsp; Ver la plataforma · 36 s</button>
 </div>
 <div class="stage">
@@ -72,8 +72,12 @@
 <div class="float left"><svg><use href="#tick"/></svg>En presupuesto</div>
 <div class="float right"><svg><use href="#shield"/></svg><div>Tu comisión<b>5 USD</b></div></div>
 </div></div></header>
-<div class="strip"><div class="wrap row"><span>✓ &nbsp;Registro gratis</span><span>✓ &nbsp;Sin comprar inventario</span><span>✓ &nbsp;Tu propia tienda</span><span>✓ &nbsp;Entrega coordinada</span></div></div>
-
+<div class="strip" id="results" hidden><div class="wrap metrics">
+<div><strong id="orders"></strong>Pedidos entregados</div>
+<div><strong id="paid"></strong>Pedidos con comisión pagada</div>
+<div><strong id="catalog"></strong>Productos disponibles</div>
+<small>Para Tu Hogar<br>Datos al <time id="asof"></time></small>
+</div></div>
 <section id="clientes" class="wrap split">
 <div><span class="tag" id="beneficios">Nuestro compromiso</span><h2>Tu relación con el cliente no vence.</h2>
 <p>Tu enlace identifica tus ventas. La tienda se encarga de la entrega, la factura y la garantía. Nunca se apropia de tu cartera.</p>
@@ -82,6 +86,33 @@
 <div class="options"><button aria-pressed="true" id="expert">Ya soy comercial</button><button aria-pressed="false" id="newbie">Empiezo de cero</button></div>
 <p id="path" aria-live="polite">Cotiza sin pedir la dirección completa, crea anuncios y retoma clientes cuando vuelva un equipo.</p>
 <a class="textlink" href="#como-funciona" id="start">Cotizar con entrega →</a></div></section>
+<section id="ganancias" class="soft"><div class="wrap split">
+<div><span class="tag">Comisiones</span><h2>¿Cuánto quieres ganar al mes?</h2>
+<p>Prueba con un equipo, combina varios o fija una meta.</p>
+<a class="textlink" href="#como-funciona">Probar una venta →</a>
+<details><summary>¿Cuándo y cómo cobro?</summary>Desde tu cuenta principal, entra en Mis comisiones de miércoles a lunes y selecciona uno o varios pedidos entregados con saldo disponible. El martes se procesan los pagos en efectivo en USD o por transferencia en CUP. Si te invitó otro comercial, acuerda el pago con él. <a class="textlink" href="condiciones-comerciales.html#cobro">Ver condiciones</a></details></div>
+<div class="paper" id="principal-estimate">
+<div class="options" id="calc-modes"><button aria-pressed="true">Por ventas</button><button aria-pressed="false">Por objetivo</button><button aria-pressed="false">Combinar</button></div>
+<label id="single">Equipo de ejemplo<select id="trial-item"></select></label>
+<div id="sales-count"><label>Unidades entregadas al mes<input type="number" min="1" max="99" value="3" id="trial-qty"></label><input type="range" aria-label="Ajustar unidades entregadas" min="1" max="99" value="3" id="quantity"></div>
+<label id="target-label" hidden>Meta mensual en USD<input id="target" type="number" min="1" max="100000" step="1" value="100"></label>
+<div id="mix" hidden></div>
+<strong id="trial-total" aria-live="polite"></strong>
+<small>Ejemplos en USD. La comisión real depende del producto y de tu acuerdo. Solo cuentan las ventas entregadas. Los ingresos pueden variar.</small>
+</div></div></section>
+<section class="wrap modes" id="modalidades">
+<h2>Tú eliges cómo vender.</h2>
+<div class="options" id="mode-tabs" hidden><button aria-pressed="true">Enlace</button><button aria-pressed="false">En persona</button><button aria-pressed="false">Equipo</button></div><div class="trio">
+<article><svg><use href="#chat"/></svg><h3>Comparte tu enlace</h3><p>Publica en tus estados o en grupos. Tu cliente hace el pedido en tu tienda y la venta queda asociada a ti.</p></article>
+<article><svg><use href="#tick"/></svg><h3>Atiende en persona</h3><p>Recomienda un equipo, calcula la entrega y registra el pedido con permiso del cliente.</p></article>
+<article><svg><use href="#shield"/></svg><h3>Forma tu equipo</h3><p>Desde tu cuenta principal puedes invitar a otros comerciales, acordar comisiones y revisar sus ventas.</p></article>
+</div>
+<details><summary>¿Cómo funcionan los cupones?</summary>La tienda activa códigos para compras directas que cumplan las condiciones de cada oferta. El descuento se aplica al producto y la mensajería se paga completa. Para identificar tus ventas, comparte tu enlace personal. El registro no incluye un cupón propio.</details>
+</section>
+<section class="wrap split" id="premios">
+<div><span class="tag">Mis puntos</span><h2>Acércate a tu próximo premio.</h2><p>Cuando el cliente compra desde tu enlace, puedes sumar puntos tras la entrega y la conciliación. Los pedidos manuales no suman. Revisa la regla de cada producto.</p><button class="watch" data-video="puntos">▶ Ver cómo funciona Mis puntos</button></div>
+<div class="choice"><b id="goal-name">Ejemplo de una meta de 100 puntos</b><progress max="100" value="75" aria-labelledby="goal-name"></progress><small>75 acumulados · Faltarían 25 puntos</small><div id="prizes"></div><details><summary>¿Cómo canjeo mis puntos?</summary>Elige una meta en Premios y revisa el calendario, las existencias y el presupuesto del trimestre. Cobrar y canjear usan el mismo saldo de puntos.</details></div>
+</section>
 <section class="soft" id="como-funciona"><div class="wrap split">
 <div><span class="tag">Simulador · Sin registro</span><h2>Prueba una venta.</h2>
 <p id="prompt">«¿Tienes una freidora por menos de 70 USD con entrega en el Vedado?»</p>
@@ -99,9 +130,6 @@
 <a class="btn register-link" href="index.html?registro=comercial">Quiero vender con mi tienda →</a></div>
 <button id="back" hidden>← Volver</button>
 </div></div></section>
-<section class="earn" id="ganancias"><div class="wrap split"><div><span class="tag">Comisiones</span><h2>Calcula tu comisión.</h2><p>En tu panel ves la comisión de cada pedido, lo que ya cobraste y lo pendiente. Solo cuentan las ventas entregadas.</p><a class="textlink" href="index.html">Explorar el catálogo real →</a></div>
-<div class="paper" id="principal-estimate"><label>Equipo de ejemplo<select id="trial-item"></select></label><label>Unidades entregadas<input type="number" min="1" max="99" value="3" id="trial-qty"></label><input type="range" aria-label="Ajustar unidades entregadas" min="1" max="99" value="3" id="quantity"><strong id="trial-total" aria-live="polite"></strong><small>Simulación en USD. Los importes reales dependen del producto y del acuerdo comercial. No se garantizan ingresos.</small></div></div></section>
-
 <section class="dark" id="prueba"><div class="wrap">
 <span class="tag">Herramientas del comercial</span><h2 id="tools-title">De la foto al anuncio.</h2>
 <div class="options" id="tools"><button aria-pressed="true" data-panel="studio">Publicidad</button><button data-panel="conexion" aria-pressed="false">Sin conexión</button><button data-panel="seguimiento" aria-pressed="false">Agenda</button><button data-panel="academia" aria-pressed="false">Academia</button></div>
@@ -130,17 +158,21 @@
 <details><summary>¿Qué cambia frente a gestionar todo a mano?</summary><div class="split compare"><div><h3>Cuando lo haces a mano</h3><ul><li>Preguntas por la tarifa en un grupo.</li><li>Mandas fotos y precios por separado.</li><li>Buscas al interesado entre tus chats.</li></ul></div><div><h3>Con Para Tu Hogar</h3><ul><li>Calculas el envío por reparto.</li><li>Comparas dos equipos y compartes la oferta.</li><li>Retomas la conversación desde tu lista.</li></ul></div></div>
 </details></section>
 <dialog aria-label="Demostración de la Academia"><button id="close">Cerrar ×</button><video playsinline controls preload="none"></video><p id="caption"></p></dialog>
-<section class="soft" id="preguntas"><div class="wrap split"><div><span class="tag">Antes de empezar</span><h2>Preguntas frecuentes</h2></div><div>
+<section class="wrap modes" id="pasos"><span class="tag">Registro gratuito · Sin comprar inventario</span><h2>Empieza en tres pasos.</h2><ol class="trio">
+<li><b>1. Regístrate</b><p>Indica nombre y teléfono, crea tu contraseña y completa el cuestionario.</p></li>
+<li><b>2. Activa tu tienda</b><p>Tras la aprobación, entra en tu cuenta y personaliza tu tienda.</p></li>
+<li><b>3. Comparte y cobra</b><p>Envía tu enlace y revisa la comisión tras la entrega.</p></li></ol></section>
+<section class="soft" id="preguntas"><div class="wrap split"><div><span class="tag">Antes de empezar</span><h2>Preguntas frecuentes</h2><a class="textlink" href="condiciones-comerciales.html">Leer las condiciones del programa →</a></div><div>
 <details id="atribucion" open><summary>¿Qué pasa si otro comercial cierra una nueva venta?</summary>La tienda nunca se apropia del cliente. Si otro comercial lo atiende y completa una nueva venta, la relación comercial y la comisión de esa operación pasan a quien la cerró.</details>
 <details><summary>¿Tengo que invertir?</summary>Registrarte es gratis y puedes vender sin comprar inventario.</details>
 <details><summary>¿Cómo recibo mi tienda?</summary>Solicita acceso y espera la revisión del equipo. Al aprobarse, entra con tu cuenta, personaliza tu tienda y comparte tu enlace personal. Los pedidos que lleguen por él quedan asociados a ti.</details>
 <details><summary>¿Y si nunca he vendido?</summary>En la Academia puedes practicar cómo cotizar, preparar una publicación y atender a tu primer cliente.</details>
 <details><summary>¿Quién entrega y atiende la garantía?</summary>El equipo coordina la confirmación, la mensajería y la factura. Para tramitar una garantía, conserva la factura y abre la solicitud desde el pedido.</details>
-<details><summary>¿Cuándo puedo cobrar?</summary>Solicita el pago en Mis comisiones cuando tengas saldo disponible por pedidos entregados. Los pedidos pendientes o cancelados no generan saldo disponible.</details>
+<details><summary>¿Cuándo puedo cobrar?</summary>Las cuentas principales solicitan de miércoles a lunes y el pago se procesa el martes. Si entraste por invitación, consulta a tu comercial. Los pedidos pendientes o cancelados no generan saldo disponible.</details>
 </div></div></section>
-<section class="dark final"><div class="wrap"><h2>Tu próxima venta empieza aquí.</h2><p>Solicita tu acceso gratis. Cuando el equipo lo apruebe podrás compartir tu enlace personal.</p><a class="btn register-link" href="index.html?registro=comercial">Solicitar acceso gratis →</a></div></section>
+<section class="dark final"><div class="wrap"><h2>Tu próxima venta empieza aquí.</h2><p>Solicita tu acceso gratis. Cuando el equipo lo apruebe podrás compartir tu enlace personal.</p><a class="btn register-link" href="index.html?registro=comercial">Solicitar acceso gratis →</a><a class="support" href="https://wa.me/5356071095?text=Hola%2C%20quiero%20vender%20con%20Para%20Tu%20Hogar.%20%C2%BFC%C3%B3mo%20empiezo%20y%20c%C3%B3mo%20cobro%20mis%20comisiones%3F" target="_blank" rel="noopener noreferrer">Hablar por WhatsApp ↗</a></div></section>
 </main>
-<footer class="wrap row"><a href="index.html">Para Tu Hogar</a><a href="#beneficios">Volver a beneficios ↑</a></footer>
+<footer class="wrap row"><a href="index.html">Para Tu Hogar</a><a href="condiciones-comerciales.html">Condiciones del programa</a><a href="#inicio">Volver arriba ↑</a></footer>
 <a hidden class="mobile btn register-link" href="index.html?registro=comercial">Quiero ser comercial gratis →</a>
     <script src="js/gestor-invitation.js?v=venta1"></script>
 

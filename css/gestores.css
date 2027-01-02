@@ -225,3 +225,60 @@ dialog p{color:white;font-size:14px}
  .panel:not([hidden]),#offer:not([hidden]),#delivery:not([hidden]),#real:not([hidden]){animation:appear .24s ease-out}
  @keyframes appear{from{opacity:0;transform:translateY(7px)}}
 }
+
+/* Commercial program */
+.lead strong{display:block;color:var(--ink)}
+.metrics,.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.metrics{grid-template-columns:repeat(3,1fr) auto;align-items:center;padding-block:20px;font-size:14px;line-height:1.35}
+.metrics strong{display:block;color:#ffe293;font-size:30px;font-weight:800}
+.metrics small{color:#c5f4dc;text-align:right}
+.modes{padding-top:0}
+.trio article,.trio li{padding:18px;border-radius:18px;background:var(--soft);border:0}
+.trio h3,.trio b{font-size:21px;letter-spacing:-.035em;margin:6px 0}
+.trio p,#premios .choice p{margin:6px 0;font-size:15px}
+.trio li:before{content:none}
+.trio svg{color:var(--green)}
+#mix label{display:grid;grid-template-columns:1fr 75px;gap:12px;align-items:center}
+#calc-modes{margin-top:0}
+#calc-modes button{flex:auto;padding:10px 6px}
+#calc-modes [aria-pressed=true]{background:var(--ink);color:white}
+#trial-total{font-size:clamp(19px,2vw,26px)}
+progress{display:block;width:100%;height:20px;accent-color:var(--green);margin:12px 0 4px}
+.support{display:inline-block;color:white;margin-top:20px;font-weight:800;text-decoration:underline;text-underline-offset:4px}
+footer{flex-wrap:wrap;font-size:14px}
+.terms{max-width:770px;padding:40px 0}
+.terms h1{font-size:clamp(34px,5vw,56px)}
+.terms h2{font-size:26px;margin-top:34px}
+.terms a{text-decoration:underline;color:var(--green);font-weight:800}
+@media(max-width:800px){
+ .metrics{grid-template-columns:1fr 1fr;gap:12px;font-size:12px}
+ .metrics strong{font-size:24px}
+ .metrics small{text-align:left}
+ .trio{grid-template-columns:1fr;gap:8px}
+ .trio article,.trio li{padding:12px 14px}
+ .trio h3,.trio b{font-size:18px;margin:0}
+ .trio svg{float:right}
+ .trio p,#premios .choice p{font-size:14px;margin:3px 0}
+ #calc-modes{gap:4px}
+ #calc-modes button{font-size:12px;padding:10px 4px}
+ footer{justify-content:center!important}
+}
+#modalidades{padding-block:42px 0}
+#mode-tabs button{flex:auto}
+#mode-tabs [aria-pressed=true]{background:var(--ink);color:white}
+#prizes:empty{display:none}
+#pasos .trio{padding:0}
+#pasos li::before{display:none}
+@media(max-width:800px){
+ #modalidades{padding-top:20px}
+ #pasos li{padding:6px 0;border-radius:0;background:white}
+ #pasos li b{font-size:16px}
+ #pasos .trio{gap:0;margin:0}
+ #clientes,#premios,#ganancias,#preguntas,#prueba{padding-block:24px}
+ #clientes h2,#premios h2,#ganancias h2,#modalidades h2,#pasos h2,#preguntas h2{margin:8px 0}
+ #clientes p,#premios p,#ganancias p{margin:8px 0}
+ #principal-estimate small{display:block;line-height:1.4}
+ .choice{padding:14px}
+ #mode-tabs{margin:10px 0}
+ #prueba .panel:not([hidden]){row-gap:16px}
+}

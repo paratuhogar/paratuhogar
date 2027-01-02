@@ -82,10 +82,37 @@ function draw(){
  $('#poster-img').src=p.src;$('#poster-name').textContent=p.name;$('#poster-price').textContent=money(p.price);
 }
 $('#prueba').oninput=draw;draw();
+const mix=examples.map((p,i)=>{
+ const row=document.createElement('label'),input=document.createElement('input');
+ row.textContent=p.name+' · '+money(p.fee)+' por unidad';
+ input.type='number';input.min=0;input.max=99;input.value=[6,3,5][i];
+ row.append(input);$('#mix').append(row);return input;
+});
 function estimate(){
- const q=$('#trial-qty').valueAsNumber,p=examples[$('#trial-item').value];
- $('#trial-total').textContent=Number.isInteger(q)&&q>=1&&q<=99?q+' × '+money(p.fee)+' = '+money(p.fee*q):'Elige entre 1 y 99 entregas.';
+ const total=$('#trial-total'),p=examples[$('#trial-item').value];
+ if(!$('#mix').hidden){
+  if(mix.some(n=>!n.value||!n.validity.valid)){total.textContent='Usa entre 0 y 99 unidades enteras por equipo.';return}
+  const units=mix.reduce((sum,n)=>sum+n.valueAsNumber,0);
+  const income=mix.reduce((sum,n,i)=>sum+n.valueAsNumber*examples[i].fee,0);
+  total.textContent=units+' uds. · '+money(income)+' al mes';
+ }else if(!$('#target-label').hidden){
+  const goal=$('#target');
+  if(!goal.value||!goal.validity.valid){total.textContent='Escribe una meta entera de 1 a 100 000 USD.';return}
+  const units=Math.ceil(goal.valueAsNumber/p.fee);
+  total.textContent=units+' '+(units===1?'unidad':'unidades')+' × '+money(p.fee)+' = '+money(units*p.fee);
+ }else{
+  const q=$('#trial-qty').valueAsNumber;
+  total.textContent=Number.isInteger(q)&&q>=1&&q<=99?q+' × '+money(p.fee)+' = '+money(p.fee*q):'Elige entre 1 y 99 entregas.';
+ }
 }
+[...$('#calc-modes').children].forEach((btn,i)=>btn.onclick=()=>{
+ selectButton(btn);
+ $('#single').hidden=i===2;
+ $('#sales-count').hidden=i!==0;
+ $('#target-label').hidden=i!==1;
+ $('#mix').hidden=i!==2;
+ estimate();
+});
 $('#principal-estimate').oninput=e=>{
  if(e.target.id==='quantity')$('#trial-qty').value=e.target.value;
  if(e.target.id==='trial-qty')$('#quantity').value=e.target.value;
@@ -175,7 +202,7 @@ const pictures=['','img_productos/Freidoradeaire4.2LSankey.jpg','assets/gestores
 $('#studio').addEventListener('input',()=>$('#gallery').firstElementChild.click());
 
 const dialog=$('dialog'),video=$('video');
-const lessons={buscar:'Buscar por precio',entrega:'Calcular mensajería',comparar:'Comparar dos productos',studio:'Crear una historia',comisiones:'Consultar comisiones',seguimiento:'Programar un aviso'};
+const lessons={puntos:'Elegir una meta',buscar:'Buscar por precio',entrega:'Calcular mensajería',comparar:'Comparar dos productos',studio:'Crear una historia',comisiones:'Consultar comisiones',seguimiento:'Programar un aviso'};
 for(const [key,title] of Object.entries(lessons)){
  const btn=document.createElement('button');
  btn.textContent='▶  '+title;btn.dataset.video=key;$('#lessons').append(btn);
@@ -196,3 +223,38 @@ for(const btn of document.querySelectorAll('[data-video]'))btn.onclick=()=>{
 };
 $('#close').onclick=()=>dialog.close();
 dialog.onclose=()=>{video.pause();video.removeAttribute('src');video.replaceChildren();video.load();sticky()};
+
+// Public snapshot only. No database requests or customer records in the calculator.
+async function showResults(){
+ const res=await fetch('assets/gestores/corte.json',{cache:'no-cache'});
+ if(!res.ok)return;
+ const data=await res.json();
+ if(!/^\d{4}-\d\d-\d\d$/.test(data.fecha)||![data.entregas,data.liquidados,data.productos].every(n=>Number.isSafeInteger(n)&&n>=0))return;
+ const date=new Date(data.fecha+'T12:00:00Z');
+ $('#asof').textContent=date.toLocaleDateString('es-CU',{day:'numeric',month:'short',year:'numeric',timeZone:'America/Havana'});
+ $('#asof').dateTime=data.fecha;
+ $('#orders').textContent=data.entregas.toLocaleString('es-CU');
+ $('#paid').textContent=data.liquidados.toLocaleString('es-CU');
+ $('#catalog').textContent=data.productos;
+ $('#results').hidden=false;
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Havana'}).format(new Date());
+ for(const item of data.premios||[]){
+  if(item.ends<today||!Number.isSafeInteger(item.price)||item.price<1)continue;
+  const line=document.createElement('p');
+  line.textContent=item.name+' · '+item.price+' puntos al '+$('#asof').textContent;
+  $('#prizes').append(line);
+ }
+}
+showResults().catch(()=>{ /* Keep the page usable without a snapshot. */ });
+
+const narrow=matchMedia('(max-width:800px)');
+function arrangeModes(){
+ const tabs=$('#mode-tabs');
+ tabs.hidden=!narrow.matches;
+ document.querySelectorAll('#modalidades article').forEach((card,i)=>{
+  card.hidden=narrow.matches&&tabs.children[i].getAttribute('aria-pressed')!=='true';
+ });
+}
+for(const btn of $('#mode-tabs').children)btn.onclick=()=>{selectButton(btn);arrangeModes()};
+narrow.addEventListener('change',arrangeModes);
+arrangeModes();
