@@ -744,6 +744,7 @@ async function processRegister() {
     document.getElementById('sec-dashboard')?.classList.add('hidden');
     document.getElementById('gestor-command-center')?.classList.toggle('hidden', adminMode);
     window.PTHWorkView.syncButtons(window.currentUserData, adminMode);
+    window.preparePendingGestorAlert?.(adminMode);
 
     // Forzar limpieza del buscador para eliminar el autocompletado del navegador
     const searchBar = document.getElementById('search-bar');
@@ -6557,6 +6558,7 @@ async function openAdminMaster() {
         document.getElementById('sec-dashboard').classList.add('hidden');
         document.getElementById('admin-nav').classList.add('hidden');
         document.getElementById('sec-admin-master').classList.remove('hidden');
+        window.preparePendingGestorAlert?.(true);
         loadAdminData();
     } else if (pass !== null) {
         alert("Clave de Administrador incorrecta.");
@@ -7824,6 +7826,7 @@ function openAdminMasterFromGestor() {
         document.getElementById('sec-dashboard').classList.add('hidden');
         document.getElementById('admin-nav').classList.add('hidden');
         document.getElementById('sec-admin-master').classList.remove('hidden');
+        window.preparePendingGestorAlert?.(true);
         loadAdminData();
     } else {
         alert("Para acceder aquí, escribe la Clave de Dueño en el campo 'Código Maestro'.");

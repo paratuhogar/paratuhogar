@@ -54,6 +54,18 @@ html.dark .admin-control.tariff-primary{background:#245caa;color:#fff;border-col
 #admin-master-nav>:focus-visible,.admin-control:focus-visible{outline:3px solid #a64b08;outline-offset:2px;}
 #admin-pending-count{padding:2px 6px;border-radius:20px;background:#ffda83;color:#573300;}
 #admin-master-nav>.active #admin-pending-count{background:#fff;}
+#admin-pending-alert{width:min(380px,calc(100% - 32px));margin:auto;padding:26px 22px 16px;border:0;border-radius:24px;background:#fff;color:#152f53;text-align:center;box-shadow:0 24px 70px #071a3740;font-family:Manrope,system-ui,sans-serif;}
+#admin-pending-alert::backdrop{background:#081a35a6;}
+#admin-pending-alert svg{margin:0 auto 16px;padding:12px;border-radius:50%;background:#fff3d3;}
+@media(prefers-reduced-motion:no-preference){#admin-pending-alert svg{animation:pending-blink 1.15s ease-in-out 4;}}
+@keyframes pending-blink{50%{opacity:.35;}}
+#admin-pending-alert h3{font-size:22px;font-weight:800;line-height:1.25;text-wrap:balance;}
+#admin-pending-alert p{margin:6px 0 22px;font-size:16px;}
+#admin-pending-alert button{display:block;width:100%;font-size:15px;cursor:pointer;}
+#admin-pending-alert button:first-of-type{background:#1a4789;border-color:#1a4789;color:white;}
+#admin-pending-alert button:last-of-type{margin-top:8px;background:transparent;border-color:transparent;color:inherit;}
+html.dark #admin-pending-alert{background:#13253e;color:#eef5ff;}
+html.dark #admin-pending-alert button:first-of-type{background:#2763ae;border-color:#447bc2;}
 .admin-pending-review{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px;margin-bottom:20px;border:1px solid #e3ad4c;border-left:5px solid #b45309;border-radius:20px;background:#fff2d9;color:#5a3509;animation:admin-pending-breathe 4s ease-in-out infinite;}
 .admin-pending-review[hidden]{display:none;}
 .admin-pending-review>div{flex:1 1 230px;min-width:0;}

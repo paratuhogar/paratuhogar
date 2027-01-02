@@ -179,6 +179,37 @@ let pendingGestoresLoading = false;
 let pendingGestoresGeneration = 0;
 let pendingGestoresUpdatedAt = null;
 let pendingGestoresRefreshFailed = false;
+let pendingAlertEntry = null;
+function preparePendingGestorAlert(entering) {
+    pendingAlertEntry = null;
+    const dialog = document.getElementById('admin-pending-alert');
+    if (dialog?.open) dialog.close();
+    const profile = window.currentUserData;
+    if (!entering || !dialog?.showModal || !window.PTHWorkView.canSwitch(profile)
+        || profile.estado !== 'activo' || profile.activo === false) return;
+    // This only selects recipients of the UI reminder. The roster still requires server authorization.
+    if (!['6193f310-1e3f-4404-b874-977d0e23a6a0', '4d197246-54f3-4c7c-8b82-f16ef02136a3'].includes(profile.id)) return;
+    const token = window.PTHSecureData.token();
+    if (!token) return;
+    // A previous visit may still be loading analytics after its roster was rendered.
+    if (pendingGestoresLoading) {
+        pendingGestoresGeneration++;
+        pendingGestoresLoading = false;
+    }
+    pendingAlertEntry = { owner: profile.id, token };
+}
+function showPendingGestorAlert(total) {
+    const entry = pendingAlertEntry;
+    pendingAlertEntry = null;
+    if (!entry || !total || entry.owner !== window.currentUserData?.id
+        || entry.token !== window.PTHSecureData.token()
+        || document.getElementById('sec-admin-master').classList.contains('hidden')) return;
+    document.getElementById('admin-pending-alert-title').textContent =
+        total === 1 ? '1 solicitud de comercial' : `${total} solicitudes de comerciales`;
+    document.getElementById('admin-pending-alert-description').textContent =
+        total === 1 ? 'Pendiente de revisión' : 'Pendientes de revisión';
+    document.getElementById('admin-pending-alert').showModal();
+}
 function setPendingGestorOrder(value) {
     if (!['oldest', 'newest'].includes(value)) return;
     pendingGestorOrder = value;
@@ -197,11 +228,12 @@ function setPendingGestorReviewState(message) {
     const status = document.getElementById('admin-pending-review-state');
     if (status) status.textContent = message;
 }
-function renderPendingGestores() {
+function renderPendingGestores(fresh = false) {
     const host = document.getElementById('list-admin-aprobaciones');
     if (!host) return;
     const now = Date.now(), data = PTHAdminData;
     const review = data.pendingReview(pendingGestoresCache, now, 'all');
+    if (fresh) showPendingGestorAlert(review.total);
     const badge = document.getElementById('admin-pending-count');
     if (badge) { badge.hidden = !review.total || pendingGestoresRefreshFailed; badge.textContent = String(review.total); badge.setAttribute('aria-label', `${review.total} solicitudes pendientes`); }
     const lastUpdate = pendingGestoresUpdatedAt ? data.date(new Date(pendingGestoresUpdatedAt).toISOString()) : 'Pendiente de actualización';
@@ -262,6 +294,11 @@ async function loadPendingGestores(afterWrite = false) {
         .order('nombre', { ascending: true }).order('id', { ascending: true }));
     if (generation !== pendingGestoresGeneration) return;
 
+    pendingGestoresCache = gestoresDB.filter(g => !g.parent_id && g.estado === 'pendiente');
+    pendingGestoresUpdatedAt = Date.now();
+    pendingGestoresRefreshFailed = false;
+    renderPendingGestores(true);
+
     const { data: clicsDB } = await supabaseClient
     .from('link_analytics')
     .select('agent_name, timestamp')
@@ -275,10 +312,6 @@ async function loadPendingGestores(afterWrite = false) {
     const activos = gestoresDB.filter(g => !g.parent_id && g.activo !== false && (g.estado === 'activo' || g.estado === 'ausente_definitivo'));
 
     if (generation !== pendingGestoresGeneration) return;
-    pendingGestoresCache = gestoresDB.filter(g => !g.parent_id && g.estado === 'pendiente');
-    pendingGestoresUpdatedAt = Date.now();
-    pendingGestoresRefreshFailed = false;
-    renderPendingGestores();
 
     const todosLosPedidos = (typeof pedidosRawAdmin !== 'undefined') ? pedidosRawAdmin : [];
 
@@ -336,7 +369,10 @@ async function loadPendingGestores(afterWrite = false) {
 
 }
 
-window.addEventListener('pth:session-changed', () => {
+function clearPendingGestorSession() {
+    preparePendingGestorAlert(false);
+    document.getElementById('admin-pending-alert-title')?.replaceChildren();
+    document.getElementById('admin-pending-alert-description')?.replaceChildren();
     pendingGestoresGeneration++; pendingGestoresLoading = false;
     globalAgentsList = [];
     document.getElementById('list-admin-activos')?.replaceChildren();
@@ -347,7 +383,10 @@ window.addEventListener('pth:session-changed', () => {
     const card = document.getElementById('admin-pending-review'); if (card) card.hidden = true;
     for (const id of ['admin-pending-review-total', 'admin-pending-review-age', 'admin-pending-review-state', 'admin-pending-summary']) document.getElementById(id)?.replaceChildren();
     const order = document.getElementById('admin-pending-order'); if (order) order.value = 'oldest';
-
+}
+window.addEventListener('pth:session-changed', clearPendingGestorSession);
+window.addEventListener('storage', event => {
+    if (event.key === null || event.key === 'pth_secure_token') clearPendingGestorSession();
 });
 
 // =========================================================
