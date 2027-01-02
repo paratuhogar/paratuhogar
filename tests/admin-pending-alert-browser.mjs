@@ -47,6 +47,8 @@ for (const [id, rol, width] of [
         : new StorageEvent('storage', {key:'pth_secure_token'})), reduced);
     assert.equal(await dialog.isVisible(),false);
     assert.equal(await dialog.locator('h3').textContent(),'');
+    // Let the simulated requests from switching views finish before WebKit tears down the page.
+    await page.waitForLoadState('networkidle');
     rows.gestores.forEach(row=>{if (row.estado==='pendiente') row.estado='bloqueado';});
     await page.reload();
     await page.waitForFunction(()=>document.getElementById('admin-pending-count').textContent==='0');
@@ -94,4 +96,46 @@ test('the card and tab follow the oldest valid request without polling or replac
     assert.equal(await card.isVisible(),false);
     assert.equal(await headline.textContent(),'');
     assert.equal(await age.getAttribute('title'),null);
+});
+
+for (const width of [320, 390, 1280]) test('pending review sticks below the header and expands on return at '+width, async t => {
+    const height = width === 320 ? 568 : 800;
+    const {page, errors} = await activationPage(browser, {viewport:{width,height}});
+    t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
+    const card = page.locator('#admin-pending-review');
+    const header = page.locator('#store-header');
+    const button = card.getByRole('button', {name:'Revisar ahora'});
+    const order = page.locator('#admin-pending-order');
+    await page.evaluate(()=>document.fonts.ready);
+    const initial = await card.boundingBox();
+    async function checkPinned() {
+        await page.waitForFunction(()=>{
+            const banner = document.querySelector('#admin-pending-review.pinned');
+            const bottom = document.querySelector('#store-header').getBoundingClientRect().bottom;
+            return banner && Math.abs(banner.getBoundingClientRect().top - bottom - 6) < 1;
+        });
+        const box = await card.boundingBox();
+        assert.ok(box.height < 85 && box.x >= 0 && box.x + box.width <= width);
+        assert.ok(await card.evaluate(node=>node.scrollWidth <= node.clientWidth));
+        assert.ok(await button.isVisible());
+    }
+    await page.evaluate(y=>scrollTo(0,y), initial.y - (await header.boundingBox()).height + 5);
+    await checkPinned();
+    await page.evaluate(()=>scrollBy(0,400));
+    await header.evaluate(el=>el.style.height='96px');
+    await checkPinned();
+    for (const expanded of [false,true]) {
+        if (expanded) {
+            await page.evaluate(()=>scrollTo(0,0));
+            await page.locator('#admin-pending-review:not(.pinned)').waitFor();
+            assert.ok(await page.locator('#admin-pending-review-age').isVisible());
+        }
+        await button.click();
+        await checkPinned();
+        const box = await card.boundingBox(), target = await order.boundingBox();
+        assert.ok(target.y > box.y + box.height && target.y + target.height < height);
+        assert.equal(await order.evaluate(node=>node===document.activeElement),true);
+    }
+    await page.evaluate(()=>{ pendingGestoresCache=[]; renderPendingGestores(); });
+    assert.equal(await card.isVisible(),false);
 });

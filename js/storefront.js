@@ -6876,8 +6876,7 @@ async function openAdminActivation(pending = null) {
     const tab = document.getElementById(pending ? 'cnt-aprobaciones' : 'cnt-activacion');
     const status = document.getElementById('activation-status');
     if (!pending) {
-        tab.style.scrollMarginTop = ((document.querySelector('.pth-public-header')?.offsetHeight || 0) + 16) + 'px';
-        tab.scrollIntoView({block: 'start'});
+        scrollToAdminControl(tab);
         status.textContent = 'Cargando cuentas…';
         delete status.dataset.kind;
     }

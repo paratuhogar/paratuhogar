@@ -22,7 +22,7 @@
   sellerSearch:[['script','js/vendor/minisearch-7.2.0.min.js','pth-seller-search-js']],
   sellerPhotos:[['style','css/photoswipe-5.4.4.css','pth-seller-zoom-css'],['script','js/vendor/photoswipe-5.4.4.min.js','pth-seller-zoom-js']],
   sellerComparison:[['script','js/vendor/html-to-image-1.11.13.js','pth-compare-image-js'],['script','js/studio-jobs.js?v=20261221-ventas1','pth-studio-jobs-js']],
-  workStyles:[['style','css/work-support.css?v=20270102-aviso3','pth-work-support-css']],
+  workStyles:[['style','css/work-support.css?v=20270102-aviso4','pth-work-support-css']],
   storefrontTools:[['script','js/storefront-tools.min.js?v=20270101-ventas2','pth-storefront-tools-js',30000]],
   rewards:[['style','css/rewards.css?v=20261224-cabecera1','pth-rewards-css'],['script','js/rewards.js?v=20261231-ayuda1','pth-rewards-js']],
   privateWidgets:[['script','js/points-cash.js?v=20261128-fast3','pth-points-cash-js',30000],['script','js/points-wallet.js?v=20261231-ayuda1','pth-points-wallet-js',30000],['script','js/personal-qr.js?v=20261231-ayuda1','pth-personal-qr-js',30000],['script','js/gestor-ranking.js?v=20261222-academia4','pth-ranking-js',30000]],
