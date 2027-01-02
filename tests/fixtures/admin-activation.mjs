@@ -3,10 +3,11 @@ import { sessionFixture } from './session-infrastructure.mjs';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export async function activationPage(browser, options = {}) {
+export async function activationPage(browser, options = {}, account = {}) {
     const f = await sessionFixture();
     const { gestores } = f.rows;
-    Object.assign(gestores[0], { rol: 'admin', nombre: 'Administración', telefono: '50000000', parent_id: null });
+    Object.assign(gestores[0], { rol: 'admin', nombre: 'Administración', telefono: '50000000', parent_id: null, ...account });
+    f.rows.pth_secure_sessions[0].gestor_id = gestores[0].id;
     Object.assign(gestores[1], { nombre: 'Mario Pérez', telefono: '50000001', parent_id: null, activo: true });
     const seller = (id, nombre, telefono, estado, parent_id = null, activo = true) =>
         ({id, nombre, telefono, rol:'gestor', estado, parent_id, activo, password:'demo-' + id, created_at:'2026-12-01T16:00:00Z'});
