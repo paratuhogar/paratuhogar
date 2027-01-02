@@ -180,7 +180,9 @@ let pendingGestoresGeneration = 0;
 let pendingGestoresUpdatedAt = null;
 let pendingGestoresRefreshFailed = false;
 let pendingAlertEntry = null;
+let pendingAgeTimer;
 function preparePendingGestorAlert(entering) {
+    window.clearTimeout?.(pendingAgeTimer);
     pendingAlertEntry = null;
     const dialog = document.getElementById('admin-pending-alert');
     if (dialog?.open) dialog.close();
@@ -228,6 +230,51 @@ function setPendingGestorReviewState(message) {
     const status = document.getElementById('admin-pending-review-state');
     if (status) status.textContent = message;
 }
+function updatePendingAge(review, now) {
+    window.clearTimeout?.(pendingAgeTimer);
+    const card = document.getElementById('admin-pending-review');
+    if (!card || card.hidden) return;
+    const { DAY, timestamp, date } = PTHAdminData;
+    const age = now - timestamp(review.oldest);
+    const level = review.over48h ? 'urgent' : age >= DAY ? 'waiting' : 'new';
+    card.setAttribute('data-urgency', level);
+    document.getElementById('tab-aprobaciones')?.setAttribute('data-urgency', level);
+
+    // At exactly 24h the request turns orange. Red starts strictly after 48h.
+    const atLeast24 = review.rows.filter(row => now - timestamp(row.created_at) >= DAY).length;
+    const count = review.over48h || atLeast24;
+    const headline = document.getElementById('admin-pending-headline');
+    headline.textContent = count
+        ? `${count} ${count === 1 ? 'lleva' : 'llevan'} ${review.over48h ? 'más de 48 horas' : '24 horas o más'} sin revisar`
+        : review.unknown ? 'Hay fechas por comprobar'
+        : review.total === 1 ? 'Nueva solicitud por revisar' : 'Nuevas solicitudes por revisar';
+
+    const detail = document.getElementById('admin-pending-review-age');
+    if (!review.oldest) {
+        detail.textContent = 'No se pudo determinar el tiempo de espera.';
+        detail.title = '';
+        return;
+    }
+    const [unit, name] = age > 2 * DAY ? [DAY, 'día'] : age >= 3600000 ? [3600000, 'hora'] : [60000, 'minuto'];
+    const elapsed = Math.floor(age / unit);
+    const duration = document.createElement('b');
+    duration.textContent = elapsed ? `${elapsed} ${name}${elapsed === 1 ? '' : 's'}` : 'menos de un minuto';
+    detail.replaceChildren(review.total === 1 ? 'Lleva ' : 'La más antigua lleva ', duration, ' en espera.');
+    detail.title = `${review.over24h} registradas hace más de 24 horas · ${review.over48h} hace más de 48 horas. Registro más antiguo: ${date(review.oldest)}`;
+
+    // Update only the banner at the next time boundary. Never reload the roster or replace the table.
+    let delay = unit - age % unit;
+    for (const row of review.rows) {
+        const wait = now - timestamp(row.created_at);
+        if (wait >= 0 && wait < DAY) delay = Math.min(delay, DAY - wait);
+        else if (wait >= DAY && wait <= 2 * DAY) delay = Math.min(delay, 2 * DAY + 1 - wait);
+    }
+    pendingAgeTimer = window.setTimeout?.(() => {
+        if (card.hidden || document.getElementById('sec-admin-master')?.classList.contains('hidden')) return;
+        const current = Date.now();
+        updatePendingAge(PTHAdminData.pendingReview(pendingGestoresCache, current, 'all'), current);
+    }, delay);
+}
 function renderPendingGestores(fresh = false) {
     const host = document.getElementById('list-admin-aprobaciones');
     if (!host) return;
@@ -235,13 +282,16 @@ function renderPendingGestores(fresh = false) {
     const review = data.pendingReview(pendingGestoresCache, now, 'all');
     if (fresh) showPendingGestorAlert(review.total);
     const badge = document.getElementById('admin-pending-count');
-    if (badge) { badge.hidden = !review.total || pendingGestoresRefreshFailed; badge.textContent = String(review.total); badge.setAttribute('aria-label', `${review.total} solicitudes pendientes`); }
+    if (badge) { badge.hidden = !review.total || pendingGestoresRefreshFailed; badge.textContent = String(review.total); badge.setAttribute('aria-label', review.total === 1 ? '1 solicitud pendiente' : `${review.total} solicitudes pendientes`); }
     const lastUpdate = pendingGestoresUpdatedAt ? data.date(new Date(pendingGestoresUpdatedAt).toISOString()) : 'Pendiente de actualización';
     const card = document.getElementById('admin-pending-review');
     if (card) {
         card.hidden = !review.total || pendingGestoresRefreshFailed;
-        document.getElementById('admin-pending-review-total').textContent = `${review.total} ${review.total === 1 ? 'solicitud pendiente' : 'solicitudes pendientes'}`;
-        document.getElementById('admin-pending-review-age').textContent = `${review.over24h} registradas hace más de 24 horas · ${review.over48h} hace más de 48 horas.${review.oldest ? ` Registro más antiguo: ${data.date(review.oldest)}.` : ''}`;
+        const total = document.getElementById('admin-pending-review-total');
+        total.textContent = String(review.total);
+        total.toggleAttribute?.('data-long', review.total > 99);
+        document.getElementById('admin-pending-review-label').textContent = review.total === 1 ? 'pendiente' : 'pendientes';
+        updatePendingAge(review, now);
         setPendingGestorReviewState(pendingGestoresRefreshFailed ? 'No se pudieron actualizar las solicitudes. Este contador es de la última consulta; vuelve a actualizar.' : `Actualizado: ${lastUpdate}.`);
     }
     const summary = document.getElementById('admin-pending-summary');
@@ -360,6 +410,7 @@ async function loadPendingGestores(afterWrite = false) {
     } catch (error) {
         if (generation !== pendingGestoresGeneration) return;
         pendingGestoresRefreshFailed = true;
+        window.clearTimeout?.(pendingAgeTimer);
         const summary = document.getElementById('admin-pending-summary');
         if (summary) summary.textContent = 'No se pudieron actualizar las solicitudes. Vuelve a intentar; los datos anteriores pueden estar desactualizados.';
         setPendingGestorReviewState('No se pudieron actualizar las solicitudes. Este contador es de la última consulta; vuelve a actualizar.');
@@ -379,9 +430,12 @@ function clearPendingGestorSession() {
     pendingGestoresCache = []; pendingGestorOrder = 'oldest';
     pendingGestoresUpdatedAt = null; pendingGestoresRefreshFailed = false;
     document.getElementById('list-admin-aprobaciones')?.replaceChildren();
-    const badge = document.getElementById('admin-pending-count'); if (badge) badge.hidden = true;
+    const badge = document.getElementById('admin-pending-count'); if (badge) { badge.hidden = true; badge.textContent = ''; badge.removeAttribute?.('aria-label'); }
     const card = document.getElementById('admin-pending-review'); if (card) card.hidden = true;
-    for (const id of ['admin-pending-review-total', 'admin-pending-review-age', 'admin-pending-review-state', 'admin-pending-summary']) document.getElementById(id)?.replaceChildren();
+    card?.removeAttribute?.('data-urgency');
+    document.getElementById('tab-aprobaciones')?.removeAttribute?.('data-urgency');
+    document.getElementById('admin-pending-review-age')?.removeAttribute?.('title');
+    for (const id of ['admin-pending-review-total', 'admin-pending-review-label', 'admin-pending-headline', 'admin-pending-review-age', 'admin-pending-review-state', 'admin-pending-summary']) document.getElementById(id)?.replaceChildren();
     const order = document.getElementById('admin-pending-order'); if (order) order.value = 'oldest';
 }
 window.addEventListener('pth:session-changed', clearPendingGestorSession);

@@ -41,11 +41,14 @@ function contrast(color,bg){const lum=c=>{const a=c.match(/[\d.]+/g).slice(0,3).
   await page.click('#tab-aprobaciones');await page.evaluate(()=>{const now=Date.now();window.fixturePendingTime=now;Date.now=()=>window.fixturePendingTime;pendingGestoresCache=[{id:'recent',estado:'pendiente',created_at:new Date(now-1000).toISOString(),nombre:'<img src=x onerror="window.executed=true">',telefono:'prueba'},{id:'boundary',estado:'pendiente',created_at:new Date(now-7*86400000).toISOString(),nombre:'Límite de siete días'},{id:'old',estado:'pendiente',created_at:new Date(now-70*86400000).toISOString(),nombre:'Anterior',telefono:'demo-phone',email:'demo@example.test'},{id:'missing',estado:'pendiente',created_at:null,nombre:'Sin fecha'},{id:'future',estado:'pendiente',created_at:new Date(now+86400000).toISOString(),nombre:'Fecha futura'},{id:'recent',estado:'pendiente',created_at:new Date(now-1000).toISOString(),nombre:'Duplicado'},{id:'approved',estado:'activo',nombre:'Carlos demo aprobado',created_at:new Date(now-80*86400000).toISOString()},{id:'rejected',estado:'bloqueado',nombre:'Demo rechazado'},{id:'child',estado:'pendiente',parent_id:'parent',nombre:'Demo subgestor'}];renderPendingGestores()});
   assert.equal(await page.locator('#admin-pending-order').inputValue(),'oldest');
   assert.equal(await page.locator('#list-admin-aprobaciones tr').count(),5);assert.equal(await page.locator('#admin-pending-count').textContent(),'5');assert.equal(await page.locator('#list-admin-aprobaciones img').count(),0);
-  assert.equal(await page.locator('#admin-pending-review').isVisible(),true);assert.equal(await page.locator('#admin-pending-review-total').textContent(),'5 solicitudes pendientes');
+  assert.equal(await page.locator('#admin-pending-review').isVisible(),true);assert.equal(await page.locator('#admin-pending-review-total').textContent(),'5');
+  assert.equal(await page.locator('#admin-pending-review-label').textContent(),'pendientes');
+  assert.equal(await page.locator('#admin-pending-headline').textContent(),'2 llevan más de 48 horas sin revisar');
+  assert.equal(await page.locator('#admin-pending-review-age').textContent(),'La más antigua lleva 70 días en espera.');
   const bodyBackground=await page.locator('body').evaluate(n=>getComputedStyle(n).backgroundColor);
   const sectionHeading=await page.locator('#cnt-aprobaciones h4').first().evaluate(n=>getComputedStyle(n).color);assert.ok(contrast(sectionHeading,bodyBackground)>=4.5);
   const sectionNote=await page.locator('#admin-pending-summary').evaluate(n=>getComputedStyle(n).color);assert.ok(contrast(sectionNote,bodyBackground)>=4.5);
-  assert.ok((await page.locator('#admin-pending-review-age').textContent()).includes('2 registradas hace más de 24 horas · 2 hace más de 48 horas'));
+  assert.ok((await page.locator('#admin-pending-review-age').getAttribute('title')).includes('2 registradas hace más de 24 horas · 2 hace más de 48 horas'));
   const cardColors=await page.locator('#admin-pending-review').evaluate(n=>{const s=getComputedStyle(n);return {bg:s.backgroundColor,color:s.color,animation:s.animationName,duration:s.animationDuration};});
   assert.ok(contrast(cardColors.color,cardColors.bg)>=4.5);assert.equal(cardColors.animation,'admin-pending-breathe');assert.equal(cardColors.duration,'4s');
   const noteColors=await page.locator('#admin-pending-review-age').evaluate(n=>getComputedStyle(n).color);assert.ok(contrast(noteColors,cardColors.bg)>=4.5);
@@ -57,7 +60,8 @@ function contrast(color,bg){const lum=c=>{const a=c.match(/[\d.]+/g).slice(0,3).
   assert.equal(badgeStyle.bg,'rgb(196, 22, 50)');
   assert.ok(contrast(badgeStyle.color,badgeStyle.bg)>=4.5);
   assert.equal(badgeStyle.animation,'admin-pending-pulse');
-  assert.ok(contrast(await page.locator('#admin-pending-review-total').evaluate(n=>getComputedStyle(n).color),cardColors.bg)>=4.5);
+  const totalColors=await page.locator('.pending-total').evaluate(n=>[getComputedStyle(n).color,getComputedStyle(n).backgroundColor]);
+  assert.ok(contrast(...totalColors)>=4.5);
   await page.emulateMedia({reducedMotion:'reduce'});
   assert.equal(await page.locator('#admin-pending-review').evaluate(n=>getComputedStyle(n).animationName),'none');
   assert.equal(await badge.evaluate(n=>getComputedStyle(n).animationName),'none');
@@ -71,7 +75,7 @@ function contrast(color,bg){const lum=c=>{const a=c.match(/[\d.]+/g).slice(0,3).
   await page.selectOption('#admin-pending-order','newest');assert.equal(await page.locator('#list-admin-aprobaciones tr').count(),5);assert.equal(await page.locator('#admin-pending-count').textContent(),'5');assert.ok((await page.locator('#list-admin-aprobaciones tr').first().textContent()).includes('<img'));
   await page.selectOption('#admin-pending-order','oldest');assert.ok((await page.locator('#list-admin-aprobaciones tr').first().textContent()).includes('Anterior'));
   await page.click('#tab-inventario');assert.equal(await page.locator('#admin-pending-review').isVisible(),true,'pending card persists across admin tabs');
-  const reviewButton=page.getByRole('button',{name:'Revisar solicitudes',exact:true});
+  const reviewButton=page.getByRole('button',{name:'Revisar ahora',exact:true});
   const cta=await reviewButton.evaluate(n=>{const r=n.getBoundingClientRect(),s=getComputedStyle(n);return {height:r.height,color:s.color,bg:s.backgroundColor};});
   assert.ok(cta.height>=44);assert.ok(contrast(cta.color,cta.bg)>=4.5);
   await reviewButton.focus();await page.keyboard.press('Enter');assert.equal(await page.locator('#admin-pending-order').inputValue(),'oldest');assert.equal(await page.locator('#list-admin-aprobaciones tr').count(),5);assert.equal(await page.locator('#admin-pending-order').evaluate(n=>n===document.activeElement),true);

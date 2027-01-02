@@ -52,3 +52,46 @@ for (const [id, rol, width] of [
     await page.waitForFunction(()=>document.getElementById('admin-pending-count').textContent==='0');
     assert.equal(await dialog.isVisible(),false);
 });
+
+test('the card and tab follow the oldest valid request without polling or replacing the table', async t => {
+    const {page, state, errors} = await activationPage(browser, {viewport:{width:390,height:900}});
+    t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
+    const card = page.locator('#admin-pending-review');
+    const badge = page.locator('#admin-pending-count');
+    const headline = page.locator('#admin-pending-headline');
+    const age = page.locator('#admin-pending-review-age');
+    assert.ok(await card.evaluate(node=>node.getBoundingClientRect().bottom < document.querySelector('#m-stat-ventas').getBoundingClientRect().top));
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(Date.now()+3000));
+    await page.evaluate(()=>{
+        pendingGestoresCache[0].created_at = new Date(Date.now()-86400000+1000).toISOString();
+        renderPendingGestores();
+        window.initialRow=document.querySelector('#list-admin-aprobaciones tr');
+    });
+    const reads=()=>state.requests.filter(r=>r.table==='gestores').length;
+    const before=reads();
+    async function check(level, pulse) {
+        assert.equal(await card.getAttribute('data-urgency'),level);
+        assert.equal(await page.locator('#tab-aprobaciones').getAttribute('data-urgency'),level);
+        assert.equal(await badge.evaluate(node=>getComputedStyle(node).animationName),pulse?'admin-pending-pulse':'none');
+        assert.equal(await card.evaluate(node=>node.scrollWidth<=node.clientWidth),true);
+    }
+    await check('new',false);
+    assert.equal(await age.innerText(),'Lleva 23 horas en espera.');
+    await page.clock.fastForward(1000);
+    await check('waiting',true);
+    assert.equal(await headline.innerText(),'1 lleva 24 horas o más sin revisar');
+    await page.clock.fastForward(86400000);
+    await check('waiting',true);
+    await page.clock.fastForward(10);
+    await check('urgent',true);
+    assert.equal(await headline.innerText(),'1 lleva más de 48 horas sin revisar');
+    assert.equal(await page.evaluate(()=>initialRow===document.querySelector('#list-admin-aprobaciones tr')),true);
+    assert.equal(reads(),before);
+    await page.evaluate(()=>{pendingGestoresCache[0].created_at=null;renderPendingGestores()});
+    assert.equal(await age.innerText(),'No se pudo determinar el tiempo de espera.');
+    await page.evaluate(()=>window.dispatchEvent(new Event('pth:session-changed')));
+    assert.equal(await card.isVisible(),false);
+    assert.equal(await headline.textContent(),'');
+    assert.equal(await age.getAttribute('title'),null);
+});
