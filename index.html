@@ -916,7 +916,6 @@
 
                 <!-- 1. Lista de Categorías (Se llena sola con JS) -->
                 <div id="category-list" class="flex gap-8 px-6 overflow-x-auto whitespace-nowrap scrollbar-hide">
-                    <!-- El JS inyectará los botones aquí -->
                     <span class="py-4 text-xs text-gray-400">Cargando categorías...</span>
                 </div>
 
@@ -941,7 +940,6 @@
 </div>
 
                 <!-- 2. BARRA DE MARKETING (Solo para Gestores) -->
-                <!-- Esta barra aparecerá debajo de las categorías cuando entres como gestor -->
                 <!-- 2. BARRA DE MARKETING PRO (Solo para Gestores) -->
             <!-- === CENTRO DE MANDO GESTOR (DISEÑO UNIFICADO) === -->
             <div id="gestor-command-center" class="hidden max-w-[1200px] mx-auto px-4 md:px-6 py-4">
@@ -1009,7 +1007,6 @@
                         </div>
                     </div>
 
-                    <!-- 2. CENTRO: Filtros y Switches (Aquí eliminamos la redundancia) -->
                     <div class="flex items-center gap-4 bg-slate-50 dark:bg-slate-800/50 px-4 py-2 rounded-xl w-full xl:w-auto justify-center">
 
                         <!-- Selector de Orden (Integrado) -->
@@ -1023,7 +1020,6 @@
                             </select>
                         </div>
 
-                        <!-- Switch "Modo Tiburón" (Reemplaza al checkbox feo) -->
                         <label class="flex items-center gap-2 cursor-pointer select-none group">
                             <div class="relative">
                                 <input type="checkbox" id="filter-high-comm" onchange="renderProducts()" class="sr-only peer">
@@ -1035,7 +1031,6 @@
 
                     <!-- 3. DERECHA: Botones de Acción (Iconos limpios) -->
 <!-- BARRA DE ACCIONES GAMIFICADA -->
-<!-- Reemplaza el bloque de botones de acción en el gestor-command-center con esto -->
 <div class="w-full xl:w-auto overflow-x-auto pb-2 md:pb-0">
     <div class="flex items-center gap-2 min-w-max"> <!-- min-w-max evita que se encojan -->
 
@@ -1074,7 +1069,6 @@
                 </div>
             </div>
 
-                <!-- 3. Filtros de Ordenamiento (Ya lo tenías, lo mantenemos aquí) -->
                 <div id="gestor-filters" class="hidden px-6 py-2 flex items-center justify-end bg-gray-50 dark:bg-gray-900/50">
                     <div class="flex items-center gap-2">
                         <span class="text-[9px] font-black uppercase text-gray-400">Ordenar:</span>
@@ -1487,19 +1481,14 @@
                 <button onclick="showDashSection('rendimiento')" id="btn-dash-rendimiento" class="shrink-0 rounded-xl border border-blue-100 bg-white px-4 py-2 text-xs font-black uppercase text-blue-700 transition-all">📈 Mi rendimiento</button>
                 <button onclick="showDashSection('precios')" id="btn-dash-precios" class="px-4 py-2 bg-white text-gray-500 rounded-xl text-xs font-black uppercase border border-gray-100 transition-all">🏷️ Mis Precios (Config)</button>
 
-            <!-- NUEVO BOTÓN DE ACCESO A SUBGESTORES CON ID -->
             <button id="btn-open-subgestores" onclick="window.location.href='subgestores.html'" class="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-xl text-xs font-black uppercase border border-indigo-200 transition-all flex items-center gap-1 shrink-0">
                 👥 Mi equipo
             </button>
             </div>
 
-            <!-- 1. SECCIÓN RESUMEN (Aquí envolvemos lo que ya tenías) -->
             <div id="sub-dash-resumen" class="hidden">
-            <!-- AQUÍ DENTRO DEBE QUEDAR TODO LO QUE YA TENÍAS EN TU DASHBOARD (Tarjetas, Ranking, etc.) -->
-            <!-- No borres nada de tu código anterior, solo asegúrate de que el contenido viejo del dashboard quede visualmente bajo esta lógica o simplemente déjalo como está y el JS se encargará de ocultarlo/mostrarlo si lo envuelves en un div -->
             </div>
 
-            <!-- 2. SECCIÓN CONFIGURADOR DE PRECIOS (NUEVO) -->
         <div id="sub-dash-precios" class="hidden animate-fade-in">
             <div class="bg-indigo-50 border border-indigo-100 p-6 rounded-3xl mb-6">
                 <!-- CABECERA CONFIGURADA CON BOTÓN MASIVO -->
@@ -1910,7 +1899,7 @@
 <div class="mt-auto space-y-3 pt-4 border-t border-gray-100 dark:border-gray-700">
 
     <!-- Fila de Herramientas de Marketing (DISEÑO LIMPIO Y ÚNICO) -->
-     <div id="marketing-tools-container" class="hidden"> <!-- Añadimos este ID y clase hidden -->
+     <div id="marketing-tools-container" class="hidden">
 
         <div class="flex gap-2 flex-wrap mb-4">
 
@@ -1979,7 +1968,6 @@
 
     <!-- MODAL CARRITO / FORMULARIO -->
     <div id="cart-modal" class="fixed inset-0 z-[110] hidden bg-black/80 flex justify-end">
-        <!-- CAMBIO: Padding ajustado y flex completo -->
 <div class="bg-white dark:bg-background-dark w-full max-w-md h-full shadow-2xl flex flex-col p-4 animate-slide-left overflow-y-auto pb-6">
             <div class="flex justify-between items-center mb-4">
                 <div>
@@ -1999,9 +1987,7 @@
 
 
 
-                <!-- Reemplaza todo el <form id="checkout-form"> ... </form> con esto: -->
 
-<!-- CAMBIO: flex-1 en lugar de h-full para que el form se expanda sin romperse -->
 <form id="checkout-form" class="flex-1 flex flex-col mt-4">
     <div class="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
         <div class="flex items-start gap-3">
@@ -2036,7 +2022,6 @@
     </div>
 
     <!-- 2. CAMPOS DE TEXTO (Estilo Gigante - Imágenes 2, 3, 4) -->
-    <!-- CAMBIO: Quitamos overflow-y-auto y flex-1, ahora crece libremente -->
 <div class="space-y-5 pb-4 px-1 mb-8">
 
         <div>
@@ -2073,7 +2058,6 @@
     </label>
 </div>
 
-<!-- NUEVO: BOTÓN CONTACTO ALMACÉN (Oculto por defecto) -->
 <div id="btn-coordinar-almacen" class="hidden mb-4 animate-fade-in">
     <a href="https://wa.me/5356071095?text=Hola%2C%20estoy%20en%20la%20tienda%20y%20quiero%20hacer%20un%20pedido%20con%20recogida%20en%20almac%C3%A9n." target="_blank" class="w-full bg-[#25D366] hover:bg-[#20bd5c] text-white py-3 rounded-xl font-black text-xs uppercase flex items-center justify-center gap-2 shadow-lg shadow-green-500/30 transition-all">
         <i class="fab fa-whatsapp text-lg"></i>
@@ -2131,14 +2115,12 @@
             <p id="check-express-status" class="text-sm mt-1" aria-live="polite"></p>
         </div>
 
-        <!-- CAMPO DE NOTAS (NUEVO) -->
 <div class="mb-4">
     <label class="block text-sm font-bold text-gray-500 mb-1.5 ml-1">Notas / Observaciones</label>
     <textarea id="check-notas" placeholder="Ej: Entregar después de las 5pm, llamar al..."
         class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-5 py-4 text-lg font-bold text-slate-800 h-24 resize-none focus:bg-white focus:border-primary focus:ring-0 transition-all placeholder:text-gray-300"></textarea>
 </div>
 
-        <!-- === NUEVO SELECTOR DE MONEDA (INFORMATIVO) === -->
 <div class="mb-4">
     <label class="block text-sm font-bold text-gray-500 mb-1.5 ml-1">Método de Pago Preferido</label>
     <div class="relative">
@@ -2165,7 +2147,6 @@
 
     </div>
 
-    <!-- === RESUMEN FINANCIERO (NUEVO DISEÑO) === -->
         <div class="bg-gray-900 rounded-2xl p-5 mb-4 shadow-xl">
             <h4 class="text-gray-400 text-[10px] font-black uppercase tracking-widest mb-3 border-b border-gray-700 pb-2">Resumen de Cuenta</h4>
 
@@ -2188,7 +2169,6 @@
         </div>
 
     <!-- BOTÓN FINAL GIGANTE -->
-    <!-- CAMBIO: Añadimos mt-6 (margen top) y quitamos mt-auto para que no se pegue -->
 <div class="pt-4 mt-6">
     <span id="checkout-action-status" role="status" aria-atomic="true" class="sr-only"></span>
     <button type="submit" id="final-submit-btn" class="w-full bg-[#25D366] text-white py-5 rounded-2xl font-black text-base uppercase tracking-wider shadow-xl shadow-emerald-900/20 hover:bg-[#20bd5c] transition-all active:scale-95 flex items-center justify-center gap-3">
@@ -2932,7 +2912,6 @@
 
         <h3 class="text-2xl font-black mb-6 italic uppercase">Añadir Nuevo <span class="text-primary">Equipo</span></h3>
 
-        <!-- === INICIO DEL CAMBIO: NUEVO BLOQUE DE IA === -->
         <div class="mb-6 bg-indigo-50 p-4 rounded-2xl border border-indigo-100 shadow-sm">
             <label class="text-[10px] font-black uppercase text-indigo-400 mb-2 block tracking-widest">Asistente Inteligente</label>
             <div class="flex gap-2">
@@ -2981,14 +2960,12 @@
 
         </div>
 
-    <!-- === NUEVOS CAMPOS PROVEEDOR Y FLEXIBILIDAD === -->
     <div class="md:col-span-2 grid grid-cols-2 gap-4">
         <!-- Selector de Proveedor -->
        <!-- Selector de Proveedor -->
         <div>
             <div class="flex justify-between items-center mb-1">
                 <label class="text-[10px] font-black uppercase text-gray-400 ml-1">Proveedor / Almacén</label>
-                <!-- Botón para añadir nuevo de forma controlada -->
                 <button type="button" onclick="agregarNuevoProveedor()" class="text-[9px] font-black uppercase text-indigo-600 hover:underline">+ Registrar Nuevo</button>
             </div>
             <select id="p-proveedor" class="w-full rounded-xl border-gray-100 font-bold text-gray-700">
@@ -3165,7 +3142,6 @@
 </div>
                 <button onclick="processLogin()" class="w-full bg-primary text-white py-4 rounded-xl font-black uppercase shadow-lg shadow-primary/30">Iniciar Sesión</button>
 
-                <!-- BOTÓN NUEVO: OLVIDÉ CONTRASEÑA -->
                 <div class="text-center mt-2">
                     <button onclick="toggleLoginMode('recover')" class="text-[10px] font-bold text-gray-400 hover:text-primary underline">
                         ¿Olvidaste tu contraseña?
@@ -3278,7 +3254,6 @@
                 <button type="button" onclick="closeLogin()" class="w-full bg-gray-900 text-white py-4 rounded-xl font-black uppercase text-xs">Volver a la tienda</button>
             </div>
 
-            <!-- NUEVO: FORMULARIO RECUPERACIÓN -->
             <div id="form-recover" class="space-y-4 hidden">
                 <div class="bg-blue-50 p-3 rounded-xl mb-4 border border-blue-100">
                     <p class="text-[10px] text-blue-800 text-center font-bold">Para seguridad, verifica tu identidad:</p>
@@ -3501,7 +3476,6 @@
                 <p id="edit-delivery-note" class="mt-2 text-xs font-bold" hidden></p>
             </div>
 
-            <!-- 2. DATOS DEL CLIENTE (CORRECCIÓN DIRECCIONES) -->
             <div class="p-4 bg-blue-50/50 dark:bg-blue-900/10 rounded-xl border border-blue-100 dark:border-blue-800">
                 <p class="text-[10px] font-black text-blue-400 uppercase mb-3 border-b border-blue-200 pb-1">Datos del Cliente</p>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
@@ -3552,10 +3526,8 @@
 
         </div>
 
-        <!-- Footer Botones (MODIFICADO: CONTROL TOTAL) -->
         <div class="p-4 bg-gray-50 dark:bg-gray-800 border-t dark:border-gray-700 shrink-0 flex justify-between gap-4">
 
-            <!-- 1. BOTÓN ELIMINAR (NUEVO) -->
             <button type="button" onclick="deleteOrderMaster()" class="px-6 py-4 bg-red-100 hover:bg-red-200 text-red-600 rounded-xl font-black uppercase text-xs flex items-center gap-2 transition-all border border-red-200">
                 <span class="material-symbols-outlined text-lg">delete_forever</span>
                 Eliminar
