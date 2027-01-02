@@ -69,7 +69,7 @@
     staleAt = stale ? savedAt : null;
     return stale;
   }
-  const shellVersion = 'pth-public-static-2027-01-02-aviso1';
+  const shellVersion = 'pth-public-static-2027-01-02-aviso2';
   let readinessGeneration=0, copyGeneration=0, copyOutcome=null;
   function readiness(text) {
     const account=localAccount();
