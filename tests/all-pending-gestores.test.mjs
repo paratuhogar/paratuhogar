@@ -50,7 +50,9 @@ test('all pending requests, including over two months old and uncertain dates, a
     assert.equal(f.elements.get('admin-pending-review').hidden, false);
     const contact = f.elements.get('list-admin-aprobaciones').children[0].children[1].textContent;
     assert.ok(contact.includes('demo-phone')); assert.ok(contact.includes('demo@example.test'));
-    assert.ok(f.elements.get('admin-pending-review-total').textContent.includes('4 solicitudes pendientes'));
+    assert.equal(f.elements.get('admin-pending-review-total').textContent, '4');
+    assert.equal(f.elements.get('admin-pending-review-label').textContent, 'pendientes');
+    assert.equal(f.elements.get('admin-pending-headline').textContent, '1 lleva más de 48 horas sin revisar');
     assert.equal(f.actions.length, 0, 'loading never activates, rejects or contacts applicants');
     assert.deepEqual(rows.map(r => r.estado), ['pendiente', 'pendiente', 'pendiente', 'pendiente', 'pendiente', 'activo', 'bloqueado', 'pendiente']);
 });

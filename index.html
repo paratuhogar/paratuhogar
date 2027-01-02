@@ -257,7 +257,7 @@
          cuando existe una sesión interna. Un cliente público ya no descarga
          gráficas, Excel, editor, ZIP ni PDF para consultar el catálogo. -->
     <script src="js/storefront-support.min.js?v=20261231-ayuda1" defer></script>
-    <script src="js/internal-assets.js?v=20270102-aviso2" defer></script>
+    <script src="js/internal-assets.js?v=20270102-aviso3" defer></script>
     <script defer src="/js/google-measurement.js?v=20261229-sala"></script>
     <script>
         (function (root) {
@@ -2274,6 +2274,28 @@
         </div>
     </div>
 
+    <aside id="admin-pending-review" class="admin-pending-review" aria-labelledby="admin-pending-review-title" hidden>
+        <div class="pending-total">
+            <strong id="admin-pending-review-total"></strong>
+            <span id="admin-pending-review-label"></span>
+        </div>
+        <div class="pending-copy">
+            <h3 id="admin-pending-review-title">Solicitudes de comerciales</h3>
+            <p id="admin-pending-headline"></p>
+            <p class="pending-wait">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                <span id="admin-pending-review-age"></span>
+            </p>
+            <span id="admin-pending-review-state" class="sr-only" role="status"></span>
+        </div>
+        <div class="pending-action">
+            <button type="button" class="admin-control" onclick="openPendingGestorReview()">Revisar ahora
+                <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </button>
+            <small>Primero las más antiguas</small>
+        </div>
+    </aside>
+
     <!-- Indicadores -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
         <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm">
@@ -2324,16 +2346,6 @@
         <button type="button" class="admin-control" autofocus onclick="this.closest('dialog').close(); openPendingGestorReview()">Revisar ahora</button>
         <button type="button" class="admin-control" onclick="this.closest('dialog').close()">Más tarde</button>
     </dialog>
-
-    <aside id="admin-pending-review" class="admin-pending-review" aria-labelledby="admin-pending-review-title" hidden>
-        <div>
-            <h3 id="admin-pending-review-title">Solicitudes pendientes por revisar</h3>
-            <p id="admin-pending-review-total"></p>
-            <p id="admin-pending-review-age" class="admin-note"></p>
-            <p id="admin-pending-review-state" class="admin-note" role="status" aria-live="polite"></p>
-        </div>
-        <button type="button" class="admin-control" onclick="openPendingGestorReview()">Revisar solicitudes</button>
-    </aside>
 
     <!-- Pestañas del Master Control (LOGÍSTICA, PAGOS, INVENTARIO, ANÁLISIS, TRÁFICO, APROBACIONES) -->
 <nav id="admin-master-nav" aria-label="Herramientas de administración">
@@ -3349,7 +3361,7 @@
         </div>
 
     <!-- Scripts de Lógica -->
-    <script src="js/pending-checkout-storefront.min.js?v=20270102-aviso2" defer></script>
+    <script src="js/pending-checkout-storefront.min.js?v=20270102-aviso3" defer></script>
 
 
 
@@ -3495,7 +3507,7 @@
     <p class="pth-welcome-hint">Entra en Más y abre la Academia Para Tu Hogar para practicar a tu ritmo.</p>
 </dialog>
 
-<script src="js/storefront-extras.min.js?v=20270102-aviso1" defer></script>
+<script src="js/storefront-extras.min.js?v=20270102-aviso3" defer></script>
 
 <!-- === MODAL DE EDICIÓN FINANCIERA RÁPIDA === -->
 <!-- === MODAL DE EDICIÓN MAESTRA TOTAL (LOGÍSTICA) === -->
