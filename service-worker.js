@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2027-01-02-aviso1';
+const PTH_CACHE_VERSION = 'pth-public-static-2027-01-02-aviso2';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -16,17 +16,17 @@ const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
   '/css/sala.css?v=tvrojo1',
   '/js/storefront.min.js?v=20270102-aviso1',
   '/js/storefront-extras.min.js?v=20270102-aviso1',
-  '/js/pending-checkout-storefront.min.js?v=20270102-aviso1',
+  '/js/pending-checkout-storefront.min.js?v=20270102-aviso2',
   '/js/pwa.js?v=20261230-offline1',
   '/css/tailwind.min.css?v=20261128-fast3',
   '/css/storefront-support.css?v=20261128-perf2', '/css/shop-flow.css?v=20261225-recibo1',
-  '/js/internal-assets.js?v=20270102-aviso1',
+  '/js/internal-assets.js?v=20270102-aviso2',
   '/log.jpeg', '/icons/product-placeholder.svg'];
 // Public templates, local SDK and display code only. No private responses.
 const PTH_QUICK_QUOTE = ['/css/gestor-order.css?v=20261222-academia4', '/js/gestor-order.js?v=20261231-ayuda1'];
 const PTH_MINIMAL_SHELL = [...PTH_NORMAL_BOOT, ...PTH_QUICK_QUOTE,
   '/js/quick-catalogue.min.js?v=20261230-offline1', PTH_SHELL_URL, PTH_OFFLINE_URL, PTH_ORDER_SHELL_URL,
-  '/css/work-support.css?v=20270102-aviso1',
+  '/css/work-support.css?v=20270102-aviso2',
   '/js/storefront-tools.min.js?v=20270101-ventas2',
   '/icons/brand-whatsapp.svg', '/icons/brand-facebook.svg',
   '/js/gestor-ranking.js?v=20261222-academia4',
@@ -90,14 +90,14 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/vendor/qrcode-generator-2.0.4.js',
   '/js/subgestor-review.js?v=20261231-ayuda1',
   '/css/subgestor-review.css?v=20261103-numbering1',
-  '/js/pending-checkout-storefront.min.js?v=20270102-aviso1',
+  '/js/pending-checkout-storefront.min.js?v=20270102-aviso2',
   PTH_SHELL_URL,
   PTH_OFFLINE_URL,
   '/js/secure-data.min.js?v=20261230-offline1',
   '/js/storefront.min.js?v=20270102-aviso1',
   '/css/low-connectivity.css?v=20261003-pending2',
   '/js/storefront-extras.min.js?v=20270102-aviso1',
-  '/js/internal-assets.js?v=20270102-aviso1',
+  '/js/internal-assets.js?v=20270102-aviso2',
   '/js/feedback-announcement.js?v=20261001-1',
   '/css/feedback-announcement.css?v=20261001-1',
   '/css/work-navigation.css?v=20261220-panel1',

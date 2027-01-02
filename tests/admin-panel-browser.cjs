@@ -49,7 +49,20 @@ function contrast(color,bg){const lum=c=>{const a=c.match(/[\d.]+/g).slice(0,3).
   const cardColors=await page.locator('#admin-pending-review').evaluate(n=>{const s=getComputedStyle(n);return {bg:s.backgroundColor,color:s.color,animation:s.animationName,duration:s.animationDuration};});
   assert.ok(contrast(cardColors.color,cardColors.bg)>=4.5);assert.equal(cardColors.animation,'admin-pending-breathe');assert.equal(cardColors.duration,'4s');
   const noteColors=await page.locator('#admin-pending-review-age').evaluate(n=>getComputedStyle(n).color);assert.ok(contrast(noteColors,cardColors.bg)>=4.5);
-  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('#admin-pending-review').evaluate(n=>getComputedStyle(n).animationName),'none');await page.emulateMedia({reducedMotion:'no-preference'});
+  const badge = page.locator('#admin-pending-count');
+  const badgeStyle = await badge.evaluate(n => {
+   const s = getComputedStyle(n);
+   return {color:s.color, bg:s.backgroundColor, animation:s.animationName};
+  });
+  assert.equal(badgeStyle.bg,'rgb(196, 22, 50)');
+  assert.ok(contrast(badgeStyle.color,badgeStyle.bg)>=4.5);
+  assert.equal(badgeStyle.animation,'admin-pending-pulse');
+  assert.ok(contrast(await page.locator('#admin-pending-review-total').evaluate(n=>getComputedStyle(n).color),cardColors.bg)>=4.5);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await page.locator('#admin-pending-review').evaluate(n=>getComputedStyle(n).animationName),'none');
+  assert.equal(await badge.evaluate(n=>getComputedStyle(n).animationName),'none');
+  assert.equal(await page.locator('#admin-pending-review-title').evaluate(n=>getComputedStyle(n,'::before').animationName),'none');
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await page.locator('#list-admin-aprobaciones button').first().click();assert.equal((await page.evaluate(()=>actions))[0][1],'old');
   assert.ok((await page.locator('#list-admin-aprobaciones').textContent()).includes('demo@example.test'));
   assert.ok((await page.locator('#list-admin-aprobaciones').textContent()).includes('Fecha por revisar'));
