@@ -1,4 +1,4 @@
-const PTH_CACHE_VERSION = 'pth-public-static-2027-01-02-aviso3';
+const PTH_CACHE_VERSION = 'pth-public-static-2027-01-02-consulta1';
 const PTH_IMAGE_CACHE = 'pth-public-images-v1';
 const PTH_IMAGE_LIMIT = 100;
 const PTH_CACHE_PREFIX = 'pth-public-static-';
@@ -8,7 +8,7 @@ const PTH_ORDER_SHELL_URL = '/offline-order.html';
 const PTH_APP_SHELL_URL = '/index.html';
 // This is the checked-in public template: no rendered customer/API data.
 const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
-  '/js/storefront-support.min.js?v=20261231-ayuda1',
+  '/js/storefront-support.min.js?v=20270102-consulta1',
   '/css/home-fonts.css?v=20261128-fast3',
   '/js/vendor/supabase-2.57.4.js',
   '/js/checkout-form-shared.js?v=20270101-ventas2',
@@ -16,7 +16,7 @@ const PTH_NORMAL_BOOT = [PTH_APP_SHELL_URL,
   '/css/sala.css?v=tvrojo1',
   '/js/storefront.min.js?v=20270102-aviso1',
   '/js/storefront-extras.min.js?v=20270102-aviso3',
-  '/js/pending-checkout-storefront.min.js?v=20270102-aviso3',
+  '/js/pending-checkout-storefront.min.js?v=20270102-consulta1',
   '/js/pwa.js?v=20261230-offline1',
   '/css/tailwind.min.css?v=20261128-fast3',
   '/css/storefront-support.css?v=20261128-perf2', '/css/shop-flow.css?v=20261225-recibo1',
@@ -90,7 +90,7 @@ const PTH_PUBLIC_ASSETS = [...PTH_MINIMAL_SHELL,
   '/js/vendor/qrcode-generator-2.0.4.js',
   '/js/subgestor-review.js?v=20261231-ayuda1',
   '/css/subgestor-review.css?v=20261103-numbering1',
-  '/js/pending-checkout-storefront.min.js?v=20270102-aviso3',
+  '/js/pending-checkout-storefront.min.js?v=20270102-consulta1',
   PTH_SHELL_URL,
   PTH_OFFLINE_URL,
   '/js/secure-data.min.js?v=20261230-offline1',

@@ -39,7 +39,8 @@
                 <p><strong>Solo tú y el equipo de revisión ven tu envío.</strong> Evita datos de clientes y contraseñas.</p>
             </aside>
             <form id="feedback-form" class="panel">
-                <div class="panel-heading"><span class="step-number" aria-hidden="true">1</span><div><h2>Nuevo envío</h2></div></div>
+                <div class="panel-heading"><span class="step-number" aria-hidden="true">1</span><div><h2 id="form-heading" tabindex="-1">Nuevo envío</h2></div></div>
+                <button type="button" class="button-secondary" id="leave-diagnostic" hidden>Volver a nuevo envío</button>
                 <label for="kind">¿Qué quieres enviar?</label>
                 <select id="kind" name="kind" aria-describedby="kind-guide-title kind-guide-text">
                     <option value="problema">Reportar un problema</option>
@@ -88,6 +89,6 @@
         </div>
     </main>
     <script src="js/secure-data.js?v=20261231-ayuda1"></script>
-    <script type="module" src="js/feedback.mjs?v=20261231-ayuda1"></script>
+    <script type="module" src="js/feedback.mjs?v=20270102-consulta1"></script>
 </body>
 </html>

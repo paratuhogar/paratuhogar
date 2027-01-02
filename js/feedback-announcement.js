@@ -21,9 +21,14 @@
   const key='pth_feedback_read_v1:'+profile.id;
   let seen=Date.parse('2026-12-21T20:00:00Z');
   try{seen=Math.max(seen,Number(root.localStorage.getItem(key))||0);}catch(_){}
-  const latest=result.data.rows.filter(row=>row.status==='resuelto'&&row.response?.trim()&&Date.parse(row.updated_at)>seen)
+  const prefix='Solicitud de diagnóstico\n';
+  const diagnostic=row=>row.status==='pendiente_informacion'&&row.title?.startsWith('Error automático #')&&row.response?.startsWith(prefix);
+  const latest=result.data.rows.filter(row=>Date.parse(row.updated_at)>seen&&
+   (row.status==='resuelto'&&row.response?.trim()||diagnostic(row)&&!result.data.rows.some(answer=>answer.title==='Diagnóstico #'+row.id.slice(0,8).toUpperCase())))
    .sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at))[0];
-  return latest?{key,stamp:Date.parse(latest.updated_at),text:latest.response}:null;
+  if(!latest)return null;
+  const ref=diagnostic(latest)?latest.id.slice(0,8):null;
+  return {key,stamp:Date.parse(latest.updated_at),ref,text:ref?latest.response.slice(prefix.length):latest.response};
  }
  function close(){
   generation++;observer?.disconnect();observer=null;activeToken=null;busy=false;
@@ -71,7 +76,8 @@
   if(token!==root.PTHSecureData.token()){close();return;}
   if(reply){
    try{root.localStorage.setItem(reply.key,String(reply.stamp));}catch(_){}
-   close();if(action==='open')root.location.assign('feedback.html#historial');
+   const target=reply.ref?'#diagnostico-'+reply.ref:'#historial';
+   close();if(action==='open')root.location.assign('feedback.html'+target);
    return;
   }
   setBusy(true);const status=dialog.querySelector('[role=status]');status.textContent='Guardando…';
@@ -113,12 +119,16 @@
      if(result.data.acknowledged&&(!answer||otherNoticeOpen()||document.querySelector('dialog[open]'))){close();return;}
      mount();dismissed.add(profile.id);setBusy(false);
      if(answer){
-      reply={key:answer.key,stamp:answer.stamp};
+      reply=answer;
       dialog.querySelector('.feedback-announcement-eyebrow').textContent='Problemas y mejoras';
-      dialog.querySelector('h2').textContent='Tu solicitud está resuelta';
+      dialog.querySelector('h2').textContent=answer.ref?'¿Nos ayudas a revisar un fallo?':'Tu solicitud está resuelta';
       const copy=dialog.querySelector('#feedback-announcement-copy');
       copy.textContent=answer.text;copy.style.overflowWrap='anywhere';
-      dialog.querySelector('[data-announcement-action=open]').textContent='Ver mis envíos';
+      dialog.querySelector('[data-announcement-action=open]').textContent=answer.ref?'Responder y adjuntar captura':'Ver mis envíos';
+      if(answer.ref){
+       copy.style.whiteSpace='pre-line';
+       dialog.querySelector('[data-announcement-action=acknowledge]').textContent='Ahora no';
+      }
      }
      dialog.querySelector('[role=status]').textContent='';
      dialog.querySelector('[data-announcement-action=later]').hidden=true;

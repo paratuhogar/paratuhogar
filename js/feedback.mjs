@@ -3,7 +3,27 @@ const form=$('feedback-form');
 const reviewOnly=new URLSearchParams(location.search).get('view')==='review';
 if(reviewOnly){document.body.classList.add('review-embedded');form.hidden=true;}
 let rows=[],owner=false,next=null,busy=false,imageBusy=false,screenshot=null,requestId=crypto.randomUUID(),dirty=false;
-let generation=0;
+let generation=0,diagnostic=null;
+const diagnosticPrefix='Solicitud de diagnóstico\n';
+function isDiagnostic(row){
+ return owner===false&&!reviewOnly&&row.status==='pendiente_informacion'&&
+  row.title?.startsWith('Error automático #')&&row.response?.startsWith(diagnosticPrefix);
+}
+function startDiagnostic(row){
+ if(!isDiagnostic(row)||busy||imageBusy||sessionToken!==PTHSecureData.token())return;
+ if(dirty){message('Termina tu envío actual antes de responder.');form.scrollIntoView();return;}
+ if($('report-area').hidden)$('show-report').click();
+ diagnostic=row;
+ form.elements.kind.value='problema';
+ form.elements.title.value='Diagnóstico #'+row.id.slice(0,8).toUpperCase();
+ form.elements.kind.onchange();
+ $('form-heading').focus();form.scrollIntoView();
+}
+$('leave-diagnostic').onclick=()=>{
+ if(dirty&&!confirm('¿Descartar esta respuesta y la captura adjunta?'))return;
+ diagnostic=null;dirty=false;form.reset();removeImage();form.elements.kind.onchange();
+ history.replaceState(null,'','#feedback-form');$('kind').focus();
+};
 const sessionToken=window.PTHSecureData.token();
 const stateLabels={nuevo:'Nuevo',en_revision:'En revisión',pendiente_informacion:'Necesita más información',planificado:'Planificado',resuelto:'Resuelto',descartado:'No se realizará',duplicado:'Agrupado con otro reporte'};
 const statuses=['nuevo','en_revision','pendiente_informacion','planificado','resuelto','descartado','duplicado'];
@@ -14,6 +34,7 @@ $('page-label').textContent='La fecha y la página se añaden automáticamente.'
 const message=text=>{$('message').textContent=text;};
 function clearPrivate(){
  $('team-help').hidden=true;$('team-chat').onclick=null;$('team-name').textContent='';$('team-status').textContent='';
+ diagnostic=null;form.elements.kind.onchange();removeImage();
  generation++;rows=[];cards=new WeakMap();owner=false;next=null;filter='';
  $('search').value='';$('states').replaceChildren();$('summary').textContent='';$('form-result').textContent='';$('list-result').textContent='';screenshot=null;form.reset();$('preview').removeAttribute('src');$('reports').replaceChildren();$('private').hidden=true;dirty=false;}
 function teamPhone(value){
@@ -155,6 +176,10 @@ function report(row){
   };
   tools.append(imageButton);
  }
+ if(isDiagnostic(row)){
+  const respond=action('Responder y adjuntar captura','button-secondary');
+  respond.onclick=()=>startDiagnostic(row);tools.append(respond);
+ }
  const refButton=action('Ver referencia'),ref=element('small',row.id+' · '+row.page);
  ref.hidden=true;refButton.setAttribute('aria-expanded','false');
  refButton.onclick=()=>{
@@ -204,6 +229,24 @@ async function load(append=false){
 }
 $('refresh').onclick=()=>load().catch(e=>message(e.message));$('more').onclick=()=>load(true).catch(e=>message(e.message));$('search').oninput=render;
 form.elements.kind.onchange=()=>{
+ const answering=Boolean(diagnostic);
+ $('form-heading').textContent=answering?'Responder al equipo de soporte':'Nuevo envío';
+ $('leave-diagnostic').hidden=!answering;
+ for(const el of form.querySelectorAll('label[for=kind], #kind, label[for=title], #title, #title-help'))el.hidden=answering;
+ $('kind-guide-text').style.whiteSpace=answering?'pre-line':'';
+ if(answering){
+  $('kind-guide-title').textContent=form.elements.title.value;
+  $('kind-guide-text').textContent=diagnostic.response.slice(diagnosticPrefix.length);
+  $('need-label').textContent='Teléfono y navegador';
+  $('need-help').textContent='Indica el modelo, la versión del sistema y la aplicación que usaste para abrir la tienda.';
+  form.elements.need.placeholder='Si sabes la versión del navegador, inclúyela también.';
+  $('workflow-label').textContent='¿Qué hiciste y qué viste en pantalla?';
+  $('workflow-help').textContent='Si no viste ningún error, también nos sirve saberlo.';
+  form.elements.workflow.placeholder='Cuéntanos si al abrir la tienda directamente en Chrome pasó lo mismo.';
+  $('benefit-wrap').hidden=true;form.elements.benefit.required=false;
+  $('submit').textContent='Enviar respuesta';
+  return;
+ }
  const improvement=form.elements.kind.value==='mejora';
  $('kind-guide-title').textContent=improvement?'Propón una mejora':'Reporta un problema';
  $('kind-guide-text').textContent=improvement?'Describe el cambio y qué ganarías con él.':'Describe qué intentaste hacer y qué salió mal.';
@@ -227,10 +270,12 @@ $('screenshot').onchange=async()=>{const file=$('screenshot').files[0];removeIma
  const bitmap=await createImageBitmap(file);const canvas=document.createElement('canvas');const scale=Math.min(1,1000/Math.max(bitmap.width,bitmap.height));canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
  let data=canvas.toDataURL('image/png');while(data.length>110000&&canvas.width>240){const copy=document.createElement('canvas');copy.width=Math.round(canvas.width*.75);copy.height=Math.round(canvas.height*.75);copy.getContext('2d').drawImage(canvas,0,0,copy.width,copy.height);canvas.width=copy.width;canvas.height=copy.height;canvas.getContext('2d').drawImage(copy,0,0);data=canvas.toDataURL('image/png');}
  if(data.length>110000)throw Error('Recorta la captura a la parte necesaria y vuelve a adjuntarla.');
+ if($('private').hidden||sessionToken!==PTHSecureData.token())return;
  screenshot=data;$('preview').src=data;$('preview').hidden=false;$('remove-image').hidden=false;dirty=true;
 }catch(e){message(e.message);}finally{imageBusy=false;$('submit').disabled=false;}};
 form.onsubmit=async event=>{event.preventDefault();if(busy||imageBusy||!form.reportValidity())return;busy=true;$('submit').disabled=true;const controls=[...form.elements];controls.forEach(c=>c.disabled=true);$('submit').textContent='Enviando…';$('submit').setAttribute('aria-busy','true');$('form-result').textContent='';try{
  const values=Object.fromEntries(['kind','title','need','workflow','benefit'].map(k=>[k,form.elements[k].value]));await api({operation:'create',id:requestId,...values,page,screenshot});
+ if(diagnostic){diagnostic=null;history.replaceState(null,'','#historial');}
  requestId=crypto.randomUUID();form.reset();removeImage();dirty=false;filter='';$('search').value='';
  $('submit').textContent='✓ Envío recibido';message('Envío recibido.');
  try{
@@ -244,7 +289,10 @@ window.addEventListener('beforeunload',event=>{if(dirty||busy){event.preventDefa
 window.addEventListener('storage',event=>{if((!event.key||event.key==='pth_secure_token')&&sessionToken!==PTHSecureData.token()){clearPrivate();message('La sesión cambió. Vuelve a entrar.');}});
 try{const profile=await PTHSecureData.restore();if(!profile||!sessionToken||sessionToken!==PTHSecureData.token()||profile.rol==='mensajero')throw Error('Entra como comercial desde ParaTuHogar para consultar esta sección.');
  if(profile.parent_id&&!reviewOnly)showTeamHelp(profile);
- $('private').hidden=false;await load();message('Sección privada.');if(location.hash==='#historial'){$('historial').focus();$('historial').scrollIntoView();}}catch(e){message(e.message);}
+ $('private').hidden=false;await load();message('Sección privada.');
+ const requested=rows.find(row=>isDiagnostic(row)&&location.hash==='#diagnostico-'+row.id.slice(0,8));
+ if(requested)startDiagnostic(requested);
+ if(location.hash==='#historial'){$('historial').focus();$('historial').scrollIntoView();}}catch(e){message(e.message);}
 
 window.addEventListener('pagehide',clearPrivate);
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
