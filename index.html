@@ -2256,7 +2256,6 @@
 
 <section id="sec-admin-master" class="hidden px-4 md:px-10 lg:px-20 py-10 max-w-[1400px] mx-auto bg-gray-50 dark:bg-background-dark min-h-screen">
 
-    <!-- Encabezado -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm">
         <div>
             <h2 class="text-3xl font-black text-gray-900 dark:text-white uppercase tracking-tighter italic">Master<span class="text-primary">Control</span></h2>
@@ -2296,7 +2295,6 @@
         </div>
     </aside>
 
-    <!-- Indicadores -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
         <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm">
             <p class="text-[10px] font-black text-gray-400 uppercase mb-1 italic">Ventas Entregadas</p>
@@ -2326,13 +2324,11 @@
         <ul id="admin-commission-lines" class="text-xs"></ul>
     </section>
 
-    <!-- NUEVO: ESTADÍSTICAS POR MUNICIPIO -->
 <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm mb-8">
     <h3 class="text-xs font-black uppercase tracking-widest text-gray-400 mb-4 flex items-center gap-2">
         <span class="material-symbols-outlined text-sm">map</span> Entregas por Municipio
     </h3>
     <div id="m-stat-municipios" class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <!-- Se llena con JS -->
     </div>
 </div>
 
@@ -2347,7 +2343,6 @@
         <button type="button" class="admin-control" onclick="this.closest('dialog').close()">Más tarde</button>
     </dialog>
 
-    <!-- Pestañas del Master Control (LOGÍSTICA, PAGOS, INVENTARIO, ANÁLISIS, TRÁFICO, APROBACIONES) -->
 <nav id="admin-master-nav" aria-label="Herramientas de administración">
     <button type="button" onclick="changeAdminTab('logistica')" id="tab-logistica" class="btn-tab-admin active" aria-pressed="true">Logística</button>
     <button type="button" onclick="changeAdminTab('subgestores')" id="tab-subgestores" class="btn-tab-admin" aria-pressed="false">Pedidos de equipo <span id="admin-subgestor-count"></span></button>
@@ -2366,7 +2361,6 @@
 </nav>
 
 
-    <!-- === SECCIÓN DE LOGÍSTICA (RECONSTRUIDA) === -->
 <p id="admin-refresh-status" role="status" aria-live="polite" class="text-xs text-slate-500 mb-2"></p>
 <section id="cnt-subgestores" class="tab-cnt hidden"><div id="admin-subgestor-review"></div></section>
 <div id="cnt-logistica" class="tab-cnt bg-white dark:bg-gray-800 rounded-3xl border shadow-sm overflow-hidden">
@@ -2383,7 +2377,6 @@
     <div id="service-orders" hidden></div>
     <div id="equipment-orders">
 
-    <!-- A. SUB-NAVEGACIÓN DE ESTADOS -->
     <div id="filter-buttons-container" class="bg-white dark:bg-gray-800 p-2 border-b border-gray-100 dark:border-gray-700 flex flex-wrap gap-2 items-center">
         <button onclick="filterLogisticaByStatus('TODOS', this)" class="btn-filter active px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all bg-primary text-white shadow-md">Todos</button>
         <button onclick="filterLogisticaByStatus('Pendiente', this)" class="btn-filter px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all text-gray-500">⏳ Por Asignar</button>
@@ -2392,7 +2385,6 @@
         <button onclick="filterLogisticaByStatus('FINALIZADOS', this)" class="btn-filter px-4 py-2 rounded-lg text-[10px] font-black uppercase transition-all text-gray-500">✅ Histórico</button>
     </div>
 
-    <!-- B. BARRA DE FILTROS AVANZADOS -->
     <div class="p-4 bg-gray-50/50 dark:bg-gray-900/20 border-b border-gray-100 dark:border-gray-700 space-y-4">
         <div id="logistics-filters">
             <div class="logistics-dates flex flex-col gap-1">
@@ -2467,7 +2459,6 @@
             <button type="button" id="logistics-retry" hidden class="font-bold text-blue-700 underline dark:text-blue-300" onclick="loadLogisticsDates(true)">Reintentar</button>
         </div>
 
-        <!-- C. BARRA DE TOTALES -->
         <div class="flex gap-6 border-t border-gray-100 dark:border-gray-700 pt-3">
             <div class="flex flex-col"><span class="text-[8px] font-bold text-gray-400 uppercase">Pedidos</span><span id="sum-count" class="text-sm font-black text-primary dark:text-blue-400">0</span></div>
             <div class="flex flex-col border-l pl-6 dark:border-gray-700"><span class="text-[8px] font-bold text-gray-400 uppercase">Venta Total</span><span id="sum-usd" class="text-sm font-black text-primary dark:text-blue-400">$0</span></div>
@@ -2480,20 +2471,18 @@
         <select id="logistics-page" aria-label="Pedidos visibles" class="text-xs border-gray-200 rounded-lg dark:bg-gray-900" onchange="renderAdminLogistica(Number(this.value))"></select>
         <button type="button" id="logistics-next" onclick="renderAdminLogistica(logisticsPage + 1)">Siguiente</button>
     </nav>
-    <!-- D. LA TABLA DE DATOS -->
     <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
             <thead class="bg-gray-50 dark:bg-gray-900/50 text-[10px] font-black uppercase text-gray-400 border-b dark:border-gray-700">
                 <tr>
                     <th class="p-4">Fecha / Cliente</th>
-                    <th class="p-4">📍 Entrega (Destino)</th> <!-- NUEVA COLUMNA -->
-                    <th class="p-4">🏭 Origen / Equipo</th>   <!-- COLUMNA CORREGIDA -->
+                    <th class="p-4">📍 Entrega (Destino)</th>
+                    <th class="p-4">🏭 Origen / Equipo</th>
                     <th class="p-4">Comercial</th>
                     <th class="p-4 text-right">Logística y Pago</th>
                 </tr>
             </thead>
             <tbody id="list-admin-pedidos" class="divide-y dark:divide-gray-700">
-                <!-- El JavaScript llenará esto automáticamente -->
             </tbody>
         </table>
     </div>
@@ -2506,17 +2495,14 @@
     <div id="cnt-inventario" class="tab-cnt hidden space-y-6">
         <div class="flex justify-between items-center bg-white dark:bg-gray-800 p-4 rounded-3xl border shadow-sm">
             <p class="text-[10px] font-black uppercase text-gray-400 italic">Gestión de Catálogo</p>
-            <!-- ENCABEZADO INVENTARIO PRO -->
             <div class="flex flex-col md:flex-row justify-between items-center gap-4 bg-white dark:bg-gray-800 p-4 rounded-3xl border shadow-sm mb-6">
 
-                <!-- Buscador y Filtro por Proveedor -->
                 <div class="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto">
                     <div class="flex items-center gap-2 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 w-full md:w-80">
                         <span class="material-symbols-outlined text-gray-400 text-sm">inventory_2</span>
                         <input type="text" id="search-inventario" oninput="renderAdminInventario()" placeholder="Buscar por Nombre, Categoría o SKU..." class="bg-transparent border-none focus:ring-0 text-xs w-full font-bold">
                     </div>
 
-                    <!-- Filtro Proveedor -->
                     <div class="w-full md:w-48 bg-gray-50 dark:bg-gray-900 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700">
                         <select id="filter-inventario-proveedor" onchange="renderAdminInventario()" class="bg-transparent border-none focus:ring-0 text-xs w-full font-bold text-gray-500 cursor-pointer p-0">
                             <option value="TODOS">Todos los Proveedores</option>
@@ -2524,7 +2510,6 @@
                     </div>
                 </div>
 
-                <!-- Botones -->
                 <div class="flex gap-2 w-full md:w-auto">
                     <button onclick="exportInventoryExcel()" class="flex-1 md:flex-none bg-emerald-50 text-emerald-600 border border-emerald-200 hover:bg-emerald-100 px-4 py-2.5 rounded-xl font-black text-[10px] uppercase flex items-center justify-center gap-2 transition-all">
                         <span class="material-symbols-outlined text-sm">download</span> Excel Inventario
@@ -2538,7 +2523,6 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="list-admin-inventario"></div>
     </div>
 
-    <!-- === NUEVA SECCIÓN: GESTIÓN DE MENSAJERÍA === -->
 <div id="cnt-mensajeria" class="tab-cnt hidden space-y-6">
     <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm flex flex-col md:flex-row justify-between items-center gap-4">
         <div>
@@ -2599,7 +2583,6 @@
     </dialog>
     <p id="mensajeria-list-status" class="admin-note tariff-list-status" role="status"></p>
 
-    <!-- Lista/Tabla de Tarifas -->
     <div class="bg-white dark:bg-gray-800 rounded-3xl border shadow-sm">
         <table class="tariff-list w-full text-left border-collapse">
             <thead class="bg-gray-50 dark:bg-gray-900/50 text-[10px] font-black uppercase text-gray-400 border-b dark:border-gray-700">
@@ -2611,7 +2594,6 @@
                 </tr>
             </thead>
             <tbody id="list-admin-mensajeria" class="divide-y dark:divide-gray-700">
-                <!-- Se llena con JS -->
             </tbody>
         </table>
     </div>
@@ -2672,7 +2654,6 @@
                 </tr>
             </thead>
             <tbody id="list-admin-aprobaciones" class="divide-y dark:divide-gray-700">
-                <!-- JS inyecta aquí -->
             </tbody>
         </table>
     </div>
@@ -2684,7 +2665,6 @@
             <span class="material-symbols-outlined text-sm">verified_user</span> Comerciales Activos (Equipo)
         </h4>
 
-        <!-- FILTROS DE EQUIPO (ACTUALIZADO CON FECHAS) -->
 <div class="flex flex-col md:flex-row justify-between gap-4 mb-4 bg-gray-50 dark:bg-gray-900 p-3 rounded-xl border border-gray-200 dark:border-gray-700">
     <div class="flex flex-wrap gap-2">
         <button onclick="filterAgents('TODOS', this)" class="btn-agent-filter active px-4 py-2 rounded-xl text-[10px] font-black uppercase bg-slate-800 text-white shadow-lg transition-all border border-slate-700">Todos</button>
@@ -2693,7 +2673,6 @@
         <button onclick="filterAgents('OFFLINE', this)" class="btn-agent-filter px-4 py-2 rounded-xl text-[10px] font-black uppercase bg-white text-gray-500 border border-gray-200 hover:bg-gray-100 hover:text-gray-600 transition-all">💤 Inactivos</button>
         <button onclick="filterAgents('PELIGRO', this)" class="btn-agent-filter px-4 py-2 rounded-xl text-[10px] font-black uppercase bg-white text-gray-500 border border-gray-200 hover:bg-red-50 hover:text-red-600 transition-all">🔴 En Peligro</button>
         <button onclick="filterAgents('ZOMBIES', this)" class="btn-agent-filter px-4 py-2 rounded-xl text-[10px] font-black uppercase bg-white text-gray-500 border border-gray-200 hover:bg-slate-800 hover:text-white transition-all">👻 Sin Respuesta (Limpieza)</button>
-        <!-- BUSCADOR RÁPIDO DE GESTOR -->
 <div class="w-full md:w-80 relative mt-4 md:mt-0">
     <span class="material-symbols-outlined absolute left-3 top-2.5 text-gray-400 text-sm">search</span>
     <input type="text" id="search-agent-input" oninput="renderAgentTeamTable()"
@@ -2702,7 +2681,6 @@
 </div>
     </div>
 
-    <!-- NUEVO: Selector de Fechas (Fecha de Registro del Gestor) -->
     <div class="flex items-center gap-2">
         <div class="flex flex-col">
             <span class="text-[8px] font-black text-gray-400 uppercase ml-1">Fecha Registro (Desde)</span>
@@ -2728,7 +2706,6 @@
                     </tr>
                 </thead>
                 <tbody id="list-admin-activos" class="divide-y dark:divide-gray-700">
-                    <!-- JS inyecta aquí -->
                 </tbody>
             </table>
         </div>
@@ -2737,19 +2714,15 @@
 
 <!-- Contenido: Tráfico (Se llena desde admin-stats.js) -->
 <div id="cnt-trafico" class="tab-cnt hidden space-y-6">
-    <!-- El contenido se cargará dinámicamente -->
     <div class="py-20 text-center text-gray-400">
         <span class="loader"></span> Cargando módulo de inteligencia...
     </div>
 </div>
 
-<!-- === NUEVA SECCIÓN: REPORTE DE VENTAS POR PRODUCTO === -->
 <div id="cnt-ventas-prod" class="tab-cnt hidden space-y-6">
 
-    <!-- Encabezado y Filtros -->
     <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm flex flex-col md:flex-row justify-between items-center gap-4">
 
-        <!-- Contadores Rápidos -->
         <div class="flex gap-6">
             <div>
                 <p class="text-[9px] font-black uppercase text-gray-400">Total Unidades Vendidas</p>
@@ -2761,7 +2734,6 @@
             </div>
         </div>
 
-        <!-- Buscador -->
         <div class="w-full md:w-1/2">
             <label class="text-[9px] font-black uppercase text-gray-400 ml-1">Filtrar Producto</label>
             <div class="relative">
@@ -2772,7 +2744,6 @@
             </div>
         </div>
 
-        <!-- Cerca de donde dice "Filtrar Producto" -->
         <div class="flex flex-wrap gap-4 mb-6 bg-gray-50 p-4 rounded-2xl border border-gray-100">
             <div class="flex flex-col">
                 <label class="text-[9px] font-black uppercase text-gray-400 ml-1">Desde</label>
@@ -2790,7 +2761,6 @@
         </div>
     </div>
 
-    <!-- Tabla de Ranking -->
     <div class="bg-white dark:bg-gray-800 rounded-3xl border shadow-sm overflow-hidden">
         <table class="w-full text-left border-collapse">
             <thead class="bg-gray-50 dark:bg-gray-900/50 text-[9px] font-black uppercase text-gray-400 border-b dark:border-gray-700">
@@ -2802,13 +2772,11 @@
                 </tr>
             </thead>
             <tbody id="list-ventas-prod" class="divide-y dark:divide-gray-700">
-                <!-- Se llena con JS -->
             </tbody>
         </table>
     </div>
 </div>
 
-<!-- === NUEVA SECCIÓN: BUZÓN DE REPORTES === -->
 <section id="cnt-feedback" class="tab-cnt hidden space-y-4" aria-labelledby="admin-feedback-title">
     <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm">
         <h3 id="admin-feedback-title" class="text-lg font-black text-primary">Problemas y mejoras de los comerciales</h3>
@@ -2829,16 +2797,13 @@
         </button>
     </div>
 
-    <!-- Lista de Reportes -->
     <div class="bg-white dark:bg-gray-800 rounded-3xl border shadow-sm p-6">
         <div id="list-admin-reportes" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- Los reportes se cargarán aquí por JS -->
             <p class="text-center text-gray-400 text-xs py-4 col-span-full">Cargando buzón...</p>
         </div>
     </div>
 </div>
 
-<!-- === NUEVA SECCIÓN: GESTIÓN DE CATEGORÍAS === -->
 <div id="cnt-categorias" class="tab-cnt hidden space-y-6">
     <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm flex justify-between items-center">
         <div>
@@ -2852,7 +2817,6 @@
         </button>
     </div>
 
-    <!-- Lista de Categorías -->
     <div class="bg-white dark:bg-gray-800 rounded-3xl border shadow-sm overflow-hidden">
         <table class="w-full text-left border-collapse">
             <thead class="bg-gray-50 dark:bg-gray-900/50 text-[10px] font-black uppercase text-gray-400 border-b dark:border-gray-700">
@@ -2864,13 +2828,11 @@
                 </tr>
             </thead>
             <tbody id="list-admin-categorias" class="divide-y dark:divide-gray-700">
-                <!-- Se llena con JS -->
             </tbody>
         </table>
     </div>
 </div>
 
-<!-- === SECCIÓN GESTIÓN DE MENSAJEROS (EQUIPO) === -->
 <div id="cnt-mensajeros-equipo" class="tab-cnt hidden space-y-6">
     <div class="bg-white dark:bg-gray-800 p-6 rounded-3xl border shadow-sm flex flex-col md:flex-row justify-between items-center gap-4">
         <div>
@@ -2881,7 +2843,6 @@
         </div>
     </div>
 
-    <!-- Formulario para Registrar Nuevo Mensajero -->
     <div class="bg-indigo-50 dark:bg-gray-800/50 p-6 rounded-3xl border border-indigo-100 dark:border-gray-700">
         <h4 class="text-xs font-black uppercase text-indigo-800 dark:text-indigo-400 mb-4">Registrar Nuevo Mensajero</h4>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
@@ -2905,7 +2866,6 @@
         </div>
     </div>
 
-    <!-- Listado de Mensajeros -->
     <div class="bg-white dark:bg-gray-800 rounded-3xl border shadow-sm overflow-hidden">
         <table class="w-full text-left border-collapse">
             <thead class="bg-gray-50 dark:bg-gray-900/50 text-[10px] font-black uppercase text-gray-400 border-b">
@@ -2917,7 +2877,6 @@
                 </tr>
             </thead>
             <tbody id="list-admin-mensajeros-equipo" class="divide-y dark:divide-gray-700">
-                <!-- Se llena con JS -->
             </tbody>
         </table>
     </div>
